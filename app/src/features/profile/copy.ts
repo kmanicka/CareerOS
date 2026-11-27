@@ -66,10 +66,12 @@ export const FIELD_LABELS = {
 // ProfileScreen
 export const PROFILE = 'Profile'
 export const INTRO =
-  'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.'
-export const CONFIRM_ALL = 'Confirm all'
+  'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you check each fact against the words it came from. Facts you have not confirmed are marked wherever they are used.'
+export const confirmAll = (n: number) => `Confirm all ${n}`
 export const toConfirm = (source: string, n: number) => `${source}: ${n} to confirm`
-export const CONFIRM_ALL_FROM_SOURCE = 'Confirm all from this source'
+export const confirmAllFromSource = (n: number) => `Confirm ${n} from this source`
+export const rewordedOneByOne = (n: number) =>
+  `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
 export const ADD_BY_HAND = 'Add by hand'
 export const NOTHING_YET = 'Nothing here yet'
 export const NOTHING_YET_HINT =
@@ -102,6 +104,9 @@ export const SAVE = 'Save'
 
 // RecordRow
 export const TO_CONFIRM = 'To confirm'
+export const REWORDED = 'Reworded by Claude'
+export const SOURCE_SAYS = 'The source says'
+export const notInSource = (words: string) => `Words not in the source: ${words}`
 export const CONFIRM = 'Confirm'
 export const confirmLabel = (who: string) => `Confirm ${who}`
 export const EDIT = 'Edit'

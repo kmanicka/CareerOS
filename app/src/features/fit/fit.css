@@ -51,3 +51,14 @@
 .fit .btn {
   text-decoration: none;
 }
+.fit .fit-support + .fit-support {
+  margin-top: 8px;
+}
+.fit .fit-quote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule);
+  color: var(--graphite);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

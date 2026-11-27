@@ -75,11 +75,22 @@ describe('reading the profile', () => {
     expect(usage.compareDocumentPosition(growth) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
-  it('shows the source and quoted words on demand', async () => {
+  it('shows the source words of a fact that is not confirmed without opening it (#49)', async () => {
     setup()
     await addPasted()
+    const words = within(region('Skills')).getAllByTestId('source-words')
+    expect(words.length).toBeGreaterThan(0)
+    expect(words.some((w) => w.textContent?.includes('Pasted resume') && w.textContent.includes('Roadmapping'))).toBe(
+      true
+    )
+  })
+
+  it('shows the source words of a confirmed fact on demand', async () => {
+    setup()
+    await addPasted()
+    fireEvent.click(within(region('Skills')).getByRole('button', { name: /^Confirm all/ }))
+    await waitFor(() => expect(within(region('Skills')).queryAllByTestId('source-words')).toHaveLength(0))
     open(/^Roadmapping/, region('Skills'))
-    expect(screen.queryByText('Pasted resume', { selector: '.where *, .where' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /^Where this came from/ }))
     const where = screen.getByTestId('where')
     expect(where.textContent).toContain('Pasted resume')
@@ -101,8 +112,8 @@ describe('reading the profile', () => {
   it('confirms every unreviewed record in a section', async () => {
     const { repo } = setup()
     await addPasted()
-    fireEvent.click(within(region('Skills')).getByRole('button', { name: 'Confirm all' }))
-    await waitFor(() => expect(within(region('Skills')).queryByRole('button', { name: 'Confirm all' })).toBeNull())
+    fireEvent.click(within(region('Skills')).getByRole('button', { name: /^Confirm all \d+$/ }))
+    await waitFor(() => expect(within(region('Skills')).queryByRole('button', { name: /^Confirm all/ })).toBeNull())
     expect((await byKind(repo, 'skill')).every((r) => r.prov.review === 'confirmed')).toBe(true)
     expect((await byKind(repo, 'education')).every((r) => r.prov.review === 'unreviewed')).toBe(true)
   })
@@ -110,10 +121,10 @@ describe('reading the profile', () => {
   it('confirms everything from one source', async () => {
     const { repo, container } = setup()
     await addPasted()
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm all from this source' }))
+    fireEvent.click(screen.getByRole('button', { name: `Confirm ${N} from this source` }))
     await waitFor(() => expect(container.querySelectorAll('.entry.marked').length).toBe(0))
     expect((await repo.records.all()).every((r) => r.prov.review === 'confirmed')).toBe(true)
-    expect(screen.queryByRole('button', { name: 'Confirm all from this source' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /from this source$/ })).toBeNull()
   })
 
   it('hides a rejected record and does not propose it again', async () => {
@@ -161,7 +172,8 @@ describe('screen reader names', () => {
     expect(names).toContain('Confirm Senior Product Manager, Monetization at Northwind Labs')
     expect(names).toContain('Edit Roadmapping')
     expect(new Set(names).size).toBe(names.length)
-    expect(names.length).toBe(N * 4)
+    // Confirm, Edit and Reject: a fact that is not confirmed shows its source words already, with no "Where" button.
+    expect(names.length).toBe(N * 3)
   })
 })
 
@@ -183,5 +195,28 @@ describe('what the profile says about facts that are not confirmed (#56)', () =>
     await screen.findByText('Nothing here yet')
     expect(screen.getByText(/Facts you haven't confirmed are marked wherever they're used/)).toBeTruthy()
     expect(screen.queryByText(/Nothing (is used|counts) until you confirm/)).toBeNull()
+  })
+})
+
+describe('a fact Claude reworded (#49)', () => {
+  const reworded = () => {
+    const ai = JSON.parse(JSON.stringify(fixture))
+    const a = ai.records.find((r: { kind: string }) => r.kind === 'achievement')
+    // Same figures and words, in another order: kept, but marked as changed.
+    a.text = 'Added $2.4M ARR in two quarters by leading the migration to usage-based pricing'
+    return { ai, text: a.text as string }
+  }
+  it('is marked, shows the words not in its source, and is left out of Confirm all', async () => {
+    const { ai, text } = reworded()
+    const { repo } = setup(ai)
+    await addPasted()
+    const exp = region('Experience')
+    expect(within(exp).getByText('Reworded by Claude')).toBeTruthy()
+    expect(within(exp).getByText(/Words not in the source: .*leading/)).toBeTruthy()
+    expect(within(exp).getByText(/1 reworded by Claude/)).toBeTruthy()
+    fireEvent.click(within(exp).getByRole('button', { name: /^Confirm all \d+$/ }))
+    await waitFor(() => expect(within(exp).queryByRole('button', { name: /^Confirm all/ })).toBeNull())
+    const ach = (await repo.records.all()).find((r) => r.kind === 'achievement' && r.text === text)!
+    expect(ach.prov).toMatchObject({ review: 'unreviewed', changed: true })
   })
 })

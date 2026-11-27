@@ -24,6 +24,9 @@
   flex: 1;
   min-width: 0;
 }
+.entry-aside {
+  margin: -6px 0 14px;
+}
 .entry-row.linked {
   cursor: default;
 }

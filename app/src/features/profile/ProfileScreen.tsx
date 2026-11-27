@@ -10,12 +10,11 @@ import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { RecordEditor } from './RecordEditor'
 import { RecordRow } from './RecordRow'
+import { bulkConfirmable, reworded } from './review'
 import { createProfileStore } from './profileStore'
 import type { Kind } from './recordFields'
 import {
   ADD_BY_HAND,
-  CONFIRM_ALL,
-  CONFIRM_ALL_FROM_SOURCE,
   CREDENTIALS,
   EDUCATION,
   EXPERIENCE,
@@ -27,6 +26,9 @@ import {
   PERSON,
   PROFILE,
   SKILLS,
+  confirmAll,
+  confirmAllFromSource,
+  rewordedOneByOne,
   toConfirm as toConfirmLabel
 } from './copy'
 import './profile.css'
@@ -46,18 +48,25 @@ function Section({
   onConfirmAll: (ids: string[]) => void
   children: ReactNode
 }) {
-  const unreviewed = recs.filter((r) => r.prov.review === 'unreviewed').map((r) => r.id)
+  // "Confirm all" sits below the facts, so they are seen first, and never confirms a fact Claude reworded.
+  const bulk = bulkConfirmable(recs).map((r) => r.id)
+  const oneByOne = reworded(recs).length
   return (
     <section className="profile-section" aria-label={title}>
       <div className="section-head">
         <h2>{title}</h2>
-        {unreviewed.length > 0 && (
-          <Button variant="ghost" onClick={() => onConfirmAll(unreviewed)}>
-            {CONFIRM_ALL}
-          </Button>
-        )}
       </div>
       {children}
+      {(bulk.length > 0 || oneByOne > 0) && (
+        <div className="section-foot">
+          {bulk.length > 0 && (
+            <Button variant="ghost" onClick={() => onConfirmAll(bulk)}>
+              {confirmAll(bulk.length)}
+            </Button>
+          )}
+          {oneByOne > 0 && <span className="hint">{rewordedOneByOne(oneByOne)}</span>}
+        </div>
+      )}
     </section>
   )
 }
@@ -118,9 +127,10 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
   const toConfirm = s.sources
     .map((src) => ({
       src,
+      ids: bulkConfirmable(visible.filter((r) => r.prov.sourceId === src.id)).map((r) => r.id),
       n: visible.filter((r) => r.prov.sourceId === src.id && r.prov.review === 'unreviewed').length
     }))
-    .filter((x) => x.n > 0)
+    .filter((x) => x.ids.length > 0)
 
   return (
     <main className="page profile">
@@ -145,15 +155,6 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
           <Banner>{s.summary}</Banner>
         </div>
       )}
-
-      {toConfirm.map(({ src, n }) => (
-        <div className="source-row" key={src.id}>
-          <span>{toConfirmLabel(src.name, n)}</span>
-          <Button onClick={() => void s.confirm(visible.filter((r) => r.prov.sourceId === src.id).map((r) => r.id))}>
-            {CONFIRM_ALL_FROM_SOURCE}
-          </Button>
-        </div>
-      ))}
 
       <div className="head-block">
         {s.handOpen ? (
@@ -202,6 +203,12 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
       {group(CREDENTIALS, of('credential'))}
       {group(SKILLS, of('skill'))}
       {group(LINKS, of('link'))}
+      {toConfirm.map(({ src, ids, n }) => (
+        <div className="source-row" key={src.id}>
+          <span>{toConfirmLabel(src.name, n)}</span>
+          <Button onClick={() => void s.confirm(ids)}>{confirmAllFromSource(ids.length)}</Button>
+        </div>
+      ))}
       <EditsPanel
         repo={repo}
         rt={rt}

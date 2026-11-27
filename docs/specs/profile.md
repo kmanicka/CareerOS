@@ -23,8 +23,10 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - Given records, then they are grouped as Person, Experience (newest position first, each with its achievements beneath), Education, Credentials, Skills and Links; rejected records are not shown.
 - Given a record, when its row is opened and "Where this came from" is pressed, then the source name and the quoted words are shown.
 - Given an unreviewed record, then its row carries the margin mark and, when opened, a "Confirm" action; confirming it saves it as confirmed and removes the mark.
-- Given a section with unreviewed records, then it offers "Confirm all"; pressing it confirms them all.
-- Given a source with unreviewed records, then the screen offers "Confirm all from this source"; pressing it confirms exactly that source's records.
+- Given an unreviewed record, then its source words show under its row without opening it: "The source says (From <source>)" and the quote. Once it is confirmed, they show on demand through "Where this came from".
+- Given a record Claude reworded (its text is not its quote word for word, see honesty.md), then it is tagged "Reworded by Claude" and its row lists "Words not in the source: …".
+- Given a section with unreviewed records, then below its records it offers "Confirm all <n>", counting only the records in their source's own words; pressing it confirms exactly those. Reworded records are left out and the section says "<n> reworded by Claude: compare … and confirm … one by one."
+- Given a source with unreviewed records, then below all the sections the screen offers "Confirm <n> from this source", with the same count and the same rule.
 - Given a record, when "Reject" is pressed, then it disappears and re-adding the same resume does not bring it back.
 
 ## Editing by hand

@@ -84,9 +84,7 @@ describe('text from sources is shown as plain text', () => {
     await paste(resume.replace('Spanish', `Spanish, ${evil}`))
     await screen.findByText(/Added 1 record from/)
     expect(container.querySelector('img')).toBeNull()
-    open(new RegExp('^<img'), region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: /^Where this came from/ }))
-    expect(screen.getByTestId('where').textContent).toContain(evil)
+    expect(within(region('Skills')).getByTestId('source-words').textContent).toContain(evil)
     expect(container.querySelector('img')).toBeNull()
   })
 })
@@ -148,7 +146,7 @@ describe('when saving fails', () => {
     const { state } = flaky()
     await addPasted()
     state.fail = true
-    fireEvent.click(within(region('Skills')).getByRole('button', { name: 'Confirm all' }))
+    fireEvent.click(within(region('Skills')).getByRole('button', { name: /^Confirm all/ }))
     await screen.findByText(SAVE_FAILED)
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
     expect(screen.queryByText(SAVE_FAILED)).toBeNull()
@@ -163,7 +161,7 @@ describe('when saving fails', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     await settle()
-    expect(within(region('Skills')).getByText('SQL')).toBeTruthy()
+    expect(within(region('Skills')).getByText('SQL', { selector: '.entry-title' })).toBeTruthy()
     expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe(
       'unreviewed'
     )
