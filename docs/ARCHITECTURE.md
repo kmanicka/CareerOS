@@ -72,6 +72,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Thing | Place |
 |---|---|
 | User-facing copy | the feature's `copy.ts`; copy shared by several features goes in `features/messages.ts` |
+| Copy below `features/` (Claude errors, page length, domain labels) | stays in its own layer, listed at the top of `features/messages.ts`; `npm run lint` (`scripts/check-copy.mjs`) fails on inline copy of 4 or more words in a feature component |
 | Size and count limits | `ai/size.ts` (prompt and source sizes), `runtime/limits.ts` (store limits) |
 | Domain helpers used by more than one feature | `domain/` |
 | Test data and builders | `src/test/` (`builders.ts`, `fixtures/`). Never imported by production code. |
