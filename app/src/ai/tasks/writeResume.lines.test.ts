@@ -204,7 +204,7 @@ describe('what the check left out, and why (#52)', () => {
       exp('Led the migration to usage-based pricing for 99 accounts'),
       exp('Led the migration to Stripe billing')
     ])
-    expect(out.left.map((l) => [l.reason, l.term])).toEqual([
+    expect(out.left!.map((l) => [l.reason, l.term])).toEqual([
       ['number', undefined],
       ['term', 'Stripe']
     ])
@@ -212,10 +212,10 @@ describe('what the check left out, and why (#52)', () => {
   })
   it("names the job's word that no fact uses", () => {
     const out = only([exp('Ran the payments platform migration')])
-    expect(out.left[0]).toMatchObject({ reason: 'posting-word', term: 'payments' })
+    expect(out.left![0]).toMatchObject({ reason: 'posting-word', term: 'payments' })
   })
   it('keeps the line Claude wrote, so the person can add the fact in their own words', () => {
     const text = 'Led the migration to Stripe billing'
-    expect(only([exp(text)]).left[0]).toMatchObject({ text, section: 'experience' })
+    expect(only([exp(text)]).left![0]).toMatchObject({ text, section: 'experience' })
   })
 })
