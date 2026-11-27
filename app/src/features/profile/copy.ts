@@ -72,7 +72,8 @@ export const toConfirm = (source: string, n: number) => `${source}: ${n} to conf
 export const CONFIRM_ALL_FROM_SOURCE = 'Confirm all from this source'
 export const ADD_BY_HAND = 'Add by hand'
 export const NOTHING_YET = 'Nothing here yet'
-export const NOTHING_YET_HINT = 'Add a resume above, or add a fact by hand. Nothing counts until you confirm it.'
+export const NOTHING_YET_HINT =
+  "Add a resume above, or add a fact by hand. Facts you haven't confirmed are marked wherever they're used."
 export const PERSON = 'Person'
 export const EXPERIENCE = 'Experience'
 export const EDUCATION = 'Education'
@@ -86,7 +87,8 @@ export const ADD_RESUME_FILE = 'Add a resume file'
 export const FILE_TYPES = 'PDF, Word (.docx) or text'
 export const RESUME_FILE = 'Resume file'
 export const PASTE_RESUME = 'Paste your resume'
-export const PASTE_RESUME_HINT = 'Or paste its text here. Nothing is used until you confirm it.'
+export const PASTE_RESUME_HINT =
+  "Or paste its text here. You'll check each fact it finds; the ones you haven't confirmed are marked wherever they're used."
 export const READ_PASTED_TEXT = 'Read pasted text'
 
 // RecordEditor
