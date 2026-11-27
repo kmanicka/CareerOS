@@ -1,15 +1,15 @@
 import { createStore } from 'zustand'
-import { AiError, aiNotice } from '../../ai/errors'
+import { aiNotice } from '../../ai/errors'
 import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../../domain/profile'
+import { asyncSlice, runClaude, type AsyncSlice } from '../../state/async'
 import { SAVE_FAILED } from '../messages'
 import { ResumeError, buildResume } from './build'
 
-export interface ResumeState {
-  loaded: boolean
+export interface ResumeState extends AsyncSlice {
   target: Target | null
   fit: FitRead | null
   /** Every record, rejected ones too: they are how a stale line is found. */
@@ -19,9 +19,6 @@ export interface ResumeState {
   previous: ResumeDoc | null
   /** How many lines Claude suggested that the profile does not support, from the last build on this screen. */
   dropped: number | null
-  busy: boolean
-  notice: string | null
-  saveError: string | null
   load(): Promise<void>
   build(): Promise<boolean>
   /** Null when the edit was saved; otherwise the reason, in words. Nothing is saved then. */
@@ -29,7 +26,6 @@ export interface ResumeState {
   remove(lineId: Id): Promise<void>
   move(lineId: Id, dir: 'up' | 'down'): Promise<void>
   confirm(recordId: Id): Promise<void>
-  dismissSaveError(): void
 }
 
 export type ResumeStore = ReturnType<typeof createResumeStore>
@@ -43,27 +39,9 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       set({ target, fit, records: await repo.records.all(), doc, previous, loaded: true })
     }
 
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED, aiNotice }
     /** Runs a change, then reads everything again. A change to the shown version starts from what is stored now. */
-    async function run(fn: () => Promise<void>): Promise<boolean> {
-      set({ busy: true, notice: null })
-      try {
-        await fn()
-        set({ saveError: null })
-        return true
-      } catch (e) {
-        if (e instanceof AiError) set({ notice: aiNotice(e.code) })
-        else if (e instanceof FitError || e instanceof ResumeError) set({ notice: e.message })
-        else set({ saveError: SAVE_FAILED })
-        return false
-      } finally {
-        try {
-          await refresh()
-        } catch {
-          /* the banner already says it did not work */
-        }
-        set({ busy: false })
-      }
-    }
+    const run = (fn: () => Promise<void>) => runClaude(ctx, fn, [FitError, ResumeError])
 
     /** Changes the shown version in place, from the copy that is stored now. */
     const change = (fn: (doc: ResumeDoc) => ResumeDoc) =>
@@ -74,16 +52,13 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       })
 
     return {
-      loaded: false,
+      ...asyncSlice(set),
       target: null,
       fit: null,
       records: [],
       doc: null,
       previous: null,
       dropped: null,
-      busy: false,
-      notice: null,
-      saveError: null,
       load: refresh,
       build: () =>
         run(async () => {
@@ -113,8 +88,7 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       },
       confirm: async (recordId) => {
         await run(() => repo.setReview(recordId, 'confirmed'))
-      },
-      dismissSaveError: () => set({ saveError: null })
+      }
     }
   })
 }

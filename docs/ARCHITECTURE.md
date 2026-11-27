@@ -37,6 +37,8 @@ features/<name>/
   <name>.test.tsx   behaviour tests through the screen
 ```
 
+A store's state extends `AsyncSlice` from `state/async.ts` and starts from `asyncSlice(set)`, and its actions run through `withLoad`, `runSave` or `runClaude`, which set `busy`, `saveError`, `loadError` and `notice` the same way in every store. The store passes in its own words (`SAVE_FAILED`, `aiNotice`), so `state/` holds no copy.
+
 Its spec is `docs/specs/<name>.md`. A PR that changes a feature's behaviour updates its spec in the same PR.
 
 ### Adding a feature

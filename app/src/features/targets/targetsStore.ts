@@ -3,6 +3,7 @@ import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Id, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
+import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { SAVE_FAILED } from '../messages'
 import {
   NeedsDetails,
@@ -24,19 +25,15 @@ export interface Pending {
   text: string
   url?: string
 }
-export interface TargetsState {
+export interface TargetsState extends AsyncSlice<Notice | null> {
   targets: Target[]
-  loaded: boolean
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
-  busy: boolean
   /** Claude is reading a posting. Row edits do not set this. */
   reading: boolean
   /** The row whose edit is being saved. */
   savingId: Id | null
-  notice: Notice | null
   pending: Pending | null
-  saveError: string | null
   load(): Promise<void>
   addLink(url: string): Promise<boolean>
   addText(text: string): Promise<boolean>
@@ -44,7 +41,6 @@ export interface TargetsState {
   cancelDetails(): void
   edit(id: Id, edit: TargetEdit): Promise<boolean>
   remove(id: Id): Promise<boolean>
-  dismissSaveError(): void
 }
 
 export type TargetsStore = ReturnType<typeof createTargetsStore>
@@ -53,28 +49,10 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
     const refresh = async () => set({ targets: sortTargets(await repo.targets.all()), loaded: true, loadError: false })
 
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
     // Runs a write. A failed save says so, and the screen is re-read so it matches what is stored.
-    async function write(
-      fn: () => Promise<void>,
-      opts: { rowId?: Id; handle?: (e: unknown) => boolean } = {}
-    ): Promise<boolean> {
-      set({ busy: true, savingId: opts.rowId ?? null })
-      try {
-        await fn()
-        set({ saveError: null })
-        return true
-      } catch (e) {
-        if (!opts.handle?.(e)) set({ saveError: SAVE_FAILED })
-        return false
-      } finally {
-        try {
-          await refresh()
-        } catch {
-          /* the banner already says it did not save */
-        }
-        set({ busy: false, savingId: null })
-      }
-    }
+    const write = (fn: () => Promise<void>, opts: { rowId?: Id; handle?: (e: unknown) => boolean } = {}) =>
+      runSave(ctx, fn, { start: { savingId: opts.rowId ?? null }, end: { savingId: null }, handle: opts.handle })
 
     function add(input: TargetInput): Promise<boolean> {
       set({ notice: null, reading: true })
@@ -103,22 +81,13 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
     }
 
     return {
+      ...asyncSlice(set),
       targets: [],
-      loaded: false,
       loadError: false,
-      busy: false,
       reading: false,
       savingId: null,
-      notice: null,
       pending: null,
-      saveError: null,
-      async load() {
-        try {
-          await refresh()
-        } catch {
-          set({ loadError: true })
-        }
-      },
+      load: withLoad(ctx),
       addLink: (url) => add({ url }),
       addText: (text) => add({ text }),
       saveDetails(company, role) {
@@ -127,8 +96,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       },
       cancelDetails: () => set({ pending: null, notice: null }),
       edit: (id, edit) => write(() => editTarget(repo, id, edit), { rowId: id }),
-      remove: (id) => write(() => removeTarget(repo, id), { rowId: id }),
-      dismissSaveError: () => set({ saveError: null })
+      remove: (id) => write(() => removeTarget(repo, id), { rowId: id })
     }
   })
 }

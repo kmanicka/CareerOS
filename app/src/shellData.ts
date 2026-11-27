@@ -1,3 +1,5 @@
+// Not built on state/async: this is a React hook, not a zustand store. It has no busy flag or save, and a failed
+// read is silent on purpose, so it must not hold the app back. It also drops answers that a newer read replaced.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isFirstRun, readProgress } from './features/firstrun'
 import type { Repo } from './model/repo'
