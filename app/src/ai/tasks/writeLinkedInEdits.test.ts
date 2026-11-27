@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/writeLinkedInEdits.jordan.json'
-import { RESUME_RECORDS, TARGET } from '../../features/resume/resumeFixtures'
+import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import type { Rec } from '../../model/types'
 import { writeLinkedInEdits, type LinkedInInput } from './writeLinkedInEdits'
 

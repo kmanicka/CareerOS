@@ -1,6 +1,6 @@
 // Fictional test data: Jordan Rivera's profile (from fixtures/jordan/resume.txt) for the Acme job. Only tests import this file.
 import type { FitRead, Rec } from '../../model/types'
-import { RECORDS, TARGET } from '../fit/fitFixtures'
+import { RECORDS, TARGET } from './fitFixtures'
 
 export { TARGET }
 const at = '2026-11-01T00:00:00.000Z'

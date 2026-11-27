@@ -1,4 +1,5 @@
-// Checks the import rules in docs/ARCHITECTURE.md. Tests and test data (*Fixtures.ts) are exempt.
+// Checks the import rules in docs/ARCHITECTURE.md. Tests and test data (src/test/) are exempt,
+// and no production code may import src/test/.
 // Usage: node scripts/check-boundaries.mjs [--strict]   (--strict exits 1 on any violation)
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -27,7 +28,7 @@ const files = []
   for (const n of readdirSync(d)) {
     const p = join(d, n)
     if (statSync(p).isDirectory()) walk(p)
-    else if (/\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n) && !/Fixtures\.ts$/.test(n) && !n.endsWith('.d.ts'))
+    else if (/\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts'))
       files.push(p)
   }
 })(SRC)

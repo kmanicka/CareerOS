@@ -6,7 +6,7 @@ import { AiError, aiMessage } from '../../ai/errors'
 import { createRepo } from '../../model/repo'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readLink.github.json'
-import { PROFILE_URL, linkedInRuntime } from '../linkedin/linkedinFixtures'
+import { PROFILE_URL, linkedInRuntime } from '../../test/fixtures/linkedinFixtures'
 import { ProfileScreen } from '../profile'
 
 afterEach(cleanup)

@@ -8,7 +8,7 @@ import { createRepo } from '../../model/repo'
 import type { Rec } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import { NO_PROFILE, TargetScreen } from '../fit'
-import { FIT, RESUME_RECORDS, TARGET } from './resumeFixtures'
+import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { buildResume } from './index'
 
 afterEach(() => {

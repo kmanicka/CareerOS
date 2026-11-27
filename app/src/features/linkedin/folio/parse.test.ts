@@ -2,7 +2,7 @@
 // Parser checks on synthetic pages for the fictional Jordan Rivera, in the formats the
 // Claude app's browser returns. No captured data is used.
 import { describe, expect, it } from 'vitest'
-import { pages } from '../linkedinFixtures'
+import { pages } from '../../../test/fixtures/linkedinFixtures'
 import {
   parseAbout,
   parseCertification,
