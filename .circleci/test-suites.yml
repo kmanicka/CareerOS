@@ -1,5 +1,5 @@
 # CircleCI Smarter Testing: how the unit tests are found, run, split and analyzed.
-# Commands run from app/, so test atoms and impact data use paths relative to app/.
+# Commands run from app/, so test atoms, impact data and full-test-run-paths are relative to app/.
 # Which tests run on which branch is set in config.yml: everything on main, impacted tests elsewhere.
 ---
 name: unit tests
@@ -14,8 +14,8 @@ options:
   max-auto-rerun: 2
   # A change to any of these runs every test, even on a pull request branch.
   full-test-run-paths:
-    - app/package.json
-    - app/package-lock.json
-    - app/vitest.config.ts
-    - app/tsconfig*.json
-    - .circleci/*.yml
+    - package.json
+    - package-lock.json
+    - vitest.config.ts
+    - tsconfig*.json
+    - ../.circleci/*.yml
