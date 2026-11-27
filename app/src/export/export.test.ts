@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { FIT, RESUME_RECORDS, TARGET } from '../features/resume/resumeFixtures'
 import { extractText } from '../ingest/extractText'
 import type { Rec, ResumeDoc, ResumeLine } from '../model/types'
-import { arrange, codeLines, fileNameFor, layout, pageText, SECTION_TITLES } from './resumeModel'
+import { arrange, codeLines, fileNameFor, layout, needConfirming, pageText, SECTION_TITLES } from './resumeModel'
 import { toDocx } from './resumeDocx'
 import { toPdf } from './resumePdf'
 
@@ -81,7 +81,7 @@ describe('layout', () => {
   it('lists sections in order and omits empty ones', () => {
     expect(page.sections.map((s) => s.title)).toEqual(['Summary', 'Experience', 'Skills', 'Education', 'Credentials'])
     expect(SECTION_TITLES.summary).toBe('Summary')
-    const small = layout({ ...DOC, lines: LINES.filter((l) => l.section === 'skills') }, RESUME_RECORDS.filter((r) => r.kind !== 'position'))
+    const small = layout({ ...DOC, lines: LINES.filter((l) => l.section === 'skills') }, RESUME_RECORDS.filter((r) => !['position', 'education', 'credential'].includes(r.kind)))
     expect(small.sections.map((s) => s.title)).toEqual(['Skills'])
   })
   it('groups experience by position, current first, then newest end, with headings from the position record only', () => {
@@ -162,6 +162,36 @@ describe('layout', () => {
       const dash = c.sections.find((s) => s.section === 'experience')!.groups.flatMap((g) => g.lines).find((x) => x.line.id === 'l4')
       expect(dash?.problem ?? c.orphans.find((x) => x.line.id === 'l4')?.problem).toBe('rejected-record')
     })
+  })
+})
+
+describe('education and credentials are written from the records every time', () => {
+  const noStored = { ...DOC, lines: LINES.filter((l) => l.section !== 'education' && l.section !== 'credentials') }
+  const section = (records: Rec[], title: string, doc = noStored) => layout(doc, records).sections.find((s) => s.title === title)
+  it('shows them although the document stores none', () => {
+    expect(section(RESUME_RECORDS, 'Education')!.groups[0].lines).toEqual([
+      'Master of Business Administration, Lakeshore University, 2023', 'BSc, Economics, Lakeshore University, 2018'
+    ])
+  })
+  it('follows a record changed after the resume was built', () => {
+    const records = withRec('rec_edu_mba', { degree: 'MS', school: 'Harbor College' })
+    expect(section(records, 'Education')!.groups[0].lines[0]).toBe('MS, Harbor College, 2023')
+    expect(pageText(layout(DOC, records))).not.toContain('Lakeshore University, 2023')
+  })
+  it('shows a record added after the build, and drops one rejected or removed', () => {
+    const added: Rec = { id: 'rec_cred_new', kind: 'credential', name: 'Pricing Certificate', issuer: 'Guild', issued: '2026', prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 'x' }
+    expect(section([...RESUME_RECORDS, added], 'Credentials')!.groups[0].lines).toEqual(['Pricing Certificate, Guild, 2026', 'Certified Product Owner, Product Practice Council, 2025'])
+    expect(section(rejected('rec_cred_cpo'), 'Credentials')).toBeUndefined()
+    expect(section(RESUME_RECORDS.filter((r) => r.id !== 'rec_edu_bsc'), 'Education')!.groups[0].lines).toHaveLength(1)
+  })
+  it('ignores education lines stored in an older document', () => {
+    const old = { ...noStored, lines: [...noStored.lines, L('old', 'education', 'PhD, Harbor College, 2001', ['rec_edu_mba'])] }
+    expect(pageText(layout(old, RESUME_RECORDS))).not.toContain('PhD')
+  })
+  it('counts the unconfirmed ones for the download and marks them from the current review state', () => {
+    expect(needConfirming(noStored, RESUME_RECORDS)).toBe(arrange(DOC, RESUME_RECORDS).sections.flatMap((x) => x.groups.flatMap((g) => g.lines)).filter((l) => l.line.needsConfirm).length)
+    const confirmed = withRec('rec_edu_mba', { prov: { sourceId: 's', quote: 'x', review: 'confirmed' } })
+    expect(needConfirming(noStored, confirmed)).toBe(needConfirming(noStored, RESUME_RECORDS) - 1)
   })
 })
 
@@ -253,8 +283,8 @@ describe('PDF file', () => {
     expect(await toPdf(layout(doc, RESUME_RECORDS))).toEqual({ ok: false, reason: 'unsupported-characters' })
   })
   it('writes accented Latin, curly quotes and dashes the standard font has', async () => {
-    const doc: ResumeDoc = { ...DOC, lines: [L('z', 'summary', 'Ran a “pricing” workshop with the São Paulo team – and the Zürich one.', ['rec_ach_pricing'])] }
-    const res = await toPdf(layout(doc, RESUME_RECORDS))
+    const doc: ResumeDoc = { ...DOC, lines: [L('z', 'summary', 'Ran a “pricing” workshop with the São Paulo team – and the Zürich team.', ['rec_ach_pricing'])] }
+    const res = await toPdf(layout(doc, withRec('rec_ach_pricing', { text: 'Ran pricing workshops with the São Paulo team and the Zürich team' })))
     if (!res.ok) throw new Error('expected a pdf')
     expect(await readBack(res.blob, 'resume.pdf')).toContain('São Paulo')
   })

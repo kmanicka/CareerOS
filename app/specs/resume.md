@@ -8,10 +8,11 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - Claude is told to write only from the records given; keep the person's own wording and numbers; use the posting's terms only where a record supports them; put the lines that answer the core requirements first; avoid summary adjectives ("results-driven", "passionate"); keep to two pages of lines; and to answer with lines for the sections summary, experience and skills only, each naming the record ids it rests on, an experience line also naming its position.
 
 ## The answer is checked
-- Every line goes through the honesty line check. A line that rests on nothing, on an unknown record, on a rejected record, or carries a figure that is in none of the records it rests on, is dropped.
+- Every line goes through the honesty line check. A line that rests on nothing, on an unknown record, on a rejected record, carries a figure or spelled-out number that is in none of the records it rests on, or names a person, company, tool, place or acronym that is in none of those records (nor its position, the person's skills or the person's name), is dropped.
 - A line for a section other than summary, experience or skills is dropped: education and credentials lines are built by code from the records, one per record, never by Claude.
-- An experience line must name a position, and the position must be a position record that is not rejected. Every record it rests on must be that position or an achievement that belongs to it. A line resting on another position's achievement, or on an achievement with no position, is dropped.
+- An experience line must name a position, and the position must be a position record that is not rejected. Every record it rests on must be that position or an achievement that belongs to it, and at least one must be an achievement: a line resting on the position alone is dropped. A line resting on another position's achievement, or on an achievement with no position, is dropped.
 - A skills line is one skill name. It must equal, ignoring case, the name of a skill record it rests on. It is shown with the record's own spelling. A skill listed twice is kept once.
+- A line Claude writes is dropped when it uses a word from the job's requirements (five letters or more, compared by its first five letters, leaving out generic words such as product, manager, experience, customers, years, senior) that none of the records it rests on, nor its position, contains. The job's wording is not evidence. This applies to Claude's lines only; words the person types are judged by the name, term and number rules alone.
 - A line longer than 300 characters is dropped. A line with any of these words (whole word, any case) is dropped: results-driven, passionate, dynamic, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. A hyphen may also be a space.
 - At most 2 summary lines, 6 experience lines per position and 12 skills are kept, the first in Claude's order.
 - The number of lines removed is reported ("dropped"). A line is marked "Confirm before sending" when any record it rests on is not yet confirmed.
@@ -26,13 +27,14 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - The header is the name from the profile's person record, then one line of location, email, phone and the first two links, each only if present.
 - Sections in this order, empty ones left out: Summary, Experience, Skills, Education, Credentials.
 - Experience is grouped by position, current first, then by end date, newest first. Each heading is "title · organization · start – end" taken only from the position record, dates as "Jan 2025" or "2025", "Present" for a current role. A position with no lines still shows its heading. Every position that is not rejected shows.
-- Education and credentials lines come from their records: degree, field, school and the year; name, issuer and the year.
+- Education and credentials lines are not stored in the document. They are written from the current records each time the page is shown, compared or downloaded: degree, field, school and the year; name, issuer and the year. A record changed or added after the resume was built shows at once; a rejected or removed one disappears. They have no edit, move or remove here.
 - Whenever the page is shown or downloaded every line is checked again against the records as they are now. A line that no longer passes (its record was rejected or removed, or its position no longer matches) is shown with the reason, marked as not in the download, and left out of the download.
 
 ## Editing
-- The person can edit the text of a summary or experience line, remove any line, and move any line up or down within its section (or its position). Skills, education and credentials lines are names from the profile: they can be removed and moved, not retyped.
+- The person can edit the text of a summary or experience line, remove a stored line, and move a stored line up or down within its section (or its position). Skills lines are names from the profile: they can be removed and moved, not retyped. Education and credentials lines come from the profile.
 - An edit is checked when the person leaves the field. If it passes it is saved into the latest version in place and keeps what it rests on. If it fails it is not saved: the editor stays open and says why in words, and "Change it back" restores the last saved text.
   - A figure that is in none of the records: "This number isn't in your profile. Add the achievement first, or change the number."
+  - A name, term or spelled-out number that is in none of the records: "<term>" isn't in your profile. Add it there first, or change the line. (the first offending term)
   - Rests on nothing or on a record that is gone: "This line no longer rests on anything in your profile."
   - Rests on a rejected record: "This line rests on something you rejected."
   - Empty: "A line can't be empty. Remove it instead."

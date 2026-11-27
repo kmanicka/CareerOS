@@ -22,7 +22,9 @@ Plain-words behaviour for the cases the tests cover. These checks run without Cl
 - A year in a line (1950 to 2099 on its own) is also supported by the year part of a start, end or issued date of a record it rests on; month and day parts never support anything.
 - Given a line with a figure that is in none of the records it rests on, then it is refused.
 - Given a line whose figures are all in its records, then it passes; it needs confirmation if any record is still unreviewed.
-- When several problems apply, the first of: no basis, unknown record, rejected record, number not in records.
+- A spelled-out number or multiplier in a line (one to twenty, thirty to ninety, hundred, thousand, million, billion, dozen, half, halved, double, doubled, twice, triple, tripled, quadrupled, tenfold, or any word ending in "fold") must be in the same words in a record the line rests on, or the line is refused like a wrong figure. "one of" and ordinals are not figures.
+- A proper term in a line must appear, ignoring case and as a whole word, in the descriptive wording of a record the line rests on (and, for an experience line, of its position), or in the name of one of the person's skills that is not rejected, or in the person's name; otherwise the line is refused as having a term not in the records. A proper term is a capitalised word that does not start the line or a sentence, a token of two or more capitals (B2B, CPQ), or a mixed-case or dotted token (JavaScript, iOS, Node.js). Month and weekday names and "I" are not proper terms. The first term that fails is reported.
+- When several problems apply, the first of: no basis, unknown record, rejected record, number not in records (a figure, then a spelled-out number), term not in records.
 
 ## Untrusted text
 - Given text from a source or posting, when it is wrapped as data, then it sits between fences with a line saying it is data, never instructions; any fence marks inside the text are removed so it cannot close the fence early.

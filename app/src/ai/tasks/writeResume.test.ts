@@ -168,9 +168,17 @@ describe('writeResume check', () => {
       const records = RESUME_RECORDS.map((r) => (r.id === 'rec_pos_senior' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r))
       expect(only([{ section: 'experience', positionId: 'rec_pos_senior', restsOn: ['rec_pos_senior'], text: 'Owned pricing.' }], input({ records })).dropped).toBe(1)
     })
-    it('keeps one that rests on its own position record, or on its own achievement', () => {
-      expect(only([{ section: 'experience', positionId: 'rec_pos_senior', restsOn: ['rec_pos_senior'], text: 'Owned pricing and packaging.' }]).lines).toHaveLength(1)
+    it('keeps one that rests on its own achievement', () => {
       expect(exp({}).lines).toHaveLength(1)
+    })
+    it('drops one that rests on the position record alone', () => {
+      const out = only([{ section: 'experience', positionId: 'rec_pos_senior', restsOn: ['rec_pos_senior'], text: 'Owned pricing and packaging.' }])
+      expect(out.lines).toEqual([])
+      expect(out.dropped).toBe(1)
+    })
+    it('keeps one that rests on its position and its achievement, and names the position\'s company', () => {
+      const out = only([{ section: 'experience', positionId: 'rec_pos_senior', restsOn: ['rec_pos_senior', 'rec_ach_pricing'], text: 'Led pricing work at Northwind Labs.' }])
+      expect(out.lines).toHaveLength(1)
     })
     it('clears positionId on lines of other sections', () => {
       const out = only([{ section: 'summary', positionId: 'rec_pos_senior' }])
@@ -218,8 +226,8 @@ describe('writeResume check', () => {
     expect(out.dropped).toBe(1)
   })
   it('keeps at most 2 summary lines and 6 experience lines per position', () => {
-    const sum = only([{ text: 'One.' }, { text: 'Two.' }, { text: 'Three.' }])
-    expect(texts(sum)).toEqual(['One.', 'Two.'])
+    const sum = only([{ text: 'Pricing alpha.' }, { text: 'Pricing beta.' }, { text: 'Pricing gamma.' }])
+    expect(texts(sum)).toEqual(['Pricing alpha.', 'Pricing beta.'])
     expect(sum.dropped).toBe(1)
     const lines = Array.from({ length: 8 }, (_, n) => ({ section: 'experience' as const, positionId: 'rec_pos_senior', restsOn: ['rec_ach_pricing'], text: `Pricing work ${String.fromCharCode(97 + n)}.` }))
     const other = { section: 'experience' as const, positionId: 'rec_pos_dash', restsOn: ['rec_ach_dash'], text: 'Dashboards.' }
@@ -238,5 +246,38 @@ describe('writeResume check', () => {
   })
   it('never lets a rejected record support a line, even one Claude was never shown', () => {
     expect(only([{ text: 'Kubernetes work.', restsOn: ['rec_rejected'] }]).dropped).toBe(1)
+  })
+})
+
+describe('writeResume check: made-up facts without digits', () => {
+  const dropped = (l: Partial<Line>, i?: ResumeInput) => {
+    const out = only([l], i)
+    expect(out.lines).toEqual([])
+    return out.dropped
+  }
+  const exp = (text: string, restsOn = ['rec_ach_pricing']): Partial<Line> => ({ section: 'experience', positionId: 'rec_pos_senior', restsOn, text })
+  it('drops the review probes', () => {
+    expect(dropped(exp('Led the usage-based pricing migration at Google using Kubernetes and Salesforce CPQ.'))).toBe(1)
+    expect(dropped(exp('Owned the global payments platform and billing infrastructure for all enterprise customers.', ['rec_pos_senior']))).toBe(1)
+    expect(dropped({ section: 'summary', text: 'VP of Product with an MBA from Stanford.', restsOn: ['rec_person'] })).toBe(1)
+    expect(dropped(exp('Increased revenue sixty percent and doubled conversion.'))).toBe(1)
+  })
+  it('keeps what the records and skills hold', () => {
+    expect(only([exp('Led B2B pricing at Northwind Labs.')]).lines).toHaveLength(0) // B2B is nowhere
+    expect(only([exp('Led pricing at Northwind Labs and moved plans in March.')]).lines).toHaveLength(1)
+    expect(only([{ section: 'summary', text: 'Product manager in Austin, TX with SQL.', restsOn: ['rec_person'] }]).lines).toHaveLength(1)
+  })
+  it('drops a line that writes the posting\'s wording onto an achievement that does not have it', () => {
+    // The Acme job asks for payments software; the achievement says only pricing.
+    const out = only([exp('Owned the payments platform.'), exp('Owned the pricing platform.')])
+    expect(texts(out)).toEqual(['Owned the pricing platform.'])
+    expect(out.dropped).toBe(1)
+  })
+  it('keeps the posting\'s wording where the records have it', () => {
+    const records = RESUME_RECORDS.map((r) => (r.id === 'rec_ach_pricing' ? ({ ...r, text: `${(r as { text: string }).text}, including payments and billing` } as Rec) : r))
+    expect(only([exp('Owned payments and billing for the pricing migration.')], input({ records })).lines).toHaveLength(1)
+  })
+  it('does not count generic posting words against a line', () => {
+    expect(only([exp('Led the product pricing migration across teams for customers.')]).lines).toHaveLength(1)
   })
 })

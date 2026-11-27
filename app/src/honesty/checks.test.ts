@@ -233,3 +233,61 @@ describe('asData', () => {
     }
   })
 })
+
+describe('checkLine proper terms and number words', () => {
+  const pos = (): Rec => ({ id: 'p1', kind: 'position', organization: 'Acme', title: 'Lead', prov: prov('confirmed'), updatedAt: 'x' }) as Rec
+  const run = (text: string, recs: Rec[], context?: Parameters<typeof checkLine>[2]) =>
+    checkLine({ text, restsOn: [recs[0].id] }, map(...recs), context)
+  const a = ach('a1', 'Led the usage-based pricing migration for 4 plans')
+
+  it('refuses a name, tool or place the records do not have', () => {
+    expect(run('Led the pricing migration at Google', [a])).toEqual({ ok: false, problem: 'term-not-in-records', term: 'Google' })
+    expect(run('Led pricing using Kubernetes and Salesforce CPQ', [a])).toMatchObject({ problem: 'term-not-in-records', term: 'Kubernetes' })
+    expect(run('Led pricing with CPQ', [a])).toMatchObject({ term: 'CPQ' })
+    expect(run('Built it in Node.js', [a])).toMatchObject({ term: 'Node.js' })
+    expect(run('Shipped an iOS app', [a])).toMatchObject({ term: 'iOS' })
+    expect(run('Shipped JavaScript tooling', [a])).toMatchObject({ term: 'JavaScript' })
+  })
+  it('lets a term through that a record has, ignoring case, as a whole word', () => {
+    expect(run('Led the migration at Acme', [a, pos()]).ok).toBe(false) // Acme is in a position the line does not rest on
+    expect(checkLine({ text: 'Led the migration at Acme', restsOn: ['a1'] }, map(a, pos()), { extraIds: ['p1'] }).ok).toBe(true)
+    expect(run('Led B2B pricing', [ach('a2', 'Led b2b pricing work')]).ok).toBe(true)
+    expect(run('Led B2B pricing', [ach('a2', 'Led B2B2C pricing work')]).ok).toBe(false)
+  })
+  it('lets a skill or the person\'s name supply a term', () => {
+    expect(run('Led B2B pricing', [a])).toMatchObject({ term: 'B2B' })
+    expect(run('Led B2B pricing', [a], { skills: ['B2B marketing'] }).ok).toBe(true)
+    expect(run('Worked with Jordan on pricing', [a])).toMatchObject({ term: 'Jordan' })
+    expect(run('Worked with Jordan on pricing', [a], { personName: 'Jordan Rivera' }).ok).toBe(true)
+  })
+  it('does not count the first word of the line or of a sentence, months, weekdays or I', () => {
+    expect(run('Led pricing. Then moved plans. Shipped in March, then on Friday', [a]).ok).toBe(true)
+    expect(run('Shipped it: Plans moved', [a]).ok).toBe(true)
+    expect(run('Where I led pricing', [a]).ok).toBe(true)
+  })
+  it('judges a capitalised word after the first sentence', () => {
+    expect(run('Grew revenue. Then Expanded to Europe', [ach('a2', 'Grew revenue')])).toMatchObject({ term: 'Expanded' })
+    expect(run('Grew revenue. Then Expanded to Europe', [ach('a2', 'Grew revenue, then expanded to Europe')]).ok).toBe(true)
+    expect(run('Grew revenue. Then expanded to Europe', [ach('a2', 'Grew revenue')])).toMatchObject({ term: 'Europe' })
+  })
+  it('keeps number problems ahead of term problems', () => {
+    expect(run('Cut costs 90% at Google', [ach('a2', 'Cut costs 30%')])).toEqual({ ok: false, problem: 'number-not-in-records' })
+  })
+
+  it('refuses spelled-out numbers and multipliers the records do not have', () => {
+    for (const w of ['sixty', 'doubled', 'tripled', 'twice', 'half', 'dozen', 'hundred', 'thousand', 'million', 'tenfold', 'fivefold', 'twenty', 'one', 'nineteen']) {
+      expect(run(`Grew pricing revenue ${w} over plans`, [a]), w).toEqual({ ok: false, problem: 'number-not-in-records', term: w })
+    }
+    expect(run('Increased revenue sixty percent and doubled conversion', [a])).toMatchObject({ problem: 'number-not-in-records', term: 'sixty' })
+  })
+  it('lets a spelled-out number through when the records say the same word', () => {
+    expect(run('Doubled conversion', [ach('a2', 'doubled conversion in two quarters')]).ok).toBe(true)
+    expect(run('Cut ticket time in two quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(true)
+    expect(run('Cut ticket time in three quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(false)
+  })
+  it('does not treat "one of", ordinals or other words as numbers', () => {
+    expect(run('Was one of the pricing owners', [a]).ok).toBe(true)
+    expect(run('Led the first and second pricing plans, a number of them', [a]).ok).toBe(true)
+    expect(run('Led someone onto pricing and often', [a]).ok).toBe(true)
+  })
+})

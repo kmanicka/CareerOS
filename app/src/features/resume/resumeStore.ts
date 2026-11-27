@@ -1,6 +1,6 @@
 import { createStore } from 'zustand'
 import { AiError, aiMessage } from '../../ai/errors'
-import { PROBLEM_WORDS, applyEdit, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
+import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
@@ -82,7 +82,7 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
           const stored = shown ? await repo.resumes.get(shown.id) : null
           if (!stored) return PROBLEM_WORDS.gone
           const res = applyEdit(stored, lineId, text, await repo.records.all())
-          if (!res.ok) return PROBLEM_WORDS[res.problem]
+          if (!res.ok) return wordsFor(res.problem, res.term)
           await repo.resumes.put(res.doc)
           set({ saveError: null })
           await refresh()

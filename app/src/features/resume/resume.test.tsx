@@ -45,17 +45,14 @@ const lineItem = (text: string | RegExp) => screen.getByText(text).closest('li')
 const asBlob = (data: Blob | string): Blob => (typeof data === 'string' ? new Blob([data]) : data)
 
 describe('buildResume', () => {
-  it('saves a new version from the checked lines plus education and credentials built from the records', async () => {
+  it('saves a new version of the checked lines only; education and credentials are written when it is shown', async () => {
     const { repo, rt, prompts } = await setup()
     const { doc, dropped } = await buildResume(repo, rt, TARGET.id)
     expect(dropped).toBe(0)
     expect(prompts).toHaveLength(1)
     expect(doc.targetId).toBe(TARGET.id)
-    expect(doc.lines.map((l) => l.section)).toEqual(['summary', 'experience', 'experience', 'experience', 'skills', 'skills', 'skills', 'education', 'education', 'credentials'])
+    expect(doc.lines.map((l) => l.section)).toEqual(['summary', 'experience', 'experience', 'experience', 'skills', 'skills', 'skills'])
     expect(new Set(doc.lines.map((l) => l.id)).size).toBe(doc.lines.length)
-    expect(doc.lines.filter((l) => l.section === 'education').map((l) => l.text)).toEqual([
-      'Master of Business Administration, Lakeshore University, 2023', 'BSc, Economics, Lakeshore University, 2018'
-    ])
     expect(await repo.resumes.get(doc.id)).toEqual(doc)
   })
   it('sends only non-rejected records', async () => {
@@ -263,6 +260,31 @@ describe('the resume panel', () => {
       fireEvent.blur(within(row).getByRole('textbox'))
       expect(await within(row).findByText('This line no longer rests on anything in your profile.')).toBeTruthy()
     })
+    it('does not save a name the profile lacks, and names it', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      const row = lineItem(/Led the migration to usage-based pricing and added/)
+      await edit(row, 'Led the migration to usage-based pricing at Stripe as Head of Payments.')
+      expect(await within(row).findByText('"Stripe" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+      expect((await latest(repo)).lines.some((l) => l.text.includes('Stripe'))).toBe(false)
+    })
+    it('does not save a spelled-out number the profile lacks', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const row = lineItem(/Raised trial-to-active/)
+      await edit(row, 'Raised trial-to-active conversion and doubled it.')
+      expect(await within(row).findByText('"doubled" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+    })
+    it('judges words the person types only by the name and number rules, not the posting\'s wording', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      await edit(lineItem(/Raised trial-to-active/), 'Raised trial-to-active conversion for payments and billing.')
+      await screen.findByText('Raised trial-to-active conversion for payments and billing.')
+      expect((await latest(repo)).lines.some((l) => l.text.includes('payments and billing'))).toBe(true)
+    })
     it('does not save an empty line', async () => {
       const { mount } = await setup()
       mount()
@@ -361,6 +383,31 @@ describe('the resume panel', () => {
       expect(red.querySelector('del')?.textContent).toContain('and added')
       expect(red.textContent).toContain('Senior Product Manager, Monetization · Northwind Labs · Jan 2025 – Present')
       expect(red.textContent).toContain('Jordan Rivera')
+    })
+  })
+
+  describe('education and credentials', () => {
+    it('follow the profile as it is now, without building again', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      expect(screen.getByText('Master of Business Administration, Lakeshore University, 2023')).toBeTruthy()
+      cleanup()
+      const mba = (await repo.records.get('rec_edu_mba'))!
+      await repo.records.put({ ...mba, degree: 'MS', school: 'Harbor College' } as Rec)
+      await repo.records.put({ id: 'rec_cred_new', kind: 'credential', name: 'Pricing Certificate', issued: '2026', prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 'x' })
+      mount()
+      expect(await screen.findByText('MS, Harbor College, 2023')).toBeTruthy()
+      expect(screen.getByText('Pricing Certificate, 2026')).toBeTruthy()
+      expect(screen.queryByText(/Lakeshore University, 2023/)).toBeNull()
+      expect(await repo.resumes.all()).toHaveLength(1)
+    })
+    it('have no edit, move or remove', async () => {
+      const { mount } = await setup()
+      mount()
+      await write()
+      const row = lineItem(/Lakeshore University, 2023/)
+      expect(within(row).queryAllByRole('button').filter((b) => /Edit|Move|Remove/.test(b.textContent ?? ''))).toEqual([])
     })
   })
 

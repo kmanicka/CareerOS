@@ -60,7 +60,7 @@ export function numbersIn(text: string): string[] {
   return out
 }
 
-export type LineProblem = 'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records'
+export type LineProblem = 'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records' | 'term-not-in-records'
 
 // Only descriptive fields are evidence for figures; dates, phone, email and url never are.
 const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
@@ -78,7 +78,7 @@ const DATE_FIELDS: Record<string, string[]> = {
   credential: ['issued']
 }
 
-function recordText(r: Rec): string {
+export function recordText(r: Rec): string {
   const rec = r as unknown as Record<string, unknown>
   const parts = EVIDENCE_FIELDS[r.kind].map((k) => rec[k]).filter((v): v is string => typeof v === 'string')
   if (r.kind === 'achievement') parts.push(...r.numbers)
@@ -94,10 +94,63 @@ function recordYears(r: Rec): string[] {
   })
 }
 
-export function checkLine(
-  line: { text: string; restsOn: Id[] },
-  byId: Map<Id, Rec>
-): { ok: true; needsConfirm: boolean } | { ok: false; problem: LineProblem } {
+// Words as the term and number-word checks read them: lower case, possessive 's removed, dots kept inside (Node.js).
+const WORD = /[\p{L}\p{N}](?:[\p{L}\p{N}.'’]*[\p{L}\p{N}])?/gu
+const bare = (w: string) => w.replace(/['’]s$/i, '')
+/** The words of a text, lower case, for whole-word comparison. */
+export function wordsOf(text: string): string[] {
+  return [...text.normalize('NFKC').matchAll(WORD)].map((m) => bare(m[0]).toLowerCase())
+}
+
+const NOT_TERMS = new Set([
+  'i', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
+  'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec',
+  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'mon', 'tue', 'tues', 'wed', 'thu', 'thur', 'thurs', 'fri', 'sat', 'sun'
+])
+
+/**
+ * Proper terms in a line: a capitalised word that does not start the line or a sentence, a token of two or more capitals
+ * (acronyms, digits allowed), and any mixed-case or dotted token. Month and weekday names and "I" are not terms.
+ */
+export function properTerms(text: string): string[] {
+  const s = text.normalize('NFKC')
+  const out: string[] = []
+  const seen = new Set<string>()
+  for (const m of s.matchAll(WORD)) {
+    const t = bare(m[0])
+    const low = t.toLowerCase()
+    if (/^\d/.test(t) || NOT_TERMS.has(low) || seen.has(low)) continue
+    const capitals = (t.match(/\p{Lu}/gu) ?? []).length
+    const acronym = capitals >= 2 && /^[\p{Lu}\p{N}]+$/u.test(t)
+    const mixed = /\p{Ll}/u.test(t) && /\p{Lu}/u.test(t.slice(1))
+    const dotted = t.includes('.') && t.split('.').some((part) => part.length >= 2)
+    let proper = acronym || mixed || dotted
+    if (!proper && /^\p{Lu}\p{Ll}/u.test(t)) {
+      const before = s.slice(0, m.index).replace(/[\s"'“‘(\[•*–-]+$/u, '')
+      proper = before !== '' && !/[.!?:]$/.test(before)
+    }
+    if (proper) { seen.add(low); out.push(t) }
+  }
+  return out
+}
+
+const NUMBER_WORDS = /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold)(?![\p{L}\p{N}])/giu
+
+/** Spelled-out numbers and multipliers in a text, lower case, in order. */
+export function numberWordsIn(text: string): string[] {
+  return [...text.normalize('NFKC').matchAll(NUMBER_WORDS)].map((m) => m[1].toLowerCase())
+}
+
+export type LineContext = {
+  /** Names of the person's skills that are not rejected: a skill may be named in any line. */
+  skills?: string[]
+  personName?: string
+  /** Records, beyond those the line rests on, whose wording may supply its terms (the line's position). */
+  extraIds?: Id[]
+}
+export type LineResult = { ok: true; needsConfirm: boolean } | { ok: false; problem: LineProblem; term?: string }
+
+export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, Rec>, context?: LineContext): LineResult {
   if (line.restsOn.length === 0) return { ok: false, problem: 'no-basis' }
   const recs: Rec[] = []
   for (const id of line.restsOn) {
@@ -111,6 +164,19 @@ export function checkLine(
   const supported = (n: string) =>
     have.has(n) || (/^\d{4}$/.test(n) && +n >= 1950 && +n <= 2099 && years.has(n))
   if (!numbersIn(line.text).every(supported)) return { ok: false, problem: 'number-not-in-records' }
+
+  const words = new Set(recs.flatMap((r) => wordsOf(recordText(r))))
+  const spelled = numberWordsIn(line.text).find((w) => !words.has(w))
+  if (spelled) return { ok: false, problem: 'number-not-in-records', term: spelled }
+
+  const extra = (context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? wordsOf(recordText(r)) : [] })
+  const known = new Set([
+    ...words, ...extra,
+    ...(context?.skills ?? []).flatMap(wordsOf),
+    ...wordsOf(context?.personName ?? '')
+  ])
+  const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
+  if (unknown) return { ok: false, problem: 'term-not-in-records', term: unknown }
   return { ok: true, needsConfirm: recs.some((r) => r.prov.review === 'unreviewed') }
 }
 

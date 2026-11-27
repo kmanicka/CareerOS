@@ -1,7 +1,7 @@
 import { AiError } from '../../ai/errors'
 import { checkLines, writeResume } from '../../ai/tasks/writeResume'
 import { runTask } from '../../ai/task'
-import { codeLines, versionsFor } from '../../export/resumeModel'
+import { versionsFor } from '../../export/resumeModel'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { ResumeDoc } from '../../model/types'
@@ -18,8 +18,7 @@ export class ResumeError extends Error {
 }
 
 /**
- * Asks Claude for lines aimed at one job, keeps only those the records support, adds education and credentials
- * from the records, and saves the result as a new version. Earlier versions stay.
+ * Asks Claude for lines aimed at one job, keeps only those the records support, and saves the result as a new version. Earlier versions stay.
  */
 export async function buildResume(repo: Repo, rt: Runtime, targetId: string): Promise<{ doc: ResumeDoc; dropped: number }> {
   const target = await repo.targets.get(targetId)
@@ -41,7 +40,7 @@ export async function buildResume(repo: Repo, rt: Runtime, targetId: string): Pr
   const earlier = versionsFor(await repo.resumes.all(), targetId)[0]
   let createdAt = new Date().toISOString()
   if (earlier && createdAt <= earlier.createdAt) createdAt = new Date(Date.parse(earlier.createdAt) + 1).toISOString()
-  const lines = [...again.lines, ...codeLines(now)].map((l) => ({ ...l, id: newId('line') }))
+  const lines = again.lines.map((l) => ({ ...l, id: newId('line') }))
   const doc: ResumeDoc = { id: newId('res'), targetId, lines, createdAt }
   await repo.resumes.put(doc)
   return { doc, dropped }

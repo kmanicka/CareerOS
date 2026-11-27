@@ -17,14 +17,22 @@ export const PROBLEM_WORDS: Record<Problem, string> = {
   'no-basis': 'This line no longer rests on anything in your profile.',
   'unknown-record': 'This line no longer rests on anything in your profile.',
   'wrong-basis': 'This line no longer rests on anything in your profile.',
+  'term-not-in-records': "A name or term in this line isn't in your profile. Add it there first, or change the line.",
   'rejected-record': 'This line rests on something you rejected.',
   empty: "A line can't be empty. Remove it instead.",
   locked: "This line comes from your profile. Change it there, or remove it here.",
   gone: "This line isn't in the resume any more."
 }
 
+/** The reason in words. A term or spelled-out number that is not in the profile is named. */
+export const wordsFor = (problem: Problem, term?: string): string =>
+  term && (problem === 'term-not-in-records' || problem === 'number-not-in-records')
+    ? `"${term}" isn't in your profile. Add it there first, or change the line.`
+    : PROBLEM_WORDS[problem]
+
 export type CheckedLine = Omit<ResumeLine, 'id'>
-export interface ArrLine { line: ResumeLine; problem: ResumeProblem | null }
+/** `generated` lines are written from the current records every time and are not stored in the document. */
+export interface ArrLine { line: ResumeLine; problem: ResumeProblem | null; term?: string; generated?: boolean }
 export interface ArrGroup { positionId?: Id; heading?: string; lines: ArrLine[] }
 export interface ArrSection { section: Section; title: string; groups: ArrGroup[] }
 export interface Arranged { name: string; contact: string; sections: ArrSection[]; orphans: ArrLine[] }
@@ -76,10 +84,17 @@ export function headerOf(records: Rec[]): { name: string; contact: string } {
 /** The document's lines in sections and positions, each checked against the records as they are now. */
 export function arrange(doc: ResumeDoc, records: Rec[]): Arranged {
   const byId = byIdOf(records)
-  const judged: ArrLine[] = doc.lines.map((l) => {
+  const judge = (l: ResumeLine): ArrLine => {
     const r = inspectLine(l, byId)
-    return r.ok ? { line: { ...l, needsConfirm: r.needsConfirm }, problem: null } : { line: { ...l, needsConfirm: false }, problem: r.problem }
-  })
+    return r.ok
+      ? { line: { ...l, needsConfirm: r.needsConfirm }, problem: null }
+      : { line: { ...l, needsConfirm: false }, problem: r.problem, ...(r.term ? { term: r.term } : {}) }
+  }
+  // Education and credentials are written from the records as they are now; any stored in an older document are ignored.
+  const judged: ArrLine[] = [
+    ...doc.lines.filter((l) => l.section !== 'education' && l.section !== 'credentials').map(judge),
+    ...codeLines(records).map((c) => ({ ...judge({ ...c, id: `gen_${c.restsOn[0]}` }), generated: true }))
+  ]
   const positions = positionsOf(records)
   const placed = new Set(positions.map((p) => p.id))
   const sections: ArrSection[] = []
@@ -166,7 +181,7 @@ export function fileNameFor(name: string, company: string, ext: 'docx' | 'pdf'):
 export const versionsFor = (all: ResumeDoc[], targetId: Id): ResumeDoc[] =>
   all.filter((d) => d.targetId === targetId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
 
-export type EditResult = { ok: true; doc: ResumeDoc } | { ok: false; problem: Problem }
+export type EditResult = { ok: true; doc: ResumeDoc } | { ok: false; problem: Problem; term?: string }
 
 /** Retypes one line if the new words still rest on its records. The line keeps what it rests on. */
 export function applyEdit(doc: ResumeDoc, lineId: Id, text: string, records: Rec[]): EditResult {
@@ -176,7 +191,7 @@ export function applyEdit(doc: ResumeDoc, lineId: Id, text: string, records: Rec
   const next = text.replace(/\s+/g, ' ').trim()
   if (next === '') return { ok: false, problem: 'empty' }
   const r = inspectLine({ ...line, text: next }, byIdOf(records))
-  if (!r.ok) return { ok: false, problem: r.problem }
+  if (!r.ok) return { ok: false, problem: r.problem, ...(r.term ? { term: r.term } : {}) }
   return { ok: true, doc: { ...doc, lines: doc.lines.map((l) => (l.id === lineId ? { ...l, text: next, needsConfirm: r.needsConfirm } : l)) } }
 }
 

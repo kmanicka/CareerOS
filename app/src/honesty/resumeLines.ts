@@ -5,17 +5,22 @@ import { checkLine, type LineProblem } from './checks'
 
 export type ResumeProblem = LineProblem | 'wrong-basis'
 export type LineShape = { section: Section; positionId?: Id; text: string; restsOn: Id[] }
-export type Inspected = { ok: true; needsConfirm: boolean } | { ok: false; problem: ResumeProblem }
+export type Inspected = { ok: true; needsConfirm: boolean } | { ok: false; problem: ResumeProblem; term?: string }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
  * The honesty line check plus the shape of each section:
- * an experience line names a position that is not rejected and rests only on that position or its achievements;
+ * an experience line names a position that is not rejected, rests only on that position or its achievements, and on at least one achievement;
  * a skills line is the name of a skill record it rests on; education and credentials lines rest only on their own kind.
  */
 export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
-  const base = checkLine(line, byId)
+  const records = [...byId.values()].filter((r) => r.prov.review !== 'rejected')
+  const base = checkLine(line, byId, {
+    skills: records.flatMap((r) => (r.kind === 'skill' ? [r.name] : [])),
+    personName: records.find((r) => r.kind === 'person')?.name,
+    extraIds: line.positionId ? [line.positionId] : []
+  })
   if (!base.ok) return base
   const recs = line.restsOn.map((id) => byId.get(id) as Rec)
   const wrong: Inspected = { ok: false, problem: 'wrong-basis' }
@@ -27,7 +32,9 @@ export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
       if (pos.kind !== 'position') return wrong
       if (pos.prov.review === 'rejected') return { ok: false, problem: 'rejected-record' }
       const mine = recs.every((r) => r.id === pos.id || (r.kind === 'achievement' && r.positionId === pos.id))
-      return mine ? base : wrong
+      if (!mine) return wrong
+      // It must rest on something the person did there, not on the position alone.
+      return recs.some((r) => r.kind === 'achievement') ? base : { ok: false, problem: 'no-basis' }
     }
     case 'skills':
       return recs.some((r) => r.kind === 'skill' && same(r.name, line.text)) ? base : wrong
