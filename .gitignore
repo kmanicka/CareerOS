@@ -9,3 +9,7 @@ node_modules/
 app/out/
 app/test-results/
 app/playwright-report/
+
+# CircleCI testsuite: local impact data and state
+.circleci/impact-*.json
+.circleci/state-*/
