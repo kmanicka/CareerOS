@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { titleOf } from '../../domain/targets'
 import type { ReqTier, Target } from '../../model/types'
 import { Banner, Button, Entry, Field, Select, Tag } from '../../ui'
 import { STATUSES, TIER_HEADINGS, type TargetEdit } from './targetLogic'
@@ -12,8 +13,6 @@ const TIER_LABEL: Record<ReqTier, string> = {
 }
 const TIER_ORDER: ReqTier[] = ['gate', 'core', 'listed', 'boilerplate']
 const HEADINGS = ([1, 2, 3, 4] as const).map((t) => TIER_HEADINGS[t])
-
-export const titleOf = (t: Pick<Target, 'company' | 'role'>) => `${t.company} · ${t.role}`
 
 /** True when the posting is more than 21 days old. */
 export function postedLong(postedOn: string | undefined, today: Date): boolean {

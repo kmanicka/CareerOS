@@ -13,7 +13,8 @@ import {
   parseTop
 } from './parse'
 import { parseSection } from './read'
-import { TextIndex, pageBody, pageUrl, parseTree } from './tree'
+import { pageBody } from '../../../ingest/pageText'
+import { TextIndex, pageUrl, parseTree } from './tree'
 
 const V = 'https://www.linkedin.com/in/jordan-rivera-demo'
 const section = (s: 'experience' | 'education' | 'skills' | 'certifications') => {

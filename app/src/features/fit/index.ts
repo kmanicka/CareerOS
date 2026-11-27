@@ -1,9 +1,7 @@
 export { TargetScreen } from './TargetScreen'
 export { createFitStore } from './fitStore'
+export { FitError, NOT_FOUND, NO_PROFILE } from '../../domain/profile'
 export {
-  FitError,
-  NOT_FOUND,
-  NO_PROFILE,
   NO_REQUIREMENTS,
   RESULT_LABELS,
   VERDICT_WORDS,

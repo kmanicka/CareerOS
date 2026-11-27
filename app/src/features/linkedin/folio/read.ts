@@ -20,7 +20,8 @@ import {
   parseTop,
   readPart
 } from './parse'
-import { TextIndex, pageBody, pageUrl, parseTree, subtree, type TreeNode } from './tree'
+import { pageBody } from '../../../ingest/pageText'
+import { TextIndex, pageUrl, parseTree, subtree, type TreeNode } from './tree'
 import { emptyProfile, type FolioProfile, type ListSection } from './types'
 
 export const BASE = 'https://www.linkedin.com'

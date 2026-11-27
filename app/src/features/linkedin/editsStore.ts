@@ -3,7 +3,7 @@ import { AiError, aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { FitError } from '../fit/fit'
+import { FitError } from '../../domain/profile'
 import { SAVE_FAILED } from '../messages'
 import {
   EditsError,

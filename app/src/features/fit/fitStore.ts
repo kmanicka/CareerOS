@@ -4,7 +4,8 @@ import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { SAVE_FAILED } from '../messages'
-import { FitError, profileChanged, readPastedPosting, runFit, usable } from './fit'
+import { FitError, usable } from '../../domain/profile'
+import { profileChanged, readPastedPosting, runFit } from './fit'
 
 export interface FitState {
   loaded: boolean

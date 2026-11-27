@@ -7,11 +7,10 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Source, Status, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { BROWSER_UNAVAILABLE, LINK_FAILED } from '../messages'
+import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
 
 export const DUPLICATE = 'You already have this job'
-export const POSTING_TOO_SHORT = `We couldn't read a posting from that. Paste the whole job posting: it needs at least ${MIN_CHARS} characters.`
 export const STATUSES: Status[] = [
   'To apply',
   'Applied',

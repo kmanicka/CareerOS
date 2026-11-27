@@ -4,7 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Id, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Field, Redline, Tag, TextArea } from '../../ui'
-import { KIND_LABEL, labelOf } from '../profile/recordFields'
+import { KIND_LABEL, labelOf } from '../../domain/labels'
 import {
   CHANGED,
   COPY_FAILED,

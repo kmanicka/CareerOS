@@ -4,7 +4,7 @@ import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor }
 import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { FitError } from '../fit/fit'
+import { FitError } from '../../domain/profile'
 import { SAVE_FAILED } from '../messages'
 import { ResumeError, buildResume } from './build'
 

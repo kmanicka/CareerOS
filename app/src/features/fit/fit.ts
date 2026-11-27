@@ -8,7 +8,8 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { FitRead, FitResult, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { POSTING_TOO_SHORT } from '../targets/targetLogic'
+import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
+import { POSTING_TOO_SHORT } from '../messages'
 
 export const VERDICT_WORDS: Record<Verdict, string> = {
   apply: 'Apply',
@@ -26,23 +27,9 @@ export const GROUPS: { tier: Exclude<ReqTier, 'boilerplate'>; heading: string }[
   { tier: 'core', heading: 'Core' },
   { tier: 'listed', heading: 'Also listed' }
 ]
-export const NO_PROFILE = 'Add your resume first, so there is something to compare this job with.'
 export const NO_REQUIREMENTS = 'Paste the posting text to get a fit read.'
-export const NOT_FOUND = "This job isn't here any more."
 export const NOTHING_TO_DO = 'Nothing to do'
 export const DEFAULT_APPLY = 'Tailor your resume and apply'
-
-/** Why a fit read was not made, in words to show the person. Nothing was saved. */
-export class FitError extends Error {
-  constructor(
-    public code: 'no-target' | 'no-profile' | 'no-requirements' | 'posting',
-    message: string
-  ) {
-    super(message)
-  }
-}
-
-export const usable = (records: Rec[]): Rec[] => records.filter((r) => r.prov.review !== 'rejected')
 
 /** Requirements by heading. Boilerplate is returned apart, because it is never counted. */
 export function groupRequirements(reqs: Requirement[]) {
