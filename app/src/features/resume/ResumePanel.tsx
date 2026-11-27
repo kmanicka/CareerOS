@@ -17,6 +17,7 @@ import { DownloadDrawer } from './DownloadDrawer'
 import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
 import './resume.css'
+import { SaveError } from '../SaveError'
 
 export const NEED_FIT_FIRST = 'Read the fit first.'
 /** One count at the top of the resume, in place of a tag on every line. */
@@ -76,14 +77,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
   return (
     <section className="resume stack" aria-label="Tailored resume">
       <h2>Tailored resume</h2>
-      {s.saveError && (
-        <div className="head-block row-start">
-          <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
 
       {!doc || !arranged || !page ? (

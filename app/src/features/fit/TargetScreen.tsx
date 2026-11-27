@@ -11,6 +11,7 @@ import { NOT_FOUND, NO_PROFILE } from '../../domain/profile'
 import { NO_REQUIREMENTS } from './fit'
 import { createFitStore } from './fitStore'
 import './fit.css'
+import { SaveError } from '../SaveError'
 
 const Back = () => (
   <a className="back-link" href="#/targets">
@@ -140,14 +141,7 @@ export function TargetScreen({
       <Back />
       <h1>{titleOf(t)}</h1>
       {(t.location || t.pay) && <p className="lede">{[t.location, t.pay].filter(Boolean).join(' · ')}</p>}
-      {s.saveError && (
-        <div className="head-block row-start">
-          <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
       {body}
     </main>

@@ -17,6 +17,7 @@ import {
 } from './edits'
 import { createEditsStore, type EditsStore } from './editsStore'
 import './linkedin.css'
+import { SaveError } from '../SaveError'
 
 const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
 const COPIED_FOR_MS = 2000
@@ -220,14 +221,7 @@ export function EditsPanel({
   return (
     <section className="linkedin-edits stack-tight" aria-label="LinkedIn">
       <h2>LinkedIn</h2>
-      {s.saveError && (
-        <div className="head-block row-start">
-          <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
 
       {!snapshot ? (
