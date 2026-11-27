@@ -64,7 +64,7 @@ export type ProfileStore = ReturnType<typeof createProfileStore>
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
   let running: AbortController | null = null
-  return createStore<ProfileState>()((set, get) => {
+  return createStore<ProfileState>()((set, _get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources, loaded: true, loadError: false })
