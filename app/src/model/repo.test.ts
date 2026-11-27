@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { localRuntime } from '../runtime/local'
+import { createRepo } from './repo'
+import { newId, type FitRead, type Rec, type Source, type Target, type ResumeDoc } from './types'
+
+const T = '2026-01-01T00:00:00.000Z'
+const mk = () => createRepo(localRuntime().store)
+const src = (id: string): Source => ({ id, kind: 'typed', name: 'Notes', text: 'Jordan Rivera led Acme billing.', addedAt: T })
+const skill = (id: string, sourceId: string): Rec => ({
+  id, kind: 'skill', name: 'SQL', updatedAt: T, prov: { sourceId, quote: 'SQL', review: 'unreviewed' }
+})
+const target = (id: string): Target => ({
+  id, sourceId: 's1', company: 'Globex', role: 'Analyst', requirements: [{ id: 'r1', text: 'SQL', tier: 'core', quote: 'SQL' }],
+  knockouts: [], tier: 2, tierSetBy: 'app', reason: 'fits', nextStep: 'apply', status: 'To apply', addedAt: T
+})
+const fit = (id: string, targetId: string, createdAt: string): FitRead => ({
+  id, targetId, items: [{ requirementId: 'r1', result: 'met', recordIds: ['k1'], note: 'n' }], gaps: [], verdict: 'apply', reason: 'ok', createdAt
+})
+const resume = (id: string): ResumeDoc => ({
+  id, targetId: 't1', createdAt: T, lines: [{ id: 'l1', section: 'skills', text: 'SQL', restsOn: ['k1'], needsConfirm: false }]
+})
+
+describe('repo collections', () => {
+  it('puts, gets, lists and removes in every collection', async () => {
+    const repo = mk()
+    const cases = [
+      [repo.sources, src('s1'), src('s2')],
+      [repo.records, skill('k1', 's1'), skill('k2', 's1')],
+      [repo.targets, target('t1'), target('t2')],
+      [repo.fitReads, fit('f1', 't1', T), fit('f2', 't1', T)],
+      [repo.resumes, resume('u1'), resume('u2')]
+    ] as const
+    for (const [col, a, b] of cases) {
+      const c = col as { all(): Promise<unknown[]>; get(id: string): Promise<unknown>; put(d: never): Promise<void>; remove(id: string): Promise<void> }
+      await c.put(a as never)
+      await c.put(b as never)
+      expect(await c.get(a.id)).toEqual(a)
+      expect(await c.get('nope')).toBeNull()
+      expect(await c.all()).toHaveLength(2)
+      await c.remove(a.id)
+      expect(await c.get(a.id)).toBeNull()
+      expect(await c.all()).toEqual([b])
+    }
+  })
+
+  it('stores direction, null until set', async () => {
+    const repo = mk()
+    expect(await repo.direction()).toBeNull()
+    await repo.setDirection({ wants: 'billing analytics', limits: 'remote only', skipped: false })
+    expect(await repo.direction()).toEqual({ wants: 'billing analytics', limits: 'remote only', skipped: false })
+  })
+})
+
+describe('newId', () => {
+  it('has prefix, safe characters and at least 12 random characters', () => {
+    const a = newId('rec')
+    expect(a).toMatch(/^rec_[A-Za-z0-9_]{12,}$/)
+    expect(newId('rec')).not.toBe(a)
+  })
+})
+
+describe('repo operations', () => {
+  it('setReview changes only prov.review', async () => {
+    const repo = mk()
+    const before = skill('k1', 's1')
+    await repo.records.put(before)
+    await repo.setReview('k1', 'confirmed')
+    const after = (await repo.records.get('k1'))!
+    expect(after.prov.review).toBe('confirmed')
+    expect({ ...after, prov: { ...after.prov, review: 'unreviewed' } }).toEqual(before)
+    await expect(repo.setReview('missing', 'rejected')).resolves.toBeUndefined()
+  })
+
+  it('removeSource removes its records and leaves others', async () => {
+    const repo = mk()
+    await repo.sources.put(src('s1'))
+    await repo.sources.put(src('s2'))
+    await repo.records.put(skill('k1', 's1'))
+    await repo.records.put(skill('k2', 's2'))
+    await repo.removeSource('s1')
+    expect(await repo.sources.all()).toEqual([src('s2')])
+    expect((await repo.records.all()).map((r) => r.id)).toEqual(['k2'])
+  })
+
+  it('latestFit returns the newest for that target', async () => {
+    const repo = mk()
+    await repo.fitReads.put(fit('f1', 't1', '2026-01-01T00:00:00.000Z'))
+    await repo.fitReads.put(fit('f2', 't1', '2026-03-01T00:00:00.000Z'))
+    await repo.fitReads.put(fit('f3', 't1', '2026-02-01T00:00:00.000Z'))
+    await repo.fitReads.put(fit('f4', 't2', '2026-09-01T00:00:00.000Z'))
+    expect((await repo.latestFit('t1'))!.id).toBe('f2')
+    expect(await repo.latestFit('none')).toBeNull()
+  })
+
+  it('wipe empties everything', async () => {
+    const repo = mk()
+    await repo.sources.put(src('s1'))
+    await repo.records.put(skill('k1', 's1'))
+    await repo.targets.put(target('t1'))
+    await repo.fitReads.put(fit('f1', 't1', T))
+    await repo.resumes.put(resume('u1'))
+    await repo.setDirection({ wants: 'x', limits: 'y', skipped: true })
+    await repo.wipe()
+    for (const c of [repo.sources, repo.records, repo.targets, repo.fitReads, repo.resumes]) expect(await c.all()).toEqual([])
+    expect(await repo.direction()).toBeNull()
+  })
+})

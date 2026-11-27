@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { localRuntime } from '../runtime/local'
+import { createRepo, type Repo } from './repo'
+import { exportBackup, importBackup } from './backup'
+import type { Rec } from './types'
+
+const T = '2026-01-01T00:00:00.000Z'
+
+async function seeded(): Promise<Repo> {
+  const repo = createRepo(localRuntime().store)
+  await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera, Acme', addedAt: T })
+  const recs: Rec[] = [
+    { id: 'p1', kind: 'person', name: 'Jordan Rivera', updatedAt: T, prov: { sourceId: 's1', quote: 'Jordan Rivera', review: 'confirmed' } },
+    { id: 'a1', kind: 'achievement', positionId: 'x', text: 'Cut costs 20%', numbers: ['20%'], updatedAt: T, prov: { sourceId: 's1', quote: '20%', review: 'unreviewed' } }
+  ]
+  for (const r of recs) await repo.records.put(r)
+  await repo.targets.put({ id: 't1', sourceId: 's1', company: 'Initech', role: 'Lead', requirements: [], knockouts: ['visa'], tier: 1, tierSetBy: 'person', reason: 'r', nextStep: 'n', status: 'Applied', addedAt: T })
+  await repo.fitReads.put({ id: 'f1', targetId: 't1', items: [], gaps: ['r1'], verdict: 'skip', reason: 'x', createdAt: T })
+  await repo.resumes.put({ id: 'u1', targetId: 't1', createdAt: T, lines: [{ id: 'l1', section: 'summary', text: 'hi', restsOn: [], needsConfirm: true }] })
+  await repo.setDirection({ wants: 'a', limits: 'b', skipped: false })
+  return repo
+}
+
+const dump = async (r: Repo) => ({
+  s: await r.sources.all(), k: await r.records.all(), t: await r.targets.all(),
+  f: await r.fitReads.all(), u: await r.resumes.all(), d: await r.direction()
+})
+
+describe('backup', () => {
+  it('round-trips all data and writes the header', async () => {
+    const a = await seeded()
+    const json = await exportBackup(a)
+    const head = JSON.parse(json)
+    expect(head.app).toBe('careeros')
+    expect(head.schema).toBe(1)
+    expect(new Date(head.exportedAt).toISOString()).toBe(head.exportedAt)
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, json)).toEqual({ ok: true })
+    expect(await dump(b)).toEqual(await dump(a))
+  })
+
+  it('replaces existing data rather than merging', async () => {
+    const a = await seeded()
+    const json = await exportBackup(a)
+    const b = createRepo(localRuntime().store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    await importBackup(b, json)
+    expect((await b.sources.all()).map((s) => s.id)).toEqual(['s1'])
+  })
+
+  it('exports a repo with no direction and re-imports it', async () => {
+    const a = createRepo(localRuntime().store)
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, await exportBackup(a))).toEqual({ ok: true })
+    expect(await b.direction()).toBeNull()
+  })
+
+  it.each([
+    ['{}', 'not-careeros'],
+    ['[]', 'not-careeros'],
+    [JSON.stringify({ app: 'careeros', schema: 2 }), 'newer-schema'],
+    ['{', 'bad-json']
+  ])('rejects %s as %s and changes nothing', async (input, reason) => {
+    const repo = await seeded()
+    const before = await dump(repo)
+    expect(await importBackup(repo, input)).toEqual({ ok: false, reason })
+    expect(await dump(repo)).toEqual(before)
+  })
+
+  it('rejects a careeros file that does not fit the model and changes nothing', async () => {
+    const repo = await seeded()
+    const before = await dump(repo)
+    const bad = JSON.stringify({ app: 'careeros', schema: 1, exportedAt: T, sources: [{ id: 1 }], records: [], targets: [], fitReads: [], resumes: [], direction: null })
+    expect(await importBackup(repo, bad)).toEqual({ ok: false, reason: 'bad-json' })
+    expect(await dump(repo)).toEqual(before)
+  })
+
+  it('strips unknown extra fields', async () => {
+    const a = await seeded()
+    const o = JSON.parse(await exportBackup(a))
+    o.extra = 1
+    o.sources[0].surprise = 'x'
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, JSON.stringify(o))).toEqual({ ok: true })
+    expect(await b.sources.all()).toEqual(await a.sources.all())
+  })
+})

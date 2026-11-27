@@ -1,0 +1,29 @@
+export type Id = string
+export type Review = 'unreviewed' | 'confirmed' | 'rejected'
+export interface Source { id: Id; kind: 'resume' | 'linkedin' | 'link' | 'typed' | 'posting'; name: string; url?: string; text: string; addedAt: string }
+export interface Prov { sourceId: Id; quote: string; review: Review }
+interface Base { id: Id; prov: Prov; updatedAt: string }
+export interface Person extends Base { kind: 'person'; name: string; headline?: string; email?: string; phone?: string; location?: string }
+export interface Position extends Base { kind: 'position'; organization: string; title: string; start?: string; end?: string; location?: string } // dates 'YYYY' or 'YYYY-MM'; end 'present' allowed
+export interface Education extends Base { kind: 'education'; school: string; degree?: string; field?: string; end?: string }
+export interface Credential extends Base { kind: 'credential'; name: string; issuer?: string; issued?: string }
+export interface Skill extends Base { kind: 'skill'; name: string }
+export interface Link extends Base { kind: 'link'; label: string; url: string }
+export interface Achievement extends Base { kind: 'achievement'; positionId?: Id; text: string; numbers: string[] }
+export type Rec = Person | Position | Education | Credential | Skill | Link | Achievement
+export type ReqTier = 'gate' | 'core' | 'listed' | 'boilerplate'
+export interface Requirement { id: Id; text: string; tier: ReqTier; quote: string }
+export type Status = 'To apply' | 'Applied' | 'Recruiter screen' | 'Interviewing' | 'Offer' | 'Rejected' | 'Withdrawn' | 'Skipped'
+export interface Target {
+  id: Id; sourceId: Id; url?: string; company: string; role: string; location?: string; pay?: string; postedOn?: string
+  requirements: Requirement[]; knockouts: string[]; tier: 1 | 2 | 3 | 4; tierSetBy: 'app' | 'person'; reason: string; nextStep: string; status: Status; contact?: string; addedAt: string
+}
+export type FitResult = 'met' | 'partly' | 'transferable' | 'new'
+export type Verdict = 'apply' | 'apply-with-referral' | 'skip'
+export interface FitRead { id: Id; targetId: Id; items: { requirementId: Id; result: FitResult; recordIds: Id[]; note: string }[]; gaps: Id[]; verdict: Verdict; reason: string; createdAt: string }
+export type Section = 'summary' | 'experience' | 'skills' | 'education' | 'credentials'
+export interface ResumeLine { id: Id; section: Section; positionId?: Id; text: string; restsOn: Id[]; needsConfirm: boolean }
+export interface ResumeDoc { id: Id; targetId: Id; lines: ResumeLine[]; createdAt: string }
+export interface Direction { wants: string; limits: string; skipped: boolean }
+export const SCHEMA_VERSION = 1
+export { newId } from './ids'
