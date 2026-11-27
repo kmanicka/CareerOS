@@ -4,8 +4,6 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the app. It ha
 
 ## Track work in GitHub Issues
 
-Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing the app. It has the layers, the feature folder contract and where things go.
-
 All tasks, features, fixes and follow-ups live in [GitHub Issues](https://github.com/kmanicka/CareerOS/issues). Don't keep a separate task list or ledger.
 
 1. Before you start, find the issue for the work, or open one.
