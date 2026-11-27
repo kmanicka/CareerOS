@@ -37,7 +37,7 @@ export function aRecord<K extends Rec['kind']>(kind: K, fields: RecFields<K>): R
     unknown
   >
   if (kind === 'achievement') rec.numbers ??= []
-  return rec as RecOf<K>
+  return rec as unknown as RecOf<K>
 }
 
 /** A job to apply to, with no requirements, at tier 3 and still to apply for. */
