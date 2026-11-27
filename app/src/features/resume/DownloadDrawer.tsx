@@ -5,14 +5,18 @@ import { fileNameFor, type ResumePage } from '../../export/resumeModel'
 import { LibraryLoadError } from '../../libs'
 import type { Runtime } from '../../runtime/types'
 import { Button, Drawer } from '../../ui'
-
-export const NOT_STARTED = "The download didn't start. Try again."
-export const NO_MAKER = "CareerOS couldn't load what it needs to make this file. Check your connection and try again."
-export const TWO_PAGES = 'This runs over two pages. Remove a few lines.'
-export const NO_PDF_NAME = "PDF can't show some characters in your name. Download Word instead."
-export const NO_PDF_LINE = "PDF can't show some characters in this resume. Download Word instead."
-export const confirmCount = (n: number) =>
-  `${n} ${n === 1 ? 'line needs' : 'lines need'} confirming before you send this`
+import {
+  DOWNLOAD_PDF,
+  DOWNLOAD_TITLE,
+  DOWNLOAD_WORD,
+  NOT_STARTED,
+  NO_MAKER,
+  NO_PDF_LINE,
+  NO_PDF_NAME,
+  TWO_PAGES,
+  confirmCount,
+  savedAs
+} from './copy'
 
 /** Word and PDF, from the checked page. Says what it knows about the PDF before the person chooses. */
 export function DownloadDrawer({
@@ -75,23 +79,23 @@ export function DownloadDrawer({
   }
 
   return (
-    <Drawer title="Download your resume" onClose={onClose}>
+    <Drawer title={DOWNLOAD_TITLE} onClose={onClose}>
       <div className="stack-tight">
         {needConfirm > 0 && <p>{confirmCount(needConfirm)}</p>}
         {noPdf && <p role="alert">{noPdf === 'name' ? NO_PDF_NAME : NO_PDF_LINE}</p>}
         {pages !== null && pages > 2 && <p role="alert">{TWO_PAGES}</p>}
         <div className="row-start">
           <Button variant="primary" disabled={busy} onClick={() => void save('docx')}>
-            Download Word
+            {DOWNLOAD_WORD}
           </Button>
           <Button disabled={busy} onClick={() => void save('pdf')}>
-            Download PDF
+            {DOWNLOAD_PDF}
           </Button>
         </div>
         {message && <p role="alert">{message}</p>}
         {saved && (
           <p className="hint" role="status">
-            Saved {saved}
+            {savedAs(saved)}
           </p>
         )}
       </div>

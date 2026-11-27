@@ -1,0 +1,111 @@
+// Every user-facing string the profile screen shows.
+
+// Reading a resume, a link or a LinkedIn profile
+const COULD_NOT_READ = "We couldn't read text from this file"
+export const NO_READER =
+  "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
+export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
+export const LINKEDIN_MAY_BE_PARTIAL = 'LinkedIn may not show everything at once. Check your positions.'
+export const UNSUPPORTED_FILE = `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
+export const SCANNED_FILE = `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
+export const resumeTooShort = (min: number) =>
+  `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${min} characters.`
+export const STOPPED = 'Stopped. Nothing was added.'
+export const someNotRead = (sections: string) => ` Some parts could not be read: ${sections}.`
+export const TYPED_SOURCE = 'Typed by you'
+export const PASTED_RESUME = 'Pasted resume'
+export const PASTED_PAGE = 'Pasted page'
+const YOUR_RESUME = 'your resume'
+export const YOUR_LINKEDIN = 'your LinkedIn profile'
+export const THAT_PAGE = 'that page'
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+export function describeRead(
+  name: string,
+  d: { added: number; dropped: number; skipped: number; fields?: number },
+  where = YOUR_RESUME
+): string {
+  const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
+  if (d.dropped)
+    parts.push(
+      `${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`
+    )
+  if (d.fields)
+    parts.push(
+      `${plural(d.fields, 'detail was', 'details were')} left out because ${d.fields === 1 ? 'its' : 'their'} words aren't in ${where}.`
+    )
+  if (d.skipped)
+    parts.push(
+      `${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`
+    )
+  return parts.join(' ')
+}
+
+// Record fields, by key. A key reads the same in every kind of record.
+export const FIELD_LABELS = {
+  name: 'Name',
+  headline: 'Headline',
+  email: 'Email',
+  phone: 'Phone',
+  location: 'Location',
+  organization: 'Organization',
+  title: 'Title',
+  start: 'Start',
+  end: 'End',
+  school: 'School',
+  degree: 'Degree',
+  field: 'Field of study',
+  issuer: 'Issuer',
+  issued: 'Issued',
+  label: 'Label',
+  url: 'URL',
+  text: 'Achievement'
+}
+
+// ProfileScreen
+export const PROFILE = 'Profile'
+export const INTRO =
+  'Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.'
+export const CONFIRM_ALL = 'Confirm all'
+export const toConfirm = (source: string, n: number) => `${source}: ${n} to confirm`
+export const CONFIRM_ALL_FROM_SOURCE = 'Confirm all from this source'
+export const ADD_BY_HAND = 'Add by hand'
+export const NOTHING_YET = 'Nothing here yet'
+export const NOTHING_YET_HINT = 'Add a resume above, or add a fact by hand. Nothing counts until you confirm it.'
+export const PERSON = 'Person'
+export const EXPERIENCE = 'Experience'
+export const EDUCATION = 'Education'
+export const CREDENTIALS = 'Credentials'
+export const SKILLS = 'Skills'
+export const LINKS = 'Links'
+export const NOT_TIED = 'Not tied to a position'
+
+// AddSource
+export const ADD_RESUME_FILE = 'Add a resume file'
+export const FILE_TYPES = 'PDF, Word (.docx) or text'
+export const RESUME_FILE = 'Resume file'
+export const PASTE_RESUME = 'Paste your resume'
+export const PASTE_RESUME_HINT = 'Or paste its text here. Nothing is used until you confirm it.'
+export const READ_PASTED_TEXT = 'Read pasted text'
+
+// RecordEditor
+export const KIND = 'Kind'
+export const DATE_HINT = 'YYYY or YYYY-MM'
+export const DATE_BAD = 'Use YYYY or YYYY-MM.'
+export const DATE_BAD_END = 'Use YYYY or YYYY-MM, or "present".'
+export const POSITION = 'Position'
+export const CANCEL = 'Cancel'
+export const SAVE = 'Save'
+
+// RecordRow
+export const TO_CONFIRM = 'To confirm'
+export const CONFIRM = 'Confirm'
+export const confirmLabel = (who: string) => `Confirm ${who}`
+export const EDIT = 'Edit'
+export const editLabel = (who: string) => `Edit ${who}`
+export const WHERE_FROM = 'Where this came from'
+export const whereFromLabel = (who: string) => `Where this came from: ${who}`
+export const REJECT = 'Reject'
+export const rejectLabel = (who: string) => `Reject ${who}`
+export const fromSource = (name: string | undefined) => `From ${name ?? 'a source that was removed'}`

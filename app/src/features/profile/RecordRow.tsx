@@ -4,6 +4,18 @@ import { Button, Entry, Tag } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
+import {
+  CONFIRM,
+  EDIT,
+  REJECT,
+  TO_CONFIRM,
+  WHERE_FROM,
+  confirmLabel,
+  editLabel,
+  fromSource,
+  rejectLabel,
+  whereFromLabel
+} from './copy'
 
 export function RecordRow({
   rec,
@@ -37,7 +49,7 @@ export function RecordRow({
     <Entry
       title={titleOf(rec)}
       marked={unreviewed}
-      tags={unreviewed ? <Tag>To confirm</Tag> : undefined}
+      tags={unreviewed ? <Tag>{TO_CONFIRM}</Tag> : undefined}
       meta={meta.length ? meta.map((m, i) => <span key={i}>{m}</span>) : undefined}
     >
       {editing ? (
@@ -54,29 +66,29 @@ export function RecordRow({
         <>
           <div className="row-start">
             {unreviewed && (
-              <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={`Confirm ${who}`}>
-                Confirm
+              <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={confirmLabel(who)}>
+                {CONFIRM}
               </Button>
             )}
-            <Button ref={editButton} onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>
-              Edit
+            <Button ref={editButton} onClick={() => setEditing(true)} aria-label={editLabel(who)}>
+              {EDIT}
             </Button>
             <Button
               variant="ghost"
               onClick={() => setShowWhere((s) => !s)}
               aria-expanded={showWhere}
-              aria-label={`Where this came from: ${who}`}
+              aria-label={whereFromLabel(who)}
             >
-              Where this came from
+              {WHERE_FROM}
             </Button>
             <span className="spacer" />
-            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={`Reject ${who}`}>
-              Reject
+            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={rejectLabel(who)}>
+              {REJECT}
             </Button>
           </div>
           {showWhere && (
             <div className="where" data-testid="where">
-              <div className="hint">From {source?.name ?? 'a source that was removed'}</div>
+              <div className="hint">{fromSource(source?.name)}</div>
               <blockquote>{rec.prov.quote}</blockquote>
             </div>
           )}

@@ -3,10 +3,21 @@ import { wordsFor, type ArrLine } from '../../export/resumeModel'
 import type { Id, Rec } from '../../model/types'
 import { Button, TextArea, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-
-/** Read out for a line with the margin mark: it rests on a fact the person has not confirmed. */
-export const NOT_CONFIRMED_LINE = "Rests on a fact you haven't confirmed."
-const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
+import { RECORD_GONE, REVIEW_WORDS } from '../messages'
+import {
+  CHANGE_BACK,
+  CONFIRM,
+  DONE,
+  EDIT,
+  EDIT_THIS_LINE,
+  LINE_RESTS_ON,
+  MOVE_DOWN,
+  MOVE_UP,
+  NOT_CONFIRMED_LINE,
+  NOT_IN_DOWNLOAD,
+  REMOVE,
+  actionOn
+} from './copy'
 const snippet = (t: string) => (t.length > 60 ? `${t.slice(0, 59)}…` : t)
 
 /** The records a line rests on, each with its review state and a way to confirm it. */
@@ -22,13 +33,13 @@ function Basis({
   onConfirm: (id: Id) => void
 }) {
   return (
-    <ul className="plain-list resume-basis" aria-label="What this line rests on">
+    <ul className="plain-list resume-basis" aria-label={LINE_RESTS_ON}>
       {ids.map((id) => {
         const r = records.find((x) => x.id === id)
         if (!r)
           return (
             <li key={id}>
-              <span>A record that is no longer in your profile</span>
+              <span>{RECORD_GONE}</span>
             </li>
           )
         return (
@@ -39,7 +50,7 @@ function Basis({
             <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
               <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
-                Confirm
+                {CONFIRM}
               </Button>
             )}
           </li>
@@ -123,7 +134,7 @@ export function LineEditor({
           }}
         >
           <TextArea
-            label="Edit this line"
+            label={EDIT_THIS_LINE}
             value={draft}
             onChange={(v) => {
               setDraft(v)
@@ -138,10 +149,10 @@ export function LineEditor({
           )}
           <div className="row-start">
             <Button variant="primary" onClick={() => void commit()}>
-              Done
+              {DONE}
             </Button>
             <Button variant="ghost" onClick={changeBack}>
-              Change it back
+              {CHANGE_BACK}
             </Button>
           </div>
         </div>
@@ -152,7 +163,7 @@ export function LineEditor({
               {line.text}
             </button>
             {line.needsConfirm && <span className="sr-only">{NOT_CONFIRMED_LINE}</span>}
-            {problem && <Tag tone="del">Not in the download</Tag>}
+            {problem && <Tag tone="del">{NOT_IN_DOWNLOAD}</Tag>}
           </div>
           {problem && <p className="hint">{wordsFor(problem, term)}</p>}
           {open && <Basis ids={line.restsOn} records={records} busy={busy} onConfirm={onConfirm} />}
@@ -162,30 +173,35 @@ export function LineEditor({
                 <Button
                   variant="ghost"
                   disabled={busy || !!problem}
-                  aria-label={`Edit: ${snippet(line.text)}`}
+                  aria-label={actionOn(EDIT, snippet(line.text))}
                   onClick={startEdit}
                 >
-                  Edit
+                  {EDIT}
                 </Button>
               )}
               <Button
                 variant="ghost"
                 disabled={busy || first}
-                aria-label={`Move up: ${snippet(line.text)}`}
+                aria-label={actionOn(MOVE_UP, snippet(line.text))}
                 onClick={() => onMove('up')}
               >
-                Move up
+                {MOVE_UP}
               </Button>
               <Button
                 variant="ghost"
                 disabled={busy || last}
-                aria-label={`Move down: ${snippet(line.text)}`}
+                aria-label={actionOn(MOVE_DOWN, snippet(line.text))}
                 onClick={() => onMove('down')}
               >
-                Move down
+                {MOVE_DOWN}
               </Button>
-              <Button variant="ghost" disabled={busy} aria-label={`Remove: ${snippet(line.text)}`} onClick={onRemove}>
-                Remove
+              <Button
+                variant="ghost"
+                disabled={busy}
+                aria-label={actionOn(REMOVE, snippet(line.text))}
+                onClick={onRemove}
+              >
+                {REMOVE}
               </Button>
             </div>
           )}

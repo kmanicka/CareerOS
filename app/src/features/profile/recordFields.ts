@@ -1,4 +1,5 @@
 import type { Rec } from '../../model/types'
+import { FIELD_LABELS as L } from './copy'
 
 export type Kind = Rec['kind']
 export type Values = Record<string, string>
@@ -12,36 +13,36 @@ export interface FieldDef {
 
 export const FIELDS: Record<Kind, FieldDef[]> = {
   person: [
-    { key: 'name', label: 'Name', required: true },
-    { key: 'headline', label: 'Headline' },
-    { key: 'email', label: 'Email' },
-    { key: 'phone', label: 'Phone' },
-    { key: 'location', label: 'Location' }
+    { key: 'name', label: L.name, required: true },
+    { key: 'headline', label: L.headline },
+    { key: 'email', label: L.email },
+    { key: 'phone', label: L.phone },
+    { key: 'location', label: L.location }
   ],
   position: [
-    { key: 'organization', label: 'Organization', required: true },
-    { key: 'title', label: 'Title', required: true },
-    { key: 'start', label: 'Start', date: 'start' },
-    { key: 'end', label: 'End', date: 'end' },
-    { key: 'location', label: 'Location' }
+    { key: 'organization', label: L.organization, required: true },
+    { key: 'title', label: L.title, required: true },
+    { key: 'start', label: L.start, date: 'start' },
+    { key: 'end', label: L.end, date: 'end' },
+    { key: 'location', label: L.location }
   ],
   education: [
-    { key: 'school', label: 'School', required: true },
-    { key: 'degree', label: 'Degree' },
-    { key: 'field', label: 'Field of study' },
-    { key: 'end', label: 'End', date: 'end' }
+    { key: 'school', label: L.school, required: true },
+    { key: 'degree', label: L.degree },
+    { key: 'field', label: L.field },
+    { key: 'end', label: L.end, date: 'end' }
   ],
   credential: [
-    { key: 'name', label: 'Name', required: true },
-    { key: 'issuer', label: 'Issuer' },
-    { key: 'issued', label: 'Issued', date: 'start' }
+    { key: 'name', label: L.name, required: true },
+    { key: 'issuer', label: L.issuer },
+    { key: 'issued', label: L.issued, date: 'start' }
   ],
-  skill: [{ key: 'name', label: 'Name', required: true }],
+  skill: [{ key: 'name', label: L.name, required: true }],
   link: [
-    { key: 'label', label: 'Label', required: true },
-    { key: 'url', label: 'URL', required: true }
+    { key: 'label', label: L.label, required: true },
+    { key: 'url', label: L.url, required: true }
   ],
-  achievement: [{ key: 'text', label: 'Achievement', required: true, long: true }]
+  achievement: [{ key: 'text', label: L.text, required: true, long: true }]
 }
 
 const DATE = /^\d{4}(-(0[1-9]|1[0-2]))?$/

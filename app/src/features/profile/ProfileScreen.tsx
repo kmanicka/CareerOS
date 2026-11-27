@@ -12,6 +12,23 @@ import { RecordEditor } from './RecordEditor'
 import { RecordRow } from './RecordRow'
 import { createProfileStore } from './profileStore'
 import type { Kind } from './recordFields'
+import {
+  ADD_BY_HAND,
+  CONFIRM_ALL,
+  CONFIRM_ALL_FROM_SOURCE,
+  CREDENTIALS,
+  EDUCATION,
+  EXPERIENCE,
+  INTRO,
+  LINKS,
+  NOTHING_YET,
+  NOTHING_YET_HINT,
+  NOT_TIED,
+  PERSON,
+  PROFILE,
+  SKILLS,
+  toConfirm as toConfirmLabel
+} from './copy'
 import './profile.css'
 import { SaveError } from '../SaveError'
 
@@ -36,7 +53,7 @@ function Section({
         <h2>{title}</h2>
         {unreviewed.length > 0 && (
           <Button variant="ghost" onClick={() => onConfirmAll(unreviewed)}>
-            Confirm all
+            {CONFIRM_ALL}
           </Button>
         )}
       </div>
@@ -107,12 +124,9 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
 
   return (
     <main className="page profile">
-      <h1>Profile</h1>
+      <h1>{PROFILE}</h1>
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
-      <p className="lede">
-        Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and
-        you confirm each fact before it is used anywhere. Every fact keeps the words it came from.
-      </p>
+      <p className="lede">{INTRO}</p>
 
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       <AddSource
@@ -134,19 +148,17 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
 
       {toConfirm.map(({ src, n }) => (
         <div className="source-row" key={src.id}>
-          <span>
-            {src.name}: {n} to confirm
-          </span>
+          <span>{toConfirmLabel(src.name, n)}</span>
           <Button onClick={() => void s.confirm(visible.filter((r) => r.prov.sourceId === src.id).map((r) => r.id))}>
-            Confirm all from this source
+            {CONFIRM_ALL_FROM_SOURCE}
           </Button>
         </div>
       ))}
 
       <div className="head-block">
         {s.handOpen ? (
-          <section aria-label="Add by hand">
-            <h2 className="type-serif">Add by hand</h2>
+          <section aria-label={ADD_BY_HAND}>
+            <h2 className="type-serif">{ADD_BY_HAND}</h2>
             <RecordEditor
               kinds={kinds}
               positions={choices}
@@ -156,20 +168,16 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
           </section>
         ) : (
           <Button ref={handButton} onClick={() => s.setHandOpen(true)}>
-            Add by hand
+            {ADD_BY_HAND}
           </Button>
         )}
       </div>
 
-      {s.loaded && visible.length === 0 && !s.handOpen && (
-        <Empty title="Nothing here yet">
-          Add a resume above, or add a fact by hand. Nothing counts until you confirm it.
-        </Empty>
-      )}
+      {s.loaded && visible.length === 0 && !s.handOpen && <Empty title={NOTHING_YET}>{NOTHING_YET_HINT}</Empty>}
 
-      {group('Person', people)}
+      {group(PERSON, people)}
       {group(
-        'Experience',
+        EXPERIENCE,
         experience,
         <>
           <EntryList>
@@ -184,16 +192,16 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
           </EntryList>
           {loose.length > 0 && (
             <>
-              <div className="removed-head">Not tied to a position</div>
+              <div className="removed-head">{NOT_TIED}</div>
               <EntryList>{loose.map(row)}</EntryList>
             </>
           )}
         </>
       )}
-      {group('Education', of('education'))}
-      {group('Credentials', of('credential'))}
-      {group('Skills', of('skill'))}
-      {group('Links', of('link'))}
+      {group(EDUCATION, of('education'))}
+      {group(CREDENTIALS, of('credential'))}
+      {group(SKILLS, of('skill'))}
+      {group(LINKS, of('link'))}
       <EditsPanel
         repo={repo}
         rt={rt}

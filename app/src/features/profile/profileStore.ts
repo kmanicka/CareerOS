@@ -6,7 +6,7 @@ import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
-import { LINK_FAILED, SAVE_FAILED } from '../messages'
+import { LINK_FAILED, READING_LINKEDIN, SAVE_FAILED } from '../messages'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
@@ -31,13 +31,25 @@ import {
   snapshotFrom
 } from '../linkedin'
 
+import {
+  LINKEDIN_MAY_BE_PARTIAL,
+  NO_READER,
+  PASTED_PAGE,
+  PASTED_RESUME,
+  SCANNED_FILE,
+  STOPPED,
+  THAT_PAGE,
+  TOO_LONG,
+  TYPED_SOURCE,
+  UNSUPPORTED_FILE,
+  YOUR_LINKEDIN,
+  describeRead,
+  resumeTooShort,
+  someNotRead
+} from './copy'
+
 export { MAX_CHARS, MIN_CHARS }
-export const COULD_NOT_READ = "We couldn't read text from this file"
-export const NO_READER =
-  "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
 export { LINK_FAILED, SAVE_FAILED }
-export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
-export const LINKEDIN_MAY_BE_PARTIAL = 'LinkedIn may not show everything at once. Check your positions.'
 
 export interface Notice {
   tone: 'info' | 'error'
@@ -66,29 +78,6 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   setHandOpen(open: boolean): void
 }
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-export function describeRead(
-  name: string,
-  d: { added: number; dropped: number; skipped: number; fields?: number },
-  where = 'your resume'
-): string {
-  const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
-  if (d.dropped)
-    parts.push(
-      `${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`
-    )
-  if (d.fields)
-    parts.push(
-      `${plural(d.fields, 'detail was', 'details were')} left out because ${d.fields === 1 ? 'its' : 'their'} words aren't in ${where}.`
-    )
-  if (d.skipped)
-    parts.push(
-      `${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`
-    )
-  return parts.join(' ')
-}
-
 export type ProfileStore = ReturnType<typeof createProfileStore>
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
@@ -102,7 +91,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     async function typedSource(line: string): Promise<Source> {
       const found = (await repo.sources.all()).find((s) => s.kind === 'typed')
       const now = new Date().toISOString()
-      const src: Source = found ?? { id: newId('src'), kind: 'typed', name: 'Typed by you', text: '', addedAt: now }
+      const src: Source = found ?? { id: newId('src'), kind: 'typed', name: TYPED_SOURCE, text: '', addedAt: now }
       if (!src.text.includes(line)) src.text = src.text ? `${src.text}\n${line}` : line
       await repo.sources.put(src)
       return src
@@ -153,7 +142,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
                   : msg === 'browser-unavailable'
                     ? unavailable
                     : e instanceof Stopped
-                      ? 'Stopped. Nothing was added.'
+                      ? STOPPED
                       : e instanceof PageTextError
                         ? e.message
                         : e instanceof LinkedInReadError
@@ -175,7 +164,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     async function readLinkedInProfile(vanityUrl: string): Promise<boolean> {
       const ctl = new AbortController()
       running = ctl
-      set({ progress: 'Reading your LinkedIn profile…' })
+      set({ progress: READING_LINKEDIN })
       let warnings: string[] = []
       let profile: Awaited<ReturnType<typeof readLinkedIn>>['profile'] | null = null
       return readFromLink(
@@ -195,10 +184,8 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ dropped: digest.dropped + digest.fields })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
-          const note = warnings.length
-            ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.`
-            : ''
-          return `${describeRead('your LinkedIn profile', digest, 'your LinkedIn profile')}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
+          const note = warnings.length ? someNotRead(warnings.map((w) => w.split(':')[0]).join(', ')) : ''
+          return `${describeRead(YOUR_LINKEDIN, digest, YOUR_LINKEDIN)}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
         },
         LINKEDIN_NEEDS_APP
       )
@@ -229,10 +216,10 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
             r.reason === 'no-reader'
               ? NO_READER
               : r.reason === 'unsupported'
-                ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
+                ? UNSUPPORTED_FILE
                 : r.reason === 'too-large'
                   ? TOO_LONG
-                  : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
+                  : SCANNED_FILE
           set({ notice: { tone: 'error', text } })
           return false
         }
@@ -245,15 +232,12 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         }
         if (text.trim().length < MIN_CHARS) {
           set({
-            notice: {
-              tone: 'error',
-              text: `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${MIN_CHARS} characters.`
-            },
+            notice: { tone: 'error', text: resumeTooShort(MIN_CHARS) },
             summary: null
           })
           return false
         }
-        return read('Pasted resume', text)
+        return read(PASTED_RESUME, text)
       },
       async addLink(input) {
         const link = checkLink(input)
@@ -271,14 +255,14 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           async (source) => {
             const digest = await addLinkSource(repo, rt, source)
             set({ dropped: digest.dropped + digest.fields })
-            return describeRead(source.name, digest, 'that page')
+            return describeRead(source.name, digest, THAT_PAGE)
           }
         )
       },
       async addPage(text) {
         let source: Source
         try {
-          source = pageSource(text, 'Pasted page')
+          source = pageSource(text, PASTED_PAGE)
         } catch (e) {
           if (!(e instanceof PageTextError)) throw e
           set({ notice: { tone: 'error', text: e.message }, summary: null })
@@ -289,7 +273,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           async (src) => {
             const digest = await addLinkSource(repo, rt, src)
             set({ dropped: digest.dropped + digest.fields })
-            return describeRead(src.name, digest, 'that page')
+            return describeRead(src.name, digest, THAT_PAGE)
           }
         )
       },
