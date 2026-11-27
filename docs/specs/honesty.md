@@ -39,10 +39,15 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - Invisible characters (zero-width spaces and joiners, soft hyphen, word joiner, byte-order mark) are removed before any reading of a line, a record or a quote, so a name or figure split by one is read as the name or figure a reader sees. The first term that fails is reported.
 - When several problems apply, the first of: no basis, unknown record, rejected record, number not in records (a figure, then a spelled-out number), term not in records.
 
+## Prose about records
+- Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
+- A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.
+
 ## Words Claude's resume lines may not use
 - A line with any of these words (whole word, any case, a hyphen may be a space) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. "Dynamic" is not on the list, so "dynamic pricing" is allowed.
 
 ## Known limits
+- A fit read's reason and notes may use the job's own words and figures as well as the records', so a note can repeat a figure from the posting ("5 years") as if the person had it. The person sees the records behind every item.
 - The checks cannot see negation or scope: "led" versus "helped", or "did not", read the same to them. The person reads every line before sending.
 - A name written entirely in lower case ("at google") is not recognised as a name by these checks; Claude is told not to write names that are not in the profile, and the person sees every line before downloading.
 - A one-word product or company whose name is an ordinary word on the common-word list (such as "Scale" or "Drive") is not recognised as a name at the start of a sentence.

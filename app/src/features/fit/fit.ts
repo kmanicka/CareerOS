@@ -33,14 +33,14 @@ export function profileChanged(records: Rec[], fit: Pick<FitRead, 'createdAt' | 
 }
 
 /**
- * The next step to keep on the target. Claude's own words, except where the rules say otherwise.
+ * The next step to keep on the target. Always one of the fixed steps: never Claude's words, because the prompt holds the
+ * posting and a posting must not be able to put an instruction on the person's Today list.
  * @internal test seam
  */
-export function nextStepFor(verdict: Verdict, company: string, answered: string): string {
-  const said = answered.trim()
+export function nextStepFor(verdict: Verdict, company: string): string {
   if (verdict === 'skip') return NOTHING_TO_DO
-  if (verdict === 'apply') return said || DEFAULT_APPLY
-  return said.startsWith('Find someone at') ? said : cap(findReferrer(company))
+  if (verdict === 'apply') return DEFAULT_APPLY
+  return cap(findReferrer(company))
 }
 
 /**
@@ -60,8 +60,7 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   // Claude can take a minute. The person may have changed or removed the job meanwhile, so work from what is stored now.
   const now = await repo.targets.get(targetId)
   if (!now) return undefined
-  const { nextStep, ...rest } = answer
-  const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...rest }
+  const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...answer }
   await repo.fitReads.put(fit)
   await repo.pruneVersions(targetId)
   if (now.tierSetBy === 'app') {
@@ -69,7 +68,7 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
       ...now,
       tier: tierFor(fit.verdict),
       reason: fit.reason,
-      nextStep: nextStepFor(fit.verdict, now.company, nextStep)
+      nextStep: nextStepFor(fit.verdict, now.company)
     })
   }
   return fit
