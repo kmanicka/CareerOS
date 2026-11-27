@@ -88,8 +88,25 @@ jobs:
                 working_directory: app
                 command: circleci testsuite run "unit tests" --run-tests=impacted --analyze-tests=none
 
+  # The Playwright tests (npm run e2e) against the dev server, in the official Playwright image. Its tag
+  # must match the @playwright/test version in app/package-lock.json, so its browsers are the ones that
+  # version expects. e2e:release is left out: it needs the network.
+  e2e:
+    docker:
+      - image: mcr.microsoft.com/playwright:v1.65.1-noble
+    resource_class: medium
+    steps:
+      - install
+      - run:
+          name: End-to-end tests
+          working_directory: app
+          command: npm run e2e
+      - store_artifacts:
+          path: app/test-results
+
 workflows:
   ci:
     jobs:
       - checks
       - unit-tests
+      - e2e
