@@ -1,11 +1,11 @@
 # Links and LinkedIn import
 
-Plain-words behaviour for the cases the tests cover. Nothing here writes to LinkedIn or any other site: pages are only read, through the Claude desktop app's browser. Claude only proposes; code drops anything whose words are not on the page; the person decides.
+Plain-words behaviour for the cases the tests cover. Nothing here writes to LinkedIn or any other site: pages are only read, through the Claude app's browser, in a Claude chat window. Claude only proposes; code drops anything whose words are not on the page; the person decides.
 
 ## Adding a link
 - Given a link that starts with `https://`, when it is added, then the page is read through Claude's browser, a source of kind link is saved (named by the page's host, holding the page's text), Claude lists what it finds, and every record is saved as unreviewed. Nothing is saved as confirmed.
 - Given a link that does not start with `https://` (http, ftp, javascript, or not a link at all), when it is added, then nothing is read or saved and the screen says "Only links that start with https:// can be read."
-- Given the Claude app's browser is not available, when a link is added, then nothing is saved and the screen says "Open CareerOS in the Claude desktop app to read links, or paste the page text here".
+- Given the Claude app's browser is not available, when a link is added, then nothing is saved and the screen says "Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead." The same words stand under the link field from the start, in place of the hint about the browser.
 - Given page text pasted into "Paste the page text", when it is read, then it is saved as a link source named "Pasted page" and read the same way. Text under 200 characters is refused with "We couldn't read text from this page. Paste the page text here instead."; text over 200,000 characters with "That's too long to read in one go. Paste a shorter section."
 - Given a page that fails to open, then the screen says so and nothing is saved.
 
@@ -23,7 +23,7 @@ Plain-words behaviour for the cases the tests cover. Nothing here writes to Link
 - Given LinkedIn shows a sign-in page, then nothing is saved and the screen says "Sign in to LinkedIn in the Claude app's browser, then try again."
 - Given the profile is read, then a source of kind linkedin is saved whose text is the profile written out as plain lines, and the records come from those lines without asking Claude: one person, a position per job, an education per school, a credential per certificate and a skill per skill. Each record's quote is lines of that text. They go through the same quote check, reject and duplicate rules as a resume, and are saved as unreviewed.
 - Given one of the four detail pages cannot be read, then the rest is still imported and the screen names what was left out.
-- Given the Claude app's browser is not available, then nothing is saved and the screen says to open CareerOS in the Claude desktop app, or to paste the profile text or add the file from LinkedIn's "Save to PDF" menu in the resume box.
+- Given the Claude app's browser is not available, then nothing is saved and the screen says "Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead."
 - The reader may only call `rt.browser.readPage` and `rt.browser.readTree` (navigate, get_page_text, read_page). It never clicks, types or fills a form, and nothing under `features/linkedin` mentions `computer`, `form_input`, `osascript` or `callTool`.
 
 ## Showing what a page said

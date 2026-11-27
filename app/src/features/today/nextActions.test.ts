@@ -23,7 +23,7 @@ describe('nextActions', () => {
 
   it('offers a resume when the fit says apply and none exists', () => {
     const out = nextActions([target('a', { requirements: req })], [], [], TODAY, [fit('a')])
-    expect(out).toEqual([{ kind: 'build-resume', targetId: 'a', text: 'Build your resume for Coa' }])
+    expect(out).toEqual([{ kind: 'build-resume', targetId: 'a', text: 'Write your resume for Coa' }])
   })
 
   it('offers no resume when the fit says skip', () => {

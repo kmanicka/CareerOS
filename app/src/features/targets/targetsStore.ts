@@ -15,6 +15,8 @@ export interface TargetsState {
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
   busy: boolean
+  /** Claude is reading a posting. Row edits do not set this. */
+  reading: boolean
   /** The row whose edit is being saved. */
   savingId: Id | null
   notice: Notice | null
@@ -53,8 +55,8 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
     }
 
     function add(input: TargetInput): Promise<boolean> {
-      set({ notice: null })
-      return write(async () => { await addTarget(repo, rt, input); set({ pending: null }) }, {
+      set({ notice: null, reading: true })
+      return write(async () => { try { await addTarget(repo, rt, input); set({ pending: null }) } finally { set({ reading: false }) } }, {
         handle(e) {
           if (e instanceof TargetError) set({ notice: { tone: 'error', text: e.message } })
           else if (e instanceof NeedsDetails) set({ pending: { text: e.text, url: e.url }, notice: aiNotice(e.code) ? { tone: 'error', text: aiNotice(e.code) as string } : null })
@@ -65,7 +67,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
     }
 
     return {
-      targets: [], loaded: false, loadError: false, busy: false, savingId: null, notice: null, pending: null, saveError: null,
+      targets: [], loaded: false, loadError: false, busy: false, reading: false, savingId: null, notice: null, pending: null, saveError: null,
       async load() {
         try { await refresh() } catch { set({ loadError: true }) }
       },

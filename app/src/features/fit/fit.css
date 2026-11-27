@@ -14,18 +14,10 @@
   display: inline-block;
   margin-bottom: 8px;
 }
-.fit .stack,
-.fit .stack-tight {
+.fit .stack {
   display: flex;
   flex-direction: column;
-}
-.fit .stack { gap: 24px; }
-.fit .stack-tight { gap: 8px; }
-.fit .row-start {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+  gap: 24px;
 }
 .fit .plain-list {
   margin: 0;
@@ -38,7 +30,7 @@
 }
 .fit .fit-line {
   padding: 10px 0;
-  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-bottom: 1px solid var(--rule);
 }
 .fit .fit-line-head {
   display: flex;

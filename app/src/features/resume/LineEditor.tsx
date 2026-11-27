@@ -4,6 +4,8 @@ import type { Id, Rec } from '../../model/types'
 import { Button, TextArea, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../profile/recordFields'
 
+/** Read out for a line with the margin mark: it rests on a fact the person has not confirmed. */
+export const NOT_CONFIRMED_LINE = "Rests on a fact you haven't confirmed."
 const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
 const snippet = (t: string) => (t.length > 60 ? `${t.slice(0, 59)}…` : t)
 
@@ -63,7 +65,7 @@ export function LineEditor({
   }
 
   return (
-    <li className={`rline${problem ? ' stale' : ''}`}>
+    <li className={['rline', problem ? 'stale' : '', line.needsConfirm && !problem ? 'marked' : ''].filter(Boolean).join(' ')}>
       {editing ? (
         <div
           className="rline-edit"
@@ -80,7 +82,7 @@ export function LineEditor({
         <>
           <div className="rline-main">
             <button type="button" className="rline-text" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{line.text}</button>
-            {line.needsConfirm && <Tag tone="marker">Confirm before sending</Tag>}
+            {line.needsConfirm && <span className="sr-only">{NOT_CONFIRMED_LINE}</span>}
             {problem && <Tag tone="del">Not in the download</Tag>}
           </div>
           {problem && <p className="hint">{wordsFor(problem, term)}</p>}

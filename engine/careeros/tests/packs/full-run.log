@@ -28,4 +28,4 @@ Model: session default. 20 of 22 packs pass every check.
 - Fields right / saved: 125/129 (precision 96.9%)
 - False merges: 0; duplicate employers: 0
 - Cost: $19.23; time: 43 minutes of sessions
-Results: /Users/kumar/Claude Workspace/CareerOS/plugin/careeros/tests/packs/results/20261125-230659
+Results: <workspace>/plugin/careeros/tests/packs/results/20261125-230659

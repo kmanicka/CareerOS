@@ -11,6 +11,8 @@ import { createResumeStore, type ResumeStore } from './resumeStore'
 import './resume.css'
 
 export const NEED_FIT_FIRST = 'Read the fit first.'
+/** One count at the top of the resume, in place of a tag on every line. */
+export const unconfirmedCount = (n: number) => `${n} ${n === 1 ? "line rests on a fact you haven't" : "lines rest on facts you haven't"} confirmed`
 
 function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSection['section']; lines: ArrLine[] }) {
   const s = useStore(store)
@@ -46,7 +48,7 @@ export function ResumeNeedsFit() {
 }
 
 /** The tailored resume for one job: write it, check what it rests on, edit, compare versions, download. */
-export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for this job' }: { repo: Repo; rt: Runtime; target: Target; buildLabel?: string }) {
+export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; target: Target }) {
   const [store] = useState(() => createResumeStore(repo, rt, target.id))
   const s = useStore(store)
   const [compare, setCompare] = useState(false)
@@ -57,6 +59,7 @@ export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for
   const arranged = useMemo(() => (doc ? arrange(doc, records) : null), [doc, records])
   const page = useMemo(() => (doc ? layout(doc, records) : null), [doc, records])
   const before = useMemo(() => (previous ? pageText(layout(previous, records)) : ''), [previous, records])
+  const toConfirm = useMemo(() => (doc ? needConfirming(doc, records) : 0), [doc, records])
 
   if (!s.loaded) return null
   return (
@@ -74,7 +77,7 @@ export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for
         <div className="stack-tight">
           <p className="hint">Claude writes lines for this job from your profile only. You check each one before it goes anywhere.</p>
           <div className="row-start">
-            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>{buildLabel}</Button>
+            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>Write resume</Button>
             {s.busy && <span className="hint" role="status">Claude is writing. This can take a minute.</span>}
           </div>
         </div>
@@ -88,6 +91,7 @@ export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for
             )}
             {s.busy && <span className="hint" role="status">Claude is writing. This can take a minute.</span>}
           </div>
+          {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
           {s.dropped !== null && s.dropped > 0 && (
             <p className="hint">
               {s.dropped} {s.dropped === 1 ? 'line' : 'lines'} Claude suggested {s.dropped === 1 ? 'was' : 'were'} left out because your profile doesn't support {s.dropped === 1 ? 'it' : 'them'}.
@@ -125,7 +129,7 @@ export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for
         </>
       )}
       {download && doc && page && (
-        <DownloadDrawer page={page} company={target.company} needConfirm={needConfirming(doc, records)} rt={rt} onClose={() => setDownload(false)} />
+        <DownloadDrawer page={page} company={target.company} needConfirm={toConfirm} rt={rt} onClose={() => setDownload(false)} />
       )}
     </section>
   )

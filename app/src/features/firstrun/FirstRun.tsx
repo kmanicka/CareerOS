@@ -6,6 +6,7 @@ import { navigate, targetHash } from '../../router'
 import { Banner, Button, Field, Stepper } from '../../ui'
 import { LOAD_FAILED, SAVE_FAILED } from '../messages'
 import { LoadFailed } from '../LoadFailed'
+import { useBrowser } from '../useBrowser'
 import { AddSource, RecordEditor, createProfileStore } from '../profile'
 import { AddTarget, createTargetsStore } from '../targets'
 import { STEPS, firstUndone, readProgress, resumeDone, skipSetup } from './steps'
@@ -56,7 +57,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
         onText={async (t) => { await then(s.addText(t)); return false }}
         onLink={async (u) => { await then(s.addLink(u)); return false }}
         onPage={async (t) => { await then(s.addPage(t)); return false }}
-        onCancel={s.cancelImport}
+        onCancel={s.cancelImport} links={false}
       />
       {s.summary && s.dropped > 0 && <Banner>{s.summary}</Banner>}
       {s.handOpen ? (
@@ -78,6 +79,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
 function JobStep({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdded: (id: string) => void }) {
   const [store] = useState(() => createTargetsStore(repo, rt))
   const s = useStore(store)
+  const browser = useBrowser(rt)
   const [loadError, setLoadError] = useState(false)
   const added = async (read: () => Promise<boolean>) => {
     try {
@@ -98,7 +100,7 @@ function JobStep({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdded: (id:
       {s.saveError && <Banner tone="error">{s.saveError}</Banner>}
       {loadError && <Banner tone="error">{LOAD_FAILED}</Banner>}
       <AddTarget
-        busy={s.busy} notice={s.notice} pending={s.pending}
+        busy={s.busy} reading={s.reading} notice={s.notice} pending={s.pending} browser={browser}
         onLink={(u) => added(() => s.addLink(u))} onText={(t) => added(() => s.addText(t))}
         onDetails={(c, r) => added(() => s.saveDetails(c, r))} onCancelDetails={s.cancelDetails}
       />
@@ -155,7 +157,7 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
       {step === 0 && <DirectionStep repo={repo} onDone={() => void where()} />}
       {step === 1 && <ResumeStep key="resume" repo={repo} rt={rt} onDone={() => void where()} />}
       {step === 2 && <JobStep key="job" repo={repo} rt={rt} onAdded={finish} />}
-      <p className="firstrun-skip"><button type="button" className="quiet-link" onClick={() => void skip()}>Skip setup</button></p>
+      <p className="firstrun-skip"><button type="button" className="quiet-link" onClick={() => void skip()}>Set up later</button></p>
     </main>
   )
 }

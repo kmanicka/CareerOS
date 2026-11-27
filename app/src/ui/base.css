@@ -94,6 +94,7 @@ a {
   cursor: pointer;
   font-weight: 500;
   white-space: nowrap;
+  text-decoration: none;
   transition: background 0.12s, border-color 0.12s, color 0.12s;
 }
 .btn:hover {
@@ -258,7 +259,7 @@ a {
 }
 .hint {
   font-size: 12px;
-  color: var(--faint);
+  color: var(--graphite);
 }
 
 /* the margin marker: pending edits are flagged like a highlighter in the margin */
@@ -280,6 +281,25 @@ a {
 }
 .grid .span2 {
   grid-column: 1 / -1;
+}
+/* layout helpers shared by every screen */
+.row-start,
+.row-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.row-end {
+  justify-content: flex-end;
+}
+.stack-tight {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.head-block {
+  margin-block: 20px;
 }
 .stack {
   display: flex;
@@ -330,6 +350,36 @@ a {
 .entry-main {
   flex: 1;
   min-width: 0;
+}
+.entry-row.linked {
+  cursor: default;
+}
+a.entry-title {
+  display: inline-block;
+  color: var(--ink);
+  text-decoration: none;
+}
+a.entry-title:hover,
+a.entry-title:focus-visible {
+  color: var(--pine);
+  text-decoration: underline;
+}
+.entry-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px -6px 0 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--graphite);
+  cursor: pointer;
+}
+.entry-toggle:hover {
+  background: var(--sunk);
+  color: var(--ink);
 }
 .entry-title {
   font-family: var(--serif);

@@ -335,8 +335,9 @@ describe('getting there', () => {
   it('links a job row to its screen', async () => {
     const { repo, rt } = await setup()
     render(<TargetsScreen repo={repo} rt={rt} />)
-    fireEvent.click(await screen.findByRole('button', { name: /Acme · Senior Product Manager, Payments/ }))
-    expect(screen.getByRole('link', { name: 'Fit read for Acme · Senior Product Manager, Payments' }).getAttribute('href')).toBe('#/targets/tgt_acme')
+    // The row's title is the link; its chevron opens the inline editor.
+    expect((await screen.findByRole('link', { name: 'Acme · Senior Product Manager, Payments' })).getAttribute('href')).toBe('#/targets/tgt_acme')
+    expect(screen.getByRole('button', { name: 'Edit Acme · Senior Product Manager, Payments' }).getAttribute('aria-expanded')).toBe('false')
   })
   it('opens at #/targets/<id> from the app, and its back link goes to the list', async () => {
     location.hash = '#/targets/tgt_unknown'

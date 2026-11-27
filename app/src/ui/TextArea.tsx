@@ -36,8 +36,9 @@ export function TextArea({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
       />
-      {hint && <div className="hint">{hint}</div>}
+      {hint && <div className="hint" id={`${id}-hint`}>{hint}</div>}
     </div>
   )
 }

@@ -6,9 +6,13 @@ export function EntryList({ children }: { children: ReactNode }) {
 }
 
 export function Entry({
-  title, meta, tags, marked, defaultOpen = false, children
+  title, meta, tags, marked, defaultOpen = false, href, toggleLabel, children
 }: {
   title: string
+  /** When set, the title is a link to this address and a separate chevron button opens the body. */
+  href?: string
+  /** The chevron button's name when `href` is set. */
+  toggleLabel?: string
   meta?: ReactNode
   tags?: ReactNode
   marked?: boolean
@@ -29,8 +33,30 @@ export function Entry({
       </div>
     </>
   )
+  const cls = ['entry', open ? 'open' : '', marked ? 'marked' : ''].filter(Boolean).join(' ')
+  if (href) {
+    return (
+      <div className={cls}>
+        <div className="entry-row linked">
+          <div className="entry-main">
+            <a className="entry-title" href={href}>{title || 'Untitled'}</a>
+            {meta && <div className="entry-meta">{meta}</div>}
+          </div>
+          <div className="entry-side">
+            {tags}
+            {expandable && (
+              <button type="button" className="entry-toggle" aria-expanded={open} aria-label={toggleLabel ?? `Details for ${title}`} onClick={() => setOpen((o) => !o)}>
+                <ChevronRight size={16} className="chev" aria-hidden />
+              </button>
+            )}
+          </div>
+        </div>
+        {expandable && open && <div className="entry-body">{children}</div>}
+      </div>
+    )
+  }
   return (
-    <div className={['entry', open ? 'open' : '', marked ? 'marked' : ''].filter(Boolean).join(' ')}>
+    <div className={cls}>
       {expandable ? (
         <button type="button" className="entry-row" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
           {head}

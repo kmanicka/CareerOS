@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
 import { Button, Entry, Tag } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
@@ -16,6 +16,9 @@ export function RecordRow({
   onSave: (kind: Kind, values: Values) => Promise<boolean>
 }) {
   const [editing, setEditing] = useState(false)
+  const editButton = useRef<HTMLButtonElement>(null)
+  // Closing the editor puts focus back on the Edit button it came from (after it is drawn again).
+  const close = () => { setEditing(false); requestAnimationFrame(() => editButton.current?.focus()) }
   const [showWhere, setShowWhere] = useState(false)
   const unreviewed = rec.prov.review === 'unreviewed'
   const meta = metaOf(rec)
@@ -32,14 +35,14 @@ export function RecordRow({
           kind={rec.kind}
           initial={valuesOf(rec)}
           positions={positions}
-          onCancel={() => setEditing(false)}
-          onSave={async (k, v) => { if (await onSave(k, v)) setEditing(false) }}
+          onCancel={close}
+          onSave={async (k, v) => { if (await onSave(k, v)) close() }}
         />
       ) : (
         <>
           <div className="row-start">
             {unreviewed && <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={`Confirm ${who}`}>Confirm</Button>}
-            <Button onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>Edit</Button>
+            <Button ref={editButton} onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>Edit</Button>
             <Button variant="ghost" onClick={() => setShowWhere((s) => !s)} aria-expanded={showWhere} aria-label={`Where this came from: ${who}`}>Where this came from</Button>
             <span className="spacer" />
             <Button variant="danger" disabled={busy} onClick={onReject} aria-label={`Reject ${who}`}>Reject</Button>

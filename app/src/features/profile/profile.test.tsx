@@ -158,6 +158,25 @@ describe('reading the profile', () => {
   })
 })
 
+describe('focus moves into a form and back to its opener (review B, finding 13)', () => {
+  it('the record editor takes focus, and Cancel gives it back to Edit', async () => {
+    setup()
+    await addPasted()
+    open(/^Roadmapping/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Roadmapping' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Edit Roadmapping' })))
+  })
+  it('"Add by hand" takes focus into the form, and gives it back on Cancel', async () => {
+    setup()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add by hand' }))
+    expect(document.activeElement).toBe(screen.getByLabelText('Kind'))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add by hand' })))
+  })
+})
+
 describe('editing by hand', () => {
   it('edits a record: confirmed, quote is the typed text, source is typed', async () => {
     const { repo } = setup()

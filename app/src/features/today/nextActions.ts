@@ -37,7 +37,7 @@ export function nextActions(targets: Target[], recs: Rec[], resumes: ResumeDoc[]
     } else if (t.tier === 3) {
       continue
     } else if (!doc && !unread(t) && !skips(t) && t.requirements.length > 0) {
-      rest.push({ kind: 'build-resume', targetId: t.id, text: `Build your resume for ${t.company}` })
+      rest.push({ kind: 'build-resume', targetId: t.id, text: `Write your resume for ${t.company}` })
     } else if (t.nextStep.trim() !== '') {
       rest.push({ kind: 'next-step', targetId: t.id, text: `${t.nextStep.trim()} · ${t.company}` })
     }

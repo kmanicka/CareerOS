@@ -1,6 +1,6 @@
 # CareerOS runtime proofs: results
 
-Status: probe built; Steps 3 and 4 (running it on real accounts) not done yet. Decision cells are filled in only after the runs.
+Status: owner-account runs 1 to 3 done (recorded below); second accounts (paid and free) and publishing from Cowork not run yet. The table is filled from those runs; a cell that has not been run says "not run".
 
 ## Decision table
 
@@ -8,17 +8,17 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 
 | Capability | Owner account | Second account, paid | Second account, free | Decision |
 |---|---|---|---|---|
-| publish-from-skill in Claude Code | not run yet | not run yet | not run yet | not run yet |
-| publish-from-skill in Cowork | not run yet | not run yet | not run yet | not run yet |
-| sample | not run yet | not run yet | not run yet | not run yet |
-| db | not run yet | not run yet | not run yet | not run yet |
-| user | not run yet | not run yet | not run yet | not run yet |
-| desktop install | not run yet | not run yet | not run yet | not run yet |
-| downloads | not run yet | not run yet | not run yet | not run yet |
-| browser read: LinkedIn profile | not run yet | not run yet | not run yet | not run yet |
-| browser read: LinkedIn job | not run yet | not run yet | not run yet | not run yet |
-| browser read: Greenhouse | not run yet | not run yet | not run yet | not run yet |
-| browser read: Workday | not run yet | not run yet | not run yet | not run yet |
+| publish-from-skill in Claude Code | not run | not run | not run | not run |
+| publish-from-skill in Cowork | not run | not run | not run | not run |
+| sample | granted (runs 1, 2); `maxPromptBytes` 262,144 | not run | not run | works (owner only) |
+| db | granted (runs 1, 2); largest document 261,130 bytes, 262,154 rejected (`invalid_argument`) | not run | not run | works (owner only) |
+| user | granted (runs 1, 2); owner, can write data | not run | not run | works (owner only) |
+| desktop install | installed window: `installed`, full API (run 1); inside Claude: `install` only (run 2) | not run | not run | works (owner only) |
+| downloads | `saved` (runs 1, 2) | not run | not run | works (owner only) |
+| browser read: LinkedIn profile | ok inside the Claude desktop app, signed in (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a Claude chat window; degrades to pasted text in the installed window (owner only) |
+| browser read: LinkedIn job | not run | not run | not run | not run |
+| browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a Claude chat window; degrades to pasted text in the installed window (owner only) |
+| browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
 Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.
 

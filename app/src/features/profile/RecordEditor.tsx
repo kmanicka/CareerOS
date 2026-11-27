@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Select, TextArea } from '../../ui'
 import { FIELDS, KIND_LABEL, dateOk, isComplete, type Kind, type Values } from './recordFields'
 
@@ -21,9 +21,13 @@ export function RecordEditor({
   const set = (k: string) => (v: string) => setValues((cur) => ({ ...cur, [k]: v }))
   const complete = isComplete(kind, values)
   const chosen = positions.find((p) => p.id === values.positionId)?.label ?? ''
+  // When the form opens, focus moves into it, so a keyboard user carries on from here.
+  const form = useRef<HTMLFormElement>(null)
+  useEffect(() => { form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus() }, [])
 
   return (
     <form
+      ref={form}
       className="stack"
       onSubmit={(e) => {
         e.preventDefault()

@@ -42,19 +42,27 @@ const target = (id: string, over: Partial<Target> = {}): Target => ({
   id, sourceId: `src_${id}`, company: 'Acme', role: 'Role', requirements: [], knockouts: [], tier: 3, tierSetBy: 'app',
   reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: '2026-11-01T00:00:00.000Z', ...over
 })
+// The add form sits behind "Add job" once there are jobs.
+const openAdd = async () => {
+  await waitFor(() => { if (!screen.queryByLabelText('Add a job link') && !screen.queryByRole('button', { name: 'Add job' })) throw new Error('not ready') })
+  const b = screen.queryByRole('button', { name: 'Add job' })
+  if (b) fireEvent.click(b)
+}
 const addLink = async (url: string) => {
+  await openAdd()
   fireEvent.change(await screen.findByLabelText('Add a job link'), { target: { value: url } })
   fireEvent.click(screen.getByRole('button', { name: 'Read job link' }))
 }
 const addText = async (text: string) => {
+  await openAdd()
   fireEvent.change(await screen.findByLabelText('Paste the job posting'), { target: { value: text } })
   fireEvent.click(screen.getByRole('button', { name: 'Read pasted posting' }))
 }
-// A row's button is named by everything the row shows, so match the title as part of the name.
+// A row's title is a link to the job; its chevron button, named "Edit <title>", opens the inline editor.
 const openRow = async (title: string | RegExp) => {
   const has = (n: string) => (typeof title === 'string' ? n.includes(title) : title.test(n))
   await screen.findByText((_, el) => el?.classList.contains('entry-title') === true && has(el.textContent ?? ''))
-  const row = screen.getAllByRole('button').find((b) => b.hasAttribute('aria-expanded') && has(b.textContent ?? ''))!
+  const row = screen.getAllByRole('button').find((b) => b.hasAttribute('aria-expanded') && has(b.getAttribute('aria-label') ?? ''))!
   fireEvent.click(row)
 }
 
@@ -139,7 +147,7 @@ describe('adding a target by link', () => {
   it('says to open the Claude app when its browser is not available, and saves nothing', async () => {
     const { repo } = setup({ pages: {} })
     await addLink(ACME_URL)
-    expect(await screen.findByText('Open CareerOS in the Claude desktop app to read links, or paste the page text here')).toBeTruthy()
+    expect(await screen.findByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
     expect(await repo.sources.all()).toEqual([])
   })
@@ -173,10 +181,32 @@ describe('adding a target by link', () => {
     const { repo } = setup({ pages: { [a]: ACME, [b]: ACME } })
     await addLink(a)
     await screen.findByRole('region', { name: '3 · Opportunistic' })
-    fireEvent.change(screen.getByLabelText('Add a job link'), { target: { value: b } })
-    fireEvent.click(screen.getByRole('button', { name: 'Read job link' }))
+    await addLink(b)
     await waitFor(async () => expect(await repo.targets.all()).toHaveLength(2))
     expect(screen.queryByText('You already have this job')).toBeNull()
+  })
+})
+
+describe('the list comes first', () => {
+  it('keeps the add form behind "Add job" once there are jobs, and closes it after a job is added', async () => {
+    const { repo } = setup()
+    expect(await screen.findByLabelText('Add a job link')).toBeTruthy() // no jobs yet: the form is open
+    expect(screen.queryByRole('button', { name: 'Add job' })).toBeNull()
+    await addLink(ACME_URL)
+    await waitFor(async () => expect(await repo.targets.all()).toHaveLength(1))
+    expect(await screen.findByRole('button', { name: 'Add job' })).toBeTruthy()
+    expect(screen.queryByLabelText('Add a job link')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Add job' }))
+    expect(screen.getByLabelText('Add a job link')).toBeTruthy()
+  })
+  it('does not say "Claude is reading" while a row edit saves', async () => {
+    const { repo } = setup()
+    await seed(repo, [{ company: 'Globex', role: 'GPM' }])
+    fireEvent.click(await screen.findByRole('button', { name: 'Add job' }))
+    await openRow('Globex · GPM')
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Applied' } })
+    expect(screen.queryByText('Claude is reading. This can take a minute.')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Read job link' }) as HTMLButtonElement).disabled).toBe(true) // empty field, not busy
   })
 })
 

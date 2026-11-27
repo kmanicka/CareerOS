@@ -15,7 +15,7 @@ const Back = () => <a className="back-link" href="#/targets">Back to jobs</a>
 
 /**
  * One job: the posting's requirements and the honest read of whether to apply.
- * `firstRun` is for the person who has just added their first job: the fit is read by itself, once, and the resume button says "Build resume".
+ * `firstRun` is for the person who has just added their first job: the fit is read by itself, once.
  */
 export function TargetScreen({ repo, rt, targetId, firstRun = false }: { repo: Repo; rt: Runtime; targetId: string; firstRun?: boolean }) {
   const [store] = useState(() => createFitStore(repo, rt, targetId))
@@ -76,7 +76,7 @@ export function TargetScreen({ repo, rt, targetId, firstRun = false }: { repo: R
     body = (
       <div className="stack">
         <FitPanel target={t} fit={s.fit} records={s.records} changed={s.changed} busy={s.busy} onAgain={() => void s.read()} />
-        <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} {...(firstRun ? { buildLabel: 'Build resume' } : {})} />
+        <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} />
       </div>
     )
   }

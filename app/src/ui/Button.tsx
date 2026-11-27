@@ -1,8 +1,10 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: 'primary' | 'ghost' | 'danger'
   size?: 'lg'
+  /** React 19 passes a ref to a function component as a prop. */
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({ variant, size, className = '', type = 'button', ...rest }: ButtonProps) {

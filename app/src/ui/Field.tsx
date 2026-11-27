@@ -43,8 +43,8 @@ export function Field({
   return (
     <div className={fieldClass(modified, className)}>
       <LabelRow id={id} label={label} modified={modified} onRevert={onRevert} extra={max ? <Counter n={value.length} max={max} /> : null} />
-      <input id={id} type={type} className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
-      {hint && <div className="hint">{hint}</div>}
+      <input id={id} type={type} className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} />
+      {hint && <div className="hint" id={`${id}-hint`}>{hint}</div>}
     </div>
   )
 }

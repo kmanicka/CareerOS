@@ -40,7 +40,7 @@ test('the release reads a PDF and a Word file and makes Word and PDF files throu
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
   await expect(page.getByText('Apply, with a referral')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Build resume' }).click()
+  await page.getByRole('button', { name: 'Write resume' }).click()
   await expect(page.locator('.rlines > *').nth(4)).toBeVisible()
   await page.getByRole('button', { name: 'Download', exact: true }).click()
   const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Word' }).click()])

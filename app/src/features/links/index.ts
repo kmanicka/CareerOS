@@ -6,15 +6,16 @@ import type { Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { MAX_CHARS, MIN_CHARS, PAGE_TOO_LONG, PAGE_TOO_SHORT, PageTextError, checkPageLength, readPageText } from '../../ingest/pageText'
 import { parseLinkedInUrl } from '../linkedin/importProfile'
+import { BROWSER_UNAVAILABLE } from '../messages'
 
 export { AddLink } from './AddLink'
 
 export { PAGE_TOO_LONG, PAGE_TOO_SHORT, PageTextError }
 export const MIN_PAGE_CHARS = MIN_CHARS
 export const MAX_PAGE_CHARS = MAX_CHARS
-export const LINK_NEEDS_APP = 'Open CareerOS in the Claude desktop app to read links, or paste the page text here'
-export const LINKEDIN_NEEDS_APP =
-  'Open CareerOS in the Claude desktop app to import from LinkedIn. Or paste your profile text in the resume box above, or add the file from LinkedIn\'s "Save to PDF" menu.'
+// One message wherever the browser cannot be used (review B, finding 3).
+export const LINK_NEEDS_APP = BROWSER_UNAVAILABLE
+export const LINKEDIN_NEEDS_APP = BROWSER_UNAVAILABLE
 export const ONLY_HTTPS = 'Only links that start with https:// can be read.'
 
 export type LinkCheck =

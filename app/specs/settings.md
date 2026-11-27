@@ -12,8 +12,8 @@
 - If a removal fails, the person stays on Settings and sees "Not everything was deleted. Check your connection and press Delete everything again." DELETE stays typed, so one more press retries; deleting again over partial data is safe.
 
 ## App
-- "Install as an app" is shown only when installing is available. When installed, the line "CareerOS is installed as an app." The version is shown.
-- Inside the Claude app's artifact view, when Claude's browser is not available: "Reading links and LinkedIn works when CareerOS is open inside the Claude app."
+- "Install as an app" is shown only when installing is available. When installed, the line "CareerOS is installed as an app." When it is not available here, "Installing as an app works in the Claude desktop app." After a request, refused or not, the state is read again. The version is shown.
+- Inside the Claude app's artifact view, when Claude's browser is not available: "Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead."
 
 ## Privacy
 - "Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation."

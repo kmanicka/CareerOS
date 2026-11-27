@@ -12,16 +12,17 @@ CareerOS is free and open source. It is for professionals in a career transition
 2. **It tells you when to skip a job.** You get a plain answer and the reason, not a flattering number.
 3. **Your data stays in your Claude account.** There is no CareerOS server and no tracking.
 
+These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". They cannot tell "led" from "helped", or see a "not". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.
+
 ## Install
 
-<!-- INSTALL: confirm wording before launch -->
-<!-- LAUNCH: update when listed. Directory listing: in review -->
+<!-- install steps: confirm before launch -->
 
 1. Add the CareerOS plugin in Claude.
 2. In a new chat, say "open CareerOS".
 3. Open the link Claude gives you. It is private to you.
 
-Use the Claude desktop app if you want CareerOS to read job links and your LinkedIn profile.
+Reading job links and your LinkedIn profile works when CareerOS is open in a Claude chat window, not in its own installed window.
 
 ## What it does
 
@@ -36,13 +37,11 @@ Use the Claude desktop app if you want CareerOS to read job links and your Linke
 
 Claude writes the first draft. Plain code, not Claude, then checks it.
 
-- A fact is dropped unless the words it quotes are in what you gave CareerOS.
+- A fact is dropped unless the words it quotes are in what you gave CareerOS, and those words hold the names, titles, dates and figures it records.
 - A resume line is dropped unless it rests on records in your profile that you have not rejected.
 - Every number, name, tool and title in a resume line must appear in those records. A spelled-out figure such as "doubled" must be there too.
-- Lines that rest on facts you have not yet confirmed are marked "confirm before sending".
+- Lines, job headings and contact details that rest on facts you have not yet confirmed are marked, and counted before you download.
 - Text from job postings and web pages is treated as data, never as instructions.
-
-These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.
 
 LinkedIn's terms restrict automated access. CareerOS only reads your own profile, when you ask it to.
 

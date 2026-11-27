@@ -4,7 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
 import { Banner, Button, Field } from '../../ui'
-import { SAVE_FAILED } from '../messages'
+import { BROWSER_UNAVAILABLE, SAVE_FAILED } from '../messages'
 import './settings.css'
 
 export const PRIVACY = 'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
@@ -12,7 +12,8 @@ export const RESTORE_WARNING = 'Restoring replaces everything here with the back
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
 export const RESTORE_PARTIAL = "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
-export const NEEDS_APP = 'Reading links and LinkedIn works when CareerOS is open inside the Claude app.'
+export const NEEDS_APP = BROWSER_UNAVAILABLE
+export const INSTALL_ELSEWHERE = 'Installing as an app works in the Claude desktop app.'
 const REFUSED = {
   'not-careeros': "That file isn't a CareerOS backup.",
   'newer-schema': 'That backup is from a newer version of CareerOS. Update the app first.',
@@ -40,6 +41,12 @@ export function SettingsScreen({
   }, [rt])
 
   const busy = work !== null
+
+  // The request may be refused or fail; either way, read the state again so the screen says what is true.
+  async function requestInstall() {
+    try { await rt.install.request() } catch { /* the state read below says where it stands */ }
+    try { const s = await rt.install.state(); if (alive.current) setInstall(s) } catch { /* keep what is shown */ }
+  }
 
   /** Runs a long write. Says whether it finished; on failure `failure` is shown and the screen stays as it is. */
   async function run(kind: 'restore' | 'delete', failure: string, job: (progress: (d: number, t: number) => void) => Promise<void>): Promise<boolean> {
@@ -148,8 +155,9 @@ export function SettingsScreen({
 
       <section className="settings-section stack" aria-labelledby="set-app">
         <h2 id="set-app">App</h2>
-        {install === 'available' && <div className="row-start"><Button onClick={() => void rt.install.request()}>Install as an app</Button></div>}
+        {install === 'available' && <div className="row-start"><Button onClick={() => void requestInstall()}>Install as an app</Button></div>}
         {install === 'installed' && <p>CareerOS is installed as an app.</p>}
+        {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
         <p className="hint">Version {__APP_VERSION__}</p>
       </section>

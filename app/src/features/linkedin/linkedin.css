@@ -2,11 +2,9 @@
 .linkedin-edits h2 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 0; }
 .linkedin-edits h3 { font-family: var(--serif); font-weight: 500; font-size: 17px; margin: 0; }
 .linkedin-edits p { margin: 0; }
-.linkedin-edits .stack-tight { display: flex; flex-direction: column; gap: 8px; }
-.linkedin-edits .row-start { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .linkedin-edits .plain-list { margin: 0; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
 .li-edits { display: flex; flex-direction: column; gap: 18px; }
-.li-edit { padding-bottom: 14px; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.1)); }
+.li-edit { padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
 .li-edit-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .li-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .li-basis { padding-left: 12px; }

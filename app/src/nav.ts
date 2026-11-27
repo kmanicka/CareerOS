@@ -5,7 +5,7 @@ export interface NavItem { id: 'today' | 'profile' | 'targets' | 'feedback' | 's
 export const NAV: NavItem[] = [
   { id: 'today', label: 'Today', hash: '#/today', icon: CalendarCheck },
   { id: 'profile', label: 'Profile', hash: '#/profile', icon: UserRound },
-  { id: 'targets', label: 'Targets', hash: '#/targets', icon: Crosshair },
+  { id: 'targets', label: 'Jobs', hash: '#/targets', icon: Crosshair },
   { id: 'feedback', label: 'Feedback', hash: '#/feedback', icon: MessageSquareText },
   { id: 'settings', label: 'Settings', hash: '#/settings', icon: Settings }
 ]

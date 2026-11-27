@@ -88,17 +88,17 @@ describe('first run', () => {
     await waitFor(() => expect(location.hash).toBe('#/today'))
   })
 
-  it('Skip setup records the direction as skipped, remembers it, and goes to Today from any step', async () => {
+  it('Set up later records the direction as skipped, remembers it, and goes to Today from any step', async () => {
     const { repo } = await open()
-    fireEvent.click(screen.getByRole('button', { name: 'Skip setup' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set up later' }))
     await waitFor(() => expect(location.hash).toBe('#/today'))
     expect(await repo.direction()).toEqual({ wants: '', limits: '', skipped: true })
     expect(await repo.meta.get('setup')).toMatchObject({ dismissed: true })
   })
 
-  it('Skip setup keeps a direction already answered', async () => {
+  it('Set up later keeps a direction already answered', async () => {
     const { repo } = await open(GOOD, (r) => r.setDirection({ wants: 'Lead', limits: '', skipped: false }))
-    fireEvent.click(screen.getByRole('button', { name: 'Skip setup' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Set up later' }))
     await waitFor(() => expect(location.hash).toBe('#/today'))
     expect(await repo.direction()).toEqual({ wants: 'Lead', limits: '', skipped: false })
   })
@@ -188,11 +188,11 @@ describe('landing on the job after step three', () => {
     return { rt, repo }
   }
 
-  it('starts the fit read by itself, once, and offers "Build resume"', async () => {
+  it('starts the fit read by itself, once, and offers "Write resume"', async () => {
     const calls = { fit: 0 }
     const { rt, repo } = await seeded(calls)
     const { rerender } = render(<TargetScreen repo={repo} rt={rt} targetId="tgt_1" firstRun />)
-    expect(await screen.findByRole('button', { name: 'Build resume' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Write resume' })).toBeTruthy()
     expect(calls.fit).toBe(1)
     rerender(<TargetScreen repo={repo} rt={rt} targetId="tgt_1" firstRun />)
     await new Promise((r) => setTimeout(r, 30))

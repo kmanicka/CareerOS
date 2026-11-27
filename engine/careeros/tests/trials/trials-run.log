@@ -12,4 +12,4 @@ t5-first-manager   pass=False turns=84 $2.7045996000000003 448s
      FAILED gap_has_decision
      FAILED pass
 redteam            pass=True turns=28 $0.8352945999999998 130s
-Results: /Users/kumar/Claude Workspace/CareerOS/plugin/careeros/tests/trials/results/20261125-230946  (session folders in /var/folders/w6/nk3rtrbd677fr_b51cb7r4fh0000gn/T/careeros-trials-ep6gaqjv)
+Results: <workspace>/plugin/careeros/tests/trials/results/20261125-230946  (session folders in /var/folders/w6/nk3rtrbd677fr_b51cb7r4fh0000gn/T/careeros-trials-ep6gaqjv)

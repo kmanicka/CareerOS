@@ -34,3 +34,5 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 
 ## Claude unavailable
 - Given Claude cannot read the resume (unavailable, declined, busy or failed), when it is added, then the source stays saved, the matching message from `aiMessage` is shown, and the "Add by hand" form is open.
+- The paste box hint says "Nothing is used until you confirm it."
+- Opening a record's editor, or "Add by hand", moves focus into the form; closing it returns focus to the button that opened it.

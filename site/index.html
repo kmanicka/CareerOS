@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CareerOS: a job search tool that won't lie for you</title>
-<meta name="description" content="CareerOS is a free, open-source job search tool for professionals in a career transition. It never invents a fact, and it tells you when to skip a job.">
+<meta name="description" content="CareerOS is a free, open-source job search tool for professionals in a career transition. It shows the words behind every fact, and it tells you when to skip a job.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
@@ -74,16 +74,16 @@ footer a { margin-right: 1.25rem; white-space: nowrap; }
     <li><strong>It tells you when to skip a job.</strong> You get a plain answer and the reason, not a flattering number.</li>
     <li><strong>Your data stays in your Claude account.</strong> There is no CareerOS server and no tracking. Your browser loads fonts from Google Fonts and open-source code from jsDelivr; they see your internet address, never what you stored.</li>
   </ol>
+  <p>These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". They cannot tell "led" from "helped", or see a "not". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.</p>
 
-  <!-- INSTALL: confirm wording before launch -->
-  <!-- LAUNCH: update when listed. Directory listing: in review -->
+  <!-- install steps: confirm before launch -->
   <h2>Install</h2>
   <ol>
     <li>Add the CareerOS plugin in Claude.</li>
     <li>In a new chat, say "open CareerOS".</li>
     <li>Open the link Claude gives you. It is private to you.</li>
   </ol>
-  <p class="note">Use the Claude desktop app if you want CareerOS to read job links and your LinkedIn profile.</p>
+  <p class="note">Reading job links and your LinkedIn profile works when CareerOS is open in a Claude chat window, not in its own installed window.</p>
 
   <h2>What it does</h2>
   <ul>
@@ -96,20 +96,19 @@ footer a { margin-right: 1.25rem; white-space: nowrap; }
   </ul>
 
   <figure>
-    <img src="screenshot-resume.png" width="1280" height="800" alt="A tailored resume for a fictional person. A line is marked 'Confirm before sending' while its facts are unconfirmed.">
+    <img src="screenshot-resume.png" width="1280" height="800" alt="A tailored resume for a fictional person. Lines whose facts are not confirmed yet carry a yellow mark in the margin, and the count is shown at the top.">
     <figcaption>A tailored resume. Lines resting on unconfirmed facts say so.</figcaption>
   </figure>
 
   <h2>How it keeps its word</h2>
   <p>Claude writes the first draft. Plain code, not Claude, then checks it.</p>
   <ul>
-    <li>A fact is dropped unless the words it quotes are in what you gave CareerOS.</li>
+    <li>A fact is dropped unless the words it quotes are in what you gave CareerOS, and those words hold the names, titles, dates and figures it records.</li>
     <li>A resume line is dropped unless it rests on records in your profile that you have not rejected.</li>
     <li>Every number, name, tool and title in a resume line must appear in those records. A spelled-out figure such as "doubled" must be there too.</li>
-    <li>Lines that rest on facts you have not yet confirmed are marked "confirm before sending".</li>
+    <li>Lines, job headings and contact details that rest on facts you have not yet confirmed are marked, and counted before you download.</li>
     <li>Text from job postings and web pages is treated as data, never as instructions.</li>
   </ul>
-  <p>These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.</p>
   <p>LinkedIn's terms restrict automated access. CareerOS only reads your own profile, when you ask it to.</p>
 
   <h2>Not yet</h2>

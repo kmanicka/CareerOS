@@ -18,14 +18,15 @@ describe('issueUrl', () => {
   it('round-trips awkward text exactly through the URL', () => {
     const text = 'a & b # c % d + e = f ? g\nline two\r\n\tтест 日本語 🙂 100%'
     const u = parse(issueUrl({ ...base, text }))
-    expect(u.searchParams.get('body')).toBe(`${text}\n\n---\nCareerOS 1.2.3 · artifact`)
+    expect(u.searchParams.get('body')).toBe(`Kind: Something went wrong\n\n${text}\n\n---\nCareerOS 1.2.3 · artifact`)
   })
 
-  it('carries the kind as the label and the version and place in the footer', () => {
+  it('carries the kind as the label and as the first line of the body, and the version and place in the footer', () => {
+    const words = { idea: 'An idea', problem: 'Something went wrong', praise: 'Something worked well' }
     for (const kind of ['idea', 'problem', 'praise'] as const) {
       const u = parse(issueUrl({ kind, text: 'x', version: '0.9.0', where: 'local' }))
       expect(u.searchParams.get('labels')).toBe(kind)
-      expect(u.searchParams.get('body')).toBe('x\n\n---\nCareerOS 0.9.0 · local')
+      expect(u.searchParams.get('body')).toBe(`Kind: ${words[kind]}\n\nx\n\n---\nCareerOS 0.9.0 · local`)
     }
   })
 
@@ -42,8 +43,8 @@ describe('issueUrl', () => {
     expect(r.cut).toBe(true)
     expect(r.url.length).toBeLessThan(MAX_URL)
     const body = parse(r.url).searchParams.get('body')!
-    expect(body.startsWith('word word')).toBe(true)
-    expect(body.split('\n\n---\n')[0].length).toBeLessThanOrEqual(MAX_NOTE)
+    expect(body.startsWith('Kind: Something went wrong\n\nword word')).toBe(true)
+    expect(body.split('\n\n---\n')[0].replace('Kind: Something went wrong\n\n', '').length).toBeLessThanOrEqual(MAX_NOTE)
   })
 
   it('shortens multi-byte text until the encoded address fits', () => {
@@ -59,9 +60,9 @@ describe('issueUrl', () => {
     expect(buildIssue({ ...base, text: 'short' }).cut).toBe(false)
   })
 
-  it('contains no text other than what was passed in', () => {
+  it('contains no text other than what was passed in, and the kind in words', () => {
     const u = parse(issueUrl({ ...base, text: 'only this' }))
     expect(u.searchParams.get('title')).toBe('only this')
-    expect(u.searchParams.get('body')).toBe('only this\n\n---\nCareerOS 1.2.3 · artifact')
+    expect(u.searchParams.get('body')).toBe('Kind: Something went wrong\n\nonly this\n\n---\nCareerOS 1.2.3 · artifact')
   })
 })

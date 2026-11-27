@@ -38,7 +38,7 @@ const latest = async (repo: ReturnType<typeof createRepo>) => {
   return all[0]
 }
 const write = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: 'Write a resume for this job' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Write resume' }))
   await screen.findByRole('region', { name: 'Experience' })
 }
 const lineItem = (text: string | RegExp) => screen.getByText(text).closest('li') as HTMLElement
@@ -130,14 +130,14 @@ describe('the resume panel', () => {
     mount()
     expect(await screen.findByText('Read the fit first.')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Read the fit' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Write a resume for this job' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Write resume' })).toBeNull()
   })
   it('shows the fit panel message and no resume panel when there are no usable records', async () => {
     const { mount } = await setup({ records: [] })
     mount()
     expect(await screen.findByText(NO_PROFILE)).toBeTruthy()
     expect(screen.queryByText('Read the fit first.')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Write a resume for this job' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Write resume' })).toBeNull()
   })
   it('writes a resume with headings from the profile and the lines in order', async () => {
     const { mount } = await setup()
@@ -167,7 +167,7 @@ describe('the resume panel', () => {
   it('shows what Claude said when it cannot write', async () => {
     const { mount, repo } = await setup({ ai: new AiError('unavailable') })
     mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Write a resume for this job' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Write resume' }))
     expect(await screen.findByText(aiMessage('unavailable'))).toBeTruthy()
     expect(await repo.resumes.all()).toEqual([])
   })
@@ -180,7 +180,7 @@ describe('the resume panel', () => {
   it('shows a banner when a build cannot be saved', async () => {
     const { mount, repo } = await setup()
     mount()
-    const button = await screen.findByRole('button', { name: 'Write a resume for this job' })
+    const button = await screen.findByRole('button', { name: 'Write resume' })
     const put = repo.resumes.put
     repo.resumes.put = async () => { throw new Error('disk') }
     fireEvent.click(button)
@@ -189,19 +189,23 @@ describe('the resume panel', () => {
   })
 
   describe('what a line rests on', () => {
-    it('shows "Confirm before sending" on lines resting on unreviewed records, and clears it when the record is confirmed', async () => {
+    it('marks lines resting on unreviewed records in the margin, counts them once at the top, and clears the mark when the record is confirmed', async () => {
       const { mount, repo } = await setup()
       mount()
       await write()
       const row = lineItem(/Led the migration to usage-based pricing and added/)
-      expect(within(row).getByText('Confirm before sending')).toBeTruthy()
-      expect(within(lineItem(/Raised trial-to-active/)).queryByText('Confirm before sending')).toBeNull()
+      expect(row.classList.contains('marked')).toBe(true)
+      expect(within(row).getByText("Rests on a fact you haven't confirmed.")).toBeTruthy()
+      expect(within(row).queryByText('Confirm before sending')).toBeNull()
+      expect(lineItem(/Raised trial-to-active/).classList.contains('marked')).toBe(false)
+      expect(screen.getByText("8 lines rest on facts you haven't confirmed")).toBeTruthy()
       fireEvent.click(within(row).getAllByRole('button')[0])
       const basis = within(row).getByRole('list', { name: 'What this line rests on' })
       expect(within(basis).getByText(/Led the migration to usage-based pricing: added/)).toBeTruthy()
       expect(within(basis).getByText('Not confirmed yet')).toBeTruthy()
       fireEvent.click(within(basis).getByRole('button', { name: 'Confirm' }))
-      await waitFor(() => expect(within(lineItem(/Led the migration to usage-based pricing and added/)).queryByText('Confirm before sending')).toBeNull())
+      await waitFor(() => expect(lineItem(/Led the migration to usage-based pricing and added/).classList.contains('marked')).toBe(false))
+      expect(screen.getByText("7 lines rest on facts you haven't confirmed")).toBeTruthy()
       expect((await repo.records.get('rec_ach_pricing'))!.prov.review).toBe('confirmed')
     })
     it('names a confirmed record as confirmed, with nothing to confirm', async () => {
@@ -302,14 +306,14 @@ describe('the resume panel', () => {
       await edit(row, '   ')
       expect(await within(row).findByText("A line can't be empty. Remove it instead.")).toBeTruthy()
     })
-    it('re-checks "Confirm before sending" after an edit', async () => {
+    it('re-checks the mark after an edit', async () => {
       const { mount } = await setup()
       mount()
       await write()
       const row = lineItem(/Led the migration to usage-based pricing and added/)
       await edit(row, 'Led the migration to usage-based pricing and added $2.4M ARR.')
       await screen.findByText('Led the migration to usage-based pricing and added $2.4M ARR.')
-      expect(within(lineItem('Led the migration to usage-based pricing and added $2.4M ARR.')).getByText('Confirm before sending')).toBeTruthy()
+      expect(lineItem('Led the migration to usage-based pricing and added $2.4M ARR.').classList.contains('marked')).toBe(true)
     })
     it('offers no edit for headings, positions, skills, education or credentials', async () => {
       const { mount } = await setup()

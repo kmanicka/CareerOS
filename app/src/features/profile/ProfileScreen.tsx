@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Position, Rec } from '../../model/types'
@@ -7,6 +7,7 @@ import { Banner, Button, Empty, EntryList } from '../../ui'
 import { EditsPanel } from '../linkedin'
 import { AddSource } from './AddSource'
 import { LoadFailed } from '../LoadFailed'
+import { useBrowser } from '../useBrowser'
 import { RecordEditor } from './RecordEditor'
 import { RecordRow } from './RecordRow'
 import { createProfileStore } from './profileStore'
@@ -32,6 +33,14 @@ function Section({ title, recs, onConfirmAll, children }: { title: string; recs:
 export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pause?: () => Promise<void> }) {
   const [store] = useState(() => createProfileStore(repo, rt, { pause }))
   const s = useStore(store)
+  const browser = useBrowser(rt)
+  const handButton = useRef<HTMLButtonElement>(null)
+  // Closing "Add by hand" returns focus to the button that opened it.
+  const wasOpen = useRef(false)
+  useEffect(() => {
+    if (wasOpen.current && !s.handOpen) requestAnimationFrame(() => handButton.current?.focus())
+    wasOpen.current = s.handOpen
+  }, [s.handOpen])
   useEffect(() => { void s.load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = s.records.filter((r) => r.prov.review !== 'rejected')
@@ -72,7 +81,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
         </div>
       )}
       <AddSource
-        busy={s.busy} notice={s.notice} progress={s.progress}
+        busy={s.busy} notice={s.notice} progress={s.progress} browser={browser}
         onFile={(f) => void s.addFile(f)} onText={s.addText} onLink={s.addLink} onPage={s.addPage} onCancel={s.cancelImport}
       />
       {s.summary && <div className="head-block"><Banner>{s.summary}</Banner></div>}
@@ -91,7 +100,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
             <RecordEditor kinds={kinds} positions={choices} onCancel={() => s.setHandOpen(false)} onSave={(k, v) => void s.save(k, v)} />
           </section>
         ) : (
-          <Button onClick={() => s.setHandOpen(true)}>Add by hand</Button>
+          <Button ref={handButton} onClick={() => s.setHandOpen(true)}>Add by hand</Button>
         )}
       </div>
 

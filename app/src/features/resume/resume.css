@@ -1,10 +1,8 @@
 .resume h2 { font-family: var(--serif); font-weight: 500; font-size: 22px; margin: 0; }
 .resume h3 { font-family: var(--serif); font-weight: 500; font-size: 18px; margin: 12px 0 0; }
 .resume h4 { font-family: var(--serif); font-weight: 500; font-size: 15px; margin: 8px 0 0; }
-.resume .stack, .resume .stack-tight { display: flex; flex-direction: column; }
+.resume .stack { display: flex; flex-direction: column; }
 .resume.stack { gap: 16px; }
-.resume .stack-tight { gap: 6px; }
-.resume .row-start { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .resume .hint, .resume p { margin: 0; }
 .resume-doc { display: flex; flex-direction: column; gap: 4px; }
 .resume-name { font-family: var(--serif); font-size: 26px; }
@@ -12,10 +10,14 @@
 .rheading h4 { margin-top: 8px; }
 .resume-contact { color: var(--graphite); overflow-wrap: anywhere; }
 .resume .plain-list { margin: 0; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
-.rline { padding: 6px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.1)); }
+.rline { position: relative; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.resume-count { color: var(--marker-ink); background: var(--marker); align-self: flex-start; padding: 2px 8px; border-radius: var(--r-sm); }
 .rline-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
 .rline-text { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
-.rline-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.rline-actions { display: flex; flex-wrap: wrap; gap: 4px; opacity: 0; transition: opacity 0.12s; }
+/* Edit, Move and Remove show on hover, and whenever focus is inside the line, so the keyboard always reaches them. */
+.rline:hover .rline-actions, .rline:focus-within .rline-actions { opacity: 1; }
+@media (hover: none) { .rline-actions { opacity: 1; } }
 .rline.stale .rline-text { text-decoration: line-through; text-decoration-color: var(--redline); }
 .resume-basis { padding-left: 12px; }
 .resume .problem { color: var(--redline); }

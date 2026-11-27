@@ -4,8 +4,12 @@ import { AddLink } from '../links/AddLink'
 import type { Notice } from './profileStore'
 
 export function AddSource({
-  busy, notice, progress, onFile, onText, onLink, onPage, onCancel
+  busy, notice, progress, onFile, onText, onLink, onPage, onCancel, links = true, browser = null
 }: {
+  /** Show the link and pasted-page fields (first run shows only the resume ones). */
+  links?: boolean
+  /** Whether the Claude app's browser can be used here; null while not known. */
+  browser?: boolean | null
   busy: boolean
   notice: Notice | null
   progress: string | null
@@ -41,13 +45,13 @@ export function AddSource({
         minRows={4}
         value={text}
         onChange={setText}
-        hint="Or paste its text here. Nothing is kept until you confirm it."
+        hint="Or paste its text here. Nothing is used until you confirm it."
       />
       <div className="row-start">
         <Button disabled={busy || text.trim() === ''} onClick={async () => { if (await onText(text)) setText('') }}>Read pasted text</Button>
         {busy && !progress && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
       </div>
-      <AddLink busy={busy} progress={progress} onLink={onLink} onPage={onPage} onCancel={onCancel} />
+      {links && <AddLink busy={busy} progress={progress} onLink={onLink} onPage={onPage} onCancel={onCancel} browser={browser} />}
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
     </div>
   )

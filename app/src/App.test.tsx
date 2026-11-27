@@ -62,14 +62,14 @@ describe('boot', () => {
 })
 
 describe('shell', () => {
-  it('has a skip link, the five destinations in order, a count beside Targets, and marks the current one', async () => {
+  it('has a skip link, the five destinations in order, a count beside Jobs, and marks the current one', async () => {
     location.hash = '#/profile'
     await boot((r) => withData(r, { targets: 3 }))
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     const links = within(nav).getAllByRole('link')
-    expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual(['Today', 'Profile', 'Targets', 'Feedback', 'Settings'])
+    expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual(['Today', 'Profile', 'Jobs', 'Feedback', 'Settings'])
     expect(links.map((l) => l.getAttribute('href'))).toEqual(['#/today', '#/profile', '#/targets', '#/feedback', '#/settings'])
-    expect(links[2].textContent).toBe('Targets3')
+    expect(links[2].textContent).toBe('Jobs3')
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Profile'])
     const skip = screen.getByRole('link', { name: 'Skip to content' })
     expect(skip.getAttribute('href')).toBe('#content')
@@ -161,15 +161,15 @@ describe('shell', () => {
     await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jobs'))
   })
 
-  it('updates the count beside Targets when a job is added on the Jobs screen', async () => {
+  it('updates the count beside Jobs when a job is added on the Jobs screen', async () => {
     location.hash = '#/targets'
     const rt = localRuntime({ ai: { readPosting: JSON.parse(JSON.stringify(acme)) } })
     await boot((r) => withData(r), rt)
     const nav = await screen.findByRole('navigation', { name: 'Main' })
-    expect(within(nav).getByRole('link', { name: 'Targets' })).toBeTruthy()
+    expect(within(nav).getByRole('link', { name: 'Jobs' })).toBeTruthy()
     fireEvent.change(await screen.findByLabelText('Paste the job posting'), { target: { value: POSTING } })
     fireEvent.click(screen.getByRole('button', { name: 'Read pasted posting' }))
-    await waitFor(() => expect(within(nav).getByRole('link', { name: /Targets/ }).textContent).toBe('Targets1'))
+    await waitFor(() => expect(within(nav).getByRole('link', { name: /Jobs/ }).textContent).toBe('Jobs1'))
   })
 })
 
@@ -194,9 +194,9 @@ describe('first run', () => {
     expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Profile')
   })
 
-  it('does not come back after Skip setup', async () => {
+  it('does not come back after Set up later', async () => {
     await boot()
-    fireEvent.click(await screen.findByRole('button', { name: 'Skip setup' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Set up later' }))
     expect(await screen.findByRole('heading', { level: 1, name: 'Today' })).toBeTruthy()
     expect(await screen.findByText("Add a job you're aiming for")).toBeTruthy()
     act(() => { location.hash = '#/profile' })

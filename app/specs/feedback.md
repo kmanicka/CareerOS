@@ -8,11 +8,11 @@ CareerOS has no server and sends nothing. This screen is the one way the maker h
 - One text box labelled "Your note".
 - Above the button: "This opens a public GitHub issue. Don't include anything private." and "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
 - A block "This is exactly what will be sent" shows the issue title and body, read back out of the very address that will be opened, so the two cannot differ.
-- "Open GitHub to send" is off while the note is empty or only spaces. Pressing it calls `openExternal` once with the address, then shows "GitHub opened in your browser. Press Submit there to send it." The note stays in the box. "Write another" clears it.
+- "Open GitHub to send" is off while the note is empty or only spaces. Pressing it calls `openExternal` once with the address, then shows "GitHub opened in your browser. Press Submit there to send it." (in a status line that is always there, and cleared when the kind changes) The note stays in the box. "Write another" clears it.
 - Past 3,600 characters: "Long notes are cut at 4,000 characters."
 
 ## The address
-- Exactly `https://github.com/kmanicka/CareerOS/issues/new` with `labels` (the kind), `title` and `body`, built with `URL` and `URLSearchParams`, whatever the text contains.
+- Exactly `https://github.com/kmanicka/CareerOS/issues/new` with `labels` (the kind), `title` and `body` (whose first line is "Kind: <the kind in words>", because GitHub ignores labels for most people), built with `URL` and `URLSearchParams`, whatever the text contains.
 - Title: the first 60 characters, runs of whitespace made one space, trimmed; ends with "…" if the note was longer.
 - Body: the note (cut at 4,000 characters) then `\n\n---\nCareerOS <version> · <where>`. `where` is `local` for the local runtime, otherwise `artifact`.
 - The address stays under 8,000 characters after encoding; if it would not, the note is cut further, and the same "Long notes are cut" line shows.

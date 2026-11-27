@@ -12,7 +12,7 @@ Names and values are Folio's. Light values on `:root`; dark under `@media (prefe
 | `--sunk` | #ebedea | hover, banner, recessed |
 | `--ink` | #1b2421 | text |
 | `--graphite` | #5d6763 | secondary text |
-| `--faint` | #8d9692 | tertiary text, placeholders |
+| `--faint` | #8d9692 | placeholders and decoration only; never text a person must read (hints and quiet links use `--graphite`) |
 | `--rule` / `--rule-strong` | #e1e4e1 / #cfd4d0 | hairlines / input borders |
 | `--pine`, `--pine-hover`, `--pine-wash`, `--on-pine` | #1f6f5c, #185b4b, #e3f0eb, #fff | the one accent: actions, focus, "new" |
 | `--marker`, `--marker-ink`, `--marker-bar` | #f6e7a8, #7a5d0c, #e0bf3e | "changed or worth a look": margin mark, inserted words |
@@ -59,3 +59,4 @@ Fonts load from the Google Fonts stylesheet (added by the artifact build; `index
 - Centered hero layouts with pill badges.
 - Copy that sells. Copy is plain words, written the way a careful colleague would say it.
 - Setting markup from strings (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`).
+- Layout helpers `.row-start`, `.row-end`, `.stack-tight` and `.head-block` are defined once in `base.css` for every screen. Borders use `--rule`. `.btn` is never underlined, also on a link. A field's hint is tied to its input with `aria-describedby`.

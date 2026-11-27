@@ -21,27 +21,27 @@
         {
           "name": "cwd",
           "status": "info",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code"
+          "detail": "<workspace>/step0-runtime-probe/workspace-code"
         },
         {
           "name": "plugin-root-from-script",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe"
         },
         {
           "name": "subst:CLAUDE_PLUGIN_ROOT",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe"
         },
         {
           "name": "subst:CLAUDE_SKILL_DIR",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe/skills/probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe/skills/probe"
         },
         {
           "name": "subst:CLAUDE_PLUGIN_DATA",
           "status": "pass",
-          "detail": "/Users/kumar/.claude/plugins/data/careeros-probe-inline (writable)"
+          "detail": "~/.claude/plugins/data/careeros-probe-inline (writable)"
         },
         {
           "name": "shell-env-vars",
@@ -71,27 +71,27 @@
         {
           "name": "cwd",
           "status": "info",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code"
+          "detail": "<workspace>/step0-runtime-probe/workspace-code"
         },
         {
           "name": "plugin-root-from-script",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe"
         },
         {
           "name": "subst:CLAUDE_PLUGIN_ROOT",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe"
         },
         {
           "name": "subst:CLAUDE_SKILL_DIR",
           "status": "pass",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe/skills/probe"
+          "detail": "<workspace>/step0-runtime-probe/careeros-probe/skills/probe"
         },
         {
           "name": "subst:CLAUDE_PLUGIN_DATA",
           "status": "pass",
-          "detail": "/Users/kumar/.claude/plugins/data/careeros-probe-inline (writable)"
+          "detail": "~/.claude/plugins/data/careeros-probe-inline (writable)"
         },
         {
           "name": "shell-env-vars",
@@ -174,7 +174,7 @@
         {
           "name": "cwd",
           "status": "info",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code"
+          "detail": "<workspace>/step0-runtime-probe/workspace-code"
         },
         {
           "name": "plugin-root-from-script",
@@ -194,7 +194,7 @@
         {
           "name": "subst:CLAUDE_PLUGIN_DATA",
           "status": "pass",
-          "detail": "/Users/kumar/.claude/plugins/data/careeros-probe-inline (writable)"
+          "detail": "~/.claude/plugins/data/careeros-probe-inline (writable)"
         },
         {
           "name": "shell-env-vars",
@@ -224,7 +224,7 @@
         {
           "name": "cwd",
           "status": "info",
-          "detail": "/Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code"
+          "detail": "<workspace>/step0-runtime-probe/workspace-code"
         },
         {
           "name": "plugin-root-from-script",
@@ -244,7 +244,7 @@
         {
           "name": "subst:CLAUDE_PLUGIN_DATA",
           "status": "pass",
-          "detail": "/Users/kumar/.claude/plugins/data/careeros-probe-inline (writable)"
+          "detail": "~/.claude/plugins/data/careeros-probe-inline (writable)"
         },
         {
           "name": "shell-env-vars",

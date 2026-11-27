@@ -52,7 +52,7 @@ describe('Feedback screen', () => {
     const u = new URL(rt.opened[0])
     expect(u.origin + u.pathname).toBe('https://github.com/kmanicka/CareerOS/issues/new')
     expect(u.searchParams.get('labels')).toBe('idea')
-    expect(u.searchParams.get('body')).toBe(`Add dark mode & more #1\n\n---\nCareerOS ${__APP_VERSION__} · local`)
+    expect(u.searchParams.get('body')).toBe(`Kind: An idea\n\nAdd dark mode & more #1\n\n---\nCareerOS ${__APP_VERSION__} · local`)
     expect(screen.getByText('GitHub opened in your browser. Press Submit there to send it.')).toBeTruthy()
     expect(box().value).toBe('Add dark mode & more #1')
     fireEvent.click(screen.getByRole('button', { name: 'Write another' }))
@@ -72,13 +72,22 @@ describe('Feedback screen', () => {
     expect(new URL(l.opened[0]).searchParams.get('body')).toMatch(/· local$/)
   })
 
+  it('clears "GitHub opened" when the kind changes, and keeps the status region in place', () => {
+    open()
+    type('A note')
+    fireEvent.click(send())
+    expect(screen.getByRole('status').textContent).toBe('GitHub opened in your browser. Press Submit there to send it.')
+    fireEvent.click(screen.getByLabelText('An idea'))
+    expect(screen.getByRole('status').textContent).toBe('')
+  })
+
   it('shows a preview equal to the decoded title and body', () => {
     const rt = open()
     const text = 'Trouble with % and + and & and #\nsecond line тест'
     type(text)
     const preview = screen.getByTestId('preview')
     expect(screen.getByTestId('preview-title').textContent).toBe('Trouble with % and + and & and # second line тест')
-    expect(screen.getByTestId('preview-body').textContent).toBe(`${text}\n\n---\nCareerOS ${__APP_VERSION__} · local`)
+    expect(screen.getByTestId('preview-body').textContent).toBe(`Kind: Something went wrong\n\n${text}\n\n---\nCareerOS ${__APP_VERSION__} · local`)
     expect(preview).toBeTruthy()
     fireEvent.click(send())
     const u = new URL(rt.opened[0])

@@ -195,18 +195,29 @@ describe('Settings', () => {
       await waitFor(() => expect(screen.queryByRole('button', { name: 'Install as an app' })).toBeNull())
       if (state === 'installed') expect(await screen.findByText('CareerOS is installed as an app.')).toBeTruthy()
     })
+    it('says where installing works when it is unavailable here', async () => {
+      open({ install: { state: async () => 'unavailable', request: async () => {} } })
+      expect(await screen.findByText('Installing as an app works in the Claude desktop app.')).toBeTruthy()
+    })
+    it('reads the state again after a request, also when the request is refused', async () => {
+      let state: 'available' | 'installed' = 'available'
+      const request = vi.fn(async () => { state = 'installed'; throw new Error('refused') })
+      open({ install: { state: async () => state, request } })
+      fireEvent.click(await screen.findByRole('button', { name: 'Install as an app' }))
+      expect(await screen.findByText('CareerOS is installed as an app.')).toBeTruthy()
+    })
     it('shows the version', () => {
       open()
       expect(screen.getByText(`Version ${__APP_VERSION__}`)).toBeTruthy()
     })
     it('explains links and LinkedIn in the artifact when the browser is not available', async () => {
       open({ kind: 'artifact' })
-      expect(await screen.findByText('Reading links and LinkedIn works when CareerOS is open inside the Claude app.')).toBeTruthy()
+      expect(await screen.findByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
     })
     it('does not say it in the local view', async () => {
       open()
       await screen.findByText('Privacy')
-      expect(screen.queryByText(/works when CareerOS is open inside the Claude app/)).toBeNull()
+      expect(screen.queryByText(/works when CareerOS is open in a Claude chat window/)).toBeNull()
     })
   })
 })

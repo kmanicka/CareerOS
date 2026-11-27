@@ -6,7 +6,7 @@
   "costUsd": 0.39008960000000004,
   "partial": false,
   "suite": {
-    "root": "/Users/kumar/Claude Workspace/CareerOS/plugin/careeros",
+    "root": "<workspace>/plugin/careeros",
     "ablation": "none",
     "caseFilter": "trigger-gap",
     "threshold": 1,
@@ -15,7 +15,7 @@
       {
         "name": "careeros",
         "version": "0.2.0",
-        "path": "/Users/kumar/Claude Workspace/CareerOS/plugin/careeros"
+        "path": "<workspace>/plugin/careeros"
       }
     ]
   },

@@ -46,6 +46,8 @@ export function TargetRow({
   return (
     <Entry
       title={title}
+      href={`#/targets/${encodeURIComponent(t.id)}`}
+      toggleLabel={`Edit ${title}`}
       tags={<Tag>{t.status}</Tag>}
       meta={[
         t.reason ? <span key="r">{t.reason}</span> : null,
@@ -102,10 +104,6 @@ export function TargetRow({
             </ul>
           </div>
         )}
-
-        <div>
-          <a href={`#/targets/${encodeURIComponent(t.id)}`} aria-label={`Fit read for ${title}`}>Open this job's fit read</a>
-        </div>
 
         {asking ? (
           <Banner>

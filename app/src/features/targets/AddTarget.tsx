@@ -1,12 +1,17 @@
 import { useState } from 'react'
 import { Banner, Button, Field, TextArea } from '../../ui'
+import { BROWSER_UNAVAILABLE } from '../messages'
 import type { Notice, Pending } from './targetsStore'
 
 /** Add a job by link or pasted text. When Claude cannot read it, a short form asks for company and role. */
 export function AddTarget({
-  busy, notice, pending, onLink, onText, onDetails, onCancelDetails
+  busy, reading = busy, notice, pending, onLink, onText, onDetails, onCancelDetails, browser = null
 }: {
+  /** Whether the Claude app's browser can be used here; null while not known. */
+  browser?: boolean | null
   busy: boolean
+  /** Claude is reading a posting (not just a save on the list). */
+  reading?: boolean
   notice: Notice | null
   pending: Pending | null
   onLink: (url: string) => Promise<boolean>
@@ -25,11 +30,11 @@ export function AddTarget({
         value={url}
         onChange={setUrl}
         placeholder="https://"
-        hint="Claude reads the posting in the Claude app's browser. Nothing is written to any site."
+        hint={browser === false ? BROWSER_UNAVAILABLE : "Claude reads the posting in the Claude app's browser. Nothing is written to any site."}
       />
       <div className="row-start">
-        <Button variant="primary" disabled={busy || url.trim() === ''} onClick={async () => { if (await onLink(url)) setUrl('') }}>Read job link</Button>
-        {busy && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
+        <Button variant="primary" disabled={reading || url.trim() === ''} onClick={async () => { if (await onLink(url)) setUrl('') }}>Read job link</Button>
+        {reading && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
       </div>
       <TextArea
         label="Paste the job posting"
@@ -39,7 +44,7 @@ export function AddTarget({
         hint="If a posting can't be opened, copy its text and paste it here."
       />
       <div className="row-start">
-        <Button disabled={busy || text.trim() === ''} onClick={async () => { if (await onText(text)) setText('') }}>Read pasted posting</Button>
+        <Button disabled={reading || text.trim() === ''} onClick={async () => { if (await onText(text)) setText('') }}>Read pasted posting</Button>
       </div>
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
       {pending && (

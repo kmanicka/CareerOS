@@ -15,7 +15,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - A line Claude writes is dropped when it uses a word from the job's requirements (five letters or more, compared by its first five letters, leaving out generic words such as product, manager, experience, customers, years, senior) that none of the records it rests on, nor its position, contains. The job's wording is not evidence. This applies to Claude's lines only; words the person types are judged by the name, term and number rules alone.
 - A line longer than 300 characters is dropped. A line with any of these words (whole word, any case) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. A hyphen may also be a space.
 - At most 2 summary lines, 6 experience lines per position and 12 skills are kept, the first in Claude's order.
-- The number of lines removed is reported ("dropped"). A line is marked "Confirm before sending" when any record it rests on is not yet confirmed.
+- The number of lines removed is reported ("dropped"). A line that rests on a record not yet confirmed carries the yellow mark in the margin (read out as "Rests on a fact you haven't confirmed."), and one count at the top says "N lines rest on facts you haven't confirmed".
 - Claude can take a minute, so after it answers the records are read again and the same check runs against what is stored now. Nothing the person did meanwhile is overwritten: each build is saved as a new version.
 
 ## Building and versions
@@ -38,7 +38,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
   - Rests on nothing or on a record that is gone: "This line no longer rests on anything in your profile."
   - Rests on a rejected record: "This line rests on something you rejected."
   - Empty: "A line can't be empty. Remove it instead."
-- Clicking a line shows what it rests on: each record's name and its review state, with a "Confirm" action for one not yet confirmed. Confirming updates the line's "Confirm before sending" mark at once.
+- Clicking a line shows what it rests on: each record's name and its review state, with a "Confirm" action for one not yet confirmed. Confirming updates the line's mark and the count at once.
+- Edit, Move up, Move down and Remove show when the pointer is over the line or focus is inside it, so the keyboard always reaches them (always shown on touch screens).
 
 ## Download
 - "Download" opens a dialog. If any line is still marked, it says "N lines need confirming before you send this" ("1 line needs confirming before you send this"). The count is the marked lines, plus each marked position heading, plus one for a marked header. This is a count of lines, not a score.

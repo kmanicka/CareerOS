@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, TextArea } from '../../ui'
-import { buildIssue, type FeedbackKind } from './issueUrl'
+import { KIND_LABELS, buildIssue, type FeedbackKind } from './issueUrl'
 import './feedback.css'
 
-export const KINDS: { id: FeedbackKind; label: string }[] = [
-  { id: 'idea', label: 'An idea' },
-  { id: 'problem', label: 'Something went wrong' },
-  { id: 'praise', label: 'Something worked well' }
-]
+export const KINDS: { id: FeedbackKind; label: string }[] = (['idea', 'problem', 'praise'] as const).map((id) => ({ id, label: KIND_LABELS[id] }))
 export const PUBLIC_WARNING = "This opens a public GitHub issue. Don't include anything private."
 export const NEEDS_ACCOUNT = "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
 export const CUT_NOTE = 'Long notes are cut at 4,000 characters.'
@@ -36,7 +32,7 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
         <legend>What kind of note is this?</legend>
         {KINDS.map((k) => (
           <label key={k.id} className="fb-kind">
-            <input type="radio" name="kind" checked={kind === k.id} onChange={() => setKind(k.id)} />
+            <input type="radio" name="kind" checked={kind === k.id} onChange={() => { setKind(k.id); setOpened(false) }} />
             {k.label}
           </label>
         ))}
@@ -60,12 +56,8 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
         <Button variant="primary" disabled={empty} onClick={() => { rt.openExternal(draft.url); setOpened(true) }}>
           Open GitHub to send
         </Button>
-        {opened && (
-          <>
-            <p role="status">{OPENED}</p>
-            <Button variant="ghost" onClick={() => { setText(''); setOpened(false) }}>Write another</Button>
-          </>
-        )}
+        <p role="status">{opened ? OPENED : ''}</p>
+        {opened && <Button variant="ghost" onClick={() => { setText(''); setOpened(false) }}>Write another</Button>}
       </div>
     </main>
   )

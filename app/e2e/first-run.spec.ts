@@ -22,7 +22,7 @@ test('a new person goes from nothing to a tailored resume download', async ({ pa
   await expect(page).toHaveURL(/#\/targets\/tgt_/)
   await expect(page.getByText('Apply, with a referral')).toBeVisible()
 
-  await page.getByRole('button', { name: 'Build resume' }).click()
+  await page.getByRole('button', { name: 'Write resume' }).click()
   await expect(page.locator('.rlines > *').nth(4)).toBeVisible()
   expect(await page.locator('.rlines > *').count()).toBeGreaterThanOrEqual(5)
 
