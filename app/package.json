@@ -9,7 +9,8 @@
     "test": "vitest run",
     "test:build": "node --test scripts/build-artifact.test.mjs",
     "typecheck": "tsc --noEmit",
-    "build:artifact": "node scripts/build-artifact.mjs"
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs"
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
@@ -17,13 +18,18 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "docx": "^9.16.1",
     "jsdom": "^29.1.1",
+    "jszip": "^3.10.2",
+    "pdf-lib": "^1.17.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^4.1.12"
   },
   "dependencies": {
     "lucide-react": "^1.81.0",
+    "mammoth": "^1.13.0",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7",
