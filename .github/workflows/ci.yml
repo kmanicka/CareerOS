@@ -20,6 +20,9 @@ jobs:
         working-directory: app
       - run: npm run test:build
         working-directory: app
-      - name: The committed page must match a fresh build
-        run: git diff --exit-code plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
-      - run: node plugin/check.mjs
+      # release/app.js is left out: its bytes come from native bundler builds that are not proven
+      # identical across macOS and Linux. The build test checks its contents instead.
+      - name: The committed release must match a fresh build
+        run: git diff --exit-code release/careeros.html release/app.css plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
+      # Drop --allow-placeholder once the release artifact URL is set in SKILL.md.
+      - run: node plugin/check.mjs --allow-placeholder

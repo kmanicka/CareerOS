@@ -64,12 +64,16 @@ What is stored, what is sent to Claude, and how to delete it all: [PRIVACY.md](P
 
 ## For developers
 
-The app is React and TypeScript, built to one HTML file that the plugin publishes to your own Claude account.
+The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The maintainer publishes them once as a shared release artifact; the plugin ships only the small page and publishes it to your own Claude account with the two app files copied from that release. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs when first needed.
 
 ```
 cd app && npm install && npm run dev    # http://localhost:5188
 npm test                                # unit tests, run in app/
 npm run e2e                             # end-to-end test, run in app/
+npm run build:artifact                  # writes release/ and plugin/careeros/app/careeros.html
+npm run preview:release                 # serves the built release at http://localhost:5199
+npm run e2e:release                     # browser test of the built release (needs network)
+npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
 - The plugin is in [plugin/careeros](plugin/careeros).

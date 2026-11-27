@@ -1,10 +1,13 @@
-// Checks the CareerOS plugin folder. Plain Node, no dependencies. Run from the repo root: node plugin/check.mjs
+// Checks the CareerOS plugin folder. Plain Node, no dependencies.
+// Run from the repo root: node plugin/check.mjs
+// Until the release artifact is published, run: node plugin/check.mjs --allow-placeholder
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
-import { join, dirname, relative } from 'node:path'
+import { join, dirname, relative, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+const allowPlaceholder = process.argv.includes('--allow-placeholder')
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
 const plugin = join(repo, 'plugin/careeros')
 const read = (p) => readFileSync(p, 'utf8')
@@ -12,7 +15,9 @@ const json = (p) => JSON.parse(read(p))
 const manifestPath = join(plugin, '.claude-plugin/plugin.json')
 const skillPath = join(plugin, 'skills/careeros/SKILL.md')
 const htmlPath = join(plugin, 'app/careeros.html')
+const releasePage = join(repo, 'release/careeros.html')
 const appVersion = json(join(repo, 'app/package.json')).version
+const PLACEHOLDER = 'https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT'
 
 function files(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
@@ -23,26 +28,41 @@ const all = () => files(plugin)
 test('plugin.json names the plugin and matches the app version', () => {
   const m = json(manifestPath)
   assert.equal(m.name, 'careeros')
-  assert.equal(m.version, appVersion)
+  assert.equal(m.version, appVersion, `plugin.json version ${m.version} differs from app/package.json ${appVersion}`)
   assert.ok(m.description)
 })
 
-test('the built page exists, carries the version, and loads no outside script', () => {
+test('the plugin page is the small release shell page', () => {
   assert.ok(existsSync(htmlPath), 'plugin/careeros/app/careeros.html is missing')
+  assert.ok(existsSync(releasePage), 'release/careeros.html is missing: run npm run build:artifact in app')
+  const size = statSync(htmlPath).size
+  assert.ok(size < 4 * 1024, `plugin/careeros/app/careeros.html is ${size} bytes, must be under 4 KB`)
   const html = read(htmlPath)
+  assert.equal(html, read(releasePage), 'plugin/careeros/app/careeros.html differs from release/careeros.html')
   assert.ok(html.startsWith('<title>CareerOS</title>'))
-  assert.ok(html.includes(`<meta name="careeros-version" content="${json(manifestPath).version}">`))
-  assert.ok(html.includes(appVersion))
-  assert.ok(!/<script[^>]+src=/.test(html))
+  const meta = html.match(/<meta name="careeros-version" content="([^"]*)">/)
+  assert.ok(meta, 'no careeros-version meta')
+  assert.equal(meta[1], json(manifestPath).version, 'page version differs from plugin.json')
+  const srcs = [...html.matchAll(/<script\b[^>]*\ssrc="([^"]*)"/g)].map((m) => m[1])
+  assert.deepEqual(srcs, ['app.js'], 'the page must load exactly one script, app.js')
 })
 
-test('SKILL.md front matter and path', () => {
+test('the plugin carries no app.js, app.css or large file', () => {
+  for (const f of all()) {
+    assert.ok(!['app.js', 'app.css'].includes(basename(f)), `${relative(repo, f)} must not be in the plugin`)
+    assert.ok(statSync(f).size <= 256 * 1024, `${relative(repo, f)} is over 256 KB`)
+  }
+})
+
+test('SKILL.md front matter, page path and files map', () => {
   const s = read(skillPath)
   const fm = s.match(/^---\n([\s\S]*?)\n---\n/)
   assert.ok(fm, 'no front matter')
   assert.match(fm[1], /^name: careeros$/m)
   assert.match(fm[1], /^description: .{20,}/m)
-  assert.ok(s.includes('${CLAUDE_PLUGIN_ROOT}/app/careeros.html'))
+  assert.ok(s.includes('${CLAUDE_PLUGIN_ROOT}/app/careeros.html'), 'SKILL.md does not name the page path')
+  assert.ok(s.includes('"app.js": {"artifact": RELEASE_URL, "path": "app.js"}'), 'SKILL.md lacks the app.js files entry')
+  assert.ok(s.includes('"app.css": {"artifact": RELEASE_URL, "path": "app.css"}'), 'SKILL.md lacks the app.css files entry')
 })
 
 test('the capabilities block in SKILL.md equals capabilities.json', () => {
@@ -52,18 +72,25 @@ test('the capabilities block in SKILL.md equals capabilities.json', () => {
   assert.deepEqual(JSON.parse(block[1]), json(join(repo, 'app/src/runtime/capabilities.json')))
 })
 
-test('no file other than the page is larger than 256 KB', () => {
-  for (const f of all()) {
-    if (f === htmlPath) continue
-    assert.ok(statSync(f).size <= 256 * 1024, `${relative(repo, f)} is too large`)
+test('SKILL.md names a real release artifact', () => {
+  const s = read(skillPath)
+  const block = s.match(/<!-- release:start -->\n([\s\S]*?)\n<!-- release:end -->/)
+  assert.ok(block, 'release:start / release:end markers missing')
+  const line = block[1].match(/^Release: (\S+)$/m)
+  assert.ok(line, 'no "Release: <url>" line between the release markers')
+  const url = line[1]
+  if (url === PLACEHOLDER) {
+    assert.ok(allowPlaceholder, 'SKILL.md still has the placeholder release URL. Publish the release artifact and put its URL between the release markers (or pass --allow-placeholder until then).')
+    return
   }
+  assert.match(url, /^https:\/\/claude\.ai\/artifact\/[A-Za-z0-9]+$/, `release URL ${url} is not a claude.ai artifact link`)
 })
 
 test('no personal or trial data in the plugin', () => {
   for (const f of all()) {
     const t = read(f)
     for (const bad of ['my-trial', 'kumaresan.manickavelu@']) assert.ok(!t.includes(bad), `${relative(repo, f)} contains ${bad}`)
-    assert.ok(!/linkedin\.com\/in\/[A-Za-z0-9%-]/i.test(t), `${relative(repo, f)} contains a LinkedIn profile URL (templated app code is fine)`)
+    assert.ok(!/linkedin\.com\/in\/[A-Za-z0-9%-]/i.test(t), `${relative(repo, f)} contains a LinkedIn profile URL`)
   }
 })
 

@@ -33,15 +33,32 @@ To remove your data, open Settings in CareerOS and choose Delete everything. If 
 
 Open the Feedback screen inside CareerOS, or open an issue at https://github.com/kmanicka/CareerOS/issues.
 
+## What the plugin contains and fetches
+
+The plugin holds one skill and one small page (`app/careeros.html`, under 4 KB). When you say "open CareerOS", Claude publishes that page to your account and asks Claude's artifact service to copy the app's two files (`app.js` and `app.css`) into it from the CareerOS release page, which the makers publish and share by link. Nothing is downloaded to your computer. When you first read a PDF or Word file or download a resume, the page loads the open-source libraries pdf.js, mammoth, docx and pdf-lib, at fixed versions, from cdn.jsdelivr.net.
+
 ## For testers
 
 Manual check, done by a person after each release:
 
-1. Install the plugin from the `plugin/careeros` folder in Claude Code.
-2. Start a new chat and say "open CareerOS". Confirm Claude gives a link and publishes without printing the page into the chat.
-3. Open the link. Complete the first-run flow with the Jordan fixture files (in `app/fixtures/jordan`).
-4. Repeat steps 1 to 3 in Cowork, using its add-plugin option.
-5. Raise the version in `app/package.json` and `plugin/careeros/.claude-plugin/plugin.json`, then run `npm run build:artifact` in `app`.
-6. Say "update CareerOS". Confirm the link is the same and the data from step 3 is still there.
+1. Package the plugin: `npm run package:plugin` in `app` (writes `plugin/dist/careeros.plugin`). Or load the folder in Claude Code with `claude --plugin-dir plugin/careeros`.
+2. In the Claude desktop app, open Customize > Plugins > Add > Upload plugin, and choose `plugin/dist/careeros.plugin`.
+3. Start a new chat and say "open CareerOS". Confirm Claude reads the small page, publishes it with `app.js` and `app.css` copied from the release page, and gives a link.
+4. Open the link. Confirm the first screen ("What are you looking for?") appears. Complete the first-run flow with the Jordan fixture files (in `app/fixtures/jordan`).
+5. Raise the version (see "Publishing a release"), publish the new release, and update the plugin.
+6. Say "update CareerOS". Confirm the link is the same and the data from step 4 is still there.
 7. Say "is CareerOS up to date?" and confirm it answers from the version number.
-8. Record the results in `proofs/RESULTS.md`.
+8. Repeat steps 2 to 4 on a second Claude account, following `proofs/SECOND-ACCOUNT.md`.
+9. Record the results in `proofs/RESULTS.md`.
+
+## Publishing a release
+
+For the maintainer. Each release is one artifact in the maintainer's account, shared so anyone with the link can open it.
+
+1. Raise `version` in `app/package.json` and in `plugin/careeros/.claude-plugin/plugin.json` together.
+2. In `app`, run `npm run build:artifact`. It writes `release/careeros.html`, `release/app.js` and `release/app.css`, and copies the page to `plugin/careeros/app/careeros.html`.
+3. Check it locally: `npm run preview:release` serves the release at http://localhost:5199, and `npm run e2e:release` tests it (needs network).
+4. Publish `release/careeros.html` with `release/app.js` and `release/app.css` as its supporting files (published at the paths `app.js` and `app.css`) to the release artifact's URL. For the first release, publish without a URL and keep the link it gives.
+5. Share the release artifact so anyone with the link can open it. Without this, other people's publishes cannot copy its files.
+6. Put its URL in `plugin/careeros/skills/careeros/SKILL.md` on the `Release:` line between `<!-- release:start -->` and `<!-- release:end -->`.
+7. Run `node plugin/check.mjs` from the repo root. It fails while the placeholder URL is still there.
