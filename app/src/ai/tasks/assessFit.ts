@@ -100,12 +100,11 @@ function mentions(reason: string, req: Requirement): boolean {
 type Item = FitRead['items'][number]
 
 /** Gaps to work on: never boilerplate; gates first, then core, then listed; new before partly; at most three. */
-export function pickGaps(requirements: Requirement[], items: Item[], named: Id[] = []): Id[] {
+export function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
   const resultOf = new Map(items.map((i) => [i.requirementId, i.result]))
   return requirements
     .map((r, order) => ({ r, order, result: resultOf.get(r.id) }))
-    .filter(({ r, result }) =>
-      (result === 'new' || result === 'partly') && r.tier !== 'boilerplate' && (r.tier !== 'listed' || named.includes(r.id)))
+    .filter(({ r, result }) => (result === 'new' || result === 'partly') && r.tier !== 'boilerplate')
     .sort((a, b) =>
       TIER_RANK[a.r.tier] - TIER_RANK[b.r.tier] || (a.result === 'new' ? 0 : 1) - (b.result === 'new' ? 0 : 1) || a.order - b.order)
     .slice(0, MAX_GAPS)
@@ -149,8 +148,8 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     const items = target.requirements.map((r) =>
       kept.get(r.id) ?? { requirementId: r.id, result: 'new' as const, recordIds: [], note: NOT_ASSESSED })
 
-    const named = out.gaps.filter((id) => target.requirements.some((r) => r.id === id))
-    const gaps = pickGaps(target.requirements, items, named)
+    // Claude's own list of gaps is ignored: the gaps follow from the checked items.
+    const gaps = pickGaps(target.requirements, items)
 
     const failed = target.requirements.filter((r) => r.tier === 'gate' && items.find((i) => i.requirementId === r.id)?.result === 'new')
     const verdict: Verdict = failed.length > 0 ? 'skip' : out.verdict

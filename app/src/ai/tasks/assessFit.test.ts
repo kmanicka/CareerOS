@@ -217,4 +217,24 @@ describe('assessFit check', () => {
       expect(run(a).nextStep).toBe('')
     })
   })
+
+  describe('gaps', () => {
+    const mk = (spec: [string, Requirement['tier'], 'new' | 'partly'][]) => {
+      const reqs: Requirement[] = spec.map(([id, tier]) => ({ id, text: id, tier, quote: 'q' }))
+      const a: FitAnswer = {
+        items: spec.map(([id, , result]) => ({ requirementId: id, result, recordIds: result === 'new' ? [] : ['rec_person'], note: '' })),
+        gaps: [], verdict: 'apply', reason: 'Fine.', nextStep: ''
+      }
+      return run(a, input({ requirements: reqs }))
+    }
+    it('counts a listed requirement Claude did not name when fewer than three gate or core gaps exist', () => {
+      expect(mk([['c1', 'core', 'new'], ['l1', 'listed', 'new']]).gaps).toEqual(['c1', 'l1'])
+    })
+    it('leaves listed out when three core gaps fill the list', () => {
+      expect(mk([['l1', 'listed', 'new'], ['c1', 'core', 'new'], ['c2', 'core', 'new'], ['c3', 'core', 'partly']]).gaps).toEqual(['c1', 'c2', 'c3'])
+    })
+    it('puts new before partly within a tier, ignoring Claude\'s list', () => {
+      expect(mk([['l1', 'listed', 'partly'], ['l2', 'listed', 'new']]).gaps).toEqual(['l2', 'l1'])
+    })
+  })
 })

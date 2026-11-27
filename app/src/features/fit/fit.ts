@@ -61,7 +61,7 @@ export function nextStepFor(verdict: Verdict, company: string, answered: string)
  * Reads how well the profile fits one job, keeps the read (earlier ones stay), and, when the app set the target's tier,
  * sets its tier, reason and next step. A tier the person chose is never touched.
  */
-export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise<FitRead> {
+export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise<FitRead | undefined> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
   if (target.requirements.length === 0) throw new FitError('no-requirements', NO_REQUIREMENTS)
@@ -71,18 +71,20 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   if (assessFit.prompt(input).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
   const answer: FitAnswer = await runTask(rt, assessFit, input)
 
+  // Claude can take a minute. The person may have changed or removed the job meanwhile, so work from what is stored now.
+  const now = await repo.targets.get(targetId)
+  if (!now) return undefined
   const { nextStep, ...rest } = answer
   const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...rest }
   await repo.fitReads.put(fit)
-  if (target.tierSetBy === 'app') {
-    const next: Target = { ...target, tier: tierFor(fit.verdict), reason: fit.reason, nextStep: nextStepFor(fit.verdict, target.company, nextStep) }
-    await repo.targets.put(next)
+  if (now.tierSetBy === 'app') {
+    await repo.targets.put({ ...now, tier: tierFor(fit.verdict), reason: fit.reason, nextStep: nextStepFor(fit.verdict, now.company, nextStep) })
   }
   return fit
 }
 
 /** Reads pasted posting text into a job that has no requirements yet. Company, role and what is already set stay. */
-export async function readPastedPosting(repo: Repo, rt: Runtime, targetId: string, text: string): Promise<Target> {
+export async function readPastedPosting(repo: Repo, rt: Runtime, targetId: string, text: string): Promise<Target | undefined> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
   if (text.length > MAX_CHARS) throw new AiError('too-long')
@@ -93,12 +95,16 @@ export async function readPastedPosting(repo: Repo, rt: Runtime, targetId: strin
   const fresh = { ...source, text }
   if (readPosting.prompt({ source: fresh }).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
   const read = await runTask(rt, readPosting, { source: fresh })
+  const now = await repo.targets.get(targetId)
+  if (!now) return undefined
   await repo.sources.put(fresh)
   const next: Target = {
-    ...target,
-    ...(!target.location && read.location ? { location: read.location } : {}),
-    ...(!target.pay && read.pay ? { pay: read.pay } : {}),
-    ...(!target.postedOn && read.postedOn ? { postedOn: read.postedOn } : {}),
+    ...now,
+    ...(!now.company.trim() && read.company ? { company: read.company } : {}),
+    ...(!now.role.trim() && read.role ? { role: read.role } : {}),
+    ...(!now.location && read.location ? { location: read.location } : {}),
+    ...(!now.pay && read.pay ? { pay: read.pay } : {}),
+    ...(!now.postedOn && read.postedOn ? { postedOn: read.postedOn } : {}),
     requirements: read.requirements.map((r) => ({ ...r, id: newId('req') })),
     knockouts: read.knockouts
   }

@@ -10,7 +10,7 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 ## The answer is checked
 - Every requirement gets exactly one item. An item for an unknown requirement is dropped; of duplicates the first is kept; a requirement the answer left out is added as "New to you" with the note "Not assessed".
 - Record ids that do not exist or are rejected are removed. A "met", "partly" or "transferable" item left with no record becomes "new".
-- Gaps are requirements that are "new" or "partly", never standard wording. Order: must-have first, then core, then also listed (only if Claude named it); within a group, "new" before "partly". At most three.
+- Gaps are requirements that are "new" or "partly", never standard wording. Claude's own list of gaps is ignored. Order: a failed must-have first, then core, then also listed; within a group, "new" before "partly". At most three.
 - A must-have (gate) that is "new" is a failed gate. It forces the verdict "skip". If the reason does not speak of it, the reason becomes "This job requires <requirement>, and nothing in your profile shows it."
 - The reason and each note are at most 240 characters, cut at a word boundary with an ellipsis. A note with a percentage, a count out of a total, the word score, "match rate" or ATS is replaced by nothing; such a reason by "This looks worth applying to." / "This looks worth applying to if someone there can refer you." / "This one doesn't fit well enough to be worth your time."
 
@@ -23,6 +23,7 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - The screen shows the latest read with "Read on <date>" and a "Read again" button. Each read is kept. When any record changed after the read, the screen says "Your profile has changed since this read."
 
 ## What it does to the job
+- Claude can take a minute, so after it answers the job is read again. If it was removed meanwhile, nothing is saved. Otherwise the read is saved, and the job is changed only if its stored tier was set by the app, and then only its tier, reason and next step; anything the person changed meanwhile (status, contact, tier) stays. Reading pasted posting text likewise changes only requirements, questions and empty company, role, location, pay and date.
 - When the app set the tier: the tier becomes 1 (apply), 2 (apply with a referral) or 4 (skip), the reason is the fit's reason, and the next step is Claude's, except: with a referral it begins "Find someone at <company>" (if it does not, "Find someone at <company> who can refer you"), skip is "Nothing to do", and apply defaults to "Tailor your resume and apply".
 - When the person set the tier, nothing on the job is changed. Claude's reason is shown as "Claude's read: <reason>".
 

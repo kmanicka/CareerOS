@@ -12,7 +12,7 @@ import posting from '../../../fixtures/ai/readPosting.acme.json'
 import { App } from '../../App'
 import { TargetsScreen } from '../targets'
 import { RECORDS, TARGET } from './fitFixtures'
-import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, TargetScreen, nextStepFor, runFit } from './index'
+import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, TargetScreen, nextStepFor, readPastedPosting, runFit } from './index'
 
 afterEach(() => { cleanup(); location.hash = '' })
 
@@ -317,5 +317,39 @@ describe('getting there', () => {
     render(<App />)
     expect(await screen.findByText(NOT_FOUND)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to jobs' }).getAttribute('href')).toBe('#/targets')
+  })
+})
+
+describe('a change made while Claude is reading', () => {
+  const edit = { tier: 1 as const, tierSetBy: 'person' as const, status: 'Applied' as const, contact: 'Sam' }
+  it('keeps what the person set meanwhile, and still saves the read', async () => {
+    const h: { repo?: ReturnType<typeof createRepo> } = {}
+    const { repo, rt } = await setup({
+      ai: async () => { h.repo = repo; await repo.targets.put({ ...TARGET, ...edit }); return fresh() }
+    })
+    h.repo = repo
+    await runFit(repo, rt, 'tgt_acme')
+    expect(await repo.targets.get('tgt_acme')).toMatchObject({ ...edit, reason: '', nextStep: 'Read the fit' })
+    expect(await repo.fitReads.all()).toHaveLength(1)
+  })
+  it('saves nothing and does not throw when the job is removed meanwhile', async () => {
+    let repoRef: ReturnType<typeof createRepo>
+    const { repo, rt } = await setup({ ai: async () => { await repoRef.targets.remove('tgt_acme'); return fresh() } })
+    repoRef = repo
+    await expect(runFit(repo, rt, 'tgt_acme')).resolves.toBeUndefined()
+    expect(await repo.fitReads.all()).toEqual([])
+    expect(await repo.targets.all()).toEqual([])
+  })
+  it('keeps a status edit made while pasted posting text is read', async () => {
+    let repoRef: ReturnType<typeof createRepo>
+    const rt = localRuntime({ ai: { readPosting: (async () => { await repoRef.targets.put({ ...TARGET, requirements: [], status: 'Applied', contact: 'Sam' }); return JSON.parse(JSON.stringify(posting)) }) as never } })
+    const repo = createRepo(rt.store)
+    repoRef = repo
+    await repo.targets.put({ ...TARGET, requirements: [] })
+    await repo.sources.put({ id: 'src_acme', kind: 'posting', name: 'x', text: 'old', addedAt: '2026-11-01T00:00:00.000Z' })
+    await readPastedPosting(repo, rt, 'tgt_acme', ACME_TEXT)
+    const t = (await repo.targets.get('tgt_acme'))!
+    expect(t).toMatchObject({ status: 'Applied', contact: 'Sam', company: 'Acme' })
+    expect(t.requirements.length).toBe(posting.requirements.length)
   })
 })
