@@ -4,6 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, TextArea } from '../../ui'
 import { titleOf } from '../targets/TargetRow'
+import { ResumeNeedsFit, ResumePanel } from '../resume'
 import { FitPanel } from './FitPanel'
 import { NOT_FOUND, NO_PROFILE, NO_REQUIREMENTS } from './fit'
 import { createFitStore } from './fitStore'
@@ -52,10 +53,16 @@ export function TargetScreen({ repo, rt, targetId }: { repo: Repo; rt: Runtime; 
           <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>Read the fit</Button>
           {s.busy && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
         </div>
+        <ResumeNeedsFit />
       </div>
     )
   } else {
-    body = <FitPanel target={t} fit={s.fit} records={s.records} changed={s.changed} busy={s.busy} onAgain={() => void s.read()} />
+    body = (
+      <div className="stack">
+        <FitPanel target={t} fit={s.fit} records={s.records} changed={s.changed} busy={s.busy} onAgain={() => void s.read()} />
+        <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} />
+      </div>
+    )
   }
 
   return (

@@ -2,7 +2,10 @@ import { z } from 'zod'
 import { asData } from '../../honesty/checks'
 import type { Direction, FitRead, Id, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
 import type { Task } from '../task'
+import { listRecords, summaryOf } from '../recordList'
 import { dropNulls } from './readResume'
+
+export { summaryOf }
 
 export type FitInput = { target: Target; records: Rec[]; direction: Direction | null }
 export type FitAnswer = Omit<FitRead, 'id' | 'targetId' | 'createdAt'> & { nextStep: string }
@@ -14,22 +17,6 @@ export const MAX_GAPS = 3
 /** 1 to apply this week, 2 for the next two weeks (go through a person), 4 to deprioritize. */
 export function tierFor(v: Verdict): 1 | 2 | 4 {
   return v === 'apply' ? 1 : v === 'apply-with-referral' ? 2 : 4
-}
-
-const range = (a?: string, b?: string) => (a || b ? ` (${a ?? '?'}-${b ?? '?'})` : '')
-
-/** The descriptive fields of a record, as one line. These are the same fields the honesty checks accept as evidence. */
-export function summaryOf(r: Rec): string {
-  const j = (xs: (string | undefined)[]) => xs.filter((x): x is string => !!x && x.trim() !== '').join(', ')
-  switch (r.kind) {
-    case 'person': return j([r.name, r.headline, r.location])
-    case 'position': return `${j([r.organization, r.title, r.location])}${range(r.start, r.end)}`
-    case 'education': return j([r.school, r.degree, r.field])
-    case 'credential': return j([r.name, r.issuer])
-    case 'skill': return r.name
-    case 'link': return r.label
-    case 'achievement': return r.text
-  }
 }
 
 const RULES = [
@@ -115,8 +102,7 @@ export const assessFit: Task<FitInput, FitAnswer> = {
   name: 'assessFit',
   tier: 'complex',
   prompt({ target, records, direction }) {
-    const usable = records.filter((r) => r.prov.review !== 'rejected')
-    const profile = usable.map((r) => `[${r.id}] ${r.kind}: ${summaryOf(r)}`).join('\n')
+    const profile = listRecords(records)
     const posting = [
       `Job: ${target.role} at ${target.company}`,
       ...(target.location ? [`Location: ${target.location}`] : []),
