@@ -1,3 +1,4 @@
+// Not built on state/async: this wraps the runtime's store so the shell hears about writes. It holds no state.
 import type { Runtime } from './runtime/types'
 
 /** The same runtime, telling `onWrite` after every save or removal, so the shell can keep its name and counts current. */
