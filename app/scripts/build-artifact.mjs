@@ -16,7 +16,13 @@ const html = readFileSync(join(out, 'index.html'), 'utf8')
 const js = html.match(/<script[^>]*src="\.\/([^"]+\.js)"/)?.[1]
 const css = html.match(/<link[^>]*rel="stylesheet"[^>]*href="\.\/([^"]+\.css)"/)?.[1]
 if (!js) throw new Error('No script in the build output')
-const script = readFileSync(join(out, js), 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--')
+// Bundled XML and PDF readers hold strings such as "<!DOCTYPE " that are not page skeleton.
+// Writing one character as a \x escape keeps the same string while the page stays free of a skeleton.
+const hex = (c) => `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`
+const script = readFileSync(join(out, js), 'utf8')
+  .replace(/<\/script/gi, '<\\/script')
+  .replace(/<!--/g, '<\\!--')
+  .replace(/<(!doctype|html|head|body)/gi, (_, w) => (w[0] === '!' ? `<${hex('!')}${w.slice(1)}` : `<${hex(w[0])}${w.slice(1)}`))
 const style = css ? readFileSync(join(out, css), 'utf8') : ''
 
 const page = `<title>CareerOS</title>

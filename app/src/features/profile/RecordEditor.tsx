@@ -1,0 +1,71 @@
+import { useState } from 'react'
+import { Button, Field, Select, TextArea } from '../../ui'
+import { FIELDS, KIND_LABEL, dateOk, isComplete, type Kind, type Values } from './recordFields'
+
+export interface PositionChoice { id: string; label: string }
+
+/** A form for one record. With `kind` it edits that kind; with `kinds` the person picks one first. */
+export function RecordEditor({
+  kind: fixed, kinds = [], initial = {}, positions, onSave, onCancel
+}: {
+  kind?: Kind
+  kinds?: Kind[]
+  initial?: Values
+  positions: PositionChoice[]
+  onSave: (kind: Kind, values: Values) => void
+  onCancel: () => void
+}) {
+  const [picked, setPicked] = useState<Kind>(fixed ?? kinds[0] ?? 'position')
+  const [values, setValues] = useState<Values>(initial)
+  const kind = fixed ?? picked
+  const set = (k: string) => (v: string) => setValues((cur) => ({ ...cur, [k]: v }))
+  const complete = isComplete(kind, values)
+  const chosen = positions.find((p) => p.id === values.positionId)?.label ?? ''
+
+  return (
+    <form
+      className="stack"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (complete) onSave(kind, values)
+      }}
+    >
+      {!fixed && (
+        <Select
+          label="Kind"
+          value={KIND_LABEL[kind]}
+          options={kinds.map((k) => KIND_LABEL[k])}
+          onChange={(label) => {
+            setPicked(kinds.find((k) => KIND_LABEL[k] === label) ?? kind)
+            setValues({})
+          }}
+        />
+      )}
+      <div className="grid">
+        {FIELDS[kind].map((f) => {
+          const bad = !dateOk(f, values[f.key] ?? '')
+          const hint = f.date ? (bad ? 'Use YYYY or YYYY-MM' + (f.date === 'end' ? ', or "present".' : '.') : 'YYYY or YYYY-MM') : undefined
+          return f.long ? (
+            <TextArea key={`${kind}-${f.key}`} className="span2" label={f.label} value={values[f.key] ?? ''} onChange={set(f.key)} />
+          ) : (
+            <Field key={`${kind}-${f.key}`} label={f.label} value={values[f.key] ?? ''} onChange={set(f.key)} hint={hint} />
+          )
+        })}
+        {kind === 'achievement' && positions.length > 0 && (
+          <Select
+            className="span2"
+            label="Position"
+            placeholder="Not tied to a position"
+            value={chosen}
+            options={positions.map((p) => p.label)}
+            onChange={(label) => set('positionId')(positions.find((p) => p.label === label)?.id ?? '')}
+          />
+        )}
+      </div>
+      <div className="row-end">
+        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+        <Button variant="primary" type="submit" disabled={!complete}>Save</Button>
+      </div>
+    </form>
+  )
+}

@@ -1,0 +1,183 @@
+{
+  "records": [
+    {
+      "kind": "person",
+      "prov": {
+        "quote": "Jordan Rivera\nAustin, TX | jordan.rivera@example.com | +1 512 555 0147"
+      },
+      "name": "Jordan Rivera",
+      "email": "jordan.rivera@example.com",
+      "phone": "+1 512 555 0147",
+      "location": "Austin, TX"
+    },
+    {
+      "kind": "position",
+      "prov": {
+        "quote": "Northwind Labs, Austin, TX\nSenior Product Manager, Monetization | January 2025 - present"
+      },
+      "organization": "Northwind Labs",
+      "title": "Senior Product Manager, Monetization",
+      "start": "2025-01",
+      "end": "present",
+      "location": "Austin, TX"
+    },
+    {
+      "kind": "position",
+      "prov": {
+        "quote": "Product Manager, Growth | March 2023 - December 2024"
+      },
+      "organization": "Northwind Labs",
+      "title": "Product Manager, Growth",
+      "start": "2023-03",
+      "end": "2024-12"
+    },
+    {
+      "kind": "position",
+      "prov": {
+        "quote": "Acme Analytics, Denver, CO\nProduct Manager, Dashboards | January 2022 - February 2023"
+      },
+      "organization": "Acme Analytics",
+      "title": "Product Manager, Dashboards",
+      "start": "2022-01",
+      "end": "2023-02",
+      "location": "Denver, CO"
+    },
+    {
+      "kind": "position",
+      "prov": {
+        "quote": "Associate Product Manager | June 2020 - December 2021"
+      },
+      "organization": "Acme Analytics",
+      "title": "Associate Product Manager",
+      "start": "2020-06",
+      "end": "2021-12"
+    },
+    {
+      "kind": "position",
+      "prov": {
+        "quote": "Brightpath Consulting\nBusiness Analyst | July 2018 - May 2020"
+      },
+      "organization": "Brightpath Consulting",
+      "title": "Business Analyst",
+      "start": "2018-07",
+      "end": "2020-05"
+    },
+    {
+      "kind": "achievement",
+      "prov": {
+        "quote": "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts."
+      },
+      "text": "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts.",
+      "numbers": [
+        "$2.4M",
+        "1%"
+      ],
+      "positionRef": 1
+    },
+    {
+      "kind": "achievement",
+      "prov": {
+        "quote": "Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers."
+      },
+      "text": "Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.",
+      "numbers": [
+        "12,000"
+      ],
+      "positionRef": 1
+    },
+    {
+      "kind": "achievement",
+      "prov": {
+        "quote": "Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign."
+      },
+      "text": "Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.",
+      "numbers": [
+        "31%",
+        "37%",
+        "14"
+      ],
+      "positionRef": 2
+    },
+    {
+      "kind": "achievement",
+      "prov": {
+        "quote": "Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch."
+      },
+      "text": "Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.",
+      "numbers": [
+        "40%"
+      ],
+      "positionRef": 3
+    },
+    {
+      "kind": "education",
+      "prov": {
+        "quote": "Master of Business Administration, Lakeshore University, 2023"
+      },
+      "school": "Lakeshore University",
+      "degree": "Master of Business Administration",
+      "end": "2023"
+    },
+    {
+      "kind": "education",
+      "prov": {
+        "quote": "BSc Economics, Lakeshore University, 2018"
+      },
+      "school": "Lakeshore University",
+      "degree": "BSc",
+      "field": "Economics",
+      "end": "2018"
+    },
+    {
+      "kind": "credential",
+      "prov": {
+        "quote": "Certified Product Owner, Product Practice Council, 2025"
+      },
+      "name": "Certified Product Owner",
+      "issuer": "Product Practice Council",
+      "issued": "2025"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "Product strategy"
+      },
+      "name": "Product strategy"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "Roadmapping"
+      },
+      "name": "Roadmapping"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "Pricing and packaging"
+      },
+      "name": "Pricing and packaging"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "Experimentation"
+      },
+      "name": "Experimentation"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "SQL"
+      },
+      "name": "SQL"
+    },
+    {
+      "kind": "skill",
+      "prov": {
+        "quote": "Coaching"
+      },
+      "name": "Coaching"
+    }
+  ]
+}

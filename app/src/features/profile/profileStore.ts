@@ -1,0 +1,134 @@
+import { createStore } from 'zustand'
+import { AiError, aiMessage } from '../../ai/errors'
+import { addSourceAndRead } from '../../ai/tasks/readResume'
+import { newId } from '../../model/ids'
+import type { Repo } from '../../model/repo'
+import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
+import type { Runtime } from '../../runtime/types'
+import { extractText } from '../../ingest/extractText'
+import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
+
+export const MIN_CHARS = 200
+export const MAX_CHARS = 200_000
+export const COULD_NOT_READ = "We couldn't read text from this file"
+export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
+
+export interface Notice { tone: 'info' | 'error'; text: string }
+export interface ProfileState {
+  records: Rec[]
+  sources: Source[]
+  loaded: boolean
+  busy: boolean
+  notice: Notice | null
+  summary: string | null
+  handOpen: boolean
+  load(): Promise<void>
+  addFile(file: File): Promise<boolean>
+  addText(text: string): Promise<boolean>
+  confirm(ids: Id[]): Promise<void>
+  reject(id: Id): Promise<void>
+  save(kind: Kind, values: Values, id?: Id): Promise<void>
+  setHandOpen(open: boolean): void
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
+
+export function describeRead(name: string, d: { added: number; dropped: number; skipped: number }): string {
+  const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
+  if (d.dropped) parts.push(`${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in your resume.`)
+  if (d.skipped) parts.push(`${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`)
+  return parts.join(' ')
+}
+
+export type ProfileStore = ReturnType<typeof createProfileStore>
+
+export function createProfileStore(repo: Repo, rt: Runtime) {
+  return createStore<ProfileState>()((set, get) => {
+    const refresh = async () => {
+      const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
+      set({ records, sources, loaded: true })
+    }
+
+    async function typedSource(line: string): Promise<Source> {
+      const found = (await repo.sources.all()).find((s) => s.kind === 'typed')
+      const now = new Date().toISOString()
+      const src: Source = found ?? { id: newId('src'), kind: 'typed', name: 'Typed by you', text: '', addedAt: now }
+      if (!src.text.includes(line)) src.text = src.text ? `${src.text}\n${line}` : line
+      await repo.sources.put(src)
+      return src
+    }
+
+    async function read(name: string, text: string): Promise<boolean> {
+      set({ busy: true, notice: null, summary: null })
+      const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
+      let ok = false
+      try {
+        const digest = await addSourceAndRead(repo, rt, source)
+        set({ summary: describeRead(name, digest) })
+        ok = true
+      } catch (e) {
+        const code = e instanceof AiError ? e.code : 'failed'
+        set({ notice: { tone: 'error', text: aiMessage(code) }, handOpen: true })
+      }
+      await refresh()
+      set({ busy: false })
+      return ok
+    }
+
+    return {
+      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, handOpen: false,
+      load: refresh,
+      async addFile(file) {
+        set({ busy: true, notice: null, summary: null })
+        const r = await extractText(file)
+        if (!r.ok) {
+          const text = r.reason === 'unsupported' ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
+            : r.reason === 'too-large' ? TOO_LONG
+              : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
+          set({ busy: false, notice: { tone: 'error', text } })
+          return false
+        }
+        return read(file.name, r.text)
+      },
+      async addText(text) {
+        if (text.length > MAX_CHARS) {
+          set({ notice: { tone: 'error', text: TOO_LONG }, summary: null })
+          return false
+        }
+        if (text.trim().length < MIN_CHARS) {
+          set({ notice: { tone: 'error', text: `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${MIN_CHARS} characters.` }, summary: null })
+          return false
+        }
+        return read('Pasted resume', text)
+      },
+      async confirm(ids) {
+        for (const id of ids) await repo.setReview(id, 'confirmed')
+        await refresh()
+      },
+      async reject(id) {
+        await repo.setReview(id, 'rejected' as Review)
+        await refresh()
+      },
+      async save(kind, values, id) {
+        const fields = fieldsOf(kind, values)
+        const line = lineOf(kind, values)
+        const src = await typedSource(line)
+        const old = id ? await repo.records.get(id) : null
+        const rec = {
+          ...fields, kind, id: id ?? newId('rec'), updatedAt: new Date().toISOString(),
+          prov: { sourceId: src.id, quote: line, review: 'confirmed' as const }
+        } as unknown as Rec
+        if (kind === 'achievement') {
+          const a = rec as Achievement
+          if (values.positionId) a.positionId = values.positionId
+          const had = old?.kind === 'achievement' ? old.numbers : []
+          a.numbers = had.filter((n) => a.text.toLowerCase().includes(n.toLowerCase()))
+        }
+        await repo.records.put(rec)
+        set({ handOpen: false })
+        await refresh()
+      },
+      setHandOpen: (handOpen) => set({ handOpen })
+    }
+  })
+}

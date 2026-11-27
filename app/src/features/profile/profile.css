@@ -1,0 +1,58 @@
+.profile h1 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 30px;
+  margin: 0 0 6px;
+}
+.profile-section {
+  margin-top: 36px;
+}
+.profile-section .section-head h2 {
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 22px;
+  margin: 0;
+  flex: 1;
+}
+.profile .row-start,
+.profile .row-end {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.profile .row-end {
+  justify-content: flex-end;
+}
+.profile .spacer {
+  flex: 1;
+}
+.profile .achievements {
+  margin-left: 22px;
+}
+.profile .where {
+  margin-top: 14px;
+}
+.profile .where blockquote {
+  margin: 4px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--rule);
+  color: var(--graphite);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.profile .head-block,
+.profile .source-row {
+  margin-top: 24px;
+}
+.profile .source-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.profile .source-row span:first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
