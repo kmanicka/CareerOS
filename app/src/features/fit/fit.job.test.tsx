@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/assessFit.acme.json'
 import { RECORDS } from '../../test/fixtures/fitFixtures'
 import { fresh, readFit, setup } from '../../test/screens/fit'
-import { nextStepFor, profileChanged, runFit } from './index'
+import { nextStepFor, profileChanged, runFit } from './fit'
 import { labelOf } from '../../domain/labels'
 
 afterEach(() => {

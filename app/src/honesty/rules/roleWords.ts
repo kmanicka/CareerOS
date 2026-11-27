@@ -17,7 +17,7 @@ const ROLE_WORDS = new Set([
 ])
 const roleForm = (w: string) =>
   w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
-export function rolesIn(words: string[]): string[] {
+function rolesIn(words: string[]): string[] {
   const out: string[] = []
   for (let i = 0; i < words.length; i++) {
     const w = words[i]

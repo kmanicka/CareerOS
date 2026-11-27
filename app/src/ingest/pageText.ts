@@ -3,8 +3,8 @@ import type { Runtime } from '../runtime/types'
 // Shared by the resume, link and posting readers: how much text is worth reading, and how a page becomes text.
 export const MIN_CHARS = 200
 export const MAX_CHARS = 200_000
-export const PAGE_TOO_SHORT = "We couldn't read text from this page. Paste the page text here instead."
-export const PAGE_TOO_LONG = "That's too long to read in one go. Paste a shorter section."
+const PAGE_TOO_SHORT = "We couldn't read text from this page. Paste the page text here instead."
+const PAGE_TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 
 export class PageTextError extends Error {
   constructor(public reason: 'short' | 'long') {

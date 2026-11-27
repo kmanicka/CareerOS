@@ -14,7 +14,10 @@ const FIXED: Record<string, Route['name']> = {
   '#/gallery': 'gallery'
 }
 
-/** Reads a hash address. Anything that is not an address of ours, including a bad percent-escape, is Today. */
+/**
+ * Reads a hash address. Anything that is not an address of ours, including a bad percent-escape, is Today.
+ * @internal test seam
+ */
 export function parseRoute(hash: string): Route {
   // The component gallery is for building the app; the release has none, so its address is Today there.
   if (__RELEASE__ && hash === '#/gallery') return { name: 'today' }

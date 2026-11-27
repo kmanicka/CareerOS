@@ -16,9 +16,9 @@ import {
   Tag,
   TextArea,
   ToastHost,
-  useToast,
-  wordDiff
+  useToast
 } from './index'
+import { wordDiff } from './wordDiff'
 import { Gallery } from './Gallery'
 
 afterEach(cleanup)

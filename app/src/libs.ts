@@ -4,6 +4,7 @@
 // `BUNDLE_LIBS=1 npm run build:artifact` bundles them into app.js as before.
 // The versions must match app/package-lock.json (checked by libs.test.ts and the build test).
 
+/** @internal test seam */
 export const CDN_URLS = {
   pdfjs: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.min.mjs',
   pdfjsWorker: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/build/pdf.worker.min.mjs',

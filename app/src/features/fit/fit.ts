@@ -32,7 +32,10 @@ export function profileChanged(records: Rec[], fit: Pick<FitRead, 'createdAt' | 
   )
 }
 
-/** The next step to keep on the target. Claude's own words, except where the rules say otherwise. */
+/**
+ * The next step to keep on the target. Claude's own words, except where the rules say otherwise.
+ * @internal test seam
+ */
 export function nextStepFor(verdict: Verdict, company: string, answered: string): string {
   const said = answered.trim()
   if (verdict === 'skip') return NOTHING_TO_DO

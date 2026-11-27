@@ -6,7 +6,7 @@ export interface MonthYear {
   year?: number
 }
 
-export interface Intro {
+interface Intro {
   firstName: string
   lastName: string
   headline: string
@@ -20,7 +20,7 @@ interface Remote {
   editUrl?: string
 }
 
-export interface Experience extends Remote {
+interface Experience extends Remote {
   title: string
   company: string
   employmentType: string
@@ -32,7 +32,7 @@ export interface Experience extends Remote {
   description: string
 }
 
-export interface Education extends Remote {
+interface Education extends Remote {
   school: string
   degree: string
   fieldOfStudy: string
@@ -42,11 +42,11 @@ export interface Education extends Remote {
   description: string
 }
 
-export interface Skill extends Remote {
+interface Skill extends Remote {
   name: string
 }
 
-export interface Certification extends Remote {
+interface Certification extends Remote {
   name: string
   issuer: string
   issued: MonthYear

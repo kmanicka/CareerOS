@@ -7,7 +7,10 @@ export const MAX_SOURCE_BYTES = 200_000
 /** The length of a text in UTF-8 bytes, which is how prompts and saved documents are measured. */
 export const byteLength = (text: string): number => new TextEncoder().encode(text).length
 
-/** True when a prompt fits what Claude accepts here, counted in bytes. */
+/**
+ * True when a prompt fits what Claude accepts here, counted in bytes.
+ * @internal test seam
+ */
 export async function fitsPrompt(rt: Runtime, prompt: string): Promise<boolean> {
   return byteLength(prompt) <= (await rt.ai.maxPromptBytes())
 }

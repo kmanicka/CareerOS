@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { createRepo } from './repo'
-import { newId, type FitRead, type Rec, type Source, type Target, type ResumeDoc } from './types'
+import { newId } from './ids'
+import type { FitRead, Rec, Source, Target, ResumeDoc } from './types'
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = () => createRepo(localRuntime().store)

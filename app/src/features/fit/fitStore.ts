@@ -21,8 +21,6 @@ export interface FitState extends AsyncSlice {
   pastePosting(text: string): Promise<boolean>
 }
 
-export type FitStore = ReturnType<typeof createFitStore>
-
 export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
   return createStore<FitState>()((set) => {
     const refresh = async () => {

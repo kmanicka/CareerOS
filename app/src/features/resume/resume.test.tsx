@@ -2,11 +2,11 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, describe, expect, it } from 'vitest'
 import { AiError, aiMessage } from '../../ai/errors'
 import type { Rec } from '../../model/types'
-import { NO_PROFILE } from '../fit'
+import { NO_PROFILE } from '../../domain/profile'
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { SAVE_FAILED, aRecord, fakeRuntime } from '../../test/builders'
 import { fresh, lineItem, setup, write, type Line } from '../../test/screens/resume'
-import { buildResume } from './index'
+import { buildResume } from './build'
 
 afterEach(() => {
   cleanup()

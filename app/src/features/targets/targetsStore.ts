@@ -43,8 +43,6 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
   remove(id: Id): Promise<boolean>
 }
 
-export type TargetsStore = ReturnType<typeof createTargetsStore>
-
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
     const refresh = async () => set({ targets: sortTargets(await repo.targets.all()), loaded: true, loadError: false })

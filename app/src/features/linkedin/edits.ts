@@ -16,7 +16,7 @@ import { NEED_LINKEDIN, NEED_TARGET } from './copy'
 // The person's current LinkedIn text, and the edits written for it. Nothing here reads or writes LinkedIn:
 // the snapshot is filled when an import finishes (or by pasting), and the edits are text for the person to copy.
 
-export interface SnapshotPosition {
+interface SnapshotPosition {
   recordId?: Id
   title: string
   organization: string
@@ -35,8 +35,8 @@ export interface StoredEdits {
   takenAt: string
 }
 
-export const SNAPSHOT_ID = 'linkedin'
-export const EDITS_ID = 'linkedinEdits'
+const SNAPSHOT_ID = 'linkedin'
+const EDITS_ID = 'linkedinEdits'
 
 /** Why edits were not written, in words to show the person. Nothing was saved. */
 export class EditsError extends Error {
@@ -107,7 +107,7 @@ export const readSnapshot = (repo: Repo) => repo.meta.get<Snapshot>(SNAPSHOT_ID)
 export const readEdits = (repo: Repo) => repo.meta.get<StoredEdits>(EDITS_ID)
 
 /** Every tier 1 job; when none is tier 1, every job. */
-export const chooseTargets = (targets: Target[]): Target[] => {
+const chooseTargets = (targets: Target[]): Target[] => {
   const top = targets.filter((t) => t.tier === 1)
   return top.length > 0 ? top : targets
 }

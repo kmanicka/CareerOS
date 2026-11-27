@@ -7,7 +7,7 @@ import { App } from '../../App'
 import { TargetsScreen } from '../targets'
 import { aSource } from '../../test/builders'
 import { fresh, readFit, setup } from '../../test/screens/fit'
-import { NOT_FOUND } from './index'
+import { NOT_FOUND } from '../../domain/profile'
 
 afterEach(() => {
   cleanup()

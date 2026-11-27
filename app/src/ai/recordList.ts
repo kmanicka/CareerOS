@@ -3,7 +3,7 @@ import type { Rec } from '../model/types'
 const range = (a?: string, b?: string) => (a || b ? ` (${a ?? '?'}-${b ?? '?'})` : '')
 
 /** The descriptive fields of a record, as one line. These are the same fields the honesty checks accept as evidence. */
-export function summaryOf(r: Rec): string {
+function summaryOf(r: Rec): string {
   const j = (xs: (string | undefined)[]) => xs.filter((x): x is string => !!x && x.trim() !== '').join(', ')
   switch (r.kind) {
     case 'person':

@@ -20,7 +20,7 @@ export function onListFull(fn: () => void): () => void {
     listeners.delete(fn)
   }
 }
-/** For tests. */
+/** @internal test seam */
 export function resetListFull(): void {
   full = false
 }

@@ -1,7 +1,7 @@
 import type { Runtime } from '../runtime/types'
 import type { Direction, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
 
-export interface Col<T> {
+interface Col<T> {
   all(): Promise<T[]>
   get(id: Id): Promise<T | null>
   put(doc: T): Promise<void>

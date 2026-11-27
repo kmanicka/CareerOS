@@ -7,7 +7,7 @@ import { listRecords } from '../recordList'
 import type { Task } from '../task'
 import { dropNulls } from './readResume'
 
-export type EditField = 'headline' | 'about' | `position:${Id}`
+type EditField = 'headline' | 'about' | `position:${Id}`
 export type LinkedInEdit = { field: EditField; proposed: string; restsOn: Id[] }
 /** The current LinkedIn text. Only positions that match a position record are listed: `id` is that record's id. */
 export type LinkedInInput = {
@@ -18,9 +18,9 @@ export type LinkedInInput = {
 /** Claude's edits; after the check `dropped` counts what the check removed. */
 export type LinkedInAnswer = { edits: LinkedInEdit[]; dropped?: number }
 
-export const MAX_HEADLINE = 220
-export const MAX_ABOUT = 2600
-export const MAX_DESCRIPTION = 2000
+const MAX_HEADLINE = 220
+const MAX_ABOUT = 2600
+const MAX_DESCRIPTION = 2000
 
 const RULES = [
   "You are proposing new text for one person's LinkedIn headline, About and position descriptions, aimed at the jobs below. Write only from the records below. A record is evidence only if its id is listed.",
@@ -55,7 +55,7 @@ const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 /** A headline is cut at its separators; the rest is cut into sentences and bullets. */
 const HEADLINE_BREAK = /[|·•,—–]|\s-\s/u
 const SENTENCE_BREAK = /[.!?]+(?=\s|$)|[\r\n]+|[•▪◦●‣∙]/u
-export function segmentsOf(field: EditField, text: string): string[] {
+function segmentsOf(field: EditField, text: string): string[] {
   const parts = text.split(field === 'headline' ? HEADLINE_BREAK : SENTENCE_BREAK).map((p) => p.trim())
   // A headline segment is a title, a name or a skill, not a sentence: a leading capital is a name like any other.
   return parts.filter((p) => /[\p{L}\p{N}]/u.test(p)).map((p) => (field === 'headline' ? `and ${p}` : p))

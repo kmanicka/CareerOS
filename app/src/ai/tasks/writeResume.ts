@@ -12,10 +12,10 @@ export type DraftLine = Omit<ResumeLine, 'id' | 'needsConfirm'>
 /** Claude's lines; after the check each carries needsConfirm and `dropped` counts what the check removed. */
 export type WriteAnswer = { lines: (DraftLine & { needsConfirm?: boolean })[]; dropped?: number }
 
-export const MAX_LINE = 300
-export const MAX_SUMMARY = 2
-export const MAX_PER_POSITION = 6
-export const MAX_SKILLS = 12
+const MAX_LINE = 300
+const MAX_SUMMARY = 2
+const MAX_PER_POSITION = 6
+const MAX_SKILLS = 12
 const CLAUDE_SECTIONS: Section[] = ['summary', 'experience', 'skills']
 
 const RULES = [

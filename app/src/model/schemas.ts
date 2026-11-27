@@ -6,7 +6,7 @@ const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
 const prov = z.object({ sourceId: str, quote: str, review })
 const base = { id: str, prov, updatedAt: str }
 
-export const SourceSchema = z.object({
+const SourceSchema = z.object({
   id: str,
   kind: z.enum(['resume', 'linkedin', 'link', 'typed', 'posting']),
   name: str,
@@ -33,14 +33,14 @@ export const RecSchema = z.discriminatedUnion('kind', [
   z.object({ ...base, kind: z.literal('achievement'), positionId: opt, text: str, numbers: z.array(str) })
 ])
 
-export const RequirementSchema = z.object({
+const RequirementSchema = z.object({
   id: str,
   text: str,
   tier: z.enum(['gate', 'core', 'listed', 'boilerplate']),
   quote: str
 })
 
-export const TargetSchema = z.object({
+const TargetSchema = z.object({
   id: str,
   sourceId: str,
   url: opt,
@@ -69,7 +69,7 @@ export const TargetSchema = z.object({
   addedAt: str
 })
 
-export const FitReadSchema = z.object({
+const FitReadSchema = z.object({
   id: str,
   targetId: str,
   items: z.array(
@@ -86,7 +86,7 @@ export const FitReadSchema = z.object({
   createdAt: str
 })
 
-export const ResumeLineSchema = z.object({
+const ResumeLineSchema = z.object({
   id: str,
   section: z.enum(['summary', 'experience', 'skills', 'education', 'credentials']),
   positionId: opt,
@@ -95,18 +95,18 @@ export const ResumeLineSchema = z.object({
   needsConfirm: z.boolean()
 })
 
-export const ResumeDocSchema = z.object({ id: str, targetId: str, lines: z.array(ResumeLineSchema), createdAt: str })
+const ResumeDocSchema = z.object({ id: str, targetId: str, lines: z.array(ResumeLineSchema), createdAt: str })
 
-export const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
+const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
 
-export const LinkedInSnapshotSchema = z.object({
+const LinkedInSnapshotSchema = z.object({
   headline: str,
   about: str,
   positions: z.array(z.object({ recordId: str.optional(), title: str, organization: str, description: str })),
   takenAt: str,
   sourceId: str
 })
-export const LinkedInEditsSchema = z.object({
+const LinkedInEditsSchema = z.object({
   edits: z.array(z.object({ field: str, proposed: str, restsOn: z.array(str) })),
   createdAt: str,
   takenAt: str

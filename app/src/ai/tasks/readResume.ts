@@ -59,6 +59,7 @@ const RULES = [
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"SQL","prov":{"quote":"SQL"}}]}. No other text.'
 ].join('\n')
 
+/** @internal test seam */
 export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
   name: 'readResume',
   tier: 'default',

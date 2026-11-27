@@ -76,12 +76,12 @@ export function fieldsOf(kind: Kind, v: Values): Record<string, string> {
 export const lineOf = (kind: Kind, v: Values): string => Object.values(fieldsOf(kind, v)).join(', ')
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export function showDate(d: string | undefined): string {
+function showDate(d: string | undefined): string {
   if (!d) return ''
   const m = /^(\d{4})-(\d{2})$/.exec(d)
   return m ? `${MONTHS[+m[2] - 1]} ${m[1]}` : d
 }
-export const range = (start?: string, end?: string): string =>
+const range = (start?: string, end?: string): string =>
   start || end ? `${showDate(start) || '?'} to ${showDate(end) || '?'}` : ''
 
 export function metaOf(rec: Rec): string[] {

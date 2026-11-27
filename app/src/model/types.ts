@@ -8,6 +8,7 @@ export interface Source {
   text: string
   addedAt: string
 }
+/** @internal test seam */
 export interface Prov {
   sourceId: Id
   quote: string
@@ -18,6 +19,7 @@ interface Base {
   prov: Prov
   updatedAt: string
 }
+/** @internal test seam */
 export interface Person extends Base {
   kind: 'person'
   name: string
@@ -34,6 +36,7 @@ export interface Position extends Base {
   end?: string
   location?: string
 } // dates 'YYYY' or 'YYYY-MM'; end 'present' allowed
+/** @internal test seam */
 export interface Education extends Base {
   kind: 'education'
   school: string
@@ -41,16 +44,17 @@ export interface Education extends Base {
   field?: string
   end?: string
 }
-export interface Credential extends Base {
+interface Credential extends Base {
   kind: 'credential'
   name: string
   issuer?: string
   issued?: string
 }
-export interface Skill extends Base {
+interface Skill extends Base {
   kind: 'skill'
   name: string
 }
+/** @internal test seam */
 export interface Link extends Base {
   kind: 'link'
   label: string
@@ -128,4 +132,3 @@ export interface Direction {
   skipped: boolean
 }
 export const SCHEMA_VERSION = 1
-export { newId } from './ids'

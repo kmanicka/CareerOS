@@ -8,7 +8,7 @@ export interface Action {
   text: string
 }
 
-export const MAX_ACTIONS = 7
+const MAX_ACTIONS = 7
 const DONE_WITH: Status[] = ['Rejected', 'Withdrawn', 'Skipped', 'Offer']
 const UNREAD = 'Read the fit'
 

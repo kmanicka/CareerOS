@@ -5,7 +5,9 @@ import { createRepo } from '../../model/repo'
 import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
 import { SAVE_FAILED, fakeRuntime } from '../../test/builders'
 import { ACME_SOURCE, ACME_TEXT, fresh, posting, readFit, setup } from '../../test/screens/fit'
-import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, readPastedPosting, runFit } from './index'
+import { NO_PROFILE, NOT_FOUND } from '../../domain/profile'
+import { NO_REQUIREMENTS } from './copy'
+import { readPastedPosting, runFit } from './fit'
 
 afterEach(() => {
   cleanup()

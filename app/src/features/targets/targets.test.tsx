@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { openRow, seed, setup, addLink, target, ACME_URL } from '../../test/screens/targets'
-import { normalizeUrl, sortTargets } from './index'
+import { normalizeUrl, sortTargets } from './targetLogic'
 
 afterEach(cleanup)
 

@@ -11,6 +11,7 @@ const MESSAGES: Record<AiErrorCode, string> = {
   cancelled: ''
 }
 
+/** @internal test seam */
 export function aiMessage(code: AiErrorCode): string {
   return MESSAGES[code]
 }

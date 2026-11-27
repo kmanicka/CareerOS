@@ -5,7 +5,7 @@ const NUMBER_WORDS =
   /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold)(?![\p{L}\p{N}])/giu
 
 /** Spelled-out numbers and multipliers in a text, lower case, in order. */
-export function numberWordsIn(text: string): string[] {
+function numberWordsIn(text: string): string[] {
   return [...plain(text).matchAll(NUMBER_WORDS)].map((m) => m[1].toLowerCase())
 }
 

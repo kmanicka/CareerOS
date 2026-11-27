@@ -82,12 +82,6 @@ export function subtree(nodes: TreeNode[], n: TreeNode): TreeNode[] {
   return nodes.slice(n.i + 1, n.end)
 }
 
-/** Nodes inside the first node matching `pred` (or all nodes when none). */
-export function within(nodes: TreeNode[], pred: (n: TreeNode) => boolean): TreeNode[] {
-  const root = nodes.find(pred)
-  return root ? subtree(nodes, root) : nodes
-}
-
 export function pageUrl(text: string): string {
   return text.match(/^URL: (\S+)/m)?.[1] || ''
 }

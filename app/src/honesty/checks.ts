@@ -5,9 +5,8 @@ import { plain } from './text'
 // Deterministic honesty checks. None of these call Claude. The line rules are in rules/, one file each.
 
 export { recordText, wordsOf } from './text'
-export { hasForeignDigit, numbersIn } from './rules/numbers'
-export { numberWordsIn } from './rules/numberWords'
-export { isCommon, properTerms } from './rules/properTerms'
+export { numbersIn } from './rules/numbers'
+export { properTerms } from './rules/properTerms'
 export type { LineContext, LineProblem } from './rules'
 
 const canon = (s: string): string =>
