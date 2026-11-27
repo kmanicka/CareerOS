@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareerOS: a job search tool that won't lie for you</title>
+<meta name="description" content="CareerOS is a free, open-source job search tool for professionals in a career transition. It never invents a fact, and it tells you when to skip a job.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
+<style>
+:root {
+  --paper: #f2f3f1; --sheet: #ffffff; --sunk: #ebedea; --ink: #1b2421; --graphite: #5d6763;
+  --faint: #8d9692; --rule: #e1e4e1; --rule-strong: #cfd4d0; --pine: #1f6f5c; --pine-hover: #185b4b;
+  --pine-wash: #e3f0eb; --on-pine: #ffffff;
+  --ui: 'Schibsted Grotesk', -apple-system, system-ui, sans-serif;
+  --serif: 'Newsreader', 'Iowan Old Style', Georgia, serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #151918; --sheet: #1c2120; --sunk: #232927; --ink: #e6ebe8; --graphite: #a0aaa5;
+    --faint: #77817c; --rule: #2c3331; --rule-strong: #3a4340; --pine: #5cb79c; --pine-hover: #74c8ae;
+    --pine-wash: #1e3530; --on-pine: #0c1a16;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--ui); font-size: 18px; line-height: 1.6; }
+main { max-width: 40rem; margin: 0 auto; padding: 4rem 1.25rem 3rem; }
+h1, h2 { font-family: var(--serif); font-weight: 500; line-height: 1.2; margin: 0; }
+h1 { font-size: 2.75rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.6rem; margin-top: 3.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+p { margin: 1rem 0 0; }
+a { color: var(--pine); text-underline-offset: 3px; }
+a:hover { color: var(--pine-hover); }
+a:focus-visible { outline: 2px solid var(--pine); outline-offset: 3px; border-radius: 2px; }
+.name { font-family: var(--ui); font-size: 0.95rem; font-weight: 600; color: var(--graphite); margin: 0 0 1.5rem; }
+.lede { color: var(--graphite); }
+figure { margin: 2.5rem 0 0; }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--rule-strong); border-radius: 10px; }
+figcaption { margin-top: .6rem; font-size: .9rem; color: var(--faint); }
+ol, ul { margin: 1rem 0 0; padding-left: 1.4rem; }
+li { margin-top: .6rem; }
+li::marker { color: var(--pine); }
+.promises { list-style: none; padding: 0; counter-reset: p; }
+.promises li { counter-increment: p; position: relative; padding-left: 2.2rem; margin-top: 1.1rem; }
+.promises li::before { content: counter(p); position: absolute; left: 0; font-family: var(--serif); font-size: 1.5rem; line-height: 1.2; color: var(--pine); }
+.note { color: var(--graphite); font-size: .95rem; }
+footer { margin-top: 4rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); font-size: .95rem; color: var(--graphite); }
+footer a { margin-right: 1.25rem; white-space: nowrap; }
+@media (max-width: 480px) {
+  body { font-size: 17px; }
+  main { padding-top: 2.5rem; }
+  h1 { font-size: 2.1rem; }
+}
+</style>
+</head>
+<body>
+<main>
+  <p class="name">CareerOS</p>
+  <h1>A job search tool that won't lie for you.</h1>
+  <p class="lede">CareerOS is free and open source. It is for professionals in a career transition, whether you were laid off or are changing careers.</p>
+
+  <figure>
+    <img src="screenshot-targets.png" width="1280" height="800" alt="The CareerOS jobs list showing one job, a short reason and a next step, with a fictional example profile.">
+    <figcaption>The jobs list, with a fictional example profile.</figcaption>
+  </figure>
+
+  <h2>Three promises</h2>
+  <ol class="promises">
+    <li><strong>It never invents a fact.</strong> Every line about you comes from your own words, and you confirm it first.</li>
+    <li><strong>It tells you when to skip a job.</strong> You get a plain answer and the reason, not a flattering number.</li>
+    <li><strong>Your data stays in your Claude account.</strong> There is no CareerOS server and no tracking.</li>
+  </ol>
+
+  <!-- INSTALL: confirm wording before launch -->
+  <!-- LAUNCH: update when listed. Directory listing: in review -->
+  <h2>Install</h2>
+  <ol>
+    <li>Add the CareerOS plugin in Claude.</li>
+    <li>In a new chat, say "open CareerOS".</li>
+    <li>Open the link Claude gives you. It is private to you.</li>
+  </ol>
+  <p class="note">Use the Claude desktop app if you want CareerOS to read job links and your LinkedIn profile.</p>
+
+  <h2>What it does</h2>
+  <ul>
+    <li><strong>Builds your profile</strong> from a resume file (PDF, Word or text), pasted text, links, or a read-only import of your own LinkedIn profile. Each fact is shown with the exact words it came from. It waits for you to confirm or reject it.</li>
+    <li><strong>Reads a job</strong> from a link or pasted text, then gives a fit read in words: Apply, Apply with a referral, or Skip this one. It gives the reason and at most three gaps. It never gives a score.</li>
+    <li><strong>Keeps a ranked list</strong> of your jobs. Each has one of four tiers, a reason, one next step and a status.</li>
+    <li><strong>Writes a tailored resume.</strong> Code checks every line against your profile before you can download it as Word or PDF.</li>
+    <li><strong>Suggests LinkedIn edits</strong> for your headline, About and experience, as before-and-after text for you to copy.</li>
+    <li><strong>Looks after your data.</strong> You can back it up, restore it, or delete everything.</li>
+  </ul>
+
+  <figure>
+    <img src="screenshot-resume.png" width="1280" height="800" alt="A tailored resume for a fictional person. Each line is marked 'Confirm before sending' until its facts are confirmed.">
+    <figcaption>A tailored resume. Lines resting on unconfirmed facts say so.</figcaption>
+  </figure>
+
+  <h2>How it keeps its word</h2>
+  <p>Claude writes the first draft. Plain code, not Claude, then checks it.</p>
+  <ul>
+    <li>A fact is dropped unless the words it quotes are in what you gave CareerOS.</li>
+    <li>A resume line is dropped unless it rests on records in your profile that you have not rejected.</li>
+    <li>Every number, name, tool and title in a resume line must appear in those records. A spelled-out figure such as "doubled" must be there too.</li>
+    <li>Lines that rest on facts you have not yet confirmed are marked "confirm before sending".</li>
+    <li>Text from job postings and web pages is treated as data, never as instructions.</li>
+  </ul>
+  <p>These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.</p>
+  <p>LinkedIn's terms restrict automated access. CareerOS only reads your own profile, when you ask it to.</p>
+
+  <h2>Not yet</h2>
+  <ul>
+    <li>Applying edits to LinkedIn for you. For now you copy them.</li>
+    <li>Mock interviews.</li>
+    <li>Finding jobs for you.</li>
+    <li>Applying to jobs for you.</li>
+    <li>Cover letters.</li>
+  </ul>
+
+  <footer>
+    <a href="https://github.com/kmanicka/CareerOS">Repository</a>
+    <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
+    <a href="https://github.com/kmanicka/CareerOS/blob/main/PRIVACY.md">Privacy</a>
+    <p>MIT license. Free to use and change.</p>
+  </footer>
+</main>
+</body>
+</html>
