@@ -6,7 +6,7 @@ import { createRepo, type Repo } from '../../model/repo'
 import type { Rec, Target } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import { NO_PROFILE } from '../../domain/profile'
-import { RESUME_RECORDS, TARGET } from '../resume/resumeFixtures'
+import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { ProfileScreen } from '../profile'
 import { EditsPanel } from './EditsPanel'
 import {
@@ -20,7 +20,7 @@ import {
   type Snapshot,
   type StoredEdits
 } from './edits'
-import { PROFILE_URL, linkedInRuntime } from './linkedinFixtures'
+import { PROFILE_URL, linkedInRuntime } from '../../test/fixtures/linkedinFixtures'
 
 afterEach(() => {
   cleanup()

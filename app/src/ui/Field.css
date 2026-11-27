@@ -1,0 +1,94 @@
+/* ───────── fields */
+.field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.field > .label-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-height: 18px;
+}
+.field label,
+.field .flabel {
+  font-size: 12.5px;
+  color: var(--graphite);
+  font-weight: 500;
+}
+.field .meta {
+  margin-left: auto;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+.field .meta .over {
+  color: var(--redline);
+}
+.revert {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--marker-ink);
+  font-size: 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.revert:hover {
+  text-decoration: underline;
+}
+.input,
+.textarea,
+.select {
+  width: 100%;
+  border: 1px solid var(--rule-strong);
+  background: var(--sheet);
+  border-radius: var(--r-sm);
+  padding: 7px 10px;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.input:hover,
+.textarea:hover,
+.select:hover {
+  border-color: var(--faint);
+}
+.input:focus,
+.textarea:focus,
+.select:focus {
+  border-color: var(--pine);
+  box-shadow: 0 0 0 3px var(--pine-wash);
+}
+.input::placeholder,
+.textarea::placeholder {
+  color: var(--faint);
+}
+.hint {
+  font-size: 12px;
+  color: var(--graphite);
+}
+
+/* the margin marker: pending edits are flagged like a highlighter in the margin */
+.marked::before {
+  content: '';
+  position: absolute;
+  left: -18px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--marker-bar);
+}
+
+@media (max-width: 720px) {
+  .marked::before {
+    left: -12px;
+  }
+}

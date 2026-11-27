@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/assessFit.acme.json'
-import { RECORDS, REQUIREMENTS, TARGET } from '../../features/fit/fitFixtures'
+import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
 import type { Requirement, Target } from '../../model/types'
 import { MAX_TEXT, NEUTRAL, NOT_ASSESSED, assessFit, cap, tierFor, type FitAnswer, type FitInput } from './assessFit'
 

@@ -1,0 +1,10 @@
+.textarea {
+  resize: none;
+  line-height: 1.55;
+  overflow: hidden;
+}
+.prose {
+  font-family: var(--serif);
+  font-size: 16.5px;
+  line-height: 1.55;
+}

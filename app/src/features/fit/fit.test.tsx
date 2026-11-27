@@ -11,7 +11,7 @@ import answer from '../../../fixtures/ai/assessFit.acme.json'
 import posting from '../../../fixtures/ai/readPosting.acme.json'
 import { App } from '../../App'
 import { TargetsScreen } from '../targets'
-import { RECORDS, TARGET } from './fitFixtures'
+import { RECORDS, TARGET } from '../../test/fixtures/fitFixtures'
 import {
   NO_PROFILE,
   NO_REQUIREMENTS,

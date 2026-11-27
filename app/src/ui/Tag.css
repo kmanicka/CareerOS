@@ -1,0 +1,20 @@
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 550;
+  background: var(--marker);
+  color: var(--marker-ink);
+  white-space: nowrap;
+}
+.tag.del {
+  background: var(--redline-wash);
+  color: var(--redline);
+}
+.tag.new {
+  background: var(--pine-wash);
+  color: var(--pine);
+}

@@ -15,7 +15,7 @@
     "preview:release": "node scripts/preview-release.mjs",
     "e2e:release": "playwright test --config playwright.release.config.ts",
     "package:plugin": "node ../plugin/package.mjs",
-    "lint": "oxlint src scripts e2e && node scripts/check-boundaries.mjs --strict",
+    "lint": "oxlint src scripts e2e && node scripts/check-boundaries.mjs --strict && node scripts/check-css.mjs",
     "format": "prettier --write src scripts e2e",
     "format:check": "prettier --check src scripts e2e",
     "knip": "knip --no-progress"

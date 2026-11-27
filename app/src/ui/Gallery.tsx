@@ -22,6 +22,7 @@ import {
   TextArea,
   useToast
 } from './index'
+import './Gallery.css'
 
 type Theme = 'light' | 'dark'
 

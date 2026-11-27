@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import './Entry.css'
 
 export function EntryList({ children }: { children: ReactNode }) {
   return <div className="entries">{children}</div>

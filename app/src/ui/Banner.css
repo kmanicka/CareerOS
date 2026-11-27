@@ -1,0 +1,26 @@
+/* ───────── banner */
+.banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  color: var(--graphite);
+  font-size: 13px;
+  margin-bottom: 28px;
+}
+.banner svg {
+  flex: none;
+  margin-top: 1px;
+}
+.banner.error {
+  background: var(--redline-wash);
+  color: var(--redline);
+}
+.banner {
+  margin-bottom: 0;
+}
+.banner > div {
+  min-width: 0;
+}

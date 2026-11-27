@@ -1,6 +1,6 @@
 import JSZip from 'jszip'
 import { describe, expect, it } from 'vitest'
-import { FIT, RESUME_RECORDS, TARGET } from '../features/resume/resumeFixtures'
+import { FIT, RESUME_RECORDS, TARGET } from '../test/fixtures/resumeFixtures'
 import { extractText } from '../ingest/extractText'
 import type { Rec, ResumeDoc, ResumeLine } from '../model/types'
 import { arrange, codeLines, fileNameFor, layout, needConfirming, pageText, SECTION_TITLES } from './resumeModel'

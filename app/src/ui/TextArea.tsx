@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef } from 'react'
 import { Counter, LabelRow, fieldClass } from './Field'
 import type { ReactNode } from 'react'
+import './TextArea.css'
 
 export function TextArea({
   label,

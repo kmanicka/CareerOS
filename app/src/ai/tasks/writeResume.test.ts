@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/writeResume.acme.json'
-import { RESUME_RECORDS, FIT, TARGET } from '../../features/resume/resumeFixtures'
+import { RESUME_RECORDS, FIT, TARGET } from '../../test/fixtures/resumeFixtures'
 import type { Rec, Target } from '../../model/types'
 import { writeResume, type ResumeInput, type WriteAnswer } from './writeResume'
 

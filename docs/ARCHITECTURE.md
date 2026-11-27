@@ -33,7 +33,7 @@ features/<name>/
   <name>Store.ts    a zustand store built on state/ helpers; all I/O goes through it
   <name>.ts         pure logic, unit-tested without React
   copy.ts           every user-facing string the feature shows
-  <name>.css        styles, using only tokens from ui/tokens.css
+  <name>.css        styles, using only tokens from ui/tokens.css (npm run lint checks for raw colours)
   <name>.test.tsx   behaviour tests through the screen
 ```
 
@@ -77,6 +77,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Test data and builders | `src/test/` (`builders.ts`, `fixtures/`). Never imported by production code. |
 | Component gallery | `ui/Gallery.tsx`, loaded only in development |
 | Design tokens | `ui/tokens.css` |
+| Component styles | next to the component in `ui/` (for example `Drawer.css`), imported by it; `ui/base.css` holds the reset and layout helpers |
 | Build scripts | `app/scripts/`; their output is described in `docs/RELEASING.md` |
 
 ## Builds and outputs

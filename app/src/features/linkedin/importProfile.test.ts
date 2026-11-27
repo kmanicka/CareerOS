@@ -5,7 +5,7 @@ import { quoteInSource } from '../../honesty/checks'
 import { localRuntime } from '../../runtime/local'
 import { SIGN_IN_MESSAGE, SignInError, Stopped, importLinkedIn, parseLinkedInUrl, readLinkedIn } from './index'
 import { linkedInDrafts } from './toSource'
-import { PROFILE_URL, linkedInRuntime, pages } from './linkedinFixtures'
+import { PROFILE_URL, linkedInRuntime, pages } from '../../test/fixtures/linkedinFixtures'
 
 const none = async () => {}
 const D = (s: string) => `${PROFILE_URL}details/${s}/`
