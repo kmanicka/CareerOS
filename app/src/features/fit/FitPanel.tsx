@@ -2,7 +2,23 @@ import { useState } from 'react'
 import type { FitRead, Rec, Requirement, Target } from '../../model/types'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { RESULT_LABELS, VERDICT_WORDS, groupRequirements } from './fit'
+import { READING } from '../messages'
+import { groupRequirements } from './fit'
+import {
+  HIDE_SUPPORTS,
+  PROFILE_CHANGED,
+  READ_AGAIN,
+  RESULT_LABELS,
+  SHOW_SUPPORTS,
+  STANDARD_WORDING,
+  VERDICT,
+  VERDICT_WORDS,
+  WORK_ON_THESE,
+  claudesRead,
+  readOn,
+  recordsBehind,
+  whatSupports
+} from './copy'
 
 type Item = FitRead['items'][number]
 
@@ -17,13 +33,13 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
       <Button
         variant="ghost"
         aria-expanded={open}
-        aria-label={`What supports ${req.text}`}
+        aria-label={whatSupports(req.text)}
         onClick={() => setOpen((o) => !o)}
       >
-        {open ? 'Hide what supports this' : 'What supports this'}
+        {open ? HIDE_SUPPORTS : SHOW_SUPPORTS}
       </Button>
       {open && (
-        <ul className="plain-list" aria-label={`Records behind ${req.text}`}>
+        <ul className="plain-list" aria-label={recordsBehind(req.text)}>
           {mine.map((r) => (
             <li key={r.id}>
               {KIND_LABEL[r.kind]}: {labelOf(r)}
@@ -76,27 +92,27 @@ export function FitPanel({
 
   return (
     <div className="stack fit-panel">
-      <section className="verdict" aria-label="Verdict">
+      <section className="verdict" aria-label={VERDICT}>
         <h2 className="verdict-word">{VERDICT_WORDS[fit.verdict]}</h2>
         <p className="verdict-reason">{fit.reason}</p>
-        {target.tierSetBy === 'person' && <p className="hint">Claude's read: {fit.reason}</p>}
+        {target.tierSetBy === 'person' && <p className="hint">{claudesRead(fit.reason)}</p>}
         <div className="row-start">
-          <span className="hint">Read on {dateOf(fit.createdAt)}</span>
+          <span className="hint">{readOn(dateOf(fit.createdAt))}</span>
           <Button disabled={busy} onClick={onAgain}>
-            Read again
+            {READ_AGAIN}
           </Button>
         </div>
         {busy && (
           <span className="hint" role="status">
-            Claude is reading. This can take a minute.
+            {READING}
           </span>
         )}
-        {changed && <p className="hint">Your profile has changed since this read.</p>}
+        {changed && <p className="hint">{PROFILE_CHANGED}</p>}
       </section>
 
       {gaps.length > 0 && (
-        <section aria-label="Work on these" className="stack-tight">
-          <h2>Work on these</h2>
+        <section aria-label={WORK_ON_THESE} className="stack-tight">
+          <h2>{WORK_ON_THESE}</h2>
           <ul className="plain-list">
             {gaps.map((g) => {
               const it = item(g.id)
@@ -123,9 +139,9 @@ export function FitPanel({
       ))}
 
       {boilerplate.length > 0 && (
-        <section aria-label="Standard wording" className="stack-tight">
+        <section aria-label={STANDARD_WORDING} className="stack-tight">
           <Button variant="ghost" aria-expanded={showStandard} onClick={() => setShowStandard((s) => !s)}>
-            Standard wording
+            {STANDARD_WORDING}
           </Button>
           {showStandard && (
             <ul className="plain-list">

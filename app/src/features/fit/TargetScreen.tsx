@@ -8,14 +8,15 @@ import { ResumeNeedsFit, ResumePanel } from '../resume'
 import { LoadFailed } from '../LoadFailed'
 import { FitPanel } from './FitPanel'
 import { NOT_FOUND, NO_PROFILE } from '../../domain/profile'
-import { NO_REQUIREMENTS } from './fit'
+import { READING } from '../messages'
+import { BACK_TO_JOBS, GO_TO_PROFILE, NO_REQUIREMENTS, PASTE_POSTING, READ_PASTED, READ_THE_FIT } from './copy'
 import { createFitStore } from './fitStore'
 import './fit.css'
 import { SaveError } from '../SaveError'
 
 const Back = () => (
   <a className="back-link" href="#/targets">
-    Back to jobs
+    {BACK_TO_JOBS}
   </a>
 )
 
@@ -74,7 +75,7 @@ export function TargetScreen({
     body = (
       <div className="stack">
         <p>{NO_REQUIREMENTS}</p>
-        <TextArea label="Paste the posting text" minRows={5} value={text} onChange={setText} />
+        <TextArea label={PASTE_POSTING} minRows={5} value={text} onChange={setText} />
         <div className="row-start">
           <Button
             variant="primary"
@@ -83,11 +84,11 @@ export function TargetScreen({
               if (await s.pastePosting(text)) setText('')
             }}
           >
-            Read pasted posting
+            {READ_PASTED}
           </Button>
           {s.busy && (
             <span className="hint" role="status">
-              Claude is reading. This can take a minute.
+              {READING}
             </span>
           )}
         </div>
@@ -99,7 +100,7 @@ export function TargetScreen({
         title={NO_PROFILE}
         action={
           <a className="btn" href="#/profile">
-            Go to your profile
+            {GO_TO_PROFILE}
           </a>
         }
       />
@@ -109,11 +110,11 @@ export function TargetScreen({
       <div className="stack">
         <div className="row-start">
           <Button variant="primary" disabled={s.busy} onClick={() => void s.read()}>
-            Read the fit
+            {READ_THE_FIT}
           </Button>
           {s.busy && (
             <span className="hint" role="status">
-              Claude is reading. This can take a minute.
+              {READING}
             </span>
           )}
         </div>
