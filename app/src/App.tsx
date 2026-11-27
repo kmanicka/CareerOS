@@ -2,16 +2,17 @@ import { useEffect, useMemo, useState } from 'react'
 import { Gallery } from './ui/Gallery'
 import { ToastHost } from './ui'
 import { ProfileScreen } from './features/profile'
+import { TargetsScreen } from './features/targets'
 import { createRepo } from './model/repo'
 import { getRuntime, type Runtime } from './runtime'
 
-const route = () => (location.hash === '#/gallery' ? 'gallery' : location.hash === '#/profile' ? 'profile' : 'home')
+const route = () => (location.hash === '#/gallery' ? 'gallery' : location.hash === '#/profile' ? 'profile' : location.hash === '#/targets' ? 'targets' : 'home')
 
-function Profile() {
+function Screen({ of: Which }: { of: typeof ProfileScreen | typeof TargetsScreen }) {
   const [rt, setRt] = useState<Runtime | null>(null)
   useEffect(() => { void getRuntime().then(setRt) }, [])
   const repo = useMemo(() => (rt ? createRepo(rt.store) : null), [rt])
-  return rt && repo ? <ProfileScreen repo={repo} rt={rt} /> : null
+  return rt && repo ? <Which repo={repo} rt={rt} /> : null
 }
 
 export function App() {
@@ -23,7 +24,7 @@ export function App() {
   }, [])
   return (
     <>
-      {page === 'gallery' ? <Gallery /> : page === 'profile' ? <Profile /> : <h1>CareerOS</h1>}
+      {page === 'gallery' ? <Gallery /> : page === 'profile' ? <Screen of={ProfileScreen} /> : page === 'targets' ? <Screen of={TargetsScreen} /> : <h1>CareerOS</h1>}
       <ToastHost />
     </>
   )

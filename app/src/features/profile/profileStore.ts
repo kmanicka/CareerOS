@@ -5,18 +5,18 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
+import { LINK_FAILED, SAVE_FAILED } from '../messages'
 import { extractText } from '../../ingest/extractText'
+import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
 import {
   LINKEDIN_NEEDS_APP, LINK_NEEDS_APP, PageTextError, addLinkSource, checkLink, pageSource, readPageSource
 } from '../links'
 import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDrafts, linkedInSource, readLinkedIn } from '../linkedin'
 
-export const MIN_CHARS = 200
-export const MAX_CHARS = 200_000
+export { MAX_CHARS, MIN_CHARS }
 export const COULD_NOT_READ = "We couldn't read text from this file"
-export const LINK_FAILED = "We couldn't read that page. Check the link and try again, or paste the page text here."
-export const SAVE_FAILED = "That didn't save. Check your connection and try again."
+export { LINK_FAILED, SAVE_FAILED }
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 
 export interface Notice { tone: 'info' | 'error'; text: string }

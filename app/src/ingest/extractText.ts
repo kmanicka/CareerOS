@@ -1,13 +1,13 @@
 // Turns a dropped file into plain text, entirely in the browser.
 // PDF and Word readers are loaded on demand so they do not slow the first paint.
 
+import { MAX_CHARS, MIN_CHARS } from './pageText'
+
 export type ExtractResult =
   | { ok: true; text: string }
   | { ok: false; reason: 'no-text' | 'unsupported' | 'too-large' }
 
 const MAX_BYTES = 10 * 1024 * 1024
-const MAX_CHARS = 200_000
-const MIN_CHARS = 200
 
 type Kind = 'pdf' | 'docx' | 'text'
 
