@@ -1,0 +1,7 @@
+# Written by `npm run build:artifact` in app/. Collapsed in PR diffs; see docs/RELEASING.md.
+release/app.js linguist-generated=true
+release/app.css linguist-generated=true
+release/app.js.sha256 linguist-generated=true
+release/release.html linguist-generated=true
+plugin/careeros/app/careeros.html linguist-generated=true
+app/package-lock.json linguist-generated=true
