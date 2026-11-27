@@ -1,38 +1,40 @@
-# CareerOS plugin
+# CareerOS
 
-CareerOS helps a professional manage their career profile, especially through a career transition. Six skills share one career graph built on the CareerOS ontology (version 0.2): every fact names the source it came from, values an employer can check carry the exact words they were read from, and a resume can contain nothing the person cannot stand behind.
+A job search tool that won't lie for you.
 
-## Skills
+CareerOS is a private app for managing a job search, made for people in a career transition. It helps you build your profile, judge which jobs really fit, tailor a resume to a job, and keep track of your applications.
 
-| Skill | Use it to |
-| --- | --- |
-| `career-home` | Set up the workspace, record direction and limits, see where you stand, log application outcomes |
-| `profile-builder` | Build the profile from resumes, LinkedIn, certificates, offer letters and what you say |
-| `achievement-capture` | Record achievements with your role, the numbers and how they were measured |
-| `target-job` | Record a job you want and what its posting actually asks for |
-| `skill-gap` | Decide whether and how to apply, with at most three gaps to act on |
-| `resume-builder` | Write and check a resume, render it to text, Markdown, Word or PDF, and prepare application answers |
+## Open it
 
-Two agents keep outside content and self-review separate: `page-reader` (reads one web page, as data) and `line-auditor` (checks resume lines against their records in a fresh context).
+After you add this plugin, start a new chat and say:
 
-## Your data
+> open CareerOS
 
-Everything lives in one folder, `My Career/`, in the folder you work in:
+Claude puts CareerOS in your own Claude account and gives you a link. The link is private to you. The first time, Claude may ask your permission; say yes.
 
-```
-My Career/
-  careeros.json   manifest: versions, owner, last graph hash
-  profile.ttl     the career graph: facts and their sources
-  derived.ttl     gap assessments and resume lines
-  profile.md      a readable summary, regenerated after every change
-  sources/        each document as received
-  targets/        saved postings
-  outputs/        resumes, sheets and reports
-  journal/        every change, for undo
-```
+- Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
+- To give it its own window, open Settings inside CareerOS and choose "Install as an app".
 
-Only the CareerOS script writes the graph; a hook blocks direct edits. Every change can be undone. What a skill reads is sent to Claude for processing, as in any conversation. Delete the folder to remove everything, or ask CareerOS to forget one record or source.
+## Update
 
-## Requirements
+When a new version of the plugin arrives, start a new chat and say:
 
-Python 3.10 or later. The RDF libraries (rdflib, pyshacl, owlrl, pypdf) are bundled in `shared/vendor`; nothing is installed on your machine.
+> update CareerOS
+
+You get the same link and your data is still there. You can also ask "is CareerOS up to date?"
+
+## Where your data lives
+
+Everything you put into CareerOS is stored in your own Claude account, in storage that belongs to the CareerOS page. It is not sent to the people who made CareerOS. Claude will not read it back or summarise it in chat unless you ask.
+
+To remove your data, open Settings in CareerOS and choose Delete everything. If it says not everything was deleted, press it again. After that you can remove the CareerOS page from your Claude account. Export a backup first if you want to keep your data.
+
+## Get help
+
+Open the Feedback screen inside CareerOS, or open an issue at https://github.com/kmanicka/CareerOS/issues.
+
+## What the plugin contains and fetches
+
+The plugin holds one skill and one small page (`app/careeros.html`, under 4 KB). When you say "open CareerOS", Claude publishes that page to your account and asks Claude's artifact service to copy the app's two files (`app.js` and `app.css`) into it from the CareerOS release page, which the makers publish and share by link. Nothing is downloaded to your computer. When you first read a PDF or Word file or download a resume, the page loads the open-source libraries pdf.js, mammoth, docx and pdf-lib, at fixed versions, from cdn.jsdelivr.net.
+
+Maintainers: how releases are made and tested is in `docs/RELEASING.md` in the CareerOS repository.

@@ -1,0 +1,421 @@
+<title>CareerOS Probe</title>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
+<style>
+  :root {
+    --bg: #f4f5f3; --card: #ffffff; --ink: #1c2321; --muted: #5c6662; --line: #dfe3e0;
+    --accent: #1f6f5c; --accent-ink: #ffffff; --ok: #1f6f5c; --bad: #b5432f; --warn: #8a6a12;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #121715; --card: #1a201e; --ink: #e5ebe8; --muted: #9aa5a0; --line: #2b3430;
+      --accent: #5bb89c; --accent-ink: #0e1412; --ok: #5bb89c; --bad: #e58a74; --warn: #d9b85a;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #121715; --card: #1a201e; --ink: #e5ebe8; --muted: #9aa5a0; --line: #2b3430;
+    --accent: #5bb89c; --accent-ink: #0e1412; --ok: #5bb89c; --bad: #e58a74; --warn: #d9b85a;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 15px/1.5 -apple-system, "Segoe UI", system-ui, sans-serif;
+    padding: 24px 16px 48px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  h1 { font-size: 24px; margin: 0; }
+  h2 { font-size: 16px; margin: 0; }
+  p { margin: 0; color: var(--muted); }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  button { font: inherit; padding: 8px 14px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  button:disabled { opacity: 0.55; cursor: default; }
+  input[type="text"] { font: inherit; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+  .chip { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .chip.ok { color: var(--ok); border-color: var(--ok); }
+  .chip.bad { color: var(--bad); border-color: var(--bad); }
+  .chip.warn { color: var(--warn); border-color: var(--warn); }
+  pre { margin: 0; font: 12px/1.45 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); }
+  textarea { width: 100%; min-height: 160px; font: 12px/1.45 var(--mono); background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+</style>
+
+<div class="wrap">
+  <h1>CareerOS runtime probe</h1>
+  <p>Press each button once, top to bottom. If Claude asks to allow something, allow it. Then press "Copy results" and paste the text back to the person who sent you this.</p>
+
+  <section>
+    <div class="head"><h2>0. Environment</h2><span class="chip" id="chip-env">Not run</span></div>
+    <div class="row"><button id="b-env" type="button">Check environment</button></div>
+    <pre id="d-env"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>1. sample (ask Claude)</h2><span class="chip" id="chip-sample">Not run</span></div>
+    <div class="row"><button id="b-sample" type="button">Ask Claude for "ok"</button></div>
+    <pre id="d-sample"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>2. user</h2><span class="chip" id="chip-user">Not run</span></div>
+    <div class="row"><button id="b-user" type="button">Read user info</button></div>
+    <pre id="d-user"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>3. db (storage)</h2><span class="chip" id="chip-db">Not run</span></div>
+    <p>Writes, reads, then deletes test data in your private area only. Can take a minute.</p>
+    <div class="row"><button id="b-db" type="button">Run storage test</button></div>
+    <pre id="d-db"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>4. desktop install</h2><span class="chip" id="chip-desktop">Not run</span></div>
+    <div class="row">
+      <button id="b-desktop" type="button">Check install state</button>
+      <button id="b-install" type="button">Ask to install as app (optional)</button>
+    </div>
+    <pre id="d-desktop"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>5. downloads</h2><span class="chip" id="chip-downloads">Not run</span></div>
+    <div class="row"><button id="b-downloads" type="button">Save a 1 KB text file</button></div>
+    <pre id="d-downloads"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>6. browser read</h2><span class="chip" id="chip-browser">Not run</span></div>
+    <p>Paste one page address (a LinkedIn profile, a LinkedIn job, a Greenhouse job or a Workday job), then press the button. Use the Claude desktop app. Repeat for each kind of page.</p>
+    <input type="text" id="url" placeholder="https://..." autocomplete="off" />
+    <div class="row"><button id="b-browser" type="button">Open and read this page</button></div>
+    <pre id="d-browser"></pre>
+  </section>
+
+  <section>
+    <div class="head"><h2>Results</h2></div>
+    <div class="row">
+      <button class="primary" id="b-copy" type="button">Copy results</button>
+      <span class="chip" id="chip-copy"></span>
+    </div>
+    <textarea id="out" readonly></textarea>
+  </section>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const NAMES = ["sample", "db", "user", "desktop", "downloads", "mcp", "permissions"];
+const SERVER = "host:claude_browser";
+const R = {};          // test id -> {outcome, code, ms, lines[]}
+const BROWSER = [];    // one entry per browser read
+const caps = {};       // capability name -> namespace or null
+let capsReady = null;
+let envInfo = {};
+
+const now = () => performance.now();
+const ms = (t0) => Math.round(performance.now() - t0);
+function errInfo(e) {
+  return { code: (e && e.code) || (e && e.name) || "error", message: String((e && e.message) || e).slice(0, 200) };
+}
+function begin(id) { R[id] = { outcome: "running", code: "", ms: 0, lines: [] }; draw(id); return R[id]; }
+function line(r, s) { r.lines.push(s); }
+function finish(id, outcome, code, t0) {
+  const r = R[id]; r.outcome = outcome; r.code = code || ""; if (t0 != null) r.ms = ms(t0); draw(id);
+}
+function draw(id) {
+  const r = R[id]; if (!r) return;
+  const chip = $("chip-" + id);
+  chip.textContent = r.outcome + (r.code ? " (" + r.code + ")" : "") + (r.ms ? " " + r.ms + " ms" : "");
+  chip.className = "chip " + (r.outcome === "granted" ? "ok" : r.outcome === "running" ? "warn" : "bad");
+  $("d-" + id).textContent = r.lines.join("\n");
+  updateOut();
+}
+function getCaps() {
+  // Never calls a capability that needs consent; use() itself asks nothing.
+  if (capsReady) return capsReady;
+  capsReady = (async () => {
+    for (const n of NAMES) {
+      const t0 = now();
+      try {
+        caps[n] = window.claude ? await window.claude.use(n) : null;
+      } catch (e) { caps[n] = null; }
+      envInfo[n] = (caps[n] ? "available" : "null") + " (" + ms(t0) + " ms)";
+    }
+  })();
+  return capsReady;
+}
+
+// ---- 0. environment
+async function runEnv() {
+  const t0 = now(); const r = begin("env");
+  line(r, "userAgent: " + navigator.userAgent);
+  line(r, "window.claude present: " + (typeof window.claude !== "undefined" && window.claude !== null));
+  line(r, "viewport: " + innerWidth + "x" + innerHeight);
+  line(r, "top-level (not framed): " + (window.top === window));
+  await getCaps();
+  for (const n of NAMES) line(r, "use('" + n + "'): " + envInfo[n]);
+  try {
+    if (caps.permissions) line(r, "permissions.state(): " + JSON.stringify(await caps.permissions.state()));
+    else line(r, "permissions.state(): capability null");
+  } catch (e) { line(r, "permissions.state() error: " + errInfo(e).code); }
+  finish("env", window.claude ? "granted" : "null", window.claude ? "" : "no_window_claude", t0);
+}
+
+// ---- 1. sample  (sample.d.ts: sample(input, options), sample.limits())
+async function runSample() {
+  const t0 = now(); const r = begin("sample");
+  await getCaps();
+  const sample = caps.sample;
+  if (!sample) { line(r, "use('sample') resolved null"); return finish("sample", "null", "", t0); }
+  try {
+    const lim = await sample.limits();
+    line(r, "limits(): " + JSON.stringify(lim));
+    r.limits = lim;
+  } catch (e) { line(r, "limits() error: " + errInfo(e).code); }
+  draw("sample");
+  try {
+    const res = await sample('Reply with exactly the single word: ok', { modelTier: "quick", cache: false });
+    line(r, 'reply text: "' + String(res.text).slice(0, 40) + '"');
+    line(r, "truncated: " + res.truncated + ", modelTierApplied: " + res.modelTierApplied);
+    finish("sample", "granted", "", t0);
+  } catch (e) {
+    const i = errInfo(e); line(r, "sample() error: " + i.code + " - " + i.message);
+    finish("sample", "error", i.code, t0);
+  }
+}
+
+// ---- 2. user  (user.d.ts: id(), me(), isOwner(), canEdit(), can(name))
+async function runUser() {
+  const t0 = now(); const r = begin("user");
+  await getCaps();
+  const user = caps.user;
+  if (!user) { line(r, "use('user') resolved null"); return finish("user", "null", "", t0); }
+  try {
+    const id = await user.id();
+    line(r, "id(): " + (id ? "present, length " + id.length + " (value not shown)" : "null"));
+    const me = await user.me();
+    line(r, "isOwner: " + me.isOwner + ", canEdit: " + me.canEdit);
+    line(r, "can('data.write'): " + (await user.can("data.write")));
+    line(r, "can('files.write'): " + (await user.can("files.write")));
+    finish("user", id ? "granted" : "null", id ? "" : "id_null", t0);
+  } catch (e) {
+    const i = errInfo(e); line(r, "error: " + i.code + " - " + i.message);
+    finish("user", "error", i.code, t0);
+  }
+}
+
+// ---- 3. db  (db.d.ts: db.doc(path), set/get/delete, collection(path).get())
+// NOTE: db.d.ts path grammar needs an EVEN segment count for a document, so the
+// brief's data/users/<id>/probe/p1 (5 segments, a collection) is built as
+// data/users/<id>/probe (document) -> collection "t" -> doc: data/users/<id>/probe/t/<doc>.
+async function runDb() {
+  const t0 = now(); const r = begin("db");
+  await getCaps();
+  const db = caps.db, user = caps.user;
+  if (!db) { line(r, "use('db') resolved null"); return finish("db", "null", "", t0); }
+  if (!user) { line(r, "use('user') resolved null, so no private path"); return finish("db", "null", "user_null", t0); }
+  const uid = await user.id();
+  if (!uid) { line(r, "user.id() is null, so no private path"); return finish("db", "null", "id_null", t0); }
+  const coll = db.doc("data/users/" + uid + "/probe").collection("t");
+  const wrote = new Set();
+  const put = async (id, body) => { await coll.doc(id).set(body); wrote.add(id); };
+  const pad = (bytes) => ({ pad: "x".repeat(bytes) });
+  let outcome = "granted", code = "";
+  try {
+    // a. write then read back p1
+    let t = now();
+    await put("p1", { hello: "world", n: 1 });
+    const snap = await coll.doc("p1").get();
+    const ok = snap.exists && snap.data().hello === "world";
+    line(r, "write+read p1: " + (ok ? "ok" : "MISMATCH") + " " + ms(t) + " ms");
+    if (!ok) { outcome = "error"; code = "readback_mismatch"; }
+    draw("db");
+
+    // b. big documents: 900 KB as asked, plus a ladder to find the real ceiling
+    let maxOk = 0;
+    for (const kb of [20, 64, 128, 200, 250, 255, 256, 512, 900]) {
+      t = now();
+      const bytes = kb * 1024;
+      const body = pad(bytes);
+      const measured = new Blob([JSON.stringify(body)]).size;
+      try {
+        await put("big" + kb, body);
+        const back = await coll.doc("big" + kb).get();
+        const same = back.exists && back.data().pad.length === bytes;
+        line(r, kb + " KiB doc (" + measured + " B serialized): " + (same ? "ok" : "READBACK MISMATCH") + " " + ms(t) + " ms");
+        if (same) maxOk = Math.max(maxOk, measured);
+      } catch (e) {
+        const i = errInfo(e);
+        line(r, kb + " KiB doc (" + measured + " B serialized): rejected " + i.code + " " + ms(t) + " ms");
+      }
+      draw("db");
+    }
+    line(r, "largest document written and read back: " + maxOk + " bytes serialized");
+    r.maxDocBytes = maxOk;
+
+    // c. 100 documents of 20 KB, one write at a time
+    t = now();
+    let okN = 0, firstErr = "";
+    const body20 = pad(20 * 1024);
+    for (let i = 0; i < 100; i++) {
+      try { await put("m" + String(i).padStart(3, "0"), body20); okN++; }
+      catch (e) { if (!firstErr) firstErr = errInfo(e).code + " at doc " + i; break; }
+    }
+    line(r, "100 x 20 KB docs: " + okN + " written in " + ms(t) + " ms" + (firstErr ? "; stopped: " + firstErr : ""));
+    if (okN < 100) { outcome = "error"; code = firstErr.split(" ")[0]; }
+    t = now();
+    const all = await coll.get();
+    line(r, "collection get(): " + all.size + " docs in " + ms(t) + " ms");
+  } catch (e) {
+    const i = errInfo(e); line(r, "db error: " + i.code + " - " + i.message);
+    outcome = "error"; code = i.code;
+  } finally {
+    // d. delete everything this test wrote
+    const t = now(); let del = 0, failed = 0;
+    for (const id of wrote) {
+      try { await coll.doc(id).delete(); del++; } catch (e) { failed++; }
+    }
+    try {
+      const left = await coll.get();
+      line(r, "cleanup: deleted " + del + ", failed " + failed + ", left in collection " + left.size + " (" + ms(t) + " ms)");
+    } catch (e) { line(r, "cleanup: deleted " + del + ", failed " + failed + ", recheck error " + errInfo(e).code); }
+    finish("db", outcome, code, t0);
+  }
+}
+
+// ---- 4. desktop  (desktop.d.ts: desktop?.install.state(), install.request())
+async function runDesktop() {
+  const t0 = now(); const r = begin("desktop");
+  await getCaps();
+  const d = caps.desktop;
+  if (!d) { line(r, "use('desktop') resolved null"); return finish("desktop", "null", "", t0); }
+  line(r, "members: " + Object.keys(d).join(", "));
+  try {
+    const st = await d.install.state();
+    line(r, "install.state(): " + st);
+    finish("desktop", "granted", "", t0);
+  } catch (e) {
+    const i = errInfo(e); line(r, "error: " + i.code + " - " + i.message);
+    finish("desktop", "error", i.code, t0);
+  }
+}
+async function runInstall() {   // from a click, as desktop.d.ts requires
+  await getCaps();
+  const r = R.desktop || begin("desktop");
+  if (!caps.desktop) { line(r, "install.request(): desktop null"); return draw("desktop"); }
+  const t0 = now();
+  try { line(r, "install.request(): " + (await caps.desktop.install.request()) + " " + ms(t0) + " ms"); }
+  catch (e) { line(r, "install.request() error: " + errInfo(e).code); }
+  draw("desktop");
+}
+
+// ---- 5. downloads  (downloads.d.ts: save({filename, data}))
+async function runDownloads() {
+  const t0 = now(); const r = begin("downloads");
+  await getCaps();
+  const dl = caps.downloads;
+  if (!dl) { line(r, "use('downloads') resolved null"); return finish("downloads", "null", "", t0); }
+  try {
+    const res = await dl.save({ filename: "careeros-probe.txt", data: "CareerOS probe file. ".repeat(48).slice(0, 1024) });
+    line(r, "save(): " + res.status);
+    finish("downloads", "granted", "", t0);
+  } catch (e) {
+    const i = errInfo(e); line(r, "save() error: " + i.code + " - " + i.message);
+    finish("downloads", "error", i.code, t0);
+  }
+}
+
+// ---- 6. browser read  (mcp.d.ts: callTool("host:claude_browser", tool, input, {cache:false}))
+function textOf(res) {
+  const t = ((res && res.content) || []).filter((b) => b.type === "text").map((b) => b.text).join("\n");
+  if (t) return t;
+  const p = res && res.payload;
+  return typeof p === "string" ? p : p == null ? "" : JSON.stringify(p);
+}
+async function runBrowser() {
+  const url = $("url").value.trim();
+  const t0 = now(); const r = begin("browser");
+  const entry = { url, nav: "", read: "" };
+  BROWSER.push(entry);
+  const redraw = () => { r.lines = BROWSER.map(fmtBrowser); draw("browser"); };
+  r.lines = BROWSER.map(fmtBrowser);
+  if (!url) { entry.nav = "no url typed"; redraw(); return finish("browser", "error", "no_url", t0); }
+  await getCaps();
+  const mcp = caps.mcp;
+  if (!mcp) { entry.nav = "use('mcp') resolved null"; redraw(); return finish("browser", "null", "", t0); }
+  try {
+    const lt = await mcp.listTools();
+    entry.servers = lt.servers.map((s) => s.server + "[" + (s.authStatus) + "]:" + s.tools.map((x) => x.name).join("|")).join("; ");
+  } catch (e) { entry.servers = "listTools error " + errInfo(e).code; }
+  if (caps.permissions) {
+    try { entry.perm = await caps.permissions.state("mcp:" + SERVER); } catch (e) { entry.perm = "error"; }
+  }
+  let outcome = "granted", code = "";
+  let t = now();
+  try {
+    await mcp.callTool(SERVER, "navigate", { url }, { cache: false });
+    entry.nav = "ok " + ms(t) + " ms";
+    await new Promise((res) => setTimeout(res, 2500));
+    t = now();
+    const res = await mcp.callTool(SERVER, "get_page_text", {}, { cache: false });
+    const text = textOf(res);
+    entry.read = "ok " + ms(t) + " ms, " + text.length + " chars, " + text.split("\n").length + " lines";
+    const fu = (text.match(/^URL:\s*(\S+)/m) || [])[1];
+    if (fu) { try { const u = new URL(fu); entry.finalUrl = u.origin + u.pathname; } catch (e) {} }
+    entry.loginWall = /sign in|log in|join now|authwall|checkpoint/i.test(text.slice(0, 3000));
+  } catch (e) {
+    const i = errInfo(e);
+    if (!entry.nav) entry.nav = "error " + i.code + " " + ms(t) + " ms"; else entry.read = "error " + i.code + " " + ms(t) + " ms";
+    entry.msg = i.message;
+    outcome = "error"; code = i.code;
+  }
+  redraw();
+  finish("browser", outcome, code, t0);
+}
+function fmtBrowser(e, i) {
+  return "#" + (i + 1) + " " + e.url + "\n  mcp servers: " + (e.servers || "n/a") + "\n  permission mcp:" + SERVER + ": " + (e.perm || "n/a") +
+    "\n  navigate: " + (e.nav || "-") + "\n  get_page_text: " + (e.read || "-") +
+    (e.finalUrl ? "\n  final url (no query): " + e.finalUrl : "") +
+    (e.loginWall != null ? "\n  looks like login wall: " + e.loginWall : "") +
+    (e.msg ? "\n  error message: " + e.msg : "");
+}
+
+// ---- results block
+function block() {
+  const out = ["CareerOS probe results", "taken: " + new Date().toISOString(), ""];
+  for (const id of ["env", "sample", "user", "db", "desktop", "downloads", "browser"]) {
+    const r = R[id];
+    out.push("== " + id + " ==");
+    if (!r) { out.push("outcome: not run", ""); continue; }
+    out.push("outcome: " + r.outcome, "error code: " + (r.code || "none"), "time: " + r.ms + " ms");
+    if (id === "sample" && r.limits) out.push("sample.limits().maxPromptBytes: " + r.limits.maxPromptBytes);
+    if (id === "db" && r.maxDocBytes != null) out.push("db max document bytes measured: " + r.maxDocBytes);
+    out.push(...r.lines, "");
+  }
+  return out.join("\n");
+}
+function updateOut() { $("out").value = block(); }
+async function copy() {
+  const text = block();
+  $("out").value = text;
+  try { await navigator.clipboard.writeText(text); $("chip-copy").textContent = "Copied"; $("chip-copy").className = "chip ok"; }
+  catch (e) {
+    $("out").focus(); $("out").select();
+    $("chip-copy").textContent = "Copy blocked: text is selected, press Ctrl+C or Cmd+C";
+    $("chip-copy").className = "chip warn";
+  }
+}
+
+const wire = (id, fn) => $(id).addEventListener("click", async () => {
+  const b = $(id); b.disabled = true;
+  try { await fn(); } catch (e) { console.error(e); } finally { b.disabled = false; }
+});
+wire("b-env", runEnv); wire("b-sample", runSample); wire("b-user", runUser); wire("b-db", runDb);
+wire("b-desktop", runDesktop); wire("b-install", runInstall); wire("b-downloads", runDownloads);
+wire("b-browser", runBrowser); wire("b-copy", copy);
+updateOut();
+runEnv();
+</script>

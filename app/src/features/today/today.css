@@ -1,0 +1,19 @@
+.today-list {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+.today-list li {
+  border-bottom: 1px solid var(--rule);
+}
+.today-item {
+  display: block;
+  padding: 14px 4px;
+  color: var(--ink);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.today-item:hover {
+  background: var(--sunk);
+}

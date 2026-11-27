@@ -58,7 +58,7 @@ How "used" is counted **(call)**: directory install count from the submission po
 ## 4. Constraints
 
 - Distribution is a plugin, because the directory lists plugins. Submission is through claude.ai/directory/manage; review time is not fixed, so submit by day 14.
-- The app is a Claude artifact: one HTML file, no server, 16 MB limit, scripts only from the allowed CDNs.
+- The app is a Claude artifact: a small page plus two supporting files (`app.js`, `app.css`), no server, 16 MB limit, scripts only from the allowed CDNs. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs on first use. *Changed 2026-11-27: was one self-contained HTML file; the publish tool requires Claude to read any file it publishes, and a 3 MB file cannot be read in a person's session.*
 - AI work happens through the artifact's in-page Claude call (`sample`), which is memoryless and asks consent on first use.
 - People outside the owner's organization may not get Claude calls, voice or the browser on a shared link. So each person publishes their own copy.
 - The existing Python and RDF engine cannot run in an artifact.
@@ -78,8 +78,9 @@ How "used" is counted **(call)**: directory install count from the submission po
 
 ### 6.1 The pieces
 
-- **The app**: React, TypeScript, Vite, built to one HTML file. It starts from Folio's code (`Claude App/folio`), copied into this repo **(call)**, keeping its design language and its LinkedIn engine.
-- **The plugin**: one skill, `careeros`, that publishes the bundled HTML to the person's own Claude account with its capabilities, tells them how to open and install it, and republishes to the same artifact on update. Data survives a republish.
+- **The app**: React, TypeScript, Vite, built to three files in `release/`: `careeros.html` (under 4 KB, the page), `app.js` (one bundle) and `app.css`. The four heavy libraries are not bundled; they load from pinned jsDelivr URLs (`BUNDLE_LIBS=1` bundles them as a fallback). It starts from Folio's code (`Claude App/folio`), copied into this repo **(call)**, keeping its design language and its LinkedIn engine.
+- **The release artifact**: the maintainer publishes the three files once per version as one artifact in their own account, shared so anyone with the link can open it.
+- **The plugin**: one skill, `careeros`, plus only the small page. The skill reads the page, publishes it to the person's own Claude account with its capabilities, and has the platform copy `app.js` and `app.css` server-side from the release artifact (the Artifact tool's `files` map with `{artifact, path}` sources). It tells them how to open and install it, and republishes to the same artifact on update. Data survives a republish. *Changed 2026-11-27: the plugin used to ship and publish one 3 MB HTML file, which Claude cannot read before publishing.*
 - **The repo** `github.com/kmanicka/CareerOS`, private during development: source, the plugin, a landing page (README plus GitHub Pages), issue templates, and the marketing drafts. MIT license **(call)**.
 
 Capabilities the app declares: `sample`, `db`, `user`, `desktop`, `downloads`, `dictation`, `tts`, and `mcp` for the Claude app's browser (`host:claude_browser`). Every feature degrades when its capability is absent: typing instead of voice, pasted text instead of reading a link.
@@ -121,6 +122,10 @@ These run after every Claude call, without Claude:
 - A proposed fact is dropped unless its quoted words appear in its source.
 - A resume line is dropped unless every record it names exists and is not rejected.
 - A number in a resume line must appear in a record it rests on.
+- A name, product, tool, acronym or other proper term in a resume line must appear in a record the line rests on, its position, or the person's skills. A spelled-out number ("doubled", "sixty percent") must appear in those records in the same words. Added 2026-11-27 after review found that made-up facts without digits passed.
+- An experience line must rest on at least one achievement, not on the position alone.
+- A line Claude writes is dropped if it uses a term from the posting's requirements that none of its records contain.
+- Education and credential lines are generated from the current records each time the resume is shown or downloaded.
 - Lines resting on unreviewed records are marked "confirm before sending".
 - Text from postings and web pages is treated as data: never as instructions, never as markup.
 

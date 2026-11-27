@@ -1,0 +1,25 @@
+.firstrun h1 {
+  margin: 20px 0 16px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.firstrun-note {
+  margin: 12px 0 0;
+}
+.firstrun-skip {
+  margin: 36px 0 0;
+}
+.quiet-link {
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.quiet-link:hover {
+  color: var(--ink);
+}

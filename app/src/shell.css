@@ -1,0 +1,163 @@
+/* The app frame: a sidebar beside the screen, and a bar above it on a narrow window. */
+.shell {
+  display: grid;
+  grid-template-columns: 232px minmax(0, 1fr);
+  min-height: 100vh;
+}
+.side {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 12px;
+  border-right: 1px solid var(--rule);
+  background: var(--paper);
+}
+.shell-main {
+  min-width: 0;
+  background: var(--sheet);
+}
+.who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  min-width: 0;
+}
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--pine-wash);
+  color: var(--pine);
+  font-weight: 600;
+  font-size: 13px;
+}
+.who-name {
+  font-weight: 600;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  padding: 0 10px;
+  border-radius: var(--r-sm);
+  color: var(--graphite);
+  text-decoration: none;
+}
+.nav a:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.nav a[aria-current='page'] {
+  background: var(--sheet);
+  color: var(--ink);
+  box-shadow: 0 0 0 1px var(--rule);
+  font-weight: 550;
+}
+.nav a[aria-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.nav svg {
+  flex: none;
+  opacity: 0.8;
+}
+.nav .label {
+  flex: 1;
+}
+.nav .n {
+  color: var(--faint);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  z-index: 60;
+  padding: 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 8px;
+}
+.boot {
+  display: grid;
+  place-items: center;
+  min-height: 60vh;
+}
+.shell-main h1:focus {
+  outline: none;
+}
+
+/* ───────── narrow: the sidebar becomes a bar across the top */
+@media (max-width: 720px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .side {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+  }
+  .who {
+    flex: none;
+    padding: 0;
+  }
+  .who-name {
+    display: none;
+  }
+  .nav {
+    flex: 1;
+    min-width: 0;
+    flex-direction: row;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav a {
+    flex: none;
+    gap: 6px;
+    padding: 0 8px;
+    white-space: nowrap;
+  }
+}
+/* On a phone only the screen you are on keeps its word; the icons carry the rest. */
+@media (max-width: 520px) {
+  .nav a:not([aria-current='page']) .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .nav a:not([aria-current='page']) .n {
+    display: none;
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "careeros-app-probe",
+  "version": "0.0.1",
+  "description": "Throwaway CareerOS test: publishes a small test page and checks which Claude features it can use. Remove it after the test.",
+  "author": {
+    "name": "CareerOS"
+  }
+}

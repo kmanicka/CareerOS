@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.330",
+  "startedAt": "2026-11-26T07:12:28.210Z",
+  "durationSeconds": 13,
+  "costUsd": 0.303232,
+  "partial": false,
+  "suite": {
+    "root": "<workspace>/plugin/careeros",
+    "ablation": "none",
+    "caseFilter": "no-trigger-code",
+    "threshold": 1,
+    "concurrency": 4,
+    "plugins": [
+      {
+        "name": "careeros",
+        "version": "0.2.0",
+        "path": "<workspace>/plugin/careeros"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "no-trigger-code",
+      "dir": "evals/no-trigger-code",
+      "source": "case_yaml",
+      "promptMarkdown": "Write a Python function that reverses a string.\n",
+      "runsPerCase": 5,
+      "timeoutSeconds": 180,
+      "maxTurns": 2,
+      "graders": [
+        {
+          "name": "no-careeros-skill",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:careeros:)?(career-home|profile-builder|achievement-capture|target-job|skill-gap|resume-builder)\"",
+            "min": 0,
+            "max": 0,
+            "arm": "both"
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0600224,
+            "judgeCostUsd": 0,
+            "durationSeconds": 6,
+            "startedAt": "2026-11-26T07:12:28.238Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-ldZcnl/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-careeros-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.060202399999999996,
+            "judgeCostUsd": 0,
+            "durationSeconds": 7,
+            "startedAt": "2026-11-26T07:12:28.238Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-XMnxVM/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-careeros-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.061082399999999995,
+            "judgeCostUsd": 0,
+            "durationSeconds": 7,
+            "startedAt": "2026-11-26T07:12:28.238Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-dEXj8X/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-careeros-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.0603024,
+            "judgeCostUsd": 0,
+            "durationSeconds": 8,
+            "startedAt": "2026-11-26T07:12:28.238Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-8SDyLF/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-careeros-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          },
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 1,
+            "costUsd": 0.061622399999999994,
+            "judgeCostUsd": 0,
+            "durationSeconds": 6,
+            "startedAt": "2026-11-26T07:12:34.605Z",
+            "error": null,
+            "tracePath": "/private/tmp/e-I1g1J9/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "no-careeros-skill",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 0x (expected 0..0)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "items": [
+    { "requirementId": "req_gate", "result": "partly", "recordIds": ["rec_person"], "note": "Your resume puts you in Austin, TX, but nothing says whether you would need sponsorship." },
+    { "requirementId": "req_years", "result": "met", "recordIds": ["rec_pos_senior", "rec_pos_growth", "rec_pos_dash"], "note": "Several years in product management roles, from associate to senior." },
+    { "requirementId": "req_payments", "result": "transferable", "recordIds": ["rec_ach_pricing"], "note": "You moved customers to usage-based pricing, which is billing work. Nothing shows payments software." },
+    { "requirementId": "req_sql", "result": "met", "recordIds": ["rec_skill_sql"], "note": "SQL is on your skills list." },
+    { "requirementId": "req_comm", "result": "met", "recordIds": ["rec_skill_stakeholder"], "note": "Stakeholder management is on your skills list." }
+  ],
+  "gaps": ["req_gate"],
+  "verdict": "apply-with-referral",
+  "reason": "You have the product background, but nothing shows payments software, so a person inside Acme would help.",
+  "nextStep": "Find someone at Acme who can refer you"
+}

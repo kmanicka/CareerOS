@@ -1,0 +1,22 @@
+region "Primary content" [ref_65]
+ button "Navigate back to profile main screen" [ref_66] type="button"
+ generic "Education" [ref_67]
+ button "Add education" [ref_68] type="button"
+ link [ref_69] href="https://www.linkedin.com/school/9003/"
+  img "Lakeshore University logo" [ref_70]
+ link [ref_72] href="https://www.linkedin.com/in/jordan-rivera-demo/details/education/edit/forms/2200000001/"
+  generic "Lakeshore University" [ref_73]
+  generic "Master of Business Administration, Business Administration" [ref_74]
+  generic "2021 - 2023" [ref_75]
+ generic "Part-time program alongside a full-time product role." [ref_76]
+ link "Edit Lakeshore University" [ref_77] href="https://www.linkedin.com/in/jordan-rivera-demo/details/education/edit/forms/2200000001/"
+ presentation [ref_78]
+ link [ref_79] href="https://www.linkedin.com/school/9003/"
+  img "Lakeshore University logo" [ref_80]
+ link [ref_81] href="https://www.linkedin.com/in/jordan-rivera-demo/details/education/edit/forms/2200000002/"
+  generic "Lakeshore University" [ref_82]
+  generic "Bachelor of Science, Economics" [ref_83]
+  generic "2014 - 2018" [ref_84]
+ link "Edit Lakeshore University" [ref_85] href="https://www.linkedin.com/in/jordan-rivera-demo/details/education/edit/forms/2200000002/"
+ presentation [ref_86]
+ generic "Who your viewers also viewed" [ref_200]

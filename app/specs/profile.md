@@ -1,0 +1,38 @@
+# Profile from a resume
+
+Plain-words behaviour for the cases the tests cover. Claude only proposes; code drops anything whose words are not in the source; the person decides.
+
+## Adding a source
+- Given a resume file that can be read, when it is added, then the source is saved as a resume with the file's name, Claude is asked to read it, and the records that come back are listed as unreviewed.
+- Given pasted text of 200 to 200,000 characters, when it is read, then it is saved as a source named "Pasted resume" and read the same way as a file.
+- Given pasted text shorter than 200 characters, when it is read, then nothing is saved and the screen says "We couldn't read text from this file".
+- Given pasted text longer than 200,000 characters, when it is read, then nothing is saved and the screen says "That's too long to read in one go. Paste a shorter section."
+- Given a file that has no readable text, when it is added, then the screen says "We couldn't read text from this file" and the paste box is there to use instead.
+
+## What is kept
+- Given Claude proposes a record whose quote is not in the source text, when the answer is applied, then that record is not saved and is counted as dropped.
+- Given every record is sourced, when applied, then each saved record has a new id, the source id, its quote and review "unreviewed".
+- Given an achievement points at a position by its place in the answer, when applied, then it is saved with that position's id; if the position was dropped, the achievement is saved without one.
+- Given a person record already exists and is not rejected, when a new answer has another person record, then it is not added.
+- Given an existing record that was rejected, when the answer has a record of the same kind with the same key words (ignoring case and spaces at the ends), then it is not added again and is counted as skipped.
+- Given an existing record that is not rejected, when the answer has one with the same key words, then it is not added again, so adding the same resume twice does not double the profile.
+- Given a date that is not YYYY or YYYY-MM, or whose year is not in the record's quote, when applied, then the date is left out, never guessed.
+- Given Claude says a number belongs to an achievement but the number is not in its quote, when applied, then that number is left out.
+
+## Reading the screen
+- Given records, then they are grouped as Person, Experience (newest position first, each with its achievements beneath), Education, Credentials, Skills and Links; rejected records are not shown.
+- Given a record, when its row is opened and "Where this came from" is pressed, then the source name and the quoted words are shown.
+- Given an unreviewed record, then its row carries the margin mark and, when opened, a "Confirm" action; confirming it saves it as confirmed and removes the mark.
+- Given a section with unreviewed records, then it offers "Confirm all"; pressing it confirms them all.
+- Given a source with unreviewed records, then the screen offers "Confirm all from this source"; pressing it confirms exactly that source's records.
+- Given a record, when "Reject" is pressed, then it disappears and re-adding the same resume does not bring it back.
+
+## Editing by hand
+- Given a record, when it is edited and saved, then it is confirmed, its quote is the typed text, and its source is a "Typed by you" source that contains that text.
+- Given "Add by hand", when a kind and its required fields are filled and saved, then the record is saved as confirmed, sourced to the typed source.
+- Given a date typed in a form that is not YYYY, YYYY-MM or "present", then Save is off and the hint says why.
+
+## Claude unavailable
+- Given Claude cannot read the resume (unavailable, declined, busy or failed), when it is added, then the source stays saved, the matching message from `aiMessage` is shown, and the "Add by hand" form is open.
+- The paste box hint says "Nothing is used until you confirm it."
+- Opening a record's editor, or "Add by hand", moves focus into the form; closing it returns focus to the button that opened it.

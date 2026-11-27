@@ -1,0 +1,14 @@
+name: Feedback or idea
+description: Tell us what worked, or what you would like CareerOS to do.
+labels: [idea]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please don't paste private career details, such as your resume, employer names or contact details.
+  - type: textarea
+    id: description
+    attributes:
+      label: Your note
+      description: What worked well, or what would you like to see?
+    validations:
+      required: true

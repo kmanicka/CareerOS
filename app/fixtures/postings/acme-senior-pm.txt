@@ -1,0 +1,29 @@
+Acme - Senior Product Manager, Payments
+Location: Chicago, IL (hybrid, 2 days in office)
+Pay range: $150,000 - $180,000 plus bonus
+Posted: 2026-11-10
+
+About Acme
+Acme builds billing and payments software for small clinics. Our product helps front desk teams send invoices, take card payments and chase late balances. We are a team of about 90 people across product, engineering and support.
+
+About the role
+You will own the roadmap for our payments product. You will work with design and engineering to decide what to build next, talk with clinic owners every week, and report on results to our leadership team.
+
+What you will do
+- Set the product strategy for payments and write it down clearly
+- Run discovery with customers and turn what you learn into a plan
+- Define the numbers that tell us whether a release worked
+
+What we are looking for
+- You must be legally authorized to work in the United States without sponsorship
+- 5 or more years in product management
+- Experience shipping payments or billing software
+- Comfort with SQL and dashboards
+- Excellent communication skills
+
+Nice to have
+- Experience selling to healthcare practices
+
+How to apply
+Send your resume through the Acme careers page.
+Acme is an equal opportunity employer.

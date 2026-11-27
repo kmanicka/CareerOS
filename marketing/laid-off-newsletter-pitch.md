@@ -1,0 +1,3 @@
+Before posting: check how the newsletter takes submissions and whether it features tools at all (not checked), confirm the install wording, and make the repository public.
+
+Hello [author's name], [one line on why you read their newsletter, if true], and I spent two days rebuilding my resume and LinkedIn profile with Claude. I turned what worked into a free, open-source tool called CareerOS, which checks every line of your resume against what you gave it and will tell you when to skip a job. I am not asking for anything beyond a look, and if it suits your readers I am glad to answer questions. The repository is https://github.com/kmanicka/CareerOS, and I would value your feedback.

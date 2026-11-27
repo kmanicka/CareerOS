@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "claudeVersion": "2.1.330",
+  "startedAt": "2026-11-26T07:07:23.387Z",
+  "durationSeconds": 9,
+  "costUsd": 0.0789658,
+  "partial": false,
+  "suite": {
+    "root": "<workspace>/plugin/careeros",
+    "ablation": "none",
+    "caseFilter": "trigger-gap",
+    "threshold": 1,
+    "concurrency": 1,
+    "plugins": [
+      {
+        "name": "careeros",
+        "version": "0.2.0",
+        "path": "<workspace>/plugin/careeros"
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "trigger-gap",
+      "dir": "evals/trigger-gap",
+      "source": "case_yaml",
+      "promptMarkdown": "How far am I from the Group Product Manager role at Lumen? Should I even apply?\n",
+      "runsPerCase": 5,
+      "timeoutSeconds": 180,
+      "maxTurns": 2,
+      "graders": [
+        {
+          "name": "invokes-skill-gap",
+          "type": "tool_used",
+          "weight": 1,
+          "config": {
+            "tool": "Skill",
+            "input_match": "\"skill\"\\s*:\\s*\"(?:careeros:)?skill-gap\"",
+            "min": 1
+          }
+        }
+      ],
+      "arms": {
+        "with": [
+          {
+            "score": 1,
+            "passed": true,
+            "turns": 3,
+            "costUsd": 0.0789658,
+            "judgeCostUsd": 0,
+            "durationSeconds": 9,
+            "startedAt": "2026-11-26T07:07:23.426Z",
+            "error": "exit 1: Reached maximum number of turns (2)",
+            "tracePath": "/private/tmp/e-BlKgYY/out/trace.jsonl",
+            "skippedPaidGraders": false,
+            "graders": [
+              {
+                "name": "invokes-skill-gap",
+                "passed": true,
+                "weight": 1,
+                "explanation": "Skill called 1x (expected 1..∞)",
+                "withOnly": false,
+                "scored": true
+              }
+            ]
+          }
+        ]
+      },
+      "aggregates": {
+        "score": 1,
+        "passRate": 1
+      }
+    }
+  ],
+  "aggregates": {
+    "casesTotal": 1,
+    "casesPassed": 1,
+    "overallScore": 1,
+    "overallPassRate": 1
+  }
+}

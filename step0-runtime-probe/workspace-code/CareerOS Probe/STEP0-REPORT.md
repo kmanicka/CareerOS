@@ -10,11 +10,11 @@ Generated 2026-11-26T05:54:38+00:00 from 4 probe run(s) recorded in this folder.
 | --- | --- | --- |
 | python | PASS | 3.15.2 at /opt/homebrew/opt/python@3.15/bin/python3.15 |
 | platform | INFO | Darwin 27.2.0 arm64 |
-| cwd | INFO | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code |
-| plugin-root-from-script | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe |
-| subst:CLAUDE_PLUGIN_ROOT | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe |
-| subst:CLAUDE_SKILL_DIR | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe/skills/probe |
-| subst:CLAUDE_PLUGIN_DATA | PASS | /Users/kumar/.claude/plugins/data/careeros-probe-inline (writable) |
+| cwd | INFO | <workspace>/step0-runtime-probe/workspace-code |
+| plugin-root-from-script | PASS | <workspace>/step0-runtime-probe/careeros-probe |
+| subst:CLAUDE_PLUGIN_ROOT | PASS | <workspace>/step0-runtime-probe/careeros-probe |
+| subst:CLAUDE_SKILL_DIR | PASS | <workspace>/step0-runtime-probe/careeros-probe/skills/probe |
+| subst:CLAUDE_PLUGIN_DATA | PASS | ~/.claude/plugins/data/careeros-probe-inline (writable) |
 | shell-env-vars | INFO | none of CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA, CLAUDE_SKILL_DIR, CLAUDE_PROJECT_DIR |
 
 ## Run a883baa1: code, script in shared
@@ -25,11 +25,11 @@ Generated 2026-11-26T05:54:38+00:00 from 4 probe run(s) recorded in this folder.
 | --- | --- | --- |
 | python | PASS | 3.15.2 at /opt/homebrew/opt/python@3.15/bin/python3.15 |
 | platform | INFO | Darwin 27.2.0 arm64 |
-| cwd | INFO | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code |
-| plugin-root-from-script | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe |
-| subst:CLAUDE_PLUGIN_ROOT | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe |
-| subst:CLAUDE_SKILL_DIR | PASS | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/careeros-probe/skills/probe |
-| subst:CLAUDE_PLUGIN_DATA | PASS | /Users/kumar/.claude/plugins/data/careeros-probe-inline (writable) |
+| cwd | INFO | <workspace>/step0-runtime-probe/workspace-code |
+| plugin-root-from-script | PASS | <workspace>/step0-runtime-probe/careeros-probe |
+| subst:CLAUDE_PLUGIN_ROOT | PASS | <workspace>/step0-runtime-probe/careeros-probe |
+| subst:CLAUDE_SKILL_DIR | PASS | <workspace>/step0-runtime-probe/careeros-probe/skills/probe |
+| subst:CLAUDE_PLUGIN_DATA | PASS | ~/.claude/plugins/data/careeros-probe-inline (writable) |
 | shell-env-vars | INFO | none of CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA, CLAUDE_SKILL_DIR, CLAUDE_PROJECT_DIR |
 | pip | INFO | pip 26.2.2 (231 ms) |
 | network:pypi | INFO | pypi.org reachable (HTTP 200) (107 ms) |
@@ -49,11 +49,11 @@ Generated 2026-11-26T05:54:38+00:00 from 4 probe run(s) recorded in this folder.
 | --- | --- | --- |
 | python | PASS | 3.15.2 at /opt/homebrew/opt/python@3.15/bin/python3.15 |
 | platform | INFO | Darwin 27.2.0 arm64 |
-| cwd | INFO | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code |
+| cwd | INFO | <workspace>/step0-runtime-probe/workspace-code |
 | plugin-root-from-script | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged |
 | subst:CLAUDE_PLUGIN_ROOT | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged |
 | subst:CLAUDE_SKILL_DIR | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged/skills/probe |
-| subst:CLAUDE_PLUGIN_DATA | PASS | /Users/kumar/.claude/plugins/data/careeros-probe-inline (writable) |
+| subst:CLAUDE_PLUGIN_DATA | PASS | ~/.claude/plugins/data/careeros-probe-inline (writable) |
 | shell-env-vars | INFO | none of CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA, CLAUDE_SKILL_DIR, CLAUDE_PROJECT_DIR |
 
 ## Run ed21406a: code, script in shared
@@ -64,11 +64,11 @@ Generated 2026-11-26T05:54:38+00:00 from 4 probe run(s) recorded in this folder.
 | --- | --- | --- |
 | python | PASS | 3.15.2 at /opt/homebrew/opt/python@3.15/bin/python3.15 |
 | platform | INFO | Darwin 27.2.0 arm64 |
-| cwd | INFO | /Users/kumar/Claude Workspace/CareerOS/step0-runtime-probe/workspace-code |
+| cwd | INFO | <workspace>/step0-runtime-probe/workspace-code |
 | plugin-root-from-script | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged |
 | subst:CLAUDE_PLUGIN_ROOT | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged |
 | subst:CLAUDE_SKILL_DIR | PASS | /tmp/claude-plugin-session-16c77c09bdb49473/inline-0-careeros-probe-packaged/skills/probe |
-| subst:CLAUDE_PLUGIN_DATA | PASS | /Users/kumar/.claude/plugins/data/careeros-probe-inline (writable) |
+| subst:CLAUDE_PLUGIN_DATA | PASS | ~/.claude/plugins/data/careeros-probe-inline (writable) |
 | shell-env-vars | INFO | none of CLAUDE_PLUGIN_ROOT, CLAUDE_PLUGIN_DATA, CLAUDE_SKILL_DIR, CLAUDE_PROJECT_DIR |
 | pip | INFO | pip 26.2.2 (217 ms) |
 | network:pypi | INFO | pypi.org reachable (HTTP 200) (108 ms) |

@@ -1,0 +1,60 @@
+version: 2.1
+
+jobs:
+  app:
+    docker:
+      # Node 25 or later: pdfjs-dist 6 reads PDFs with Uint8Array.prototype.toHex, which Node 24 lacks,
+      # so the PDF tests fail there. Browsers the app runs in have it.
+      - image: cimg/node:25.9
+    resource_class: medium
+    steps:
+      - checkout
+      - restore_cache:
+          keys:
+            - npm-v1-{{ checksum "app/package-lock.json" }}
+      - run:
+          name: Install
+          working_directory: app
+          command: npm ci
+      - save_cache:
+          key: npm-v1-{{ checksum "app/package-lock.json" }}
+          paths:
+            - ~/.npm
+      # Before building: the committed bundle must match the SHA-256 its build recorded.
+      - run:
+          name: Plugin checks (before build)
+          command: node plugin/check.mjs
+      - run:
+          name: Typecheck
+          working_directory: app
+          command: npm run typecheck
+      - run:
+          name: Unit tests
+          working_directory: app
+          command: npm test
+      - run:
+          name: Build the artifact
+          working_directory: app
+          command: npm run build:artifact
+      - run:
+          name: Build tests
+          working_directory: app
+          command: npm run test:build
+      # release/app.js is left out: its bytes come from native bundler builds that are not proven
+      # identical across macOS and Linux. The build test checks its contents instead.
+      - run:
+          name: The committed release must match a fresh build
+          command: git diff --exit-code release/release.html release/app.css plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
+      # On the same system a fresh build gives the same app.js, so its recorded SHA-256 must not change.
+      - run:
+          name: A bundle built on Linux must match a fresh build
+          command: |
+            if git show HEAD:release/app.js.sha256 | grep -q "built-on linux"; then git diff --exit-code release/app.js.sha256; else echo "release/app.js was built on another system; its SHA-256 was checked before the build"; fi
+      - run:
+          name: Plugin checks (after build)
+          command: node plugin/check.mjs
+
+workflows:
+  ci:
+    jobs:
+      - app

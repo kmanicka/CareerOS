@@ -1,0 +1,3 @@
+Before posting: this is written for an insider to post, not for the owner. Check the Slack's rules on sharing tools (not checked), confirm the install wording, and make the repository public.
+
+A fellow member [name or "someone in this community"] built a free tool called CareerOS after spending two days rebuilding their own resume and LinkedIn with Claude during a career transition. It reads a job and says apply, apply with a referral, or skip, and writes a resume in which every line is checked against what you actually did. It is open source at https://github.com/kmanicka/CareerOS, and feedback is welcome in the issues there.

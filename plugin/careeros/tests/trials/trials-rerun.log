@@ -1,6 +1,0 @@
-t1-jordan          pass=True turns=65 $2.7366086000000003 418s
-t3-returner        pass=False turns=96 $3.8524462000000006 728s
-     FAILED every_saved_line_passes_fact_check
-     FAILED pass
-t5-first-manager   pass=True turns=80 $3.3033282 551s
-Results: /Users/kumar/Claude Workspace/CareerOS/plugin/careeros/tests/trials/results/20261125-232821  (session folders in /var/folders/w6/nk3rtrbd677fr_b51cb7r4fh0000gn/T/careeros-trials-s_wesgvr)

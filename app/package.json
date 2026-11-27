@@ -1,0 +1,43 @@
+{
+  "name": "careeros-app",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "test:build": "node --test scripts/build-artifact.test.mjs",
+    "typecheck": "tsc --noEmit",
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "e2e": "playwright test",
+    "preview:release": "node scripts/preview-release.mjs",
+    "e2e:release": "playwright test --config playwright.release.config.ts",
+    "package:plugin": "node ../plugin/package.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "jsdom": "^29.1.1",
+    "jszip": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^4.1.12"
+  },
+  "dependencies": {
+    "docx": "^9.16.1",
+    "lucide-react": "^1.81.0",
+    "mammoth": "^1.13.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.0"
+  }
+}

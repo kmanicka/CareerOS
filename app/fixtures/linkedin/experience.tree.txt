@@ -1,0 +1,48 @@
+region "Primary content" [ref_65]
+ button "Navigate back to profile main screen" [ref_66] type="button"
+ generic "Experience" [ref_67]
+ button "Add a position or career break" [ref_68] type="button"
+ link [ref_69] href="https://www.linkedin.com/company/9001/"
+  img "Northwind Labs logo" [ref_70]
+  image "Northwind Labs logo" [ref_71]
+ link [ref_72] href="https://www.linkedin.com/company/9001/"
+  generic "Northwind Labs" [ref_73]
+  generic "Full-time · 1 yr 11 mos" [ref_74]
+  generic "Hybrid" [ref_75]
+ list [ref_76]
+  listitem [ref_77]
+   link [ref_78] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000001/"
+    generic "Senior Product Manager, Monetization" [ref_79]
+    generic "Jan 2025 - Present · 1 yr 11 mos" [ref_80]
+    generic "Austin, Texas, United States" [ref_81]
+   link "Edit Senior Product Manager, Monetization at Northwind Labs" [ref_84] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000001/"
+   generic "Own pricing and packaging for the self-serve and sales-led plans. Led the move to usage-based pricing for 4,100 accounts." [ref_85]
+   link [ref_86] href="https://www.linkedin.com/in/jordan-rivera-demo/overlay/1100000001/skill-associations-details/?associationType=position"
+    generic "Pricing and packaging, Roadmapping, +4 skills" [ref_87]
+     generic "Skills:" [ref_88]
+  listitem [ref_89]
+   link [ref_90] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000002/"
+    generic "Product Manager, Growth" [ref_91]
+    generic "Mar 2023 - Dec 2024 · 1 yr 10 mos" [ref_92]
+    generic "Austin, Texas, United States" [ref_93]
+   link "Edit Product Manager, Growth at Northwind Labs" [ref_94] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000002/"
+   generic "Raised trial-to-active conversion from 31% to 37% across 14 experiments." [ref_95]
+ presentation [ref_149]
+ link [ref_150] href="https://www.linkedin.com/company/9002/"
+  img "Brightpath Consulting logo" [ref_151]
+  image "Brightpath Consulting logo" [ref_152]
+ link [ref_153] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000003/"
+  generic "Business Analyst" [ref_154]
+  generic "Brightpath Consulting" [ref_155]
+  generic "Jul 2018 - May 2020 · 1 yr 11 mos" [ref_156]
+  generic "Denver, Colorado, United States · On-site" [ref_157]
+ generic "Advised clients on process and reporting before moving into product work." [ref_158]
+ link "Reporting and Process Design" [ref_159] href="https://www.linkedin.com/in/jordan-rivera-demo/overlay/1100000003/skill-associations-details/?associationType=position"
+ link "Edit Business Analyst at Brightpath Consulting" [ref_160] href="https://www.linkedin.com/in/jordan-rivera-demo/details/experience/edit/forms/1100000003/"
+ presentation [ref_161]
+ generic "Who your viewers also viewed" [ref_200]
+
+Viewport: 797x806
+
+Tab Context:
+- Executed on tabId: seed

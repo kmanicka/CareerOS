@@ -1,0 +1,35 @@
+Jordan Rivera
+Austin, TX | jordan.rivera@example.com | +1 512 555 0147
+
+SUMMARY
+Senior Product Manager with eight years in B2B software, most recently leading monetization at Northwind Labs. Grows teams through coaching and ships pricing and onboarding changes that move revenue.
+
+EXPERIENCE
+
+Northwind Labs, Austin, TX
+Senior Product Manager, Monetization | January 2025 - present
+- Own pricing and packaging for the self-serve and sales-led plans, serving 12,000 business customers.
+- Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn among migrated accounts.
+- Migrated 4,100 accounts in three waves, working with finance and sales; ran a pricing workshop with the São Paulo sales team.
+- Lead a squad of six engineers, a designer and an analyst; own a $400,000 budget.
+- Started the associate PM mentoring programme; both mentees shipped their first independent launch within six months.
+Product Manager, Growth | March 2023 - December 2024
+- Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.
+
+Acme Analytics, Denver, CO
+Product Manager, Dashboards | January 2022 - February 2023
+- Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.
+Associate Product Manager | June 2020 - December 2021
+- Supported roadmap planning and customer research for the analytics platform.
+
+Brightpath Consulting
+Business Analyst | July 2018 - May 2020
+- Advised clients on process and reporting before moving into product work.
+
+EDUCATION AND CREDENTIALS
+Master of Business Administration, Lakeshore University, 2023
+BSc Economics, Lakeshore University, 2018
+Certified Product Owner, Product Practice Council, 2025 (credential CPO-482913)
+
+SKILLS
+Product strategy, Roadmapping, Pricing and packaging, Experimentation, A/B testing, SQL, Financial modelling, Stakeholder management, Coaching, Spanish
