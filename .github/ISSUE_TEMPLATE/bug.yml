@@ -1,0 +1,14 @@
+name: Something went wrong
+description: Tell us what happened and what you expected.
+labels: [problem]
+body:
+  - type: markdown
+    attributes:
+      value: This issue is public. Please don't paste private career details, such as your resume, employer names or contact details.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true

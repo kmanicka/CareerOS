@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Repo } from './model/repo'
 import type { Runtime } from './runtime/types'
 import { Gallery } from './ui/Gallery'
-import { Empty } from './ui'
+import { FeedbackScreen } from './features/feedback'
 import { FirstRun } from './features/firstrun'
 import { TargetScreen } from './features/fit'
 import { ProfileScreen } from './features/profile'
@@ -16,15 +16,6 @@ import './shell.css'
 
 const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings']
 const initials = (name: string) => (name.split(/\s+/).map((w) => w.match(/\p{L}/u)?.[0] ?? '').filter(Boolean).slice(0, 2).join('') || 'C').toUpperCase()
-
-function Feedback() {
-  return (
-    <main className="page">
-      <h1>Feedback</h1>
-      <Empty title="Nothing to show yet">What you learn from your applications will be gathered here.</Empty>
-    </main>
-  )
-}
 
 /** The sidebar (a top bar on a narrow screen), the skip link and the screen for the current address. */
 export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite: (listener: () => void) => () => void }) {
@@ -77,7 +68,7 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
       case 'start': return <FirstRun repo={repo} rt={rt} onAdded={setAutoRead} />
       case 'gallery': return <Gallery />
       case 'settings': return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
-      case 'feedback': return trusted && !toFlow ? <Feedback /> : null
+      case 'feedback': return trusted && !toFlow ? <FeedbackScreen rt={rt} /> : null
       case 'profile': return trusted && !toFlow ? <ProfileScreen repo={repo} rt={rt} /> : null
       case 'targets': return trusted && !toFlow ? <TargetsScreen repo={repo} rt={rt} /> : null
       case 'target': return trusted && !toFlow ? <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} firstRun={autoRead === shown.id} /> : null
