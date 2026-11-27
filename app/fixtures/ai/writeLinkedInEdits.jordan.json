@@ -1,0 +1,19 @@
+{
+  "edits": [
+    {
+      "field": "headline",
+      "proposed": "Senior Product Manager | Pricing and packaging | SQL",
+      "restsOn": ["rec_pos_senior"]
+    },
+    {
+      "field": "about",
+      "proposed": "Senior product manager. I led the migration to usage-based pricing and added $2.4M ARR in two quarters with under 1% churn.",
+      "restsOn": ["rec_pos_senior", "rec_ach_pricing"]
+    },
+    {
+      "field": "position:rec_pos_senior",
+      "proposed": "Led the migration to usage-based pricing: added $2.4M ARR in two quarters with under 1% churn.",
+      "restsOn": ["rec_ach_pricing"]
+    }
+  ]
+}

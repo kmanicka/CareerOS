@@ -4,6 +4,7 @@ import type { Repo } from '../../model/repo'
 import type { Position, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, EntryList } from '../../ui'
+import { EditsPanel } from '../linkedin'
 import { AddSource } from './AddSource'
 import { RecordEditor } from './RecordEditor'
 import { RecordRow } from './RecordRow'
@@ -121,6 +122,10 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
       {group('Credentials', of('credential'))}
       {group('Skills', of('skill'))}
       {group('Links', of('link'))}
+      <EditsPanel
+        repo={repo} rt={rt} onConfirmed={() => void s.load()}
+        stamp={`${s.sources.filter((x) => x.kind === 'linkedin').map((x) => x.id).join(',')}|${s.records.map((r) => `${r.id}:${r.prov.review}`).join(',')}`}
+      />
     </main>
   )
 }

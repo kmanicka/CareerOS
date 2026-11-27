@@ -12,7 +12,7 @@ import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
 import {
   LINKEDIN_NEEDS_APP, LINK_NEEDS_APP, PageTextError, addLinkSource, checkLink, pageSource, readPageSource
 } from '../links'
-import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDrafts, linkedInSource, readLinkedIn } from '../linkedin'
+import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDrafts, linkedInSource, readLinkedIn, saveSnapshot, snapshotFrom } from '../linkedin'
 
 export { MAX_CHARS, MIN_CHARS }
 export const COULD_NOT_READ = "We couldn't read text from this file"
@@ -159,6 +159,8 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         async (source) => {
           await repo.sources.put(source)
           const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
+          // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
+          await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
           return describeRead('your LinkedIn profile', digest, 'your LinkedIn profile') + note
         }

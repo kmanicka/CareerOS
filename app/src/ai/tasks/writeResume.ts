@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { asData, recordText } from '../../honesty/checks'
+import { asData } from '../../honesty/checks'
+import { postingEcho } from '../../honesty/postingWords'
 import { hasBannedWord, inspectLine } from '../../honesty/resumeLines'
 import type { FitRead, Id, Rec, ResumeLine, Section, Target } from '../../model/types'
 import { listRecords } from '../recordList'
@@ -42,14 +43,6 @@ const Answer = z.preprocess(dropNulls, z.object({
   })).default([])
 }))
 
-// Words too generic to count as the posting's wording. Compared by their first five letters.
-const GENERIC = ['product', 'manager', 'management', 'experience', 'working', 'across', 'teams', 'customer', 'customers', 'business', 'company',
-  'including', 'strong', 'ability', 'skills', 'years', 'level', 'roles', 'senior', 'other', 'their', 'about', 'which', 'would', 'these', 'those']
-const stem = (w: string) => w.slice(0, 5)
-const stems = (text: string): Set<string> =>
-  new Set([...text.normalize('NFKC').toLowerCase().matchAll(/\p{L}{5,}/gu)].map((m) => stem(m[0])))
-const GENERIC_STEMS = new Set(GENERIC.map(stem))
-
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /**
@@ -59,13 +52,7 @@ const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 export function checkLines(lines: DraftLine[], records: Rec[], requirements: string[] = []): { lines: (DraftLine & { needsConfirm: boolean })[]; dropped: number } {
   const byId = new Map<Id, Rec>(records.map((r) => [r.id, r]))
   // The posting's wording: a line may use it only where a record it rests on (or its position) has it too.
-  const postingStems = [...stems(requirements.join('\n'))].filter((t) => !GENERIC_STEMS.has(t))
-  const echoes = (line: { text: string; restsOn: Id[]; positionId?: Id }): boolean => {
-    const mine = [...line.restsOn, ...(line.positionId ? [line.positionId] : [])].flatMap((id) => { const r = byId.get(id); return r ? [recordText(r)] : [] })
-    const have = stems(mine.join('\n'))
-    const used = stems(line.text)
-    return postingStems.some((t) => used.has(t) && !have.has(t))
-  }
+  const echoes = postingEcho(requirements, byId)
   const kept: (DraftLine & { needsConfirm: boolean })[] = []
   const perPosition = new Map<string, number>()
   const skills = new Set<string>()

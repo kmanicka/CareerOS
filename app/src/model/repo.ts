@@ -14,6 +14,8 @@ export interface Repo {
   targets: Col<Target>
   fitReads: Col<FitRead>
   resumes: Col<ResumeDoc>
+  /** Small single documents the app keeps by name (the LinkedIn snapshot and its edits). */
+  meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<void>
   setReview(recordId: Id, review: Review): Promise<void>
@@ -39,6 +41,11 @@ export function createRepo(store: Runtime['store']): Repo {
 
   return {
     sources, records, targets, fitReads, resumes,
+    meta: {
+      get: <T,>(id: Id) => store.get<T>('meta', id),
+      put: <T,>(id: Id, doc: T) => store.put('meta', id, doc),
+      remove: (id: Id) => store.remove('meta', id)
+    },
     direction: () => store.get<Direction>('meta', 'direction'),
     setDirection: (d) => store.put('meta', 'direction', d),
     async setReview(recordId, review) {
@@ -63,6 +70,8 @@ export function createRepo(store: Runtime['store']): Repo {
         }
       }
       await store.remove('meta', 'direction')
+      await store.remove('meta', 'linkedin')
+      await store.remove('meta', 'linkedinEdits')
     }
   }
 }

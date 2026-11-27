@@ -1,11 +1,21 @@
 import type { Id, Rec, Section } from '../model/types'
-import { checkLine, type LineProblem } from './checks'
+import { checkLine, type LineContext, type LineProblem } from './checks'
 
 // What a resume line must rest on, beyond the figure check. None of this calls Claude.
 
 export type ResumeProblem = LineProblem | 'wrong-basis'
 export type LineShape = { section: Section; positionId?: Id; text: string; restsOn: Id[] }
 export type Inspected = { ok: true; needsConfirm: boolean } | { ok: false; problem: ResumeProblem; term?: string }
+
+/** What a line may name beyond the records it rests on: the person's skills and name, and any extra records (its position). */
+export function lineContext(byId: Map<Id, Rec>, extraIds: Id[] = []): LineContext {
+  const records = [...byId.values()].filter((r) => r.prov.review !== 'rejected')
+  return {
+    skills: records.flatMap((r) => (r.kind === 'skill' ? [r.name] : [])),
+    personName: records.find((r) => r.kind === 'person')?.name,
+    extraIds
+  }
+}
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -15,12 +25,7 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
  * a skills line is the name of a skill record it rests on; education and credentials lines rest only on their own kind.
  */
 export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
-  const records = [...byId.values()].filter((r) => r.prov.review !== 'rejected')
-  const base = checkLine(line, byId, {
-    skills: records.flatMap((r) => (r.kind === 'skill' ? [r.name] : [])),
-    personName: records.find((r) => r.kind === 'person')?.name,
-    extraIds: line.positionId ? [line.positionId] : []
-  })
+  const base = checkLine(line, byId, lineContext(byId, line.positionId ? [line.positionId] : []))
   if (!base.ok) return base
   const recs = line.restsOn.map((id) => byId.get(id) as Rec)
   const wrong: Inspected = { ok: false, problem: 'wrong-basis' }
