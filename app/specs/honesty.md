@@ -1,0 +1,31 @@
+# Honesty checks and the Claude task runner
+
+Plain-words behaviour for the cases the tests cover. These checks run without Claude, after every Claude call.
+
+## Quotes
+- Given a source text, when a quote appears in it ignoring case, runs of spaces or line breaks, curly versus straight quotes, and dashes versus hyphens, then the quote is found.
+- Given a quote with a different number or word than the source, then it is not found.
+- Given a quote shorter than 3 characters, then it is never found.
+- Given proposed facts, when they are filtered, then those whose quote is in the source are kept and the rest are dropped.
+
+## Numbers
+- When numbers are read from text, then each figure comes out lower case with thousands commas removed, a leading currency sign dropped, and a trailing %, x, k, m or b kept ("$1.2M" becomes "1.2m").
+- Years from 1950 to 2099, quarter labels like "Q3", and date ranges produce no numbers.
+- A figure with a different unit is a different figure: "40%" is not "40".
+
+## Resume lines
+- Given a line that rests on no records, then it is refused as having no basis.
+- Given a line that rests on an id that does not exist, then it is refused as unknown.
+- Given a line that rests on a rejected record, then it is refused.
+- Given a line with a figure that is in none of the records it rests on, then it is refused.
+- Given a line whose figures are all in its records, then it passes; it needs confirmation if any record is still unreviewed.
+- When several problems apply, the first of: no basis, unknown record, rejected record, number not in records.
+
+## Untrusted text
+- Given text from a source or posting, when it is wrapped as data, then it sits between fences with a line saying it is data, never instructions; any fence marks inside the text are removed so it cannot close the fence early.
+
+## Running a Claude task
+- Given an answer that matches the task's shape, then it is returned (after the task's own check, if any).
+- Given an answer in the wrong shape, then Claude is asked once more; a second wrong answer ends as a "failed" error.
+- Given any other Claude error (unavailable, declined, rate-limited, too long), then it is passed on at once, with no retry.
+- Each error code has one fixed plain message for the person.
