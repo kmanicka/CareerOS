@@ -33,7 +33,6 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
   const [busy, setBusy] = useState(false)
   const [autoRead, setAutoRead] = useState<string | null>(null)
   const busyRef = useRef(false)
-  const locked = useRef('')
   const mounted = useRef(false)
 
   // Whatever is known about a first run is only trusted for the address it was read at, unless there is data.
@@ -45,16 +44,13 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
 
   const hold = (on: boolean) => {
     busyRef.current = on
-    if (on) locked.current = location.hash
     setBusy(on)
   }
-  // A restore or a delete writes for a long while. Leaving would hide the progress, so the address is held.
+  // A restore or a delete writes for a long while. Settings stays on screen until it is done, whatever the address says.
   useEffect(() => {
-    const back = () => { if (busyRef.current && location.hash !== locked.current) location.hash = locked.current }
     const warn = (e: BeforeUnloadEvent) => { if (busyRef.current) e.preventDefault() }
-    window.addEventListener('hashchange', back)
     window.addEventListener('beforeunload', warn)
-    return () => { window.removeEventListener('hashchange', back); window.removeEventListener('beforeunload', warn) }
+    return () => window.removeEventListener('beforeunload', warn)
   }, [])
 
   // A new screen starts at its heading. Screens fill in a moment after they open, so look for it for a few seconds.
@@ -75,20 +71,21 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
     return () => clearInterval(timer)
   }, [hash])
 
+  const shown: Route = busy ? { name: 'settings' } : route
   const screen = (() => {
-    switch (route.name) {
+    switch (shown.name) {
       case 'start': return <FirstRun repo={repo} rt={rt} onAdded={setAutoRead} />
       case 'gallery': return <Gallery />
       case 'settings': return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
       case 'feedback': return trusted && !toFlow ? <Feedback /> : null
       case 'profile': return trusted && !toFlow ? <ProfileScreen repo={repo} rt={rt} /> : null
       case 'targets': return trusted && !toFlow ? <TargetsScreen repo={repo} rt={rt} /> : null
-      case 'target': return trusted && !toFlow ? <TargetScreen key={route.id} repo={repo} rt={rt} targetId={route.id} firstRun={autoRead === route.id} /> : null
+      case 'target': return trusted && !toFlow ? <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} firstRun={autoRead === shown.id} /> : null
       default: return trusted && !toFlow ? <TodayScreen repo={repo} /> : null
     }
   })()
 
-  const current = route.name === 'target' ? 'targets' : route.name === 'gallery' || route.name === 'start' ? '' : route.name
+  const current = shown.name === 'target' ? 'targets' : shown.name === 'gallery' || shown.name === 'start' ? '' : shown.name
   const toContent = (e: React.MouseEvent) => {
     e.preventDefault()
     const content = document.getElementById('content')

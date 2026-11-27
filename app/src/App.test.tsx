@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import acme from '../fixtures/ai/readPosting.acme.json'
+import { exportBackup } from './model/backup'
 import { App } from './App'
 import { createRepo, type Repo } from './model/repo'
 import type { Rec, Target } from './model/types'
@@ -121,7 +122,7 @@ describe('shell', () => {
     expect(within(screen.getByRole('navigation', { name: 'Main' })).queryByText('Gallery')).toBeNull()
   })
 
-  it('turns navigation off while a long write runs', async () => {
+  it('turns navigation off and keeps Settings on screen while a long write runs', async () => {
     location.hash = '#/settings'
     const { rt } = await boot((r) => withData(r, { targets: 1 }))
     await screen.findByRole('heading', { level: 1, name: 'Settings' })
@@ -132,11 +133,32 @@ describe('shell', () => {
     fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
     fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
     await waitFor(() => expect(within(screen.getByRole('navigation', { name: 'Main' })).getAllByRole('link').every((l) => l.getAttribute('aria-disabled') === 'true')).toBe(true))
-    act(() => { location.hash = '#/profile' })
-    await waitFor(() => expect(location.hash).toBe('#/settings'))
+    await act(async () => { location.hash = '#/profile'; await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
     await act(async () => { release() })
     await waitFor(() => expect(location.hash).toBe('#/start'))
     expect(await screen.findByRole('heading', { level: 1, name: 'What are you looking for?' })).toBeTruthy()
+  })
+
+  it('leaves Settings mounted with its progress line when the address changes during a restore', async () => {
+    location.hash = '#/settings'
+    const donor = createRepo(localRuntime().store)
+    await withData(donor, { targets: 1 })
+    const json = await exportBackup(donor)
+    const { rt } = await boot((r) => withData(r))
+    await screen.findByRole('heading', { level: 1, name: 'Settings' })
+    let release!: () => void
+    const gate = new Promise<void>((r) => { release = r })
+    const put = rt.store.put.bind(rt.store)
+    rt.store.put = (async (c: string, id: string, d: unknown) => { await gate; return put(c, id, d) }) as typeof rt.store.put
+    fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [new File([json], 'b.json')] } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+    expect(await screen.findByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
+    await act(async () => { location.hash = '#/targets'; await new Promise((r) => setTimeout(r, 20)) })
+    expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
+    expect(screen.getByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
+    await act(async () => { release() })
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Jobs'))
   })
 
   it('updates the count beside Targets when a job is added on the Jobs screen', async () => {

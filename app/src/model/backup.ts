@@ -20,11 +20,9 @@ export async function exportBackup(repo: Repo): Promise<string> {
   })
 }
 
-export async function importBackup(
-  repo: Repo,
-  json: string,
-  onProgress?: (done: number, total: number) => void
-): Promise<{ ok: true } | { ok: false; reason: 'not-careeros' | 'newer-schema' | 'bad-json' }> {
+type Refused = { ok: false; reason: 'not-careeros' | 'newer-schema' | 'bad-json' }
+
+function parseBackup(json: string): { ok: true; data: ReturnType<typeof BackupSchema.parse> } | Refused {
   let raw: unknown
   try {
     raw = JSON.parse(json)
@@ -37,8 +35,27 @@ export async function importBackup(
   const schema = (raw as { schema?: unknown }).schema
   if (typeof schema === 'number' && schema > SCHEMA_VERSION) return { ok: false, reason: 'newer-schema' }
   const parsed = BackupSchema.safeParse(raw)
-  if (!parsed.success) return { ok: false, reason: 'bad-json' }
-  const d = parsed.data
+  return parsed.success ? { ok: true, data: parsed.data } : { ok: false, reason: 'bad-json' }
+}
+
+/** Whether a file is a backup this version can restore. Reads nothing that is stored. */
+export function checkBackup(json: string): { ok: true } | Refused {
+  const r = parseBackup(json)
+  return r.ok ? { ok: true } : r
+}
+
+/**
+ * Replaces everything with the backup: a wipe, then every write. There is no staging, so a failure partway leaves
+ * partial data; running it again with the same file ends in exactly the backup's contents.
+ */
+export async function importBackup(
+  repo: Repo,
+  json: string,
+  onProgress?: (done: number, total: number) => void
+): Promise<{ ok: true } | Refused> {
+  const r = parseBackup(json)
+  if (!r.ok) return r
+  const d = r.data
   const extra = [d.direction, d.linkedin, d.linkedinEdits].filter(Boolean).length
   const writes = d.sources.length + d.records.length + d.targets.length + d.fitReads.length + d.resumes.length + extra
   let wiped = 0

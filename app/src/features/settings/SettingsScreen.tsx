@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { exportBackup, importBackup } from '../../model/backup'
+import { checkBackup, exportBackup, importBackup } from '../../model/backup'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -10,6 +10,8 @@ import './settings.css'
 export const PRIVACY = 'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
 export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
+export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
+export const RESTORE_PARTIAL = "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
 export const NEEDS_APP = 'Reading links and LinkedIn works when CareerOS is open inside the Claude app.'
 const REFUSED = {
   'not-careeros': "That file isn't a CareerOS backup.",
@@ -39,18 +41,22 @@ export function SettingsScreen({
 
   const busy = work !== null
 
-  async function run(kind: 'restore' | 'delete', job: (progress: (d: number, t: number) => void) => Promise<void>) {
+  /** Runs a long write. Says whether it finished; on failure `failure` is shown and the screen stays as it is. */
+  async function run(kind: 'restore' | 'delete', failure: string, job: (progress: (d: number, t: number) => void) => Promise<void>): Promise<boolean> {
     setMessage(null)
     setWork({ kind, done: 0, total: 0 })
     onBusy?.(true)
+    let ok = false
     try {
       await job((done, total) => { if (alive.current) setWork({ kind, done, total }) })
+      ok = true
     } catch {
-      if (alive.current) setMessage({ tone: 'error', text: SAVE_FAILED })
+      if (alive.current) setMessage({ tone: 'error', text: failure })
     } finally {
       if (alive.current) setWork(null)
       onBusy?.(false)
     }
+    return ok
   }
 
   async function exportNow() {
@@ -67,24 +73,30 @@ export function SettingsScreen({
   async function chosen(file: File | undefined) {
     if (!file) return
     setMessage(null)
+    setPending(null)
     try {
-      setPending(await file.text())
+      const json = await file.text()
+      const r = checkBackup(json)
+      if (r.ok) setPending(json)
+      else setMessage({ tone: 'error', text: REFUSED[r.reason] })
     } catch {
       setMessage({ tone: 'error', text: REFUSED['bad-json'] })
     }
   }
 
-  const restore = () => {
+  // The chosen file stays chosen after a failure, so Restore can be pressed again.
+  const restore = async () => {
     const json = pending as string
-    setPending(null)
-    return run('restore', async (progress) => {
+    const ok = await run('restore', RESTORE_PARTIAL, async (progress) => {
       const r = await importBackup(repo, json, progress)
-      if (alive.current) setMessage(r.ok ? { tone: 'info', text: 'Restored.' } : { tone: 'error', text: REFUSED[r.reason] })
+      if (!r.ok) throw new Error(r.reason)
     })
+    if (ok && alive.current) { setPending(null); setMessage({ tone: 'info', text: 'Restored.' }) }
   }
 
   const wipe = async () => {
-    await run('delete', (progress) => repo.wipe(progress))
+    const ok = await run('delete', DELETE_FAILED, (progress) => repo.wipe(progress))
+    if (!ok) return
     if (alive.current) setTyped('')
     // After the work is released, so the lock on navigation does not turn this back.
     navigate('#/start')

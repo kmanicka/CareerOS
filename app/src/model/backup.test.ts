@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
 import { createRepo, type Repo } from './repo'
-import { exportBackup, importBackup } from './backup'
+import { checkBackup, exportBackup, importBackup } from './backup'
 import type { Rec } from './types'
 
 const T = '2026-01-01T00:00:00.000Z'
@@ -132,5 +132,14 @@ describe('backup', () => {
     const seen: number[] = []
     expect(await importBackup(createRepo(localRuntime().store), '{"app":"x"}', (d) => seen.push(d))).toMatchObject({ ok: false })
     expect(seen).toEqual([])
+  })
+
+  it('checkBackup judges a file without touching stored data', async () => {
+    const json = await exportBackup(await seeded())
+    expect(checkBackup(json)).toEqual({ ok: true })
+    expect(checkBackup('nope')).toEqual({ ok: false, reason: 'bad-json' })
+    expect(checkBackup('{"app":"x"}')).toEqual({ ok: false, reason: 'not-careeros' })
+    expect(checkBackup('{"app":"careeros","schema":99}')).toEqual({ ok: false, reason: 'newer-schema' })
+    expect(checkBackup('{"app":"careeros","schema":1}')).toEqual({ ok: false, reason: 'bad-json' })
   })
 })

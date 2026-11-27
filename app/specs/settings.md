@@ -2,12 +2,14 @@
 
 ## Your data
 - "Export backup" saves `careeros-backup-YYYY-MM-DD.json` with everything the person has added.
-- "Restore backup" takes a backup file, says "Keep this window open until it finishes." and asks first: "Restoring replaces everything here with the backup." with "Restore" and "Cancel". Cancel changes nothing.
-- A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read."
-- While restoring, a progress line shows how far it is ("Restoring… 40 of 212"), and moving to other screens is switched off until it is done.
+- "Restore backup" takes a backup file and checks it as soon as it is picked, without touching stored data. A file that is not a CareerOS backup says "That file isn't a CareerOS backup."; one from a newer version says "That backup is from a newer version of CareerOS. Update the app first."; one that cannot be read says "That file couldn't be read." No confirm appears for these.
+- For a valid file it says "Keep this window open until it finishes." and asks: "Restoring replaces everything here with the backup." with "Restore" and "Cancel". Cancel changes nothing.
+- While restoring, a progress line shows how far it is ("Restoring… 40 of 212") and Settings stays on screen whatever the address becomes; moving to other screens is switched off until it is done.
+- If a write fails partway, the person stays on Settings and sees "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again." The chosen file stays chosen, so Restore can be pressed again; a restore over a partial one ends in exactly the backup's contents.
 
 ## Delete everything
-- The button is off until the person types DELETE. Then it wipes all data, with the same progress line and the same lock on navigation, and goes to the first-run flow.
+- The button is off until the person types DELETE. Then it wipes all data, with the same progress line and the same lock on navigation, and goes to the first-run flow only when the wipe completed.
+- If a removal fails, the person stays on Settings and sees "Not everything was deleted. Check your connection and press Delete everything again." DELETE stays typed, so one more press retries; deleting again over partial data is safe.
 
 ## App
 - "Install as an app" is shown only when installing is available. When installed, the line "CareerOS is installed as an app." The version is shown.

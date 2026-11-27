@@ -23,6 +23,12 @@ function open(over: Partial<Runtime> = {}, extra: { onBusy?: (b: boolean) => voi
   render(<SettingsScreen repo={repo} rt={patched} today={() => new Date('2026-11-26T12:00:00Z')} {...extra} />)
   return { rt: patched, repo }
 }
+async function backupJson(): Promise<string> {
+  const donor = createRepo(localRuntime().store)
+  await fill(donor)
+  await donor.targets.put({ id: 't1', sourceId: 's1', company: 'Initech', role: 'Lead', requirements: [], knockouts: [], tier: 1, tierSetBy: 'app', reason: '', nextStep: 'n', status: 'To apply', addedAt: T })
+  return exportBackup(donor)
+}
 const file = (text: string) => new File([text], 'b.json', { type: 'application/json' })
 const pick = (f: File) => fireEvent.change(screen.getByLabelText('Backup file'), { target: { files: [f] } })
 
@@ -55,7 +61,7 @@ describe('Settings', () => {
     it('asks first, and cancel changes nothing', async () => {
       const { repo } = open()
       await fill(repo)
-      pick(file('{}'))
+      pick(file(await backupJson()))
       expect(await screen.findByText('Restoring replaces everything here with the backup.')).toBeTruthy()
       expect(screen.getByText('Keep this window open until it finishes.')).toBeTruthy()
       fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -90,13 +96,34 @@ describe('Settings', () => {
       ['{"app":"other"}', "That file isn't a CareerOS backup."],
       ['{"app":"careeros","schema":99}', 'That backup is from a newer version of CareerOS. Update the app first.'],
       ['not json', "That file couldn't be read."]
-    ])('says in words why %s was refused, and keeps the data', async (text, message) => {
+    ])('says at once why %s was refused, with no confirm, and keeps the data', async (text, message) => {
       const { repo } = open()
       await fill(repo)
       pick(file(text))
-      fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
       expect(await screen.findByText(message)).toBeTruthy()
+      expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()
+      expect(screen.queryByText('Restoring replaces everything here with the backup.')).toBeNull()
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
+    })
+
+    it('when a write fails partway, says what is here is incomplete, stays, keeps the file, and a second Restore ends with exactly the backup', async () => {
+      const json = await backupJson()
+      const { rt, repo } = open()
+      await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+      const put = rt.store.put.bind(rt.store)
+      let n = 0
+      let broken = true
+      rt.store.put = (async (c: string, id: string, doc: unknown) => { if (broken && ++n === 3) throw new Error('x'); return put(c, id, doc) }) as typeof rt.store.put
+      pick(file(json))
+      fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
+      expect(await screen.findByText("The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again.")).toBeTruthy()
+      expect(location.hash).toBe('#/settings')
+      broken = false
+      fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
+      expect(await screen.findByText('Restored.')).toBeTruthy()
+      expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
+      expect((await repo.records.all()).map((s) => s.id)).toEqual(['k1'])
+      expect((await repo.targets.all()).map((s) => s.id)).toEqual(['t1'])
     })
   })
 
@@ -117,6 +144,26 @@ describe('Settings', () => {
       expect(await repo.sources.all()).toEqual([])
       expect(await repo.direction()).toBeNull()
       expect(busy).toEqual([true, false])
+    })
+
+    it('when a removal fails, stays on Settings with the error, keeps DELETE typed, and a second press finishes', async () => {
+      const { rt, repo } = open()
+      await fill(repo)
+      const remove = rt.store.remove.bind(rt.store)
+      let n = 0
+      let broken = true
+      rt.store.remove = async (c, id) => { if (broken && ++n === 2) throw new Error('x'); return remove(c, id) }
+      fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
+      expect(await screen.findByText('Not everything was deleted. Check your connection and press Delete everything again.')).toBeTruthy()
+      expect(location.hash).toBe('#/settings')
+      expect((await repo.sources.all()).length + (await repo.records.all()).length).toBeGreaterThan(0)
+      expect((screen.getByLabelText('Type DELETE to confirm') as HTMLInputElement).value).toBe('DELETE')
+      broken = false
+      fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
+      await waitFor(() => expect(location.hash).toBe('#/start'))
+      expect(await repo.sources.all()).toEqual([])
+      expect(await repo.records.all()).toEqual([])
     })
 
     it('shows a progress line while deleting', async () => {
