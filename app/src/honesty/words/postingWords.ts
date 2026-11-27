@@ -1,5 +1,5 @@
-import type { Id, Rec } from '../model/types'
-import { recordText } from './checks'
+import type { Id, Rec } from '../../model/types'
+import { recordText } from '../checks'
 
 // The posting's wording is not evidence. Text Claude writes may use a content word from a job's requirements
 // only where a record it rests on (or its position) has that word too. Shared by resume lines and LinkedIn edits.

@@ -1,4 +1,4 @@
-import type { DraftRec } from '../../ai/tasks/readResume'
+import type { DraftRec } from '../../model/types'
 import type { FolioProfile, MonthYear } from './folio/types'
 
 // Deterministic: the same profile always gives the same text and the same drafts. No Claude call.

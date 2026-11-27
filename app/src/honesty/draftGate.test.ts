@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createRepo } from '../../model/repo'
-import type { Achievement, Link, Person, Position, Rec, Source } from '../../model/types'
-import { localRuntime } from '../../runtime/local'
-import { linkedInDrafts, toSourceText } from '../../features/linkedin/toSource'
-import { emptyProfile } from '../../features/linkedin/folio/types'
-import { checkLines } from './writeResume'
-import { layout } from '../../export/resumeModel'
-import { readLink } from './readLink'
-import { addSourceAndRead, applyDrafts, cleanDrafts, type DraftRec } from './readResume'
+import { createRepo } from '../model/repo'
+import type { Achievement, DraftRec, Link, Person, Position, Rec, Source } from '../model/types'
+import { localRuntime } from '../runtime/local'
+import { linkedInDrafts, toSourceText } from '../features/linkedin/toSource'
+import { emptyProfile } from '../features/linkedin/folio/types'
+import { checkLines } from '../ai/tasks/writeResume'
+import { layout } from '../export/resumeModel'
+import { readLink } from '../ai/tasks/readLink'
+import { addSourceAndRead, applyDrafts, cleanDrafts } from '../ai/tasks/readResume'
 
 // Review A, probe r1: Claude's fields say something its quotes do not.
 const resume =

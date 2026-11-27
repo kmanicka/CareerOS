@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { asData, checkLine } from '../../honesty/checks'
-import { postingEcho } from '../../honesty/postingWords'
+import { postingEcho } from '../../honesty/words/postingWords'
 import { hasBannedWord, lineContext } from '../../honesty/resumeLines'
 import type { Id, Rec, Target } from '../../model/types'
 import { listRecords } from '../recordList'

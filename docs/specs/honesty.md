@@ -1,5 +1,7 @@
 # Honesty checks and the Claude task runner
 
+The line rules are in `app/src/honesty/rules/`, one file per rule, run in the order of `app/src/honesty/rules/index.ts`.
+
 Plain-words behaviour for the cases the tests cover. These checks run without Claude, after every Claude call.
 
 ## Quotes

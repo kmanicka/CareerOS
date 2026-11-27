@@ -55,15 +55,17 @@ Nothing outside the folder, `router.ts`, `nav.ts` and its Claude task should nee
 Each call to Claude is one file in `ai/tasks/` that exports a `Task<Input, Output>` (see `ai/task.ts`):
 
 - `name` and `tier` (quick, default or complex)
-- `prompt(input)`: builds the prompt, with the person's data passed as data (`honesty` fences), never as instructions
-- `schema`: a zod schema for the answer, which `runTask` checks (it retries once, then fails)
+- `prompt(input)`: builds the prompt, with the person's data passed as data (`asData` fences from `honesty/checks.ts`), never as instructions
+- `schema`: a zod schema for the answer, which `runTask` checks (it retries once, then fails with the `failed` code)
 - `check(out, input)`: optional. It runs the honesty gate on the answer, so code decides what is kept.
 
-`runTask` maps runtime errors to an `AiError` code, and `ai/errors.ts` turns that code into words for the person. Size limits come from `ai/size.ts`, measured in UTF-8 bytes.
+Every task runs through `runTask(rt, task, input)`, the only code that calls `runtime.ai.json`. The runtime throws an `AiError` with a code, and `ai/errors.ts` turns that code into words for the person. Before `runTask`, the caller refuses a prompt that is too big with `assertFits(rt, task.prompt(input))` from `ai/size.ts`; size limits there are measured in UTF-8 bytes. Work around the call that is not about Claude, such as saving a source first (`addSourceAndRead` in `readResume.ts`) or building the input, stays in the task file or the feature, not in the `Task` type.
+
+Records that Claude proposes (`DraftRec` in `model/types.ts`) pass the draft gate in `honesty/draftGate.ts` before they are saved. `readResume`, `readLink` and the LinkedIn import all use it.
 
 ## Honesty rules
 
-The checks that keep a resume true live in `honesty/`. Each rule is one file in `honesty/rules/` and is registered in `honesty/rules/index.ts`. A rule takes a line and the confirmed records, and returns the problems it finds. Adding a rule means adding the file, a test with passing and failing cases, and a line in `docs/specs/honesty.md`. A known limit that a rule cannot catch goes in the Known limits section of that spec.
+The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/checks.ts` runs the line rules in `honesty/rules/`, one file per rule, in the order the registry in `honesty/rules/index.ts` gives: `basis` (the line rests on records that exist and are not rejected), `numbers`, `numberWords`, `properTerms`, `roleWords`. A rule is a `LineRule` (see `honesty/rules/rule.ts`): it takes the line, the records it rests on, the extra records whose wording it may use (its position) and the context, and returns the problem it finds or nothing. `checkLine` reports the first problem found. Shared ways of reading text are in `honesty/text.ts`, and word lists are in `honesty/words/`. Adding a rule means adding the file, registering it, a test with passing and failing cases, and a line in `docs/specs/honesty.md`. A known limit that a rule cannot catch goes in the Known limits section of that spec.
 
 ## Where things go
 

@@ -1,7 +1,7 @@
 import { AiError, type AiErrorCode } from '../../ai/errors'
 import { readPosting, type PostingRead } from '../../ai/tasks/readPosting'
 import { runTask } from '../../ai/task'
-import { byteLength, fitsPrompt, MAX_SOURCE_BYTES } from '../../ai/size'
+import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS, PageTextError, checkPageLength, readPageText } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -126,7 +126,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     read = { company: by.company, role: by.role, requirements: [], knockouts: [] }
   } else {
     try {
-      if (!(await fitsPrompt(rt, readPosting.prompt({ source })))) throw new AiError('too-long')
+      await assertFits(rt, readPosting.prompt({ source }))
       read = await runTask(rt, readPosting, { source })
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)
