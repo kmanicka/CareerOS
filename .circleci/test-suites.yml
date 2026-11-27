@@ -1,0 +1,21 @@
+# CircleCI Smarter Testing: how the unit tests are found, run, split and analyzed.
+# Commands run from app/, so test atoms, impact data and full-test-run-paths are relative to app/.
+# Which tests run on which branch is set in config.yml: everything on main, impacted tests elsewhere.
+---
+name: unit tests
+discover: npx vitest list --filesOnly
+run: npx vitest run --reporter=default --reporter=junit --outputFile.junit="<< outputs.junit >>" --bail 0 << test.atoms >>
+analysis: npx vitest run --coverage.enabled --coverage.provider=v8 --coverage.reporter=lcovonly --coverage.reportsDirectory="<< outputs.lcov-directory >>" << test.atoms >>
+options:
+  store-test-results: true
+  # Paid features: billed per test atom (test file) above the plan's monthly allowance.
+  test-impact-analysis: true
+  test-analysis-duration: 10m
+  max-auto-rerun: 2
+  # A change to any of these runs every test, even on a pull request branch.
+  full-test-run-paths:
+    - package.json
+    - package-lock.json
+    - vitest.config.ts
+    - tsconfig*.json
+    - ../.circleci/*.yml

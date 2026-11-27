@@ -1,12 +1,15 @@
 version: 2.1
 
-jobs:
-  app:
+executors:
+  node:
     docker:
       # Node 25 or later: pdfjs-dist 6 reads PDFs with Uint8Array.prototype.toHex, which Node 24 lacks,
       # so the PDF tests fail there. Browsers the app runs in have it.
       - image: cimg/node:25.9
     resource_class: medium
+
+commands:
+  install:
     steps:
       - checkout
       - restore_cache:
@@ -20,6 +23,13 @@ jobs:
           key: npm-v1-{{ checksum "app/package-lock.json" }}
           paths:
             - ~/.npm
+
+jobs:
+  # Everything except the unit tests: plugin checks, typecheck, the artifact build and the release checks.
+  checks:
+    executor: node
+    steps:
+      - install
       # Before building: the committed bundle must match the SHA-256 its build recorded.
       - run:
           name: Plugin checks (before build)
@@ -28,10 +38,6 @@ jobs:
           name: Typecheck
           working_directory: app
           command: npm run typecheck
-      - run:
-          name: Unit tests
-          working_directory: app
-          command: npm test
       - run:
           name: Build the artifact
           working_directory: app
@@ -54,7 +60,32 @@ jobs:
           name: Plugin checks (after build)
           command: node plugin/check.mjs
 
+  # Unit tests through CircleCI Smarter Testing (suite in .circleci/test-suites.yml): split across
+  # containers by past timings, failed tests rerun automatically.
+  unit-tests:
+    executor: node
+    parallelism: 2
+    steps:
+      - install
+      - when:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - run:
+                name: Unit tests on main, all tests, refreshing impact data
+                working_directory: app
+                command: circleci testsuite run "unit tests" --run-tests=all --analyze-tests=impacted
+      - unless:
+          condition:
+            equal: [main, << pipeline.git.branch >>]
+          steps:
+            - run:
+                name: Unit tests on a branch, only tests affected by its changes
+                working_directory: app
+                command: circleci testsuite run "unit tests" --run-tests=impacted --analyze-tests=none
+
 workflows:
   ci:
     jobs:
-      - app
+      - checks
+      - unit-tests
