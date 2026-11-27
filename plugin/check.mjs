@@ -17,6 +17,7 @@ const skillPath = join(plugin, 'skills/careeros/SKILL.md')
 const htmlPath = join(plugin, 'app/careeros.html')
 const releasePage = join(repo, 'release/careeros.html')
 const appVersion = json(join(repo, 'app/package.json')).version
+const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
 const PLACEHOLDER = 'https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT'
 
 function files(dir) {
@@ -45,6 +46,22 @@ test('the plugin page is the small release shell page', () => {
   assert.equal(meta[1], json(manifestPath).version, 'page version differs from plugin.json')
   const srcs = [...html.matchAll(/<script\b[^>]*\ssrc="([^"]*)"/g)].map((m) => m[1])
   assert.deepEqual(srcs, ['app.js'], 'the page must load exactly one script, app.js')
+})
+
+test('the committed release bundle is current', () => {
+  const js = read(join(repo, 'release/app.js'))
+  assert.ok(js.includes('`' + appVersion + '`') || js.includes(`"${appVersion}"`), `release/app.js does not contain version ${appVersion}: rebuild with npm run build:artifact`)
+  const lock = json(join(repo, 'app/package-lock.json'))
+  const v = (name) => lock.packages[`node_modules/${name}`].version
+  const urls = [
+    `https://cdn.jsdelivr.net/npm/pdfjs-dist@${v('pdfjs-dist')}/build/pdf.min.mjs`,
+    `https://cdn.jsdelivr.net/npm/pdfjs-dist@${v('pdfjs-dist')}/build/pdf.worker.min.mjs`,
+    `https://cdn.jsdelivr.net/npm/mammoth@${v('mammoth')}/mammoth.browser.min.js`,
+    `https://cdn.jsdelivr.net/npm/docx@${v('docx')}/dist/index.mjs`,
+    `https://cdn.jsdelivr.net/npm/pdf-lib@${v('pdf-lib')}/dist/pdf-lib.esm.min.js`
+  ]
+  for (const u of urls) assert.ok(js.includes(u), `release/app.js does not load ${u}`)
+  assert.ok(read(releasePage).includes(LATE), 'release/careeros.html lacks the fallback text shown when app.js does not start')
 })
 
 test('the plugin carries no app.js, app.css or large file', () => {

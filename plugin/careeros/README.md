@@ -62,3 +62,8 @@ For the maintainer. Each release is one artifact in the maintainer's account, sh
 5. Share the release artifact so anyone with the link can open it. Without this, other people's publishes cannot copy its files.
 6. Put its URL in `plugin/careeros/skills/careeros/SKILL.md` on the `Release:` line between `<!-- release:start -->` and `<!-- release:end -->`.
 7. Run `node plugin/check.mjs` from the repo root. It fails while the placeholder URL is still there.
+
+Two rules for every release:
+
+- A release must not need capabilities beyond those the oldest supported plugin passes. People on an older plugin get the new `app.js` the next time they publish or update, with the capabilities their plugin declares.
+- A release must never be rolled back to an older data format. Once a newer app has stored data in someone's CareerOS, an older `app.js` may not read it.

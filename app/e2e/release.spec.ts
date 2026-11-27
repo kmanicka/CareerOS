@@ -71,3 +71,18 @@ test('with jsDelivr blocked, reading a PDF says so plainly', async ({ page }) =>
   await expect(page.getByText("CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead.")).toBeVisible()
   await expect(h1(page, 'Add your resume')).toBeVisible()
 })
+
+test('with app.js missing, the page explains after a while instead of waiting forever', async ({ page }) => {
+  await page.route('**/app.js', (r) => r.fulfill({ status: 404, body: 'Not found' }))
+  await page.goto('/')
+  const late = page.getByText('This is taking longer than it should. Reload the page.', { exact: false })
+  await expect(page.getByText('Opening CareerOS…')).toBeVisible()
+  await expect(late).toHaveCSS('opacity', '0')
+  await expect(late).toHaveCSS('opacity', '1', { timeout: 15_000 })
+})
+
+test('in a working copy the late paragraph is gone once the app starts', async ({ page }) => {
+  await page.goto('/')
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(page.getByText('This is taking longer than it should.', { exact: false })).toHaveCount(0)
+})

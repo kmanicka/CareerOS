@@ -45,6 +45,9 @@ if (script.includes(repo) || style.includes(repo)) throw new Error('The bundle c
 
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
+// If app.js never runs (blocked, or not copied into the artifact), the person is not left with a blank wait.
+const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
+
 const page = `<title>CareerOS</title>
 <meta name="careeros-version" content="${version}">
 <!--
@@ -60,12 +63,19 @@ const page = `<title>CareerOS</title>
 <style>
   body { margin: 0; background: #f2f3f1; color: #1b2421; }
   .boot { margin: 0; padding: 48px 24px; color: #5d6763; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
+  /* Shown only if app.js has not replaced this text after 8 seconds. Not motion, so it also runs with reduced motion. */
+  .late { opacity: 0; animation: careeros-late 0s 8s forwards; }
+  @keyframes careeros-late { to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .late { animation: careeros-late 0s 8s forwards !important; } }
   @media (prefers-color-scheme: dark) {
     body { background: #151918; color: #e6ebe8; }
     .boot { color: #a0aaa5; }
   }
 </style>
-<div id="root"><p class="boot">Opening CareerOS…</p></div>
+<div id="root">
+<p class="boot">Opening CareerOS…</p>
+<p class="boot late">${LATE}</p>
+</div>
 <script type="module" src="app.js"></script>
 `
 

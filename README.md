@@ -62,6 +62,8 @@ Something wrong, confusing or missing? Open the Feedback screen inside CareerOS,
 
 What is stored, what is sent to Claude, and how to delete it all: [PRIVACY.md](PRIVACY.md).
 
+Besides Claude, your browser loads fonts from Google Fonts and, when you read a PDF or Word file or download a resume, open-source code from jsDelivr. Those services see your internet address, never what you stored.
+
 ## For developers
 
 The app is React and TypeScript. The release build is three files in [release/](release): a small page (`careeros.html`), the app (`app.js`) and its styles (`app.css`). The maintainer publishes them once as a shared release artifact; the plugin ships only the small page and publishes it to your own Claude account with the two app files copied from that release. pdf.js, mammoth, docx and pdf-lib load from pinned jsDelivr URLs when first needed.

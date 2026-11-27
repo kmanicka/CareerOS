@@ -29,6 +29,8 @@ const MARKERS = {
   'pdf-lib': 'pdf-lib (https://github.com/Hopding/pdf-lib)'
 }
 
+const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
+
 test('release is a small shell page plus app.js and app.css', () => {
   execSync('npm run build:artifact', { cwd: app, stdio: 'pipe' })
   const htmlPath = join(release, 'careeros.html')
@@ -44,7 +46,9 @@ test('release is a small shell page plus app.js and app.css', () => {
   assert.match(withSrc[0], /\ssrc="app\.js"/)
   assert.equal(scripts.length, 2, 'only the manifest and app.js')
   assert.ok(html.includes('<link rel="stylesheet" href="app.css">'))
-  assert.ok(html.includes('<div id="root"><p class="boot">Opening CareerOS…</p></div>'))
+  assert.ok(html.includes('<p class="boot">Opening CareerOS…</p>'))
+  assert.ok(html.includes(`<p class="boot late">${LATE}</p>`), 'the late fallback paragraph is missing')
+  assert.match(html, /\.late \{ opacity: 0; animation: careeros-late 0s 8s forwards; \}/)
   assert.ok(!/<html|<head|<body|<!doctype/i.test(html), 'the host adds the skeleton')
 
   for (const f of ['app.js', 'app.css']) assert.ok(existsSync(join(release, f)), `release/${f} is missing`)

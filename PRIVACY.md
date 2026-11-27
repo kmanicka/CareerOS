@@ -18,6 +18,18 @@ Only the text for that task is sent, when you ask for it. Claude is told to trea
 
 CareerOS sends no telemetry. It has no analytics, no tracking and no server of its own. Nothing is sent to the people who made it. The only way they hear from you is if you choose to open an issue on GitHub.
 
+Apart from Claude, the only other services your browser contacts are the two described under "Libraries and fonts" below.
+
+## Libraries and fonts
+
+When you open CareerOS, your browser loads two typefaces from Google Fonts.
+
+The first time you read a PDF or Word file, or download a resume, CareerOS loads the code library for that from jsDelivr, a public host for open-source code. It always asks for the same fixed version.
+
+Those two services see your internet address and which file was requested, as any website you visit does. So jsDelivr can tell that someone at your address read a PDF or Word file or downloaded a resume. They are not sent anything from your profile, jobs or resumes.
+
+The trade-off: these libraries run inside CareerOS, so CareerOS relies on jsDelivr serving the exact published versions.
+
 ## Links and LinkedIn
 
 If you give CareerOS a link, Claude reads that page in the Claude desktop app's browser, then reads the text. Nothing is written to the site.
