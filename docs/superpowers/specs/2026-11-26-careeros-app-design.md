@@ -121,6 +121,10 @@ These run after every Claude call, without Claude:
 - A proposed fact is dropped unless its quoted words appear in its source.
 - A resume line is dropped unless every record it names exists and is not rejected.
 - A number in a resume line must appear in a record it rests on.
+- A name, product, tool, acronym or other proper term in a resume line must appear in a record the line rests on, its position, or the person's skills. A spelled-out number ("doubled", "sixty percent") must appear in those records in the same words. Added 2026-11-27 after review found that made-up facts without digits passed.
+- An experience line must rest on at least one achievement, not on the position alone.
+- A line Claude writes is dropped if it uses a term from the posting's requirements that none of its records contain.
+- Education and credential lines are generated from the current records each time the resume is shown or downloaded.
 - Lines resting on unreviewed records are marked "confirm before sending".
 - Text from postings and web pages is treated as data: never as instructions, never as markup.
 
