@@ -63,7 +63,12 @@ describe('runSave', () => {
     })
     expect(await runSave(ctx, fn, { start: { extra: 1 }, end: { extra: 2 } })).toBe(true)
     expect(fn).toHaveBeenCalledOnce()
-    expect(changes).toEqual([{ extra: 1, busy: true }, { saveError: null }, { loaded: true }, { extra: 2, busy: false }])
+    expect(changes).toEqual([
+      { extra: 1, busy: true },
+      { saveError: null },
+      { loaded: true },
+      { extra: 2, busy: false }
+    ])
   })
 
   it('says a failed write, and still reads again and clears busy', async () => {
@@ -131,21 +136,13 @@ describe('runClaude', () => {
 
   it('shows a known error by its message and any other as a failed save', async () => {
     const { store, ctx } = setup()
-    await runClaude(
-      ctx,
-      async () => {
-        throw new KnownError('No profile yet.')
-      },
-      [KnownError]
-    )
+    await runClaude(ctx, async () => {
+      throw new KnownError('No profile yet.')
+    }, [KnownError])
     expect(store.getState()).toMatchObject({ notice: 'No profile yet.', saveError: null })
-    await runClaude(
-      ctx,
-      async () => {
-        throw new Error('disk')
-      },
-      [KnownError]
-    )
+    await runClaude(ctx, async () => {
+      throw new Error('disk')
+    }, [KnownError])
     expect(store.getState()).toMatchObject({ notice: null, saveError: 'Not saved.' })
   })
 })
