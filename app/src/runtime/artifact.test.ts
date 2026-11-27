@@ -11,6 +11,9 @@ function fakeDb() {
     collection(path: string) {
       return {
         doc(id: string) {
+          if (!/^[A-Za-z0-9_\-.~:@+]+$/.test(id) || id === '.' || id === '..' || new TextEncoder().encode(id).length > 200) {
+            throw new TypeError(`bad segment: ${id}`)
+          }
           const full = `${path}/${id}`
           return {
             async set(d: unknown) { paths.push(full); docs.set(full, d) },
@@ -104,4 +107,15 @@ test('artifact files.save and install.state map absence and errors', async () =>
   const ok = await artifactRuntime(fake({ downloads: { save: async () => ({ status: 'saved' }) }, desktop: { install: { state: async () => 'available' } } }))
   expect(await ok.files.save('a.txt', 'x')).toBe(true)
   expect(await ok.install.state()).toBe('available')
+})
+
+test('doc ids are always valid, distinct segments', async () => {
+  const { db, paths } = fakeDb()
+  const rt = await artifactRuntime(fake({ db, user: { id: async () => 'u1' } }))
+  const ids = ['Acme (UK)', "it's", '.', '..', 'a/', 'a~2F', '', '!*', 'é', 'x'.repeat(250) + 'A'.repeat(50), 'x'.repeat(250) + 'B'.repeat(50)]
+  for (const id of ids) await rt.store.put('t', id, { id })
+  expect(new Set(paths).size).toBe(ids.length)
+  for (const id of ids) expect(await rt.store.get('t', id)).toEqual({ id })
+  for (const id of ids) await rt.store.remove('t', id)
+  expect(await rt.store.list('t')).toEqual([])
 })

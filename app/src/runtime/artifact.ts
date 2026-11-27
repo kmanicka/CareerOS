@@ -4,8 +4,43 @@ type Claude = { use(name: string): Promise<any> }
 
 const code = (e: unknown): string | undefined => (e && typeof e === 'object' ? (e as { code?: string }).code : undefined)
 
-/** Ids become one safe path segment: percent-escapes become '~', length capped. */
-export const docId = (id: string) => encodeURIComponent(id).replace(/%/g, '~').slice(0, 190) || 'doc'
+const SAFE = /^[A-Za-z0-9_\-:@+]$/
+const MAX_SEGMENT = 200
+
+/** 128-bit non-cryptographic digest (four seeded FNV-1a lanes) for over-long ids. */
+function digest(bytes: Uint8Array): string {
+  const seeds = [0x811c9dc5, 0x01000193, 0x9e3779b1, 0x85ebca6b]
+  return seeds
+    .map((seed) => {
+      let h = seed >>> 0
+      for (const b of bytes) h = Math.imul(h ^ b, 0x01000193) >>> 0
+      return h.toString(16).padStart(8, '0')
+    })
+    .join('')
+}
+
+/**
+ * Maps any id to one valid db path segment, injectively. Safe characters pass
+ * through; every other UTF-8 byte (including '~', '.', quotes, brackets) becomes
+ * ~XX, so '~' is always followed by two hex digits. The empty id is a bare '~'.
+ * An id whose encoding exceeds the segment limit keeps a prefix, then '~~' (which
+ * no normal encoding contains) and a digest of the whole id.
+ */
+export function docId(id: string): string {
+  if (id === '') return '~'
+  const enc = new TextEncoder()
+  const pieces = [...id].map((ch) =>
+    SAFE.test(ch) ? ch : [...enc.encode(ch)].map((b) => '~' + b.toString(16).toUpperCase().padStart(2, '0')).join('')
+  )
+  const full = pieces.join('')
+  if (full.length <= MAX_SEGMENT) return full
+  let prefix = ''
+  for (const p of pieces) {
+    if (prefix.length + p.length > 150) break
+    prefix += p
+  }
+  return `${prefix}~~${digest(enc.encode(id))}`
+}
 
 function mapAiError(e: unknown): AiError {
   if (e instanceof AiError) return e
