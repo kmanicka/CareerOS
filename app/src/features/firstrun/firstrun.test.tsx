@@ -141,6 +141,8 @@ describe('first run', () => {
       paste('Paste your resume', RESUME, 'Read pasted text')
       expect(await screen.findByText(aiMessage('unavailable'))).toBeTruthy()
       // Claude could not read it, so the person adds a fact by hand.
+      const kinds = Array.from((await screen.findByLabelText('Kind')).querySelectorAll('option')).map((o) => o.textContent)
+      expect(kinds).toEqual(expect.arrayContaining(['Achievement', 'Link']))
       fireEvent.change(await screen.findByLabelText('Kind'), { target: { value: 'Skill' } })
       fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Product strategy' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))

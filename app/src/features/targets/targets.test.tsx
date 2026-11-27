@@ -7,6 +7,7 @@ import { createRepo, type Repo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import acme from '../../../fixtures/ai/readPosting.acme.json'
+import { BROWSER_UNAVAILABLE } from '../messages'
 import { TargetsScreen, normalizeUrl, sortTargets } from './index'
 
 afterEach(cleanup)
@@ -147,9 +148,18 @@ describe('adding a target by link', () => {
   it('says to open the Claude app when its browser is not available, and saves nothing', async () => {
     const { repo } = setup({ pages: {} })
     await addLink(ACME_URL)
-    expect(await screen.findByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+    expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
     expect(await repo.sources.all()).toEqual([])
+  })
+
+  it('shows the shared browser message when the page cannot be opened with the Claude app browser', async () => {
+    const { repo, rt } = setup()
+    rt.browser.readPage = async () => { throw new Error('browser-unavailable') }
+    await addLink(ACME_URL)
+    expect(await screen.findByText(BROWSER_UNAVAILABLE)).toBeTruthy()
+    expect(screen.queryByText(/Check the link and try again/)).toBeNull()
+    expect(await repo.targets.all()).toEqual([])
   })
 
   it('says so when the page fails to open, and saves nothing', async () => {

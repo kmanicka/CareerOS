@@ -95,11 +95,11 @@ describe('adding a link', () => {
     const repo = createRepo(rt.store)
     render(<ProfileScreen repo={repo} rt={rt} pause={none} />)
     // Said up front, in place of the hint about the Claude app's browser.
-    expect(await screen.findByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+    expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
     expect(screen.queryByText(/Claude reads it in the Claude app's browser/)).toBeNull()
     expect(screen.getByLabelText('Add a link').getAttribute('aria-describedby')).toBeTruthy()
     await addLink(URL_)
-    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
     expect(await repo.sources.all()).toHaveLength(0)
   })
 
@@ -206,7 +206,7 @@ describe('importing from LinkedIn', () => {
     const repo = createRepo(rt.store)
     render(<ProfileScreen repo={repo} rt={rt} pause={none} />)
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
-    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
     expect(await repo.sources.all()).toHaveLength(0)
   })
 

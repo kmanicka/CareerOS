@@ -12,7 +12,7 @@ After you add this plugin, start a new chat and say:
 
 Claude puts CareerOS in your own Claude account and gives you a link. The link is private to you. The first time, Claude may ask your permission; say yes.
 
-- Reading job links and your LinkedIn profile works when CareerOS is open in a Claude chat window, not in its own installed window.
+- Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 - To give it its own window, open Settings inside CareerOS and choose "Install as an app".
 
 ## Update

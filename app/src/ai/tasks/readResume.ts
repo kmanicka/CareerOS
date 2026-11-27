@@ -14,7 +14,8 @@ type Draft<R> = R extends Rec
   ? Omit<R, 'id' | 'updatedAt' | 'prov' | 'positionId'> & { prov: { quote: string }; positionRef?: number }
   : never
 export type DraftRec = Draft<Rec>
-export interface Digest { added: number; dropped: number; skipped: number }
+/** `fields` counts single details removed from records that were kept. */
+export interface Digest { added: number; dropped: number; skipped: number; fields: number }
 
 const DATE = /^(\d{4}(-(0[1-9]|1[0-2]))?)$/
 const DATE_FIELDS = ['start', 'end', 'issued'] as const
@@ -126,6 +127,20 @@ export function urlWritten(url: string, text: string, pageUrl?: string): boolean
   return text.split(/[\s|,;()<>"'\[\]]+/).some((tok) => tok !== '' && bareUrl(tok) === bare)
 }
 
+const digitsOf = (s: string) => s.replace(/\D/g, '')
+const noCountry = (d: string) => (d.length === 11 && d[0] === '1' ? d.slice(1) : d)
+
+/** A phone number is written in the text when its digits are, ignoring spacing, brackets and a leading country code 1. */
+function phoneWritten(phone: string, text: string): boolean {
+  if (fieldIn(phone, text)) return true
+  const want = noCountry(digitsOf(phone))
+  if (want.length < 7) return false
+  return (text.match(/\+?\d[\d\s().\-]*\d/g) ?? []).some((run) => {
+    const d = digitsOf(run)
+    return d.includes(want) || noCountry(d).includes(want)
+  })
+}
+
 const KEY_FIELDS: Record<Rec['kind'], { need: string[]; may: string[] }> = {
   person: { need: ['name'], may: [] },
   position: { need: ['organization', 'title'], may: [] },
@@ -140,9 +155,10 @@ const KEY_FIELDS: Record<Rec['kind'], { need: string[]; may: string[] }> = {
  * The record gate: a draft is kept only when its own quote holds its key fields (name, organization, title, school, degree,
  * issuer, skill name); an achievement's figures, proper terms and numbers list are all in its quote; and an email, phone
  * or url is written in the source (a url may also be the page's own). Dates are cleaned as in cleanDates.
- * Returns the cleaned draft, or null when it must be dropped.
+ * A failing key field drops the draft; a failing optional field (degree, issuer, email, phone) is removed from it and its
+ * name is added to `removed`. Returns the cleaned draft, or null when it must be dropped.
  */
-export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>): DraftRec | null {
+export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>, removed: string[] = []): DraftRec | null {
   const rec = { ...draft } as Record<string, unknown>
   const quote = draft.prov.quote
   const str = (k: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : undefined)
@@ -155,13 +171,13 @@ export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>)
     const v = str(k)
     if (v === undefined) continue
     if (v.trim() === '') { delete rec[k]; continue }
-    if (!fieldIn(v, quote)) return null
+    if (!fieldIn(v, quote)) { delete rec[k]; removed.push(k) }
   }
   for (const k of ['email', 'phone']) {
     const v = str(k)
     if (v === undefined) continue
     if (v.trim() === '') { delete rec[k]; continue }
-    if (!fieldIn(v, source.text)) return null
+    if (!(k === 'phone' ? phoneWritten(v, source.text) : fieldIn(v, source.text))) { delete rec[k]; removed.push(k) }
   }
   if (draft.kind === 'link' && !urlWritten(draft.url, source.text, source.url)) return null
   if (draft.kind === 'achievement') {
@@ -221,16 +237,18 @@ export async function addSourceAndRead(
 /**
  * Keeps only drafts whose quote is in the source text and whose fields that quote holds (see gateDraft), and adds them
  * as unreviewed, skipping records that are already saved or were rejected. The source must already be saved.
- * Every draft left out is counted in `dropped`.
+ * Every draft left out is counted in `dropped`; every detail removed from a kept draft is counted in `fields`.
  */
 export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]): Promise<Digest> {
   const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
   const sourced = keepSourced(items, source.text)
   const kept: typeof items = []
   let dropped = sourced.dropped.length
+  let fields = 0
   for (const item of sourced.kept) {
-    const draft = gateDraft(item.draft, source)
-    if (draft) kept.push({ ...item, draft })
+    const removed: string[] = []
+    const draft = gateDraft(item.draft, source, removed)
+    if (draft) { kept.push({ ...item, draft }); fields += removed.length }
     else dropped++
   }
 
@@ -277,5 +295,5 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     saved.push(rec)
   }
   for (const rec of saved) await repo.records.put(rec)
-  return { added: saved.length, dropped, skipped }
+  return { added: saved.length, dropped, skipped, fields }
 }

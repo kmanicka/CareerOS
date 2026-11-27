@@ -52,9 +52,10 @@ export interface ProfileState {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export function describeRead(name: string, d: { added: number; dropped: number; skipped: number }, where = 'your resume'): string {
+export function describeRead(name: string, d: { added: number; dropped: number; skipped: number; fields?: number }, where = 'your resume'): string {
   const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
   if (d.dropped) parts.push(`${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`)
+  if (d.fields) parts.push(`${plural(d.fields, 'detail was', 'details were')} left out because ${d.fields === 1 ? 'its' : 'their'} words aren't in ${where}.`)
   if (d.skipped) parts.push(`${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`)
   return parts.join(' ')
 }
@@ -100,7 +101,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       let ok = false
       try {
         const digest = await addSourceAndRead(repo, rt, source)
-        set({ summary: describeRead(name, digest), dropped: digest.dropped, saveError: null })
+        set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, saveError: null })
         ok = true
       } catch (e) {
         if (e instanceof AiError) { const text = aiNotice(e.code); if (text) set({ notice: { tone: 'error', text }, handOpen: true }) }
@@ -167,7 +168,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         async (source) => {
           await repo.sources.put(source)
           const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
-          set({ dropped: digest.dropped })
+          set({ dropped: digest.dropped + digest.fields })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
@@ -228,7 +229,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           () => readPageSource(rt, link.url, link.host),
           async (source) => {
             const digest = await addLinkSource(repo, rt, source)
-            set({ dropped: digest.dropped })
+            set({ dropped: digest.dropped + digest.fields })
             return describeRead(source.name, digest, 'that page')
           }
         )
@@ -244,7 +245,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         }
         return readFromLink(async () => source, async (src) => {
           const digest = await addLinkSource(repo, rt, src)
-          set({ dropped: digest.dropped })
+          set({ dropped: digest.dropped + digest.fields })
           return describeRead(src.name, digest, 'that page')
         })
       },

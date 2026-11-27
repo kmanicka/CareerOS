@@ -7,7 +7,7 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Source, Status, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { LINK_FAILED } from '../messages'
+import { BROWSER_UNAVAILABLE, LINK_FAILED } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
 
 export const DUPLICATE = 'You already have this job'
@@ -81,7 +81,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     try {
       text = checkPageLength(await readPageText(rt, url))
     } catch (e) {
-      throw new TargetError(e instanceof PageTextError ? e.message : LINK_FAILED)
+      throw new TargetError(e instanceof PageTextError ? e.message : e instanceof Error && e.message === 'browser-unavailable' ? BROWSER_UNAVAILABLE : LINK_FAILED)
     }
   } else if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) {
     throw new TargetError(new PageTextError('long').message)

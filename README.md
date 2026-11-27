@@ -22,7 +22,7 @@ These checks are code, not a guarantee. A name written in lower case can slip pa
 2. In a new chat, say "open CareerOS".
 3. Open the link Claude gives you. It is private to you.
 
-Reading job links and your LinkedIn profile works when CareerOS is open in a Claude chat window, not in its own installed window.
+Reading job links and your LinkedIn profile works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window.
 
 ## What it does
 

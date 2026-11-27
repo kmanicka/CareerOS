@@ -8,6 +8,7 @@ import type { Rec } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readResume.jordan.json'
 import { ProfileScreen } from './index'
+import { describeRead } from './profileStore'
 
 afterEach(cleanup)
 
@@ -384,5 +385,13 @@ describe('screen reader names', () => {
     expect(names).toContain('Edit Roadmapping')
     expect(new Set(names).size).toBe(names.length)
     expect(names.length).toBe(N * 4)
+  })
+})
+
+describe('the read summary', () => {
+  it('says how many details were left out of kept records, in the right number', () => {
+    expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 1 })).toBe("Added 3 records from r.pdf. Check each one and confirm it. 1 detail was left out because its words aren't in your resume.")
+    expect(describeRead('r.pdf', { added: 3, dropped: 1, skipped: 0, fields: 2 })).toBe("Added 3 records from r.pdf. Check each one and confirm it. 1 was left out because its words aren't in your resume. 2 details were left out because their words aren't in your resume.")
+    expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 0 })).not.toContain('detail')
   })
 })

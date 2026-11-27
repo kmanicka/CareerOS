@@ -110,7 +110,7 @@ describe('reading a page', () => {
     const { rt, repo } = setup()
     const res = await addSourceAndRead(repo, rt, source(), readLink)
     // skill x2, link, achievement, credential kept; Kubernetes dropped; position and person discarded by the task
-    expect(res).toEqual({ added: 5, dropped: 1, skipped: 0 })
+    expect(res).toEqual({ added: 5, dropped: 1, skipped: 0, fields: 0 })
     expect(await repo.sources.get('src_1')).toMatchObject({ kind: 'link', name: 'github.com' })
     const recs = await repo.records.all()
     expect(recs.every((r) => r.prov.review === 'unreviewed' && r.prov.sourceId === 'src_1')).toBe(true)

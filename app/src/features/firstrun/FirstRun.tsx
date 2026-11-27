@@ -64,7 +64,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
         <section aria-label="Add by hand" className="stack">
           <h2 className="type-serif">Add by hand</h2>
           <RecordEditor
-            kinds={['position', 'skill', 'education', 'credential', 'person']} positions={positions}
+            kinds={['position', 'skill', 'education', 'credential', 'person', 'achievement', 'link']} positions={positions}
             onCancel={() => s.setHandOpen(false)} onSave={(k, v) => void s.save(k, v)}
           />
         </section>

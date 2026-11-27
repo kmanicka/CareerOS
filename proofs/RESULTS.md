@@ -15,9 +15,9 @@ Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write
 | user | granted (runs 1, 2); owner, can write data | not run | not run | works (owner only) |
 | desktop install | installed window: `installed`, full API (run 1); inside Claude: `install` only (run 2) | not run | not run | works (owner only) |
 | downloads | `saved` (runs 1, 2) | not run | not run | works (owner only) |
-| browser read: LinkedIn profile | ok inside the Claude desktop app, signed in (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a Claude chat window; degrades to pasted text in the installed window (owner only) |
+| browser read: LinkedIn profile | ok inside the Claude desktop app, signed in (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: LinkedIn job | not run | not run | not run | not run |
-| browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a Claude chat window; degrades to pasted text in the installed window (owner only) |
+| browser read: Greenhouse | ok inside the Claude desktop app (run 3); `server_not_connected` in the installed window (run 1) | not run | not run | works in a chat in the Claude desktop app; degrades to pasted text in the installed window (owner only) |
 | browser read: Workday | no result: still running when copied (run 3) | not run | not run | not run |
 
 Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.

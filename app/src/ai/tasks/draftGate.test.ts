@@ -34,13 +34,14 @@ const one = async (draft: Record<string, unknown>, text: string, over: Partial<S
 }
 
 describe('a draft is kept only when its own quote holds its fields (probe r1)', () => {
-  it('drops the invented position, achievement, skill, email and link, and counts them', async () => {
+  it('drops the invented position, achievement, skill and link, removes the invented email, and counts them', async () => {
     const { rt, repo } = fresh()
     const d = await addSourceAndRead(repo, rt, src(resume))
-    expect(d).toEqual({ added: 2, dropped: 5, skipped: 0 })
+    expect(d).toEqual({ added: 3, dropped: 4, skipped: 0, fields: 1 })
     const recs = await repo.records.all()
-    expect(recs.map((r) => r.kind === 'skill' ? r.name : r.kind).sort()).toEqual(['Amazon Web Services', 'Google Analytics'])
+    expect(recs.map((r) => r.kind === 'skill' ? r.name : r.kind).sort()).toEqual(['Amazon Web Services', 'Google Analytics', 'person'])
     const all = JSON.stringify(recs)
+    expect(recs.find((r) => r.kind === 'person')).toMatchObject({ name: 'Jordan Rivera' })
     for (const word of ['Google"', 'Director', '45%', 'Kubernetes', 'gmail', 'jordan-rivera-pm']) expect(all).not.toContain(word)
   })
 
@@ -59,11 +60,44 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
     expect(page.sections).toEqual([])
   })
 
-  it('keeps a person whose name and email are written, and drops one whose email is not', async () => {
+  it('keeps a person whose name and email are written, and removes only an email that is not', async () => {
     expect((await one({ kind: 'person', name: 'Jordan Rivera', email: 'jordan@example.com', prov: { quote: 'Jordan Rivera' } }, resume)).d.added).toBe(1)
-    expect((await one({ kind: 'person', name: 'Jordan Rivera', email: 'jordan.rivera@gmail.com', prov: { quote: 'Jordan Rivera' } }, resume)).d).toEqual({ added: 0, dropped: 1, skipped: 0 })
+    const bad = await one({ kind: 'person', name: 'Jordan Rivera', headline: 'Product Manager', location: 'Austin', email: 'jordan.rivera@gmail.com', prov: { quote: 'Jordan Rivera' } }, resume)
+    expect(bad.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(bad.recs[0]).toMatchObject({ name: 'Jordan Rivera', headline: 'Product Manager', location: 'Austin' })
+    expect(bad.recs[0]).not.toHaveProperty('email')
     expect((await one({ kind: 'person', name: 'Jordan Rivers', prov: { quote: 'Jordan Rivera' } }, resume)).d.dropped).toBe(1)
-    expect((await one({ kind: 'person', name: 'Jordan Rivera', phone: '+1 512 555 0199', prov: { quote: 'Jordan Rivera' } }, resume)).d.dropped).toBe(1)
+    const ph = await one({ kind: 'person', name: 'Jordan Rivera', phone: '+1 512 555 0199', prov: { quote: 'Jordan Rivera' } }, resume)
+    expect(ph.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(ph.recs[0]).not.toHaveProperty('phone')
+  })
+
+  it('compares phone numbers by digits, with or without a leading country code 1', async () => {
+    const text = 'Jordan Rivera\n(415) 555-0134\nProduct Manager' + ' filler text.'.repeat(30)
+    for (const phone of ['415-555-0134', '+1 415 555 0134', '(415) 555-0134', '1.415.555.0134']) {
+      const r = await one({ kind: 'person', name: 'Jordan Rivera', phone, prov: { quote: 'Jordan Rivera' } }, text)
+      expect(r.d, phone).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 0 })
+      expect(r.recs[0], phone).toMatchObject({ phone })
+    }
+    const other = await one({ kind: 'person', name: 'Jordan Rivera', phone: '415-555-0199', prov: { quote: 'Jordan Rivera' } }, text)
+    expect(other.d.fields).toBe(1)
+  })
+
+  it('keeps an education record, and removes only a degree its quote does not hold', async () => {
+    const t = 'BS, Computer Science, Lakeshore University, 2018'
+    const q = { prov: { quote: t } }
+    const r = await one({ kind: 'education', school: 'Lakeshore University', degree: 'B.S. Computer Science', ...q }, t)
+    expect(r.d).toMatchObject({ added: 1, dropped: 0 })
+    expect(r.recs).toHaveLength(1)
+    expect(r.recs[0]).toMatchObject({ school: 'Lakeshore University' })
+    // fieldIn does not match "B.S." with "BS", so the degree is removed and the record stays.
+    expect(r.recs[0]).not.toHaveProperty('degree')
+    expect(r.d.fields).toBe(1)
+    const gone = await one({ kind: 'education', school: 'Lakeshore University', degree: 'MBA', ...q }, t)
+    expect(gone.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(gone.recs[0]).not.toHaveProperty('degree')
+    const noSchool = await one({ kind: 'education', school: 'Elsewhere College', degree: 'BS', ...q }, t)
+    expect(noSchool.d).toEqual({ added: 0, dropped: 1, skipped: 0, fields: 0 })
   })
 
   it('checks organization, title, school, degree, issuer and skill names against the quote, short names too', async () => {
@@ -72,8 +106,11 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
     expect(await ok({ kind: 'position', organization: 'Northwind Labs', title: 'Product Manager', prov: { quote: 'Northwind Labs, Product Manager, 2021' } })).toBe(1)
     expect(await ok({ kind: 'position', organization: 'Northwind Labs', title: 'Senior Product Manager', prov: { quote: 'Northwind Labs, Product Manager, 2021' } })).toBe(0)
     expect(await ok({ kind: 'education', school: 'Lakeshore University', degree: 'BSc', prov: { quote: 'BSc Economics, Lakeshore University, 2018' } })).toBe(1)
-    expect(await ok({ kind: 'education', school: 'Lakeshore University', degree: 'MBA', prov: { quote: 'BSc Economics, Lakeshore University, 2018' } })).toBe(0)
-    expect(await ok({ kind: 'credential', name: 'Certified Product Owner', issuer: 'Scrum Alliance', prov: { quote: 'Certified Product Owner, Product Practice Council, 2025' } })).toBe(0)
+    expect(await ok({ kind: 'education', school: 'Lakeshore Academy', degree: 'BSc', prov: { quote: 'BSc Economics, Lakeshore University, 2018' } })).toBe(0)
+    expect(await ok({ kind: 'credential', name: 'Certified Product Manager', issuer: 'Product Practice Council', prov: { quote: 'Certified Product Owner, Product Practice Council, 2025' } })).toBe(0)
+    const noIssuer = await one({ kind: 'credential', name: 'Certified Product Owner', issuer: 'Scrum Alliance', prov: { quote: 'Certified Product Owner, Product Practice Council, 2025' } }, t)
+    expect(noIssuer.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(noIssuer.recs[0]).not.toHaveProperty('issuer')
     expect(await ok({ kind: 'skill', name: 'Go', prov: { quote: 'Skills: Go, R, SQL' } })).toBe(1)
     expect(await ok({ kind: 'skill', name: 'R', prov: { quote: 'Skills: Go, R, SQL' } })).toBe(1)
     expect(await ok({ kind: 'skill', name: 'Rust', prov: { quote: 'Skills: Go, R, SQL' } })).toBe(0)
@@ -147,7 +184,7 @@ describe('LinkedIn drafts built by code pass the same gate', () => {
     const s = src(toSourceText(p), { kind: 'linkedin' })
     await repo.sources.put(s)
     const d = await applyDrafts(repo, s, drafts)
-    expect(d).toEqual({ added: drafts.length, dropped: 0, skipped: 0 })
+    expect(d).toEqual({ added: drafts.length, dropped: 0, skipped: 0, fields: 0 })
     const recs = await repo.records.all()
     expect(recs.find((r) => r.kind === 'position')).toMatchObject({ start: '2025-01', end: 'present' })
     expect(recs.find((r) => r.kind === 'education')).toMatchObject({ end: '2018-06' })

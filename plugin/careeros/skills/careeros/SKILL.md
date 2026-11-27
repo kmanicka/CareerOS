@@ -111,7 +111,7 @@ Tell the person, in plain words:
 
 - the link to CareerOS
 - that it is private to them
-- "Reading job links and LinkedIn works when CareerOS is open in a Claude chat window, not in its own installed window."
+- "Reading job links and LinkedIn works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window."
 - "To give it its own window, open Settings in CareerOS and choose Install as an app."
 - that what they put into CareerOS is stored in their own Claude account, in storage that belongs to the CareerOS page, and is not sent to the people who made it
 - that to send feedback they can use the Feedback screen in CareerOS, or open an issue at https://github.com/kmanicka/CareerOS/issues

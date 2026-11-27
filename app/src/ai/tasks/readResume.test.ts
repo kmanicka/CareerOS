@@ -53,7 +53,7 @@ describe('addSourceAndRead', () => {
   it('saves the source, keeps every sourced record as unreviewed with new ids', async () => {
     const { rt, repo } = setup()
     const res = await addSourceAndRead(repo, rt, source())
-    expect(res).toEqual({ added: fixture.records.length, dropped: 0, skipped: 0 })
+    expect(res).toEqual({ added: fixture.records.length, dropped: 0, skipped: 0, fields: 0 })
     expect(await repo.sources.get('src_1')).toMatchObject({ name: 'resume.txt', kind: 'resume' })
     const recs = await repo.records.all()
     expect(recs).toHaveLength(fixture.records.length)
@@ -73,7 +73,7 @@ describe('addSourceAndRead', () => {
       prov: { quote: 'VP of Everything at Globex 2019' }
     }]))
     const res = await addSourceAndRead(repo, rt, source())
-    expect(res).toEqual({ added: fixture.records.length, dropped: 1, skipped: 0 })
+    expect(res).toEqual({ added: fixture.records.length, dropped: 1, skipped: 0, fields: 0 })
     const recs = await repo.records.all()
     expect(JSON.stringify(recs)).not.toContain('Globex')
   })
@@ -108,7 +108,7 @@ describe('addSourceAndRead', () => {
     await repo.records.put(existing({ id: 'r1', kind: 'skill', name: '  sql ', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } }))
     await repo.records.put(existing({ id: 'r2', kind: 'education', school: 'LAKESHORE university', degree: ' bsc', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } }))
     const res = await addSourceAndRead(repo, rt, source())
-    expect(res).toEqual({ added: fixture.records.length - 2, dropped: 0, skipped: 2 })
+    expect(res).toEqual({ added: fixture.records.length - 2, dropped: 0, skipped: 2, fields: 0 })
     const recs = await repo.records.all()
     expect(recs.filter((r) => r.kind === 'skill' && r.name.trim().toLowerCase() === 'sql')).toHaveLength(1)
     expect(recs.filter((r) => r.kind === 'education' && (r as Education).degree === 'BSc')).toHaveLength(0)
@@ -118,7 +118,7 @@ describe('addSourceAndRead', () => {
     const { rt, repo } = setup()
     await addSourceAndRead(repo, rt, source())
     const again = await addSourceAndRead(repo, rt, source({ id: 'src_2' }))
-    expect(again).toEqual({ added: 0, dropped: 0, skipped: fixture.records.length })
+    expect(again).toEqual({ added: 0, dropped: 0, skipped: fixture.records.length, fields: 0 })
     expect(await repo.records.all()).toHaveLength(fixture.records.length)
   })
 

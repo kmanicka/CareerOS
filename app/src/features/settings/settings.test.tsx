@@ -212,12 +212,12 @@ describe('Settings', () => {
     })
     it('explains links and LinkedIn in the artifact when the browser is not available', async () => {
       open({ kind: 'artifact' })
-      expect(await screen.findByText('Reading links works when CareerOS is open in a Claude chat window, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+      expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
     })
     it('does not say it in the local view', async () => {
       open()
       await screen.findByText('Privacy')
-      expect(screen.queryByText(/works when CareerOS is open in a Claude chat window/)).toBeNull()
+      expect(screen.queryByText(/works when CareerOS is open in a chat in the Claude desktop app/)).toBeNull()
     })
   })
 })
