@@ -28,8 +28,7 @@ const files = []
   for (const n of readdirSync(d)) {
     const p = join(d, n)
     if (statSync(p).isDirectory()) walk(p)
-    else if (/\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts'))
-      files.push(p)
+    else if (/\.(ts|tsx)$/.test(n) && !/\.test\.tsx?$/.test(n) && !n.endsWith('.d.ts')) files.push(p)
   }
 })(SRC)
 
