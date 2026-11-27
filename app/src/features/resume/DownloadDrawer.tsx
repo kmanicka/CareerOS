@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react'
 import { toDocx } from '../../export/resumeDocx'
 import { toPdf } from '../../export/resumePdf'
 import { fileNameFor, type ResumePage } from '../../export/resumeModel'
+import { LibraryLoadError } from '../../libs'
 import type { Runtime } from '../../runtime/types'
 import { Button, Drawer } from '../../ui'
 
 export const NOT_STARTED = "The download didn't start. Try again."
+export const NO_MAKER = "CareerOS couldn't load what it needs to make this file. Check your connection and try again."
 export const TWO_PAGES = 'This runs over two pages. Remove a few lines.'
 export const NO_PDF_NAME = "PDF can't show some characters in your name. Download Word instead."
 export const confirmCount = (n: number) => `${n} ${n === 1 ? 'line needs' : 'lines need'} confirming before you send this`
@@ -52,8 +54,8 @@ export function DownloadDrawer({
       }
       if (await rt.files.save(name, blob)) setSaved(name)
       else setMessage(NOT_STARTED)
-    } catch {
-      setMessage(NOT_STARTED)
+    } catch (e) {
+      setMessage(e instanceof LibraryLoadError ? NO_MAKER : NOT_STARTED)
     } finally {
       setBusy(false)
     }

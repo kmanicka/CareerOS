@@ -1,0 +1,73 @@
+// The built release (release/ served by scripts/preview-release.mjs), with pdf.js, mammoth, docx and pdf-lib
+// loading from jsDelivr. Needs network access: run with npm run e2e:release, not part of npm run e2e.
+import { readFileSync } from 'node:fs'
+import { expect, test, type Page } from '@playwright/test'
+import { fixture, fixturePath, seedScript } from './seed'
+
+const POSTING = fixture('postings/acme-senior-pm.txt')
+const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, name })
+
+function watch(page: Page) {
+  const errors: string[] = []
+  const cdn: string[] = []
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('pageerror', (e) => errors.push(String(e)))
+  page.on('response', (r) => { if (r.url().startsWith('https://cdn.jsdelivr.net/') && r.ok()) cdn.push(r.url()) })
+  return { errors, cdn }
+}
+
+test('the release boots to the first-run screen with no console errors', async ({ page }) => {
+  const seen = watch(page)
+  await page.goto('/')
+  await expect(page).toHaveTitle('CareerOS')
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  expect(seen.errors).toEqual([])
+})
+
+test('the release reads a PDF and a Word file and makes Word and PDF files through the CDN libraries', async ({ page }) => {
+  const seen = watch(page)
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/')
+
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await expect(h1(page, 'Add your resume')).toBeVisible()
+  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
+
+  await expect(h1(page, 'Add one job')).toBeVisible()
+  await page.getByLabel('Paste the job posting').fill(POSTING)
+  await page.getByRole('button', { name: 'Read pasted posting' }).click()
+  await expect(page).toHaveURL(/#\/targets\/tgt_/)
+  await expect(page.getByText('Apply, with a referral')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Build resume' }).click()
+  await expect(page.locator('.rlines > *').nth(4)).toBeVisible()
+  await page.getByRole('button', { name: 'Download', exact: true }).click()
+  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Word' }).click()])
+  expect(word.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
+  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()])
+  expect(pdf.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.pdf')
+  const bytes = async (d: typeof word) => readFileSync(await d.path())
+  expect((await bytes(word)).subarray(0, 2).toString('latin1')).toBe('PK') // a Word file is a zip
+  expect((await bytes(pdf)).subarray(0, 5).toString('latin1')).toBe('%PDF-')
+  await page.keyboard.press('Escape')
+
+  await page.goto('/#/profile')
+  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.docx'))
+  await expect(page.getByText(/from resume\.docx/)).toBeVisible()
+
+  for (const lib of ['pdfjs-dist@', 'pdf.worker.min.mjs', 'mammoth@', 'docx@', 'pdf-lib@']) {
+    expect(seen.cdn.some((u) => u.includes(lib)), `no successful jsDelivr load of ${lib}`).toBe(true)
+  }
+  expect(seen.errors).toEqual([])
+})
+
+test('with jsDelivr blocked, reading a PDF says so plainly', async ({ page }) => {
+  await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort())
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Skip for now' }).click()
+  await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
+  await expect(page.getByText("CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead.")).toBeVisible()
+  await expect(h1(page, 'Add your resume')).toBeVisible()
+})

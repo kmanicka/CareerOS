@@ -1,3 +1,4 @@
+import { loadPdfLib } from '../libs'
 import type { ResumePage } from './resumeModel'
 
 export type PdfResult = { ok: true; blob: Blob; pages: number } | { ok: false; reason: 'unsupported-characters' }
@@ -15,7 +16,7 @@ const INDENT = 14
  * Returns `unsupported-characters` when any character is outside what the standard font can write.
  */
 export async function toPdf(page: ResumePage): Promise<PdfResult> {
-  const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib')
+  const { PDFDocument, StandardFonts, rgb } = await loadPdfLib()
   const pdf = await PDFDocument.create()
   const regular = await pdf.embedFont(StandardFonts.TimesRoman)
   const bold = await pdf.embedFont(StandardFonts.TimesRomanBold)

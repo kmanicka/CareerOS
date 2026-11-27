@@ -16,6 +16,7 @@ import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDraft
 
 export { MAX_CHARS, MIN_CHARS }
 export const COULD_NOT_READ = "We couldn't read text from this file"
+export const NO_READER = "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
 export { LINK_FAILED, SAVE_FAILED }
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 
@@ -174,7 +175,8 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         set({ busy: true, notice: null, summary: null })
         const r = await extractText(file)
         if (!r.ok) {
-          const text = r.reason === 'unsupported' ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
+          const text = r.reason === 'no-reader' ? NO_READER
+            : r.reason === 'unsupported' ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
             : r.reason === 'too-large' ? TOO_LONG
               : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
           set({ busy: false, notice: { tone: 'error', text } })

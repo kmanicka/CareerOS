@@ -1,11 +1,12 @@
 // Turns a dropped file into plain text, entirely in the browser.
 // PDF and Word readers are loaded on demand so they do not slow the first paint.
 
+import { LibraryLoadError, loadMammoth, loadPdfjs } from '../libs'
 import { MAX_CHARS, MIN_CHARS } from './pageText'
 
 export type ExtractResult =
   | { ok: true; text: string }
-  | { ok: false; reason: 'no-text' | 'unsupported' | 'too-large' }
+  | { ok: false; reason: 'no-text' | 'unsupported' | 'too-large' | 'no-reader' }
 
 const MAX_BYTES = 10 * 1024 * 1024
 
@@ -35,11 +36,7 @@ function readBytes(file: File): Promise<ArrayBuffer> {
 }
 
 async function pdfToText(bytes: ArrayBuffer): Promise<string> {
-  const pdfjs = await import('pdfjs-dist/build/pdf.mjs')
-  // No worker file in a single-page artifact: hand pdf.js its worker code directly
-  // so it runs on the main thread instead of fetching a separate script.
-  const worker = await import('pdfjs-dist/build/pdf.worker.mjs')
-  ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker
+  const pdfjs = await loadPdfjs()
   const task = pdfjs.getDocument({
     data: new Uint8Array(bytes),
     verbosity: 0,
@@ -106,8 +103,7 @@ function assemblePage(items: PdfItem[]): string {
 }
 
 async function docxToText(bytes: ArrayBuffer): Promise<string> {
-  const mammoth = await import('mammoth')
-  const m = (mammoth as unknown as { default?: typeof mammoth }).default ?? mammoth
+  const m = await loadMammoth()
   // The browser build reads `arrayBuffer`; the Node build (used under tests) reads `buffer`.
   const r = await m.extractRawText({ arrayBuffer: bytes, buffer: bytes } as { arrayBuffer: ArrayBuffer })
   return r.value
@@ -133,7 +129,8 @@ export async function extractText(file: File): Promise<ExtractResult> {
       if (kind === 'pdf') raw = await pdfToText(bytes)
       else if (kind === 'docx') raw = await docxToText(bytes)
       else raw = new TextDecoder('utf-8').decode(bytes)
-    } catch {
+    } catch (e) {
+      if (e instanceof LibraryLoadError) return { ok: false, reason: 'no-reader' } // offline or blocked
       return { ok: false, reason: 'no-text' } // corrupt or password-protected
     }
     const text = tidy(raw)

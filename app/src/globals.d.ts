@@ -1,4 +1,6 @@
 declare const __APP_VERSION__: string
+/** True in the release build: the four heavy libraries load from jsDelivr (see src/libs.ts). */
+declare const __LIBS_FROM_CDN__: boolean
 
 // pdf.js ships types only for its package root; the build files share the same API.
 declare module 'pdfjs-dist/build/pdf.mjs' {

@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "build:artifact": "node scripts/build-artifact.mjs",
     "fixtures": "node scripts/make-fixtures.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "preview:release": "node scripts/preview-release.mjs",
+    "e2e:release": "playwright test --config playwright.release.config.ts",
+    "package:plugin": "node ../plugin/package.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",

@@ -1,3 +1,4 @@
+import { loadDocx } from '../libs'
 import type { ResumePage } from './resumeModel'
 
 const FONT = 'Georgia'
@@ -9,7 +10,7 @@ const BULLETS = 'bullets'
  * No tables, text boxes, columns, images, headers or footers: applicant systems misread them.
  */
 export async function toDocx(page: ResumePage): Promise<Blob> {
-  const { AlignmentType, Document, HeadingLevel, LevelFormat, Packer, Paragraph, TextRun } = await import('docx')
+  const { AlignmentType, Document, HeadingLevel, LevelFormat, Packer, Paragraph, TextRun } = await loadDocx()
   const clean = (s: string) => s.replace(/\s+/g, ' ').trim()
   const para = (text: string, after = 80) => new Paragraph({ spacing: { after }, children: [new TextRun(clean(text))] })
 
