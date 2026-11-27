@@ -1,6 +1,0 @@
-Data Science Manager — Peakline Retail (Denver or remote)
-Lead a team of 6 data scientists working on pricing and demand.
-- 3+ years of people management experience (required)
-- Expert in forecasting and Python (required)
-- Experience setting team goals and running reviews (required)
-- Retail or consumer goods experience (preferred)

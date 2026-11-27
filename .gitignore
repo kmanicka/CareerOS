@@ -1,9 +1,6 @@
 my-trial/
 .DS_Store
-__pycache__/
-.venv/
 node_modules/
-**/shared/vendor/
 **/dist/
 .superpowers/
 app/out/
