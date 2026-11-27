@@ -5,6 +5,7 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
+import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { LINK_FAILED, SAVE_FAILED } from '../messages'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
@@ -42,20 +43,16 @@ export interface Notice {
   tone: 'info' | 'error'
   text: string
 }
-export interface ProfileState {
+export interface ProfileState extends AsyncSlice<Notice | null> {
   records: Rec[]
   sources: Source[]
-  loaded: boolean
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
-  busy: boolean
-  notice: Notice | null
   summary: string | null
   /** How many of Claude's suggestions the last read left out because their words were not in the source. */
   dropped: number
   /** Plain words about a read that is under way, such as "Reading experience…". */
   progress: string | null
-  saveError: string | null
   handOpen: boolean
   load(): Promise<void>
   addFile(file: File): Promise<boolean>
@@ -66,7 +63,6 @@ export interface ProfileState {
   confirm(ids: Id[]): Promise<boolean>
   reject(id: Id): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
-  dismissSaveError(): void
   setHandOpen(open: boolean): void
 }
 
@@ -112,48 +108,28 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       return src
     }
 
+    const ctx = { set, refresh, saveFailed: SAVE_FAILED }
     // Runs a write. On failure the screen is re-read so it matches what is stored.
-    async function write(fn: () => Promise<void>): Promise<boolean> {
-      set({ busy: true })
-      try {
-        await fn()
-        set({ saveError: null })
-        return true
-      } catch {
-        set({ saveError: SAVE_FAILED })
-        return false
-      } finally {
-        try {
-          await refresh()
-        } catch {
-          /* the banner already says it did not save */
-        }
-        set({ busy: false })
-      }
+    const write = (fn: () => Promise<void>) => runSave(ctx, fn)
+
+    // Claude's errors become a notice, and the hand form opens so the person can add it themselves.
+    function aiError(e: unknown): boolean {
+      if (!(e instanceof AiError)) return false
+      const text = aiNotice(e.code)
+      if (text) set({ notice: { tone: 'error', text }, handOpen: true })
+      return true
     }
 
-    async function read(name: string, text: string): Promise<boolean> {
-      set({ busy: true, notice: null, summary: null, dropped: 0 })
+    function read(name: string, text: string): Promise<boolean> {
       const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
-      let ok = false
-      try {
-        const digest = await addSourceAndRead(repo, rt, source)
-        set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, saveError: null })
-        ok = true
-      } catch (e) {
-        if (e instanceof AiError) {
-          const text = aiNotice(e.code)
-          if (text) set({ notice: { tone: 'error', text }, handOpen: true })
-        } else set({ saveError: SAVE_FAILED })
-      } finally {
-        try {
-          await refresh()
-        } catch {
-          /* nothing more to do */
-        }
-        set({ busy: false })
-      }
-      return ok
+      return runSave(
+        ctx,
+        async () => {
+          const digest = await addSourceAndRead(repo, rt, source)
+          set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields })
+        },
+        { start: { notice: null, summary: null, dropped: 0 }, handle: aiError }
+      )
     }
 
     // Runs a read that begins with a page: fetch it, then save and read it. Page errors and save errors say different things.
@@ -162,49 +138,38 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       finish: (source: Source) => Promise<string>,
       unavailable: string = LINK_NEEDS_APP
     ): Promise<boolean> {
-      set({ busy: true, notice: null, summary: null, dropped: 0 })
-      let ok = false
-      try {
-        let source: Source | null
-        try {
-          source = await fetch()
-        } catch (e) {
-          const msg = e instanceof Error ? e.message : ''
-          const text =
-            e instanceof SignInError
-              ? SIGN_IN_MESSAGE
-              : msg === 'browser-unavailable'
-                ? unavailable
-                : e instanceof Stopped
-                  ? 'Stopped. Nothing was added.'
-                  : e instanceof PageTextError
-                    ? e.message
-                    : e instanceof LinkedInReadError
-                      ? msg
-                      : LINK_FAILED
-          set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
-          return false
-        }
-        if (!source) return false
-        try {
-          set({ summary: await finish(source), saveError: null })
-          ok = true
-        } catch (e) {
-          if (e instanceof AiError) {
-            const text = aiNotice(e.code)
-            if (text) set({ notice: { tone: 'error', text }, handOpen: true })
-          } else set({ saveError: SAVE_FAILED })
-        }
-      } finally {
-        running = null
-        try {
-          await refresh()
-        } catch {
-          /* nothing more to do */
-        }
-        set({ busy: false, progress: null })
-      }
-      return ok
+      return runSave(
+        ctx,
+        async () => {
+          try {
+            let source: Source | null
+            try {
+              source = await fetch()
+            } catch (e) {
+              const msg = e instanceof Error ? e.message : ''
+              const text =
+                e instanceof SignInError
+                  ? SIGN_IN_MESSAGE
+                  : msg === 'browser-unavailable'
+                    ? unavailable
+                    : e instanceof Stopped
+                      ? 'Stopped. Nothing was added.'
+                      : e instanceof PageTextError
+                        ? e.message
+                        : e instanceof LinkedInReadError
+                          ? msg
+                          : LINK_FAILED
+              set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
+              return false
+            }
+            if (!source) return false
+            set({ summary: await finish(source) })
+          } finally {
+            running = null
+          }
+        },
+        { start: { notice: null, summary: null, dropped: 0 }, end: { progress: null }, handle: aiError }
+      )
     }
 
     async function readLinkedInProfile(vanityUrl: string): Promise<boolean> {
@@ -240,24 +205,15 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     }
 
     return {
+      ...asyncSlice(set),
       records: [],
       sources: [],
-      loaded: false,
       loadError: false,
-      busy: false,
-      notice: null,
       summary: null,
       dropped: 0,
       progress: null,
-      saveError: null,
       handOpen: false,
-      async load() {
-        try {
-          await refresh()
-        } catch {
-          set({ loadError: true })
-        }
-      },
+      load: withLoad(ctx),
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
         let r: Awaited<ReturnType<typeof extractText>>
@@ -343,7 +299,6 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           for (const id of ids) await repo.setReview(id, 'confirmed')
         }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
-      dismissSaveError: () => set({ saveError: null }),
       save: (kind, values, id) =>
         write(async () => {
           const fields = fieldsOf(kind, values)
