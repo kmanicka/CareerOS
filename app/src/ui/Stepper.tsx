@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import './Stepper.css'
 
 export function Stepper({ steps, current }: { steps: string[]; current: number }) {
   return (

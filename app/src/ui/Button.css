@@ -1,0 +1,67 @@
+/* ───────── buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 13px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--rule-strong);
+  background: var(--sheet);
+  cursor: pointer;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.btn:hover {
+  background: var(--sunk);
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.btn.primary {
+  background: var(--pine);
+  border-color: var(--pine);
+  color: var(--on-pine);
+}
+.btn.primary:hover:not(:disabled) {
+  background: var(--pine-hover);
+  border-color: var(--pine-hover);
+}
+.btn.ghost {
+  border-color: transparent;
+  background: none;
+  color: var(--graphite);
+}
+.btn.ghost:hover:not(:disabled) {
+  background: var(--sunk);
+  color: var(--ink);
+}
+.btn.danger {
+  color: var(--redline);
+}
+.btn.lg {
+  height: 40px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  background: none;
+  color: var(--graphite);
+  cursor: pointer;
+  flex: none;
+}
+.icon-btn:hover {
+  background: var(--sunk);
+  color: var(--ink);
+}

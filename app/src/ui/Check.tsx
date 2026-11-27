@@ -1,4 +1,5 @@
 import { fieldClass } from './Field'
+import './Check.css'
 
 export function Check({
   label,

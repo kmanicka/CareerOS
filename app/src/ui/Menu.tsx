@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
+import './Menu.css'
 
 const CloseCtx = createContext<() => void>(() => {})
 

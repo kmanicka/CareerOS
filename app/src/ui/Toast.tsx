@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import './Toast.css'
 
 type Item = { id: number; message: string }
 let items: Item[] = []

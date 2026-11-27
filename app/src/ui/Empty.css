@@ -1,0 +1,19 @@
+.empty {
+  border: 1px dashed var(--rule-strong);
+  border-radius: var(--r-lg);
+  padding: 36px;
+  text-align: center;
+  color: var(--graphite);
+}
+.empty p {
+  margin: 0 0 14px;
+}
+.empty-title {
+  font-family: var(--serif);
+  font-size: 18px;
+  color: var(--ink);
+}
+.empty .empty-body {
+  max-width: 44ch;
+  margin: -6px auto 14px;
+}

@@ -1,4 +1,5 @@
 import { wordDiff } from './wordDiff'
+import './Redline.css'
 
 export function Redline({ before, after, clamp }: { before: string; after: string; clamp?: boolean }) {
   if (!before && !after)

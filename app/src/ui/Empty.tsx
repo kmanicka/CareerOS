@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import './Empty.css'
 
 export function Empty({ title, action, children }: { title: string; action?: ReactNode; children?: ReactNode }) {
   return (
