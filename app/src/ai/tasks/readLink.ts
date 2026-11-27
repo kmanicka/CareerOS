@@ -1,8 +1,9 @@
 import type { z } from 'zod'
 import { asData } from '../../honesty/checks'
-import type { Source } from '../../model/types'
+import { urlWritten } from '../../honesty/draftGate'
+import type { DraftRec, Source } from '../../model/types'
 import type { Task } from '../task'
-import { AnswerSchema, cleanDrafts, urlWritten, type DraftRec } from './readResume'
+import { AnswerSchema, cleanDrafts } from './readResume'
 
 const RULES = [
   'Read the web page below and list what it states about the person who owns it, as records. Extract only what is written; add nothing.',

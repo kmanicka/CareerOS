@@ -63,6 +63,11 @@ export interface Achievement extends Base {
   numbers: string[]
 }
 export type Rec = Person | Position | Education | Credential | Skill | Link | Achievement
+/** A record as Claude proposes it: no ids, no source, no review, and a quote. */
+type Draft<R> = R extends Rec
+  ? Omit<R, 'id' | 'updatedAt' | 'prov' | 'positionId'> & { prov: { quote: string }; positionRef?: number }
+  : never
+export type DraftRec = Draft<Rec>
 export type ReqTier = 'gate' | 'core' | 'listed' | 'boilerplate'
 export interface Requirement {
   id: Id
