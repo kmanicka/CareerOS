@@ -1,6 +1,5 @@
-import { AiError } from '../../ai/errors'
 import { runTask } from '../../ai/task'
-import { fitsPrompt } from '../../ai/size'
+import { assertFits } from '../../ai/size'
 import {
   checkEdits,
   writeLinkedInEdits,
@@ -154,7 +153,7 @@ export async function buildEdits(repo: Repo, rt: Runtime): Promise<{ stale: bool
   const records = await repo.records.all()
   if (usable(records).length === 0) throw new FitError('no-profile', NO_PROFILE)
   const input = inputFor(snap, targets, records)
-  if (!(await fitsPrompt(rt, writeLinkedInEdits.prompt(input)))) throw new AiError('too-long')
+  await assertFits(rt, writeLinkedInEdits.prompt(input))
   const answer = await runTask(rt, writeLinkedInEdits, input)
 
   const now = await readSnapshot(repo)

@@ -2,7 +2,7 @@ import { AiError } from '../../ai/errors'
 import { assessFit, cap, tierFor, type FitAnswer } from '../../ai/tasks/assessFit'
 import { readPosting } from '../../ai/tasks/readPosting'
 import { runTask } from '../../ai/task'
-import { byteLength, fitsPrompt, MAX_SOURCE_BYTES } from '../../ai/size'
+import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -70,7 +70,7 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const records = usable(await repo.records.all())
   if (records.length === 0) throw new FitError('no-profile', NO_PROFILE)
   const input = { target, records, direction: await repo.direction() }
-  if (!(await fitsPrompt(rt, assessFit.prompt(input)))) throw new AiError('too-long')
+  await assertFits(rt, assessFit.prompt(input))
   const answer: FitAnswer = await runTask(rt, assessFit, input)
 
   // Claude can take a minute. The person may have changed or removed the job meanwhile, so work from what is stored now.
@@ -110,7 +110,7 @@ export async function readPastedPosting(
     addedAt: target.addedAt
   }
   const fresh = { ...source, text }
-  if (!(await fitsPrompt(rt, readPosting.prompt({ source: fresh })))) throw new AiError('too-long')
+  await assertFits(rt, readPosting.prompt({ source: fresh }))
   const read = await runTask(rt, readPosting, { source: fresh })
   const now = await repo.targets.get(targetId)
   if (!now) return undefined

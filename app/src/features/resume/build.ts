@@ -1,7 +1,6 @@
-import { AiError } from '../../ai/errors'
 import { checkLines, writeResume } from '../../ai/tasks/writeResume'
 import { runTask } from '../../ai/task'
-import { fitsPrompt } from '../../ai/size'
+import { assertFits } from '../../ai/size'
 import { versionsFor } from '../../export/resumeModel'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -36,7 +35,7 @@ export async function buildResume(
   const records = await repo.records.all()
   if (usable(records).length === 0) throw new FitError('no-profile', NO_PROFILE)
   const input = { target, fit, records }
-  if (!(await fitsPrompt(rt, writeResume.prompt(input)))) throw new AiError('too-long')
+  await assertFits(rt, writeResume.prompt(input))
   const answer = await runTask(rt, writeResume, input)
 
   // Claude can take a minute. The job may be gone and the records may have changed, so check again against what is stored now.
