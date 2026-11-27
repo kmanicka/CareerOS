@@ -189,7 +189,10 @@ describe('education and credentials are written from the records every time', ()
     expect(pageText(layout(old, RESUME_RECORDS))).not.toContain('PhD')
   })
   it('counts the unconfirmed ones for the download and marks them from the current review state', () => {
-    expect(needConfirming(noStored, RESUME_RECORDS)).toBe(arrange(DOC, RESUME_RECORDS).sections.flatMap((x) => x.groups.flatMap((g) => g.lines)).filter((l) => l.line.needsConfirm).length)
+    const a = arrange(DOC, RESUME_RECORDS)
+    const lines = a.sections.flatMap((x) => x.groups.flatMap((g) => g.lines)).filter((l) => l.line.needsConfirm).length
+    const headings = a.sections.flatMap((x) => x.groups).filter((g) => g.needsConfirm).length
+    expect(needConfirming(noStored, RESUME_RECORDS)).toBe(lines + headings + (a.headerNeedsConfirm ? 1 : 0))
     const confirmed = withRec('rec_edu_mba', { prov: { sourceId: 's', quote: 'x', review: 'confirmed' } })
     expect(needConfirming(noStored, confirmed)).toBe(needConfirming(noStored, RESUME_RECORDS) - 1)
   })
@@ -299,5 +302,40 @@ describe('the Word file takes any name', () => {
   it('writes the name that the PDF cannot', async () => {
     const page = layout(DOC, withRec('rec_person', { name: 'Nguyễn Văn 王' }))
     expect(await readBack(await toDocx(page), 'resume.docx')).toContain('Nguyễn Văn 王')
+  })
+})
+
+describe('the header and the position headings are checked too (review A, findings 1 and 3)', () => {
+  const at = (iso: string) => iso
+  const link = (id: string, url: string, review: Rec['prov']['review'], updatedAt: string): Rec =>
+    ({ id, kind: 'link', label: id, url, prov: { sourceId: 's', quote: 'x', review }, updatedAt: at(updatedAt) })
+  const base = RESUME_RECORDS.filter((r) => r.kind !== 'link')
+  it('shows only confirmed links, the first two by when they were saved', () => {
+    const recs = [...base,
+      link('z_new', 'https://new.example.test', 'confirmed', '2026-11-05T00:00:00.000Z'),
+      link('a_unrev', 'https://unreviewed.example.test', 'unreviewed', '2026-10-01T00:00:00.000Z'),
+      link('m_old', 'https://old.example.test', 'confirmed', '2026-10-02T00:00:00.000Z'),
+      link('b_mid', 'https://mid.example.test', 'confirmed', '2026-10-03T00:00:00.000Z'),
+      link('c_rej', 'https://rejected.example.test', 'rejected', '2026-09-01T00:00:00.000Z')
+    ]
+    expect(layout(DOC, recs).contact).toBe('Austin, TX · jordan.rivera@example.com · +1 512 555 0147 · https://old.example.test · https://mid.example.test')
+  })
+  it('counts an unreviewed person record as one item to confirm, and marks the header', () => {
+    const recs = withRec('rec_person', { prov: { sourceId: 's', quote: 'x', review: 'unreviewed' } })
+    expect(arrange(DOC, recs).headerNeedsConfirm).toBe(true)
+    expect(arrange(DOC, RESUME_RECORDS).headerNeedsConfirm).toBe(false)
+    expect(needConfirming(DOC, recs)).toBe(needConfirming(DOC, RESUME_RECORDS) + 1)
+  })
+  it('marks and counts a heading built from an unreviewed position', () => {
+    const groups = arrange(DOC, RESUME_RECORDS).sections.find((x) => x.section === 'experience')!.groups
+    expect(groups.map((g) => [g.positionId, g.needsConfirm])).toEqual([
+      ['rec_pos_senior', true], ['rec_pos_growth', false], ['rec_pos_dash', true]
+    ])
+    const confirmed = withRec('rec_pos_senior', { prov: { sourceId: 's', quote: 'x', review: 'confirmed' } })
+    expect(needConfirming(DOC, confirmed)).toBe(needConfirming(DOC, RESUME_RECORDS) - 1)
+  })
+  it('counts a heading even when its position has no lines (the heading still reaches the file)', () => {
+    const empty = { ...DOC, lines: [] }
+    expect(needConfirming(empty, RESUME_RECORDS)).toBe(2 + codeLines(RESUME_RECORDS).filter((l) => l.needsConfirm).length)
   })
 })

@@ -54,7 +54,7 @@ export function createRepo(store: Runtime['store']): Repo {
     async setReview(recordId, review) {
       const rec = await records.get(recordId)
       if (!rec) return
-      await records.put({ ...rec, prov: { ...rec.prov, review } })
+      await records.put({ ...rec, updatedAt: new Date().toISOString(), prov: { ...rec.prov, review } })
     },
     async removeSource(sourceId) {
       for (const r of await records.all()) if (r.prov.sourceId === sourceId) await records.remove(r.id)

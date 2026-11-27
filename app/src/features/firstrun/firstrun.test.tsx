@@ -120,6 +120,21 @@ describe('first run', () => {
     })
   })
 
+  describe('when Claude suggests something the resume does not say', () => {
+    it('stays on step two, says how many were left out, and offers to add them by hand', async () => {
+      const answer = clone(resumeAnswer) as { records: Record<string, unknown>[] }
+      answer.records.push({ kind: 'skill', name: 'Kubernetes', prov: { quote: 'SQL' } })
+      const { repo } = await open({ ...GOOD, readResume: answer as never }, (r) => r.setDirection(D))
+      paste('Paste your resume', RESUME, 'Read pasted text')
+      expect(await screen.findByText(/1 was left out because its words aren't in your resume\./)).toBeTruthy()
+      expect((await h1()).textContent).toBe('Add your resume')
+      expect(JSON.stringify(await repo.records.all())).not.toContain('Kubernetes')
+      expect(screen.getByRole('button', { name: 'Add by hand' })).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+      await waitFor(async () => expect((await h1()).textContent).toBe('Add one job'))
+    })
+  })
+
   describe('without Claude', () => {
     it('step two shows the notice and can be done by hand', async () => {
       const { repo } = await open(DOWN, (r) => r.setDirection(D))

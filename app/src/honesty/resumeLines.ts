@@ -53,7 +53,7 @@ export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
 }
 
 const BANNED = [
-  'results-driven', 'passionate', 'dynamic', 'synergy', 'seasoned', 'visionary', 'guru', 'ninja', 'rockstar',
+  'results-driven', 'passionate', 'synergy', 'seasoned', 'visionary', 'guru', 'ninja', 'rockstar',
   'proven track record', 'detail-oriented', 'team player', 'hard-working', 'go-getter'
 ]
 // A hyphen may be a space, and the word must stand alone.

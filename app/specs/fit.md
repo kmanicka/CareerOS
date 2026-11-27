@@ -9,7 +9,7 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 
 ## The answer is checked
 - Every requirement gets exactly one item. An item for an unknown requirement is dropped; of duplicates the first is kept; a requirement the answer left out is added as "New to you" with the note "Not assessed".
-- Record ids that do not exist or are rejected are removed. A "met", "partly" or "transferable" item left with no record becomes "new".
+- Record ids that do not exist or are rejected are removed. A "met", "partly" or "transferable" item left with no record becomes "new", and its note becomes "Not shown in your profile." If the verdict's reason speaks of such a requirement, the reason becomes the plain sentence for that verdict ("This looks worth applying to." and so on).
 - Gaps are requirements that are "new" or "partly", never standard wording. Claude's own list of gaps is ignored. Order: a failed must-have first, then core, then also listed; within a group, "new" before "partly". At most three.
 - A must-have (gate) that is "new" is a failed gate. It forces the verdict "skip". If the reason does not speak of it, the reason becomes "This job requires <requirement>, and nothing in your profile shows it."
 - The reason and each note are at most 240 characters, cut at a word boundary with an ellipsis. A note with a percentage, a count out of a total, the word score, "match rate" or ATS is replaced by nothing; such a reason by "This looks worth applying to." / "This looks worth applying to if someone there can refer you." / "This one doesn't fit well enough to be worth your time."
@@ -20,7 +20,7 @@ Plain-words behaviour for the cases the tests cover. Claude only reads and propo
 - Standard wording is collapsed, never counted and never a gap.
 - At most three gaps are listed under "Work on these".
 - No percentage, score, bar or count out of a total appears anywhere.
-- The screen shows the latest read with "Read on <date>" and a "Read again" button. Each read is kept. When any record changed after the read, the screen says "Your profile has changed since this read."
+- The screen shows the latest read with "Read on <date>" and a "Read again" button. Each read is kept. When any record changed after the read (confirming or rejecting a record counts as a change), or a record the read rests on was removed or rejected, the screen says "Your profile has changed since this read." A rejected record is never listed under "What supports this".
 
 ## What it does to the job
 - Claude can take a minute, so after it answers the job is read again. If it was removed meanwhile, nothing is saved. Otherwise the read is saved, and the job is changed only if its stored tier was set by the app, and then only its tier, reason and next step; anything the person changed meanwhile (status, contact, tier) stays. Reading pasted posting text likewise changes only requirements, questions and empty company, role, location, pay and date.

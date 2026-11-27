@@ -28,6 +28,8 @@ export interface ProfileState {
   busy: boolean
   notice: Notice | null
   summary: string | null
+  /** How many of Claude's suggestions the last read left out because their words were not in the source. */
+  dropped: number
   /** Plain words about a read that is under way, such as "Reading experience…". */
   progress: string | null
   saveError: string | null
@@ -90,12 +92,12 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     }
 
     async function read(name: string, text: string): Promise<boolean> {
-      set({ busy: true, notice: null, summary: null })
+      set({ busy: true, notice: null, summary: null, dropped: 0 })
       const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
       let ok = false
       try {
         const digest = await addSourceAndRead(repo, rt, source)
-        set({ summary: describeRead(name, digest), saveError: null })
+        set({ summary: describeRead(name, digest), dropped: digest.dropped, saveError: null })
         ok = true
       } catch (e) {
         if (e instanceof AiError) set({ notice: { tone: 'error', text: aiMessage(e.code) }, handOpen: true })
@@ -113,7 +115,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       fetch: () => Promise<Source | null>,
       finish: (source: Source) => Promise<string>
     ): Promise<boolean> {
-      set({ busy: true, notice: null, summary: null })
+      set({ busy: true, notice: null, summary: null, dropped: 0 })
       let ok = false
       try {
         let source: Source | null
@@ -160,6 +162,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         async (source) => {
           await repo.sources.put(source)
           const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
+          set({ dropped: digest.dropped })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
@@ -169,7 +172,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     }
 
     return {
-      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, progress: null, saveError: null, handOpen: false,
+      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, dropped: 0, progress: null, saveError: null, handOpen: false,
       load: refresh,
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
@@ -208,7 +211,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         if (link.linkedin) return readLinkedInProfile(link.linkedin.url)
         return readFromLink(
           () => readPageSource(rt, link.url, link.host),
-          async (source) => describeRead(source.name, await addLinkSource(repo, rt, source), 'that page')
+          async (source) => {
+            const digest = await addLinkSource(repo, rt, source)
+            set({ dropped: digest.dropped })
+            return describeRead(source.name, digest, 'that page')
+          }
         )
       },
       async addPage(text) {
@@ -220,7 +227,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ notice: { tone: 'error', text: e.message }, summary: null })
           return false
         }
-        return readFromLink(async () => source, async (src) => describeRead(src.name, await addLinkSource(repo, rt, src), 'that page'))
+        return readFromLink(async () => source, async (src) => {
+          const digest = await addLinkSource(repo, rt, src)
+          set({ dropped: digest.dropped })
+          return describeRead(src.name, digest, 'that page')
+        })
       },
       cancelImport: () => running?.abort(),
       confirm: (ids) => write(async () => { for (const id of ids) await repo.setReview(id, 'confirmed') }),

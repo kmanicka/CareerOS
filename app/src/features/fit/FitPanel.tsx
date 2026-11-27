@@ -8,7 +8,7 @@ type Item = FitRead['items'][number]
 
 function Supports({ req, item, records }: { req: Requirement; item: Item; records: Rec[] }) {
   const [open, setOpen] = useState(false)
-  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r)
+  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r && r.prov.review !== 'rejected')
   if (mine.length === 0) return null
   return (
     <div className="stack-tight">

@@ -12,7 +12,8 @@ import posting from '../../../fixtures/ai/readPosting.acme.json'
 import { App } from '../../App'
 import { TargetsScreen } from '../targets'
 import { RECORDS, TARGET } from './fitFixtures'
-import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, TargetScreen, nextStepFor, readPastedPosting, runFit } from './index'
+import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, TargetScreen, nextStepFor, profileChanged, readPastedPosting, runFit } from './index'
+import { labelOf } from '../profile/recordFields'
 
 afterEach(() => { cleanup(); location.hash = '' })
 
@@ -293,6 +294,31 @@ describe('re-reading', () => {
     await repo.records.put({ ...RECORDS[5], updatedAt: new Date(Date.now() + 60_000).toISOString() })
     mount()
     expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
+  })
+  it('notes a change when a record the read rests on is rejected or removed, and stops listing it as support', async () => {
+    const { mount, repo } = await setup()
+    mount()
+    await readFit()
+    const fit = (await repo.fitReads.all())[0]
+    const cited = fit.items.flatMap((i) => i.recordIds)[0]
+    const rec = (await repo.records.get(cited))!
+    cleanup()
+    // rejected, with the old time kept, so only the rejection can show the change
+    await repo.records.put({ ...rec, prov: { ...rec.prov, review: 'rejected' } })
+    mount()
+    expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
+    for (const b of screen.queryAllByRole('button', { name: /^What supports/ })) fireEvent.click(b)
+    expect(screen.queryAllByRole('list', { name: /^Records behind/ }).some((l) => l.textContent?.includes(labelOf(rec)))).toBe(false)
+    cleanup()
+    await repo.records.remove(cited)
+    mount()
+    expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
+  })
+  it('profileChanged is true for a cited record that is missing or rejected', () => {
+    const fit = { createdAt: '2027-01-01T00:00:00.000Z', items: [{ requirementId: 'r', result: 'met' as const, recordIds: ['rec_skill_sql'], note: '' }] }
+    expect(profileChanged(RECORDS, fit)).toBe(false)
+    expect(profileChanged(RECORDS.filter((r) => r.id !== 'rec_skill_sql'), fit)).toBe(true)
+    expect(profileChanged(RECORDS.map((r) => (r.id === 'rec_skill_sql' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r)), fit)).toBe(true)
   })
   it('shows the stored read when the screen is opened again', async () => {
     const { mount } = await setup()

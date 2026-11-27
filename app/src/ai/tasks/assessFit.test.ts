@@ -238,3 +238,27 @@ describe('assessFit check', () => {
     })
   })
 })
+
+describe('a result demoted to "new" loses Claude\'s note and reason (review A, probe r1)', () => {
+  const sqlOnly = { ...TARGET, requirements: [{ id: 'req_1', text: 'SQL', tier: 'core' as const, quote: 'SQL' }] }
+  it('replaces the note and the reason that spoke of it', () => {
+    const fa = assessFit.check!({ items: [{ requirementId: 'req_1', result: 'met', recordIds: ['rec_ghost'], note: 'SQL is on your skills list.' }], gaps: [], verdict: 'apply', reason: 'You have SQL.', nextStep: 'Apply' } as FitAnswer,
+      { target: sqlOnly, records: RECORDS, direction: null })
+    expect(fa.items).toEqual([{ requirementId: 'req_1', result: 'new', recordIds: [], note: 'Not shown in your profile.' }])
+    expect(fa.verdict).toBe('apply')
+    expect(fa.reason).toBe(NEUTRAL.apply)
+  })
+  it('keeps a reason that does not mention the demoted requirement, and the note of an honest "new"', () => {
+    const two = { ...TARGET, requirements: [
+      { id: 'req_1', text: 'SQL', tier: 'core' as const, quote: 'SQL' },
+      { id: 'req_2', text: 'Payments software', tier: 'core' as const, quote: 'q' }
+    ] }
+    const fa = assessFit.check!({ items: [
+      { requirementId: 'req_1', result: 'met', recordIds: ['rec_rejected'], note: 'Kubernetes shows it.' },
+      { requirementId: 'req_2', result: 'new', recordIds: [], note: 'Nothing shows payments work.' }
+    ], gaps: [], verdict: 'apply-with-referral', reason: 'Strong product background overall.', nextStep: '' } as FitAnswer,
+    { target: two, records: RECORDS, direction: null })
+    expect(fa.items.map((i) => i.note)).toEqual(['Not shown in your profile.', 'Nothing shows payments work.'])
+    expect(fa.reason).toBe('Strong product background overall.')
+  })
+})

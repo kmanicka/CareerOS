@@ -4,7 +4,7 @@ import { EDITABLE, arrange, layout, needConfirming, pageText, type ArrLine, type
 import type { Repo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Redline } from '../../ui'
+import { Banner, Button, Redline, Tag } from '../../ui'
 import { DownloadDrawer } from './DownloadDrawer'
 import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
@@ -98,12 +98,18 @@ export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for
           <div className="resume-doc">
             <p className="resume-name">{arranged.name}</p>
             {arranged.contact && <p className="resume-contact">{arranged.contact}</p>}
+            {arranged.headerNeedsConfirm && <p><Tag tone="marker">Confirm before sending</Tag> <span className="hint">Your name and contact details aren't confirmed yet.</span></p>}
             {arranged.sections.map((sec) => (
               <section key={sec.section} aria-label={sec.title} className="stack-tight">
                 <h3>{sec.title}</h3>
                 {sec.groups.map((g, i) => (
                   <div key={g.positionId ?? i} className="stack-tight">
-                    {g.heading && <h4>{g.heading}</h4>}
+                    {g.heading && (
+                      <div className="rheading">
+                        <h4>{g.heading}</h4>
+                        {g.needsConfirm && <Tag tone="marker">Confirm before sending</Tag>}
+                      </div>
+                    )}
                     <Lines store={store} section={sec.section} lines={g.lines} />
                   </div>
                 ))}

@@ -13,6 +13,8 @@ export type FitAnswer = Omit<FitRead, 'id' | 'targetId' | 'createdAt'> & { nextS
 export const MAX_TEXT = 240
 export const NOT_ASSESSED = 'Not assessed'
 export const MAX_GAPS = 3
+/** The note of a result that Claude gave but no listed record supports, so it was set to "new". */
+export const NOT_SHOWN = 'Not shown in your profile.'
 
 /** 1 to apply this week, 2 for the next two weeks (go through a person), 4 to deprioritize. */
 export function tierFor(v: Verdict): 1 | 2 | 4 {
@@ -119,16 +121,20 @@ export const assessFit: Task<FitInput, FitAnswer> = {
   check(out, { target, records }) {
     const valid = new Set(records.filter((r) => r.prov.review !== 'rejected').map((r) => r.id))
     const kept = new Map<Id, Item>()
+    const demoted: Requirement[] = []
     for (const it of out.items) {
-      if (kept.has(it.requirementId) || !target.requirements.some((r) => r.id === it.requirementId)) continue
+      const req = target.requirements.find((r) => r.id === it.requirementId)
+      if (kept.has(it.requirementId) || !req) continue
       const recordIds = [...new Set(it.recordIds.filter((id) => valid.has(id)))]
-      // A result that rests on no record does not stand.
-      const bare = it.result === 'new' || recordIds.length === 0
+      // A result that rests on no record does not stand, and neither does what Claude said about it.
+      const down = it.result !== 'new' && recordIds.length === 0
+      if (down) demoted.push(req)
+      const bare = it.result === 'new' || down
       kept.set(it.requirementId, {
         requirementId: it.requirementId,
         result: bare ? 'new' : it.result,
         recordIds: bare ? [] : recordIds,
-        note: clean(it.note)
+        note: down ? NOT_SHOWN : clean(it.note)
       })
     }
     const items = target.requirements.map((r) =>
@@ -140,6 +146,7 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     const failed = target.requirements.filter((r) => r.tier === 'gate' && items.find((i) => i.requirementId === r.id)?.result === 'new')
     const verdict: Verdict = failed.length > 0 ? 'skip' : out.verdict
     let reason = clean(out.reason)
+    if (reason && demoted.some((r) => mentions(reason, r))) reason = NEUTRAL[verdict]
     if (failed.length > 0) {
       if (!reason || !failed.some((g) => mentions(reason, g))) {
         reason = cap(`This job requires ${failed[0].text}, and nothing in your profile shows it.`)

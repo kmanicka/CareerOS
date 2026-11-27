@@ -60,14 +60,16 @@ describe('newId', () => {
 })
 
 describe('repo operations', () => {
-  it('setReview changes only prov.review', async () => {
+  it('setReview changes prov.review and the time it was changed, nothing else', async () => {
     const repo = mk()
     const before = skill('k1', 's1')
     await repo.records.put(before)
+    const t0 = new Date().toISOString()
     await repo.setReview('k1', 'confirmed')
     const after = (await repo.records.get('k1'))!
     expect(after.prov.review).toBe('confirmed')
-    expect({ ...after, prov: { ...after.prov, review: 'unreviewed' } }).toEqual(before)
+    expect(after.updatedAt >= t0).toBe(true)
+    expect({ ...after, updatedAt: before.updatedAt, prov: { ...after.prov, review: 'unreviewed' } }).toEqual(before)
     await expect(repo.setReview('missing', 'rejected')).resolves.toBeUndefined()
   })
 

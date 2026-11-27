@@ -17,8 +17,16 @@ const canon = (s: string): string =>
     .trim()
 
 export function quoteInSource(quote: string, sourceText: string): boolean {
+  return canon(quote).length >= 3 && foundIn(quote, sourceText)
+}
+
+/** True when a field's words stand in a text the way a quote does (same matching and word edges), with no minimum length, so "Go" or "R" can be found. */
+export function fieldIn(field: string, text: string): boolean {
+  return canon(field).length > 0 && foundIn(field, text)
+}
+
+function foundIn(quote: string, sourceText: string): boolean {
   const q = canon(quote)
-  if (q.length < 3) return false
   const src = canon(sourceText)
   const edge = /[\p{L}\p{N}]/u
   const first = edge.test(q[0])
@@ -54,14 +62,19 @@ export function numbersIn(text: string): string[] {
   for (const m of s.matchAll(NUMBER)) {
     const [, raw, pct, word, letter] = m
     const unit = pct ?? (word ? WORD_UNIT[word] : undefined) ?? letter ?? ''
-    // a digit glued to one or two letters is a label (Q3, H2, B2B), unless it is a percentage
+    // a digit glued to one or two letters is a label (Q3, H2, B2B), unless it is a percentage;
+    // a single "x" standing before digits is a multiplier ("x10" is 10x)
     const lead = /[a-z]+$/.exec(s.slice(0, m.index))
-    if (lead && lead[0].length <= 2 && unit !== '%') continue
-    const tok = raw.replace(/,/g, '') + unit
+    const times = lead?.[0] === 'x' && unit === ''
+    if (lead && lead[0].length <= 2 && unit !== '%' && !times) continue
+    const tok = raw.replace(/,/g, '') + (times ? 'x' : unit)
     if (!out.includes(tok)) out.push(tok)
   }
   return out
 }
+
+/** True when a text holds a decimal digit outside 0-9 (Arabic-Indic, Devanagari and the like): such a figure is never read, so it is never supported. */
+export const hasForeignDigit = (text: string): boolean => /[^\P{Nd}0-9]/u.test(plain(text))
 
 export type LineProblem = 'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records' | 'term-not-in-records'
 
@@ -112,7 +125,11 @@ const NOT_TERMS = new Set([
 ])
 
 /** True when a lower-case word is an ordinary word, or one with an -ed, -ing, -s or -es ending removed (trying a dropped "e", a doubled final consonant and "ies" for "y"). */
+// Names that the stem rule would otherwise read as ordinary words ("Lowes" as low + es). Checked first.
+const NEVER_COMMON = new Set(['lowes'])
+
 export function isCommon(low: string): boolean {
+  if (NEVER_COMMON.has(low)) return false
   if (COMMON.has(low)) return true
   const tries = (stem: string) =>
     stem.length >= 2 && (COMMON.has(stem) || COMMON.has(`${stem}e`) || (/(.)\1$/.test(stem) && COMMON.has(stem.slice(0, -1))) ||
@@ -167,20 +184,43 @@ export function numberWordsIn(text: string): string[] {
 
 // Titles and seniority. Each is checked wherever it stands in a line, in any case, against the wording of the records the line rests on:
 // being an ordinary word, or a skill's name, never makes one safe. A plural counts as the same word; "managed" and "management" are not role words.
+// "co-founder", "co founder" and "cofounder" are one role; so are "vp" and "vice president" (and neither is "president").
 const ROLE_WORDS = new Set(['director', 'founder', 'cofounder', 'chief', 'president', 'principal', 'manager', 'executive', 'officer'])
-const roleForm = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
+const roleForm = (w: string) => (w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
 function rolesIn(words: string[]): string[] {
   const out: string[] = []
-  words.forEach((w, i) => {
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i]
+    const next = words[i + 1] !== undefined ? roleForm(words[i + 1]) : ''
     const f = roleForm(w)
-    if (ROLE_WORDS.has(f)) out.push(f)
+    if (w === 'co' && next === 'founder') { out.push('cofounder'); i++ }
+    else if (w === 'vice' && next === 'president') { out.push('vice president'); i++ }
+    else if (f === 'vp') out.push('vice president')
+    else if (ROLE_WORDS.has(f)) out.push(f)
     else if (w === 'head' && words[i + 1] === 'of') out.push('head of')
-  })
+  }
+  return out
+}
+
+/** True when `run` appears in `words` as consecutive items. */
+function hasRun(words: string[], run: string[]): boolean {
+  for (let i = 0; i + run.length <= words.length; i++) if (run.every((w, j) => words[i + j] === w)) return true
+  return false
+}
+
+/** The words plus the other spellings of the same role: co-founder and cofounder, vp and vice president. */
+function roleSpellings(words: string[]): string[] {
+  const out = [...words]
+  const has = new Set(words)
+  if (has.has('cofounder') || has.has('cofounders')) out.push('co', 'founder', 'founders')
+  if (words.some((w, i) => w === 'co' && /^founders?$/.test(words[i + 1] ?? ''))) out.push('cofounder', 'cofounders')
+  if (has.has('vp') || has.has('vps')) out.push('vice', 'president', 'presidents')
+  if (words.some((w, i) => w === 'vice' && /^presidents?$/.test(words[i + 1] ?? ''))) out.push('vp', 'vps')
   return out
 }
 
 export type LineContext = {
-  /** Names of the person's skills that are not rejected: a skill may be named in any line. */
+  /** Names of the person's skills that are not rejected: a skill may be named in any line, as its whole name. */
   skills?: string[]
   personName?: string
   /** Records, beyond those the line rests on, whose wording may supply its terms (the line's position). */
@@ -197,6 +237,7 @@ export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, R
     recs.push(r)
   }
   if (recs.some((r) => r.prov.review === 'rejected')) return { ok: false, problem: 'rejected-record' }
+  if (hasForeignDigit(line.text)) return { ok: false, problem: 'number-not-in-records' }
   const have = new Set(recs.flatMap((r) => numbersIn(recordText(r))))
   const years = new Set(recs.flatMap(recordYears))
   const supported = (n: string) =>
@@ -208,11 +249,10 @@ export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, R
   if (spelled) return { ok: false, problem: 'number-not-in-records', term: spelled }
 
   const extra = (context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? wordsOf(recordText(r)) : [] })
-  const known = new Set([
-    ...words, ...extra,
-    ...(context?.skills ?? []).flatMap(wordsOf),
-    ...wordsOf(context?.personName ?? '')
-  ])
+  // A skill or the person's name lends its words only when the whole phrase stands in the line as a run of words.
+  const lineWords = wordsOf(line.text)
+  const phrases = [...(context?.skills ?? []), context?.personName ?? ''].map(wordsOf).filter((p) => p.length > 0 && hasRun(lineWords, p))
+  const known = new Set(roleSpellings([...words, ...extra, ...phrases.flat()]))
   const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
   if (unknown) return { ok: false, problem: 'term-not-in-records', term: unknown }
   const owned = [...recs, ...(context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? [r] : [] })]

@@ -13,7 +13,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - An experience line must name a position, and the position must be a position record that is not rejected. Every record it rests on must be that position or an achievement that belongs to it, and at least one must be an achievement: a line resting on the position alone is dropped. A line resting on another position's achievement, or on an achievement with no position, is dropped.
 - A skills line is one skill name. It must equal, ignoring case, the name of a skill record it rests on. It is shown with the record's own spelling. A skill listed twice is kept once.
 - A line Claude writes is dropped when it uses a word from the job's requirements (five letters or more, compared by its first five letters, leaving out generic words such as product, manager, experience, customers, years, senior) that none of the records it rests on, nor its position, contains. The job's wording is not evidence. This applies to Claude's lines only; words the person types are judged by the name, term and number rules alone.
-- A line longer than 300 characters is dropped. A line with any of these words (whole word, any case) is dropped: results-driven, passionate, dynamic, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. A hyphen may also be a space.
+- A line longer than 300 characters is dropped. A line with any of these words (whole word, any case) is dropped: results-driven, passionate, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter. A hyphen may also be a space.
 - At most 2 summary lines, 6 experience lines per position and 12 skills are kept, the first in Claude's order.
 - The number of lines removed is reported ("dropped"). A line is marked "Confirm before sending" when any record it rests on is not yet confirmed.
 - Claude can take a minute, so after it answers the records are read again and the same check runs against what is stored now. Nothing the person did meanwhile is overwritten: each build is saved as a new version.
@@ -24,9 +24,9 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - When lines were dropped the screen says how many Claude suggested that the profile does not support.
 
 ## The page
-- The header is the name from the profile's person record, then one line of location, email, phone and the first two links, each only if present.
+- The header is the name from the profile's person record, then one line of location, email and phone from that record and the first two confirmed links (in the order they were saved), each only if present. Links that are not confirmed are never shown. When the person record is not confirmed, the header is marked "Confirm before sending" ("Your name and contact details aren't confirmed yet.") and counts as one item in the download count.
 - Sections in this order, empty ones left out: Summary, Experience, Skills, Education, Credentials.
-- Experience is grouped by position, current first, then by end date, newest first. Each heading is "title · organization · start – end" taken only from the position record, dates as "Jan 2025" or "2025", "Present" for a current role. A position with no lines still shows its heading. Every position that is not rejected shows.
+- Experience is grouped by position, current first, then by end date, newest first. Each heading is "title · organization · start – end" taken only from the position record, dates as "Jan 2025" or "2025", "Present" for a current role. A position with no lines still shows its heading. Every position that is not rejected shows. A heading built from a position that is not confirmed is marked "Confirm before sending" and counts in the download count.
 - Education and credentials lines are not stored in the document. They are written from the current records each time the page is shown, compared or downloaded: degree, field, school and the year; name, issuer and the year. A record changed or added after the resume was built shows at once; a rejected or removed one disappears. They have no edit, move or remove here.
 - Whenever the page is shown or downloaded every line is checked again against the records as they are now. A line that no longer passes (its record was rejected or removed, or its position no longer matches) is shown with the reason, marked as not in the download, and left out of the download.
 
@@ -41,7 +41,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - Clicking a line shows what it rests on: each record's name and its review state, with a "Confirm" action for one not yet confirmed. Confirming updates the line's "Confirm before sending" mark at once.
 
 ## Download
-- "Download" opens a dialog. If any line is still marked, it says "N lines need confirming before you send this" ("1 line needs confirming before you send this"). This is a count of lines, not a score.
+- "Download" opens a dialog. If any line is still marked, it says "N lines need confirming before you send this" ("1 line needs confirming before you send this"). The count is the marked lines, plus each marked position heading, plus one for a marked header. This is a count of lines, not a score.
 - "Download Word" and "Download PDF" save `<Name>-<Company>-resume.docx` / `.pdf`. Every character outside letters, digits and hyphen in the name and company becomes a hyphen; runs of hyphens collapse; hyphens at either end go. An empty part is left out.
 - If the save does not start the dialog says "The download didn't start. Try again."
 - Word: Letter size, 0.75 inch margins, one column, real heading paragraphs, a real bullet list for experience lines, body in Georgia. No tables, text boxes, columns, images, headers or footers.

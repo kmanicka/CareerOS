@@ -453,10 +453,21 @@ describe('the resume panel', () => {
       mount()
       await write()
       const dlg = await open()
-      // summary (pricing, unreviewed), senior, dash, stakeholder, MBA, CPO
-      expect(within(dlg).getByText('6 lines need confirming before you send this')).toBeTruthy()
+      // summary (pricing, unreviewed), senior, dash, stakeholder, MBA, CPO, and the headings of the two unreviewed positions
+      expect(within(dlg).getByText('8 lines need confirming before you send this')).toBeTruthy()
       expect(within(dlg).getByRole('button', { name: 'Download Word' })).toBeTruthy()
       expect(within(dlg).getByRole('button', { name: 'Download PDF' })).toBeTruthy()
+    })
+    it('marks the headings of unreviewed positions and an unreviewed header on screen', async () => {
+      const { mount } = await setup({ records: RESUME_RECORDS.map((r) => (r.kind === 'person' ? { ...r, prov: { ...r.prov, review: 'unreviewed' as const } } : r)) })
+      mount()
+      await write()
+      const senior = screen.getByRole('heading', { level: 4, name: /Senior Product Manager, Monetization/ }).parentElement!
+      expect(within(senior).getByText('Confirm before sending')).toBeTruthy()
+      const growth = screen.getByRole('heading', { level: 4, name: /Product Manager, Growth/ }).parentElement!
+      expect(within(growth).queryByText('Confirm before sending')).toBeNull()
+      expect(screen.getByText("Your name and contact details aren't confirmed yet.")).toBeTruthy()
+      expect(within(await open()).getByText('9 lines need confirming before you send this')).toBeTruthy()
     })
     it('says nothing about confirming when nothing is left to confirm', async () => {
       const { mount } = await setup({ records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' as const } })) })

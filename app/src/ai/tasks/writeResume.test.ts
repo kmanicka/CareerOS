@@ -128,7 +128,7 @@ describe('writeResume check', () => {
   })
 
   it.each([
-    'Results-driven product leader.', 'PASSIONATE about pricing.', 'A dynamic operator.', 'Creates synergy between teams.',
+    'Results-driven product leader.', 'PASSIONATE about pricing.', 'Creates synergy between teams.',
     'Seasoned product manager.', 'Visionary of billing.', 'A pricing guru.', 'Product ninja.', 'Rockstar PM.',
     'Has a proven track record in pricing.', 'Detail-oriented analyst.', 'Detail oriented analyst.', 'A team player on pricing.',
     'Hard-working owner.', 'A go-getter on pricing.'

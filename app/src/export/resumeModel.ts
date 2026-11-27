@@ -33,9 +33,11 @@ export const wordsFor = (problem: Problem, term?: string): string =>
 export type CheckedLine = Omit<ResumeLine, 'id'>
 /** `generated` lines are written from the current records every time and are not stored in the document. */
 export interface ArrLine { line: ResumeLine; problem: ResumeProblem | null; term?: string; generated?: boolean }
-export interface ArrGroup { positionId?: Id; heading?: string; lines: ArrLine[] }
+/** `needsConfirm` on a group: its heading comes from a position record the person has not confirmed. */
+export interface ArrGroup { positionId?: Id; heading?: string; needsConfirm?: boolean; lines: ArrLine[] }
 export interface ArrSection { section: Section; title: string; groups: ArrGroup[] }
-export interface Arranged { name: string; contact: string; sections: ArrSection[]; orphans: ArrLine[] }
+/** `headerNeedsConfirm`: the name and contact details come from a person record the person has not confirmed. */
+export interface Arranged { name: string; contact: string; headerNeedsConfirm: boolean; sections: ArrSection[]; orphans: ArrLine[] }
 
 const byIdOf = (records: Rec[]) => new Map<Id, Rec>(records.map((r) => [r.id, r]))
 const live = <T extends Rec['kind']>(records: Rec[], kind: T) =>
@@ -73,12 +75,20 @@ export function positionsOf(records: Rec[]): Position[] {
     .map(({ p }) => p)
 }
 
-/** The page's header: the person's name, and one line of the contact details that are there. */
-export function headerOf(records: Rec[]): { name: string; contact: string } {
+/**
+ * The page's header: the person's name, and one line of the contact details that are there. Location, email and phone
+ * come from the person record; links only from confirmed link records, the first two saved.
+ */
+export function headerOf(records: Rec[]): { name: string; contact: string; headerNeedsConfirm: boolean } {
   const person = live(records, 'person')[0]
-  const links = live(records, 'link').slice(0, 2).map((l) => l.url)
+  const links = live(records, 'link')
+    .filter((l) => l.prov.review === 'confirmed')
+    .map((l, i) => ({ l, i }))
+    .sort((a, b) => (a.l.updatedAt < b.l.updatedAt ? -1 : a.l.updatedAt > b.l.updatedAt ? 1 : a.i - b.i))
+    .slice(0, 2)
+    .map(({ l }) => l.url)
   const contact = [person?.location, person?.email, person?.phone, ...links].filter((x): x is string => !!x && x.trim() !== '')
-  return { name: person?.name.trim() ?? '', contact: contact.join(' · ') }
+  return { name: person?.name.trim() ?? '', contact: contact.join(' · '), headerNeedsConfirm: person?.prov.review === 'unreviewed' }
 }
 
 /** The document's lines in sections and positions, each checked against the records as they are now. */
@@ -103,7 +113,7 @@ export function arrange(doc: ResumeDoc, records: Rec[]): Arranged {
     if (section === 'experience') {
       if (positions.length === 0) continue
       const groups = positions.map((p) => ({
-        positionId: p.id, heading: headingOf(p), lines: mine.filter((j) => j.line.positionId === p.id)
+        positionId: p.id, heading: headingOf(p), needsConfirm: p.prov.review === 'unreviewed', lines: mine.filter((j) => j.line.positionId === p.id)
       }))
       sections.push({ section, title: SECTION_TITLES[section], groups })
     } else if (mine.length > 0) {
@@ -152,9 +162,15 @@ export function pageText(page: ResumePage): string {
   return out.join('\n')
 }
 
-/** How many lines that will be downloaded rest on something the person has not confirmed. */
+/**
+ * How many lines that will be downloaded rest on something the person has not confirmed: the lines themselves, each
+ * position heading built from an unconfirmed position, and the header (one item) when the person record is unconfirmed.
+ */
 export function needConfirming(doc: ResumeDoc, records: Rec[]): number {
-  return arrange(doc, records).sections.flatMap((s) => s.groups.flatMap((g) => g.lines)).filter((l) => !l.problem && l.line.needsConfirm).length
+  const a = arrange(doc, records)
+  const groups = a.sections.flatMap((s) => s.groups)
+  const lines = groups.flatMap((g) => g.lines).filter((l) => !l.problem && l.line.needsConfirm).length
+  return lines + groups.filter((g) => g.needsConfirm).length + (a.headerNeedsConfirm ? 1 : 0)
 }
 
 /** Education and credentials lines, one per record, written from the record alone. */

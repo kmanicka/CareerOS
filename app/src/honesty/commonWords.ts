@@ -114,6 +114,9 @@ amount number numbers total rate rates ratio percent percentage average median r
 volume volumes value values quantity quantities level levels tier grade grades
 week quarter year half third
 way ways means thing things work works worked working lot lots kind kinds type types sort sorts
+spearhead operationalize institute revamp spin spun bootstrap upskill triage instrument provision containerize prospect
+upsell reactivate rebrand localize moderate wireframe liaise interface sequence digitize harmonize synchronize register
+outperform plot accessibility governance savings churn bookings throughput latency uptime privacy
 `
 
 export const COMMON: ReadonlySet<string> = new Set(

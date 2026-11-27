@@ -39,7 +39,8 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
   const [store] = useState(() => createProfileStore(repo, rt))
   const s = useStore(store)
   useEffect(() => { void s.load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const then = async (read: Promise<boolean>) => { if (await read) onDone(); return false }
+  // A read moves on by itself, unless some of Claude's suggestions were left out: then the person sees how many and can add them by hand.
+  const then = async (read: Promise<boolean>) => { if ((await read) && store.getState().dropped === 0) onDone(); return false }
   const positions = s.records
     .filter((r) => r.kind === 'position' && r.prov.review !== 'rejected')
     .map((p) => ({ id: p.id, label: p.kind === 'position' ? `${p.title}, ${p.organization}` : '' }))
@@ -55,6 +56,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
         onPage={async (t) => { await then(s.addPage(t)); return false }}
         onCancel={s.cancelImport}
       />
+      {s.summary && s.dropped > 0 && <Banner>{s.summary}</Banner>}
       {s.handOpen ? (
         <section aria-label="Add by hand" className="stack">
           <h2 className="type-serif">Add by hand</h2>

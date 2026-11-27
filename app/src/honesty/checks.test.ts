@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Achievement, Id, Rec, Review, Skill } from '../model/types'
-import { asData, checkLine, keepSourced, numbersIn, quoteInSource } from './checks'
+import { asData, checkLine, isCommon, keepSourced, numbersIn, properTerms, quoteInSource } from './checks'
+import { hasBannedWord, inspectLine, lineContext } from './resumeLines'
 
 describe('quoteInSource', () => {
   it('matches ignoring case and whitespace runs', () => {
@@ -256,9 +257,11 @@ describe('checkLine proper terms and number words', () => {
   })
   it('lets a skill or the person\'s name supply a term', () => {
     expect(run('Led B2B pricing', [a])).toMatchObject({ term: 'B2B' })
-    expect(run('Led B2B pricing', [a], { skills: ['B2B marketing'] }).ok).toBe(true)
+    expect(run('Led B2B pricing', [a], { skills: ['B2B'] }).ok).toBe(true)
+    expect(run('Led B2B marketing', [a], { skills: ['B2B marketing'] }).ok).toBe(true)
     expect(run('Worked with Jordan on pricing', [a])).toMatchObject({ term: 'Jordan' })
-    expect(run('Worked with Jordan on pricing', [a], { personName: 'Jordan Rivera' }).ok).toBe(true)
+    expect(run('Worked with Jordan on pricing', [a], { personName: 'Jordan Rivera' })).toMatchObject({ term: 'Jordan' })
+    expect(run('Worked with Jordan Rivera on pricing', [a], { personName: 'Jordan Rivera' }).ok).toBe(true)
   })
   it('does not count the first word of the line or of a sentence, months, weekdays or I', () => {
     expect(run('Led pricing. Then moved plans. Shipped in March, then on Friday', [a]).ok).toBe(true)
@@ -447,5 +450,110 @@ describe('role words', () => {
   it('needs "head of" together', () => {
     good('Led pricing work to head off risk')
     bad('Head of pricing work')
+  })
+})
+
+describe('a skill or the person\'s name supplies terms only as its whole phrase (review A, probe r1)', () => {
+  const c = (id: string, over: Record<string, unknown>) => ({ id, prov: { sourceId: 's', quote: 'q', review: 'confirmed' }, updatedAt: 'x', ...over }) as unknown as Rec
+  const honest = [
+    c('p', { kind: 'position', organization: 'Northwind Labs', title: 'Product Manager' }),
+    c('a', { kind: 'achievement', positionId: 'p', text: 'Ran pricing experiments', numbers: [] }),
+    c('k1', { kind: 'skill', name: 'Google Ads' }),
+    c('k2', { kind: 'skill', name: 'Amazon Web Services' }),
+    c('k3', { kind: 'skill', name: 'Microsoft Excel' }),
+    c('n', { kind: 'person', name: 'Jordan Rivera' })
+  ]
+  const byId = new Map(honest.map((r) => [r.id, r]))
+  const run = (t: string) => checkLine({ text: t, restsOn: ['a'] }, byId, lineContext(byId, ['p']))
+  it.each([
+    ['Ran pricing experiments at Google', 'Google'],
+    ['Ran pricing experiments for Amazon and Microsoft', 'Amazon'],
+    ['Ran pricing experiments as a Google partner', 'Google'],
+    ['Ran pricing experiments with Rivera', 'Rivera']
+  ])('refuses %s', (t, term) => {
+    expect(run(t)).toEqual({ ok: false, problem: 'term-not-in-records', term })
+  })
+  it('passes the whole phrase, in any case', () => {
+    expect(run('Ran pricing experiments in Google Ads').ok).toBe(true)
+    expect(run('Ran pricing experiments on amazon web services with Microsoft Excel').ok).toBe(true)
+    expect(run('Ran pricing experiments with Jordan Rivera').ok).toBe(true)
+  })
+})
+
+describe('a skill that is rejected supplies nothing (guarding test)', () => {
+  const c = (id: string, over: Record<string, unknown>, review: Review = 'confirmed') => ({ id, prov: { sourceId: 's', quote: 'q', review }, updatedAt: 'x', ...over }) as unknown as Rec
+  it('lineContext leaves rejected skills and a rejected person out', () => {
+    const byId = new Map([
+      c('a', { kind: 'achievement', text: 'Ran pricing experiments', numbers: [] }),
+      c('k', { kind: 'skill', name: 'Kubernetes' }, 'rejected'),
+      c('k2', { kind: 'skill', name: 'SQL' }),
+      c('n', { kind: 'person', name: 'Jordan Rivera' }, 'rejected')
+    ].map((r) => [r.id, r]))
+    expect(lineContext(byId).skills).toEqual(['SQL'])
+    expect(lineContext(byId).personName).toBeUndefined()
+    expect(inspectLine({ section: 'summary', text: 'Ran pricing experiments on Kubernetes', restsOn: ['a'] }, byId)).toMatchObject({ ok: false, term: 'Kubernetes' })
+    expect(inspectLine({ section: 'summary', text: 'Ran pricing experiments in SQL', restsOn: ['a'] }, byId).ok).toBe(true)
+  })
+})
+
+describe('figures that used to escape the number check (review A, probe r2)', () => {
+  const a = ach('a', 'Grew signups through referrals')
+  const m = map(a)
+  it('refuses a line with a non-ASCII decimal digit', () => {
+    for (const t of ['Grew signups by ٤٠٪ through referrals', 'Grew signups by ४० percent through referrals']) {
+      expect(checkLine({ text: t, restsOn: ['a'] }, m), t).toMatchObject({ ok: false, problem: 'number-not-in-records' })
+    }
+  })
+  it('reads a single x before digits as a multiplier', () => {
+    expect(numbersIn('Grew signups x10 through referrals')).toEqual(['10x'])
+    expect(checkLine({ text: 'Grew signups x10 through referrals', restsOn: ['a'] }, m)).toMatchObject({ ok: false, problem: 'number-not-in-records' })
+    expect(checkLine({ text: 'Grew signups x10 through referrals', restsOn: ['b'] }, map(ach('b', 'Grew signups 10x through referrals'))).ok).toBe(true)
+    expect(numbersIn('Q3 and H2 plans')).toEqual([])
+  })
+})
+
+describe('banned words', () => {
+  it('no longer bans "dynamic" (an honest pricing line)', () => {
+    expect(hasBannedWord('Launched dynamic pricing for 3 markets')).toBe(false)
+    expect(hasBannedWord('A passionate leader')).toBe(true)
+  })
+})
+
+describe('common openers and names that look like ordinary words', () => {
+  it('never treats Lowes as an ordinary word', () => {
+    expect(isCommon('lowes')).toBe(false)
+    expect(properTerms('Lowes pricing rollout')).toEqual(['Lowes'])
+  })
+  it.each(['spearhead', 'operationalize', 'institute', 'revamp', 'spin', 'spun', 'bootstrap', 'upskill', 'triage', 'instrument', 'provision',
+    'containerize', 'prospect', 'upsell', 'reactivate', 'rebrand', 'localize', 'moderate', 'wireframe', 'liaise', 'interface', 'sequence',
+    'digitize', 'harmonize', 'synchronize', 'register', 'outperform', 'plot', 'accessibility', 'governance', 'savings', 'churn', 'bookings',
+    'throughput', 'latency', 'uptime', 'privacy'])('treats %s as an ordinary opener', (w) => {
+    expect(isCommon(w)).toBe(true)
+    const cap = w[0].toUpperCase() + w.slice(1)
+    expect(properTerms(`${cap} the pricing work`)).toEqual([])
+  })
+  it('still leaves brand-like words off the list', () => {
+    for (const w of ['target', 'sketch', 'beat', 'book', 'land']) expect(isCommon(w), w).toBe(false)
+  })
+})
+
+describe('role word spellings', () => {
+  const c = (id: string, over: Record<string, unknown>) => ({ id, prov: { sourceId: 's', quote: 'q', review: 'confirmed' }, updatedAt: 'x', ...over }) as unknown as Rec
+  const run = (title: string, line: string) => {
+    const byId = new Map([c('p', { kind: 'position', organization: 'Northwind Labs', title })].map((r) => [r.id, r]))
+    return checkLine({ text: line, restsOn: ['p'] }, byId).ok
+  }
+  it('treats cofounder, co-founder and co founder as one word', () => {
+    for (const t of ['Cofounder', 'Co-Founder', 'Co founder']) for (const l of ['Cofounder of Northwind Labs', 'Co-founder of Northwind Labs', 'Co founder of Northwind Labs']) {
+      expect(run(t, l), `${t} / ${l}`).toBe(true)
+    }
+    expect(run('Founder', 'Co-founder of Northwind Labs')).toBe(false)
+  })
+  it('treats VP and vice president as the same role', () => {
+    expect(run('VP of Product', 'Vice President of Product at Northwind Labs')).toBe(true)
+    expect(run('Vice President, Product', 'VP of Product at Northwind Labs')).toBe(true)
+    expect(run('Product Manager', 'VP of Product at Northwind Labs')).toBe(false)
+    expect(run('President', 'Vice President at Northwind Labs')).toBe(false)
+    expect(run('Vice President', 'President of Northwind Labs')).toBe(false)
   })
 })

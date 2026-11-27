@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { asData, keepSourced } from '../../honesty/checks'
+import { asData, fieldIn, keepSourced, numbersIn, properTerms, wordsOf } from '../../honesty/checks'
 import { newId } from '../../model/ids'
 import { RecSchema } from '../../model/schemas'
 import type { Repo } from '../../model/repo'
@@ -44,8 +44,9 @@ const RULES = [
   '- education: school, degree, field, end (YYYY or YYYY-MM).',
   '- credential: name, issuer, issued (YYYY or YYYY-MM).',
   '- skill: name only. Use the resume\'s own words. Never add a skill level.',
-  '- link: label, url, only for links written in the resume.',
+  '- link: label, url, only for links written in the resume. The url must be written in the resume.',
   '- achievement: text, numbers, positionRef. "text" is the bullet as written. "numbers" lists each figure exactly as the resume writes it (for example "$2.4M", "37%"); keep the person\'s numbers verbatim and never round or add one. "positionRef" is the place, counting from 0, of its position in the records list.',
+  'Every field you fill must be written in its own quote: the name, organization, title, school, degree, issuer, the bullet with its figures and names, and the month and year of each date. For a role listed under an employer named above it, quote from the employer\'s name through the role\'s dates. A record whose quote does not hold its fields is left out.',
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"SQL","prov":{"quote":"SQL"}}]}. No other text.'
 ].join('\n')
 
@@ -57,17 +58,48 @@ export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
   check: cleanDrafts
 }
 
-/** A date has to be written as YYYY or YYYY-MM and its year has to be in the quote. Otherwise it is left out. */
+const MONTH_NAMES = [
+  ['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'], ['may'], ['june', 'jun'],
+  ['july', 'jul'], ['august', 'aug'], ['september', 'sept', 'sep'], ['october', 'oct'], ['november', 'nov'], ['december', 'dec']
+]
+const PRESENT = /(?<![\p{L}\p{N}])(?:present|current|currently|now|to date)(?![\p{L}\p{N}])/iu
+
+/** True when the quote names this month next to this year: "Mar 2021", "March, 2021", "03/2021", "2021-03". */
+function monthNamed(quote: string, year: string, mm: string): boolean {
+  const m = +mm
+  const names = MONTH_NAMES[m - 1].join('|')
+  const num = `0?${m}`
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})\\.?,?\\s*'?${year}(?!\\d)`, 'iu').test(quote) ||
+    new RegExp(`(?<!\\d)${num}\\s*[/.-]\\s*${year}(?!\\d)`).test(quote) ||
+    new RegExp(`(?<!\\d)${year}\\s*[/.-]\\s*${num}(?!\\d)`).test(quote)
+}
+
+/**
+ * A date has to be written as YYYY or YYYY-MM and its year has to be in the quote; a month the quote does not name
+ * is cut back to the year; "present" needs a whole word for it (present, current, currently, now, to date). Otherwise the date is left out.
+ */
+function cleanDates(rec: Record<string, unknown>, quote: string): void {
+  for (const f of DATE_FIELDS) {
+    const v = rec[f]
+    if (typeof v !== 'string') continue
+    if (v === 'present') {
+      if (!PRESENT.test(quote)) delete rec[f]
+      continue
+    }
+    const m = DATE.exec(v)
+    if (!m || !new RegExp(`(?<!\\d)${v.slice(0, 4)}(?!\\d)`).test(quote)) {
+      delete rec[f]
+      continue
+    }
+    if (m[3] && !monthNamed(quote, v.slice(0, 4), m[3])) rec[f] = v.slice(0, 4)
+  }
+}
+
+/** Dates are checked against the quote (see cleanDates), and achievement figures not in the quote are left out of the numbers list. */
 export function cleanDrafts(out: { records: DraftRec[] }): { records: DraftRec[] } {
   const records = out.records.map((d) => {
     const rec = { ...d } as Record<string, unknown>
-    const quote = d.prov.quote.toLowerCase()
-    for (const f of DATE_FIELDS) {
-      const v = rec[f]
-      if (typeof v !== 'string') continue
-      const ok = v === 'present' ? /present|current|now/.test(quote) : DATE.test(v) && quote.includes(v.slice(0, 4))
-      if (!ok) delete rec[f]
-    }
+    cleanDates(rec, d.prov.quote)
     if (d.kind === 'achievement') {
       const q = d.prov.quote.toLowerCase()
       rec.numbers = d.numbers.filter((n) => n.trim() !== '' && q.includes(n.trim().toLowerCase()))
@@ -75,6 +107,72 @@ export function cleanDrafts(out: { records: DraftRec[] }): { records: DraftRec[]
     return rec as unknown as DraftRec
   })
   return { records }
+}
+
+const URLS = /https?:\/\/[^\s"'<>)\]]+/gi
+/** A url as compared: lower case, no trailing punctuation or slash, no "www.". */
+export const plainUrl = (u: string) =>
+  u.trim().toLowerCase().replace(/[.,;:!?]+$/, '').replace(/^(https?:\/\/)www\./, '$1').replace(/\/+$/, '')
+const bareUrl = (u: string) => plainUrl(u).replace(/^https?:\/\//, '').replace(/^www\./, '')
+
+/** True when a url is written in the text (with or without https:// and www.), or is the url of the page the text came from. */
+export function urlWritten(url: string, text: string, pageUrl?: string): boolean {
+  if (!url.trim()) return false
+  const want = plainUrl(url)
+  if (pageUrl && plainUrl(pageUrl) === want) return true
+  if ((text.match(URLS) ?? []).some((u) => plainUrl(u) === want)) return true
+  const bare = bareUrl(url)
+  return text.split(/[\s|,;()<>"'\[\]]+/).some((tok) => tok !== '' && bareUrl(tok) === bare)
+}
+
+const KEY_FIELDS: Record<Rec['kind'], { need: string[]; may: string[] }> = {
+  person: { need: ['name'], may: [] },
+  position: { need: ['organization', 'title'], may: [] },
+  education: { need: ['school'], may: ['degree'] },
+  credential: { need: ['name'], may: ['issuer'] },
+  skill: { need: ['name'], may: [] },
+  link: { need: [], may: [] },
+  achievement: { need: [], may: [] }
+}
+
+/**
+ * The record gate: a draft is kept only when its own quote holds its key fields (name, organization, title, school, degree,
+ * issuer, skill name); an achievement's figures, proper terms and numbers list are all in its quote; and an email, phone
+ * or url is written in the source (a url may also be the page's own). Dates are cleaned as in cleanDates.
+ * Returns the cleaned draft, or null when it must be dropped.
+ */
+export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>): DraftRec | null {
+  const rec = { ...draft } as Record<string, unknown>
+  const quote = draft.prov.quote
+  const str = (k: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : undefined)
+  const { need, may } = KEY_FIELDS[draft.kind]
+  for (const k of need) {
+    const v = str(k)
+    if (v === undefined || !fieldIn(v, quote)) return null
+  }
+  for (const k of may) {
+    const v = str(k)
+    if (v === undefined) continue
+    if (v.trim() === '') { delete rec[k]; continue }
+    if (!fieldIn(v, quote)) return null
+  }
+  for (const k of ['email', 'phone']) {
+    const v = str(k)
+    if (v === undefined) continue
+    if (v.trim() === '') { delete rec[k]; continue }
+    if (!fieldIn(v, source.text)) return null
+  }
+  if (draft.kind === 'link' && !urlWritten(draft.url, source.text, source.url)) return null
+  if (draft.kind === 'achievement') {
+    const have = new Set(numbersIn(quote))
+    const words = new Set(wordsOf(quote))
+    if (!numbersIn(draft.text).every((n) => have.has(n))) return null
+    if (!properTerms(draft.text).every((t) => words.has(t.toLowerCase()))) return null
+    const numberOk = (n: string) => fieldIn(n, quote) || (numbersIn(n).length > 0 && numbersIn(n).every((x) => have.has(x)))
+    if (!draft.numbers.every(numberOk)) return null
+  }
+  cleanDates(rec, quote)
+  return rec as unknown as DraftRec
 }
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase()
@@ -111,12 +209,20 @@ export async function addSourceAndRead(
 }
 
 /**
- * Keeps only drafts whose quote is in the source text and adds them as unreviewed, skipping
- * records that are already saved or were rejected. The source must already be saved.
+ * Keeps only drafts whose quote is in the source text and whose fields that quote holds (see gateDraft), and adds them
+ * as unreviewed, skipping records that are already saved or were rejected. The source must already be saved.
+ * Every draft left out is counted in `dropped`.
  */
 export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]): Promise<Digest> {
   const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
-  const { kept, dropped } = keepSourced(items, source.text)
+  const sourced = keepSourced(items, source.text)
+  const kept: typeof items = []
+  let dropped = sourced.dropped.length
+  for (const item of sourced.kept) {
+    const draft = gateDraft(item.draft, source)
+    if (draft) kept.push({ ...item, draft })
+    else dropped++
+  }
 
   const existing = await repo.records.all()
   const state = new Map<string, boolean>() // key -> rejected?
@@ -161,5 +267,5 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     saved.push(rec)
   }
   for (const rec of saved) await repo.records.put(rec)
-  return { added: saved.length, dropped: dropped.length, skipped }
+  return { added: saved.length, dropped, skipped }
 }

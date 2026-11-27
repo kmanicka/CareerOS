@@ -8,6 +8,8 @@
 .resume .hint, .resume p { margin: 0; }
 .resume-doc { display: flex; flex-direction: column; gap: 4px; }
 .resume-name { font-family: var(--serif); font-size: 26px; }
+.rheading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.rheading h4 { margin-top: 8px; }
 .resume-contact { color: var(--graphite); overflow-wrap: anywhere; }
 .resume .plain-list { margin: 0; padding-left: 0; list-style: none; overflow-wrap: anywhere; }
 .rline { padding: 6px 0; border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.1)); }

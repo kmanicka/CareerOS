@@ -45,9 +45,12 @@ export function groupRequirements(reqs: Requirement[]) {
   }
 }
 
-/** True when any record was changed after the read was made. */
-export const profileChanged = (records: Rec[], fit: Pick<FitRead, 'createdAt'>): boolean =>
-  records.some((r) => r.updatedAt > fit.createdAt)
+/** True when any record was changed after the read was made, or a record the read cites is gone or rejected. */
+export function profileChanged(records: Rec[], fit: Pick<FitRead, 'createdAt' | 'items'>): boolean {
+  if (records.some((r) => r.updatedAt > fit.createdAt)) return true
+  const byId = new Map(records.map((r) => [r.id, r]))
+  return fit.items.some((i) => i.recordIds.some((id) => { const r = byId.get(id); return !r || r.prov.review === 'rejected' }))
+}
 
 /** The next step to keep on the target. Claude's own words, except where the rules say otherwise. */
 export function nextStepFor(verdict: Verdict, company: string, answered: string): string {
