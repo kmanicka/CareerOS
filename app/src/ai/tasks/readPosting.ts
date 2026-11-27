@@ -3,7 +3,7 @@ import { asData, quoteInSource } from '../../honesty/checks'
 import type { Requirement, Source } from '../../model/types'
 import { AiError } from '../errors'
 import type { Task } from '../task'
-import { dropNulls } from './readResume'
+import { dropNulls } from '../json'
 
 export interface PostingRead {
   company: string

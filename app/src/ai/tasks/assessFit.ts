@@ -3,7 +3,7 @@ import { asData } from '../../honesty/checks'
 import type { Direction, FitRead, Id, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
 import type { Task } from '../task'
 import { listRecords } from '../recordList'
-import { dropNulls } from './readResume'
+import { dropNulls } from '../json'
 
 export type FitInput = { target: Target; records: Rec[]; direction: Direction | null }
 export type FitAnswer = Omit<FitRead, 'id' | 'targetId' | 'createdAt'> & { nextStep: string }

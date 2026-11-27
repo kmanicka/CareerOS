@@ -5,7 +5,7 @@ import { hasBannedWord, lineContext } from '../../honesty/resumeLines'
 import type { Id, Rec, Target } from '../../model/types'
 import { listRecords } from '../recordList'
 import type { Task } from '../task'
-import { dropNulls } from './readResume'
+import { dropNulls } from '../json'
 
 type EditField = 'headline' | 'about' | `position:${Id}`
 export type LinkedInEdit = { field: EditField; proposed: string; restsOn: Id[] }

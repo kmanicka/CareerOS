@@ -5,7 +5,7 @@ import { hasBannedWord, inspectLine } from '../../honesty/resumeLines'
 import type { FitRead, Id, Rec, ResumeLine, Section, Target } from '../../model/types'
 import { listRecords } from '../recordList'
 import type { Task } from '../task'
-import { dropNulls } from './readResume'
+import { dropNulls } from '../json'
 
 export type ResumeInput = { target: Target; fit: FitRead; records: Rec[] }
 export type DraftLine = Omit<ResumeLine, 'id' | 'needsConfirm'>
