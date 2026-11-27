@@ -8,7 +8,7 @@ import type { Rec } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readResume.jordan.json'
 import { ProfileScreen } from './index'
-import { describeRead } from './profileStore'
+import { describeRead } from './copy'
 
 afterEach(cleanup)
 

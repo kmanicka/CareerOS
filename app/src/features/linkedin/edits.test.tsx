@@ -9,17 +9,8 @@ import { NO_PROFILE } from '../../domain/profile'
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { ProfileScreen } from '../profile'
 import { EditsPanel } from './EditsPanel'
-import {
-  CHANGED,
-  COPY_FAILED,
-  FOOTNOTE,
-  GONE,
-  NEED_LINKEDIN,
-  NEED_TARGET,
-  snapshotFrom,
-  type Snapshot,
-  type StoredEdits
-} from './edits'
+import { CHANGED, COPY_FAILED, FOOTNOTE, GONE, NEED_LINKEDIN, NEED_TARGET } from './copy'
+import { snapshotFrom, type Snapshot, type StoredEdits } from './edits'
 import { PROFILE_URL, linkedInRuntime } from '../../test/fixtures/linkedinFixtures'
 
 afterEach(() => {

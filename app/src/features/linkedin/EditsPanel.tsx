@@ -5,30 +5,51 @@ import type { Id, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Field, Redline, Tag, TextArea } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
+import { RECORD_GONE, REVIEW_WORDS, WRITING } from '../messages'
+import { stillSupported, type Snapshot } from './edits'
 import {
+  ABOUT,
   CHANGED,
+  CONFIRM,
+  CONFIRM_BEFORE_USING,
+  COPIED,
+  COPY,
   COPY_FAILED,
+  CURRENT_ABOUT,
+  CURRENT_HEADLINE,
+  DESCRIPTION_NOUN,
+  EDITS_LIST,
   FOOTNOTE,
   GONE,
+  HEADLINE,
+  HEADLINE_NOUN,
+  INTRO,
+  LINKEDIN,
   NEED_LINKEDIN,
   NEED_TARGET,
-  stillSupported,
-  type Snapshot
-} from './edits'
+  RESTS_ON,
+  SAVE,
+  SAVE_PASTED,
+  WRITE_AGAIN,
+  WRITE_EDITS,
+  copyLabel,
+  droppedEdits,
+  positionName,
+  proposedText
+} from './copy'
 import { createEditsStore, type EditsStore } from './editsStore'
 import './linkedin.css'
 import { SaveError } from '../SaveError'
 
-const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
 const COPIED_FOR_MS = 2000
 
 /** The field in plain words, and the text it has on LinkedIn now. Null when the snapshot has no such field any more. */
 function describeField(field: string, snap: Snapshot): { name: string; current: string; noun: string } | null {
-  if (field === 'headline') return { name: 'Headline', current: snap.headline, noun: 'headline' }
-  if (field === 'about') return { name: 'About', current: snap.about, noun: 'About' }
+  if (field === 'headline') return { name: HEADLINE, current: snap.headline, noun: HEADLINE_NOUN }
+  if (field === 'about') return { name: ABOUT, current: snap.about, noun: ABOUT }
   const id = field.replace(/^position:/, '')
   const p = snap.positions.find((x) => x.recordId === id)
-  return p ? { name: `${p.title} at ${p.organization}`, current: p.description, noun: 'description' } : null
+  return p ? { name: positionName(p.title, p.organization), current: p.description, noun: DESCRIPTION_NOUN } : null
 }
 
 function Basis({
@@ -43,13 +64,13 @@ function Basis({
   onConfirm: (id: Id) => void
 }) {
   return (
-    <ul className="plain-list li-basis" aria-label="What this rests on">
+    <ul className="plain-list li-basis" aria-label={RESTS_ON}>
       {ids.map((id) => {
         const r = records.find((x) => x.id === id)
         if (!r)
           return (
             <li key={id}>
-              <span>A record that is no longer in your profile</span>
+              <span>{RECORD_GONE}</span>
             </li>
           )
         return (
@@ -60,7 +81,7 @@ function Basis({
             <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
             {r.prov.review === 'unreviewed' && (
               <Button variant="ghost" disabled={busy} onClick={() => onConfirm(id)}>
-                Confirm
+                {CONFIRM}
               </Button>
             )}
           </li>
@@ -122,21 +143,21 @@ function EditRow({
     <li className="li-edit stack-tight">
       <div className="li-edit-head">
         <h3>{name}</h3>
-        {needsConfirm && <Tag tone="marker">Confirm before using</Tag>}
+        {needsConfirm && <Tag tone="marker">{CONFIRM_BEFORE_USING}</Tag>}
       </div>
       <Redline before={current} after={proposed} />
       {!supported && <p className="problem">{GONE}</p>}
       <div className="li-edit-actions">
         <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-          What this rests on
+          {RESTS_ON}
         </Button>
         <Button
           variant="primary"
           disabled={!supported}
-          aria-label={`${copied ? 'Copied' : 'Copy'}: ${name}`}
+          aria-label={copyLabel(copied, name)}
           onClick={() => void copy()}
         >
-          {copied ? 'Copied' : 'Copy'}
+          {copied ? COPIED : COPY}
         </Button>
       </div>
       {open && <Basis ids={restsOn} records={records} busy={busy} onConfirm={onConfirm} />}
@@ -149,7 +170,7 @@ function EditRow({
             className="textarea"
             readOnly
             rows={4}
-            aria-label={`Proposed ${noun} text`}
+            aria-label={proposedText(noun)}
             value={proposed}
             onFocus={(e) => e.currentTarget.select()}
           />
@@ -164,15 +185,15 @@ function Paste({ busy, onSave }: { busy: boolean; onSave: (headline: string, abo
   const [about, setAbout] = useState('')
   return (
     <div className="stack-tight">
-      <Field label="Your current headline" value={headline} onChange={setHeadline} />
-      <TextArea label="Your current About" minRows={4} value={about} onChange={setAbout} />
+      <Field label={CURRENT_HEADLINE} value={headline} onChange={setHeadline} />
+      <TextArea label={CURRENT_ABOUT} minRows={4} value={about} onChange={setAbout} />
       <div className="row-start">
         <Button
-          aria-label="Save your LinkedIn text"
+          aria-label={SAVE_PASTED}
           disabled={busy || (headline.trim() === '' && about.trim() === '')}
           onClick={() => void onSave(headline, about)}
         >
-          Save
+          {SAVE}
         </Button>
       </div>
     </div>
@@ -219,8 +240,8 @@ export function EditsPanel({
   }
 
   return (
-    <section className="linkedin-edits stack-tight" aria-label="LinkedIn">
-      <h2>LinkedIn</h2>
+    <section className="linkedin-edits stack-tight" aria-label={LINKEDIN}>
+      <h2>{LINKEDIN}</h2>
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
 
@@ -233,30 +254,22 @@ export function EditsPanel({
         <p>{NEED_TARGET}</p>
       ) : (
         <>
-          <p className="hint">
-            Claude proposes new wording for your headline, About and positions, aimed at the jobs you are going for,
-            from your profile only. You copy what you want into LinkedIn yourself.
-          </p>
+          <p className="hint">{INTRO}</p>
           <div className="row-start">
             <Button variant="primary" disabled={s.busy} onClick={() => void s.write()}>
-              {edits || s.stale ? 'Write again' : 'Write edits for my target jobs'}
+              {edits || s.stale ? WRITE_AGAIN : WRITE_EDITS}
             </Button>
             {s.busy && (
               <span className="hint" role="status">
-                Claude is writing. This can take a minute.
+                {WRITING}
               </span>
             )}
           </div>
           {changed && <p className="hint">{CHANGED}</p>}
-          {s.dropped !== null && s.dropped > 0 && (
-            <p className="hint">
-              {s.dropped} {s.dropped === 1 ? 'edit' : 'edits'} Claude suggested {s.dropped === 1 ? 'was' : 'were'} left
-              out because your profile doesn't support {s.dropped === 1 ? 'it' : 'them'}.
-            </p>
-          )}
+          {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedEdits(s.dropped)}</p>}
           {rows.length > 0 && (
             <>
-              <ul className="plain-list li-edits" aria-label="LinkedIn edits">
+              <ul className="plain-list li-edits" aria-label={EDITS_LIST}>
                 {rows.map(({ e, d }) => (
                   <EditRow
                     key={e.field}

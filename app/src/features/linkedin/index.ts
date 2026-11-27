@@ -11,17 +11,6 @@ export {
 export { linkedInDrafts, toSourceText } from './toSource'
 export type { FolioProfile } from './folio/types'
 export { EditsPanel } from './EditsPanel'
-export {
-  snapshotFrom,
-  saveSnapshot,
-  buildEdits,
-  chooseTargets,
-  readSnapshot,
-  readEdits,
-  CHANGED,
-  COPY_FAILED,
-  FOOTNOTE,
-  NEED_LINKEDIN,
-  NEED_TARGET
-} from './edits'
+export { snapshotFrom, saveSnapshot, buildEdits, chooseTargets, readSnapshot, readEdits } from './edits'
+export { CHANGED, COPY_FAILED, FOOTNOTE, NEED_LINKEDIN, NEED_TARGET } from './copy'
 export type { Snapshot, StoredEdits } from './edits'

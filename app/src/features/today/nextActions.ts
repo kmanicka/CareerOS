@@ -1,5 +1,6 @@
 import { versionsFor } from '../../export/resumeModel'
 import type { FitRead, Id, Rec, ResumeDoc, Status, Target } from '../../model/types'
+import { confirmFacts, readFitFor, stepAt, writeFor } from './copy'
 
 export interface Action {
   kind: 'review-facts' | 'run-fit' | 'build-resume' | 'next-step'
@@ -46,17 +47,17 @@ export function nextActions(
       facts.push({
         kind: 'review-facts',
         targetId: t.id,
-        text: `Confirm ${n} ${n === 1 ? 'fact' : 'facts'} your resume for ${t.company} relies on`
+        text: confirmFacts(n, t.company)
       })
 
     if (t.requirements.length > 0 && unread(t)) {
-      rest.push({ kind: 'run-fit', targetId: t.id, text: `Read the fit for ${t.role} at ${t.company}` })
+      rest.push({ kind: 'run-fit', targetId: t.id, text: readFitFor(t.role, t.company) })
     } else if (t.tier === 3) {
       continue
     } else if (!doc && !unread(t) && !skips(t) && t.requirements.length > 0) {
-      rest.push({ kind: 'build-resume', targetId: t.id, text: `Write your resume for ${t.company}` })
+      rest.push({ kind: 'build-resume', targetId: t.id, text: writeFor(t.company) })
     } else if (t.nextStep.trim() !== '') {
-      rest.push({ kind: 'next-step', targetId: t.id, text: `${t.nextStep.trim()} · ${t.company}` })
+      rest.push({ kind: 'next-step', targetId: t.id, text: stepAt(t.nextStep.trim(), t.company) })
     }
   }
   return [...facts, ...rest].slice(0, MAX_ACTIONS)

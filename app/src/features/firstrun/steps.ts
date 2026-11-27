@@ -1,8 +1,6 @@
 import type { Repo } from '../../model/repo'
 import type { Direction, Rec, Source, Target } from '../../model/types'
 
-export const STEPS = ['What are you looking for?', 'Add your resume', 'Add one job']
-
 /** Everything the steps are read from. Progress is never stored; it is worked out from this. */
 export interface Progress {
   direction: Direction | null

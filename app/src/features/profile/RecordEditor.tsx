@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Select, TextArea } from '../../ui'
 import { KIND_LABEL } from '../../domain/labels'
 import { FIELDS, dateOk, isComplete, type Kind, type Values } from './recordFields'
+import { CANCEL, DATE_BAD, DATE_BAD_END, DATE_HINT, KIND, NOT_TIED, POSITION, SAVE } from './copy'
 
 export interface PositionChoice {
   id: string
@@ -47,7 +48,7 @@ export function RecordEditor({
     >
       {!fixed && (
         <Select
-          label="Kind"
+          label={KIND}
           value={KIND_LABEL[kind]}
           options={kinds.map((k) => KIND_LABEL[k])}
           onChange={(label) => {
@@ -59,11 +60,7 @@ export function RecordEditor({
       <div className="grid">
         {FIELDS[kind].map((f) => {
           const bad = !dateOk(f, values[f.key] ?? '')
-          const hint = f.date
-            ? bad
-              ? 'Use YYYY or YYYY-MM' + (f.date === 'end' ? ', or "present".' : '.')
-              : 'YYYY or YYYY-MM'
-            : undefined
+          const hint = f.date ? (bad ? (f.date === 'end' ? DATE_BAD_END : DATE_BAD) : DATE_HINT) : undefined
           return f.long ? (
             <TextArea
               key={`${kind}-${f.key}`}
@@ -85,8 +82,8 @@ export function RecordEditor({
         {kind === 'achievement' && positions.length > 0 && (
           <Select
             className="span2"
-            label="Position"
-            placeholder="Not tied to a position"
+            label={POSITION}
+            placeholder={NOT_TIED}
             value={chosen}
             options={positions.map((p) => p.label)}
             onChange={(label) => set('positionId')(positions.find((p) => p.label === label)?.id ?? '')}
@@ -95,10 +92,10 @@ export function RecordEditor({
       </div>
       <div className="row-end">
         <Button variant="ghost" onClick={onCancel}>
-          Cancel
+          {CANCEL}
         </Button>
         <Button variant="primary" type="submit" disabled={!complete}>
-          Save
+          {SAVE}
         </Button>
       </div>
     </form>

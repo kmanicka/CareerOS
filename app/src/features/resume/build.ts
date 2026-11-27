@@ -8,7 +8,7 @@ import type { ResumeDoc } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
 
-export const NEED_FIT = 'Read the fit first.'
+import { NEED_FIT } from './copy'
 
 /** Why a resume was not built, in words to show the person. Nothing was saved. */
 export class ResumeError extends Error {

@@ -1,3 +1,5 @@
+import { KIND_LABELS } from './copy'
+
 export type FeedbackKind = 'idea' | 'problem' | 'praise'
 export type FeedbackWhere = 'artifact' | 'installed' | 'local'
 export interface IssueInput {
@@ -5,13 +7,6 @@ export interface IssueInput {
   text: string
   version: string
   where: FeedbackWhere
-}
-
-/** The kind in words. It is also the first line of the issue, because GitHub drops the labels for most people. */
-export const KIND_LABELS: Record<FeedbackKind, string> = {
-  idea: 'An idea',
-  problem: 'Something went wrong',
-  praise: 'Something worked well'
 }
 
 export const ISSUE_BASE = 'https://github.com/kmanicka/CareerOS/issues/new'

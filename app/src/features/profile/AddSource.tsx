@@ -2,6 +2,8 @@ import { useRef, useState } from 'react'
 import { Banner, Button, TextArea } from '../../ui'
 import { AddLink } from '../links'
 import type { Notice } from './profileStore'
+import { READING } from '../messages'
+import { ADD_RESUME_FILE, FILE_TYPES, PASTE_RESUME, PASTE_RESUME_HINT, READ_PASTED_TEXT, RESUME_FILE } from './copy'
 
 export function AddSource({
   busy,
@@ -34,15 +36,15 @@ export function AddSource({
     <div className="stack add-source">
       <div className="row-start">
         <Button variant="primary" disabled={busy} onClick={() => input.current?.click()}>
-          Add a resume file
+          {ADD_RESUME_FILE}
         </Button>
-        <span className="hint">PDF, Word (.docx) or text</span>
+        <span className="hint">{FILE_TYPES}</span>
         <input
           ref={input}
           type="file"
           className="sr-only"
           tabIndex={-1}
-          aria-label="Resume file"
+          aria-label={RESUME_FILE}
           accept=".pdf,.docx,.txt,.md"
           onChange={(e) => {
             const f = e.target.files?.[0]
@@ -51,13 +53,7 @@ export function AddSource({
           }}
         />
       </div>
-      <TextArea
-        label="Paste your resume"
-        minRows={4}
-        value={text}
-        onChange={setText}
-        hint="Or paste its text here. Nothing is used until you confirm it."
-      />
+      <TextArea label={PASTE_RESUME} minRows={4} value={text} onChange={setText} hint={PASTE_RESUME_HINT} />
       <div className="row-start">
         <Button
           disabled={busy || text.trim() === ''}
@@ -65,11 +61,11 @@ export function AddSource({
             if (await onText(text)) setText('')
           }}
         >
-          Read pasted text
+          {READ_PASTED_TEXT}
         </Button>
         {busy && !progress && (
           <span className="hint" role="status">
-            Claude is reading. This can take a minute.
+            {READING}
           </span>
         )}
       </div>

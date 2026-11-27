@@ -3,6 +3,7 @@ import type { Repo } from '../../model/repo'
 import { Empty } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { nextActions, type Action } from './nextActions'
+import { ADD_A_JOB, NOTHING_NEEDED, NO_JOBS, NO_JOBS_HINT, TODAY } from './copy'
 import './today.css'
 
 const hrefOf = (a: Action) =>
@@ -41,7 +42,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
 
   return (
     <main className="page today">
-      <h1>Today</h1>
+      <h1>{TODAY}</h1>
       {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       {state && state.actions.length > 0 && (
         <ul className="plain-list today-list">
@@ -54,17 +55,17 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           ))}
         </ul>
       )}
-      {state && state.actions.length === 0 && state.hasTargets && <p className="lede">Nothing needs you right now.</p>}
+      {state && state.actions.length === 0 && state.hasTargets && <p className="lede">{NOTHING_NEEDED}</p>}
       {state && !state.hasTargets && (
         <Empty
-          title="Add a job you're aiming for"
+          title={NO_JOBS}
           action={
             <a className="btn primary" href="#/targets">
-              Add a job
+              {ADD_A_JOB}
             </a>
           }
         >
-          Paste a link or the text of a posting, and CareerOS reads what it asks for.
+          {NO_JOBS_HINT}
         </Empty>
       )}
     </main>

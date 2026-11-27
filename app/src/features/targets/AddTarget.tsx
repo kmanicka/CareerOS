@@ -1,7 +1,22 @@
 import { useState } from 'react'
 import { Banner, Button, Field, TextArea } from '../../ui'
 import { BROWSER_UNAVAILABLE } from '../messages'
+import { READING } from '../messages'
 import type { Notice, Pending } from './targetsStore'
+import {
+  BY_HAND,
+  BY_HAND_HINT,
+  CANCEL,
+  COMPANY,
+  JOB_LINK,
+  JOB_LINK_HINT,
+  PASTE_POSTING,
+  PASTE_POSTING_HINT,
+  READ_JOB_LINK,
+  READ_PASTED,
+  ROLE,
+  SAVE_JOB
+} from './copy'
 
 /** Add a job by link or pasted text. When Claude cannot read it, a short form asks for company and role. */
 export function AddTarget({
@@ -34,15 +49,11 @@ export function AddTarget({
   return (
     <div className="stack add-target">
       <Field
-        label="Add a job link"
+        label={JOB_LINK}
         value={url}
         onChange={setUrl}
         placeholder="https://"
-        hint={
-          browser === false
-            ? BROWSER_UNAVAILABLE
-            : "Claude reads the posting in the Claude app's browser. Nothing is written to any site."
-        }
+        hint={browser === false ? BROWSER_UNAVAILABLE : JOB_LINK_HINT}
       />
       <div className="row-start">
         <Button
@@ -52,21 +63,15 @@ export function AddTarget({
             if (await onLink(url)) setUrl('')
           }}
         >
-          Read job link
+          {READ_JOB_LINK}
         </Button>
         {reading && (
           <span className="hint" role="status">
-            Claude is reading. This can take a minute.
+            {READING}
           </span>
         )}
       </div>
-      <TextArea
-        label="Paste the job posting"
-        minRows={3}
-        value={text}
-        onChange={setText}
-        hint="If a posting can't be opened, copy its text and paste it here."
-      />
+      <TextArea label={PASTE_POSTING} minRows={3} value={text} onChange={setText} hint={PASTE_POSTING_HINT} />
       <div className="row-start">
         <Button
           disabled={reading || text.trim() === ''}
@@ -74,14 +79,14 @@ export function AddTarget({
             if (await onText(text)) setText('')
           }}
         >
-          Read pasted posting
+          {READ_PASTED}
         </Button>
       </div>
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
       {pending && (
         <form
           className="stack"
-          aria-label="Add this job by hand"
+          aria-label={BY_HAND}
           onSubmit={async (e) => {
             e.preventDefault()
             if (company.trim() && role.trim() && (await onDetails(company, role))) {
@@ -92,18 +97,15 @@ export function AddTarget({
             }
           }}
         >
-          <p className="hint">
-            You can still add this job. Tell us the company and the role. The requirements stay empty until Claude can
-            read it.
-          </p>
-          <Field label="Company" value={company} onChange={setCompany} />
-          <Field label="Role" value={role} onChange={setRole} />
+          <p className="hint">{BY_HAND_HINT}</p>
+          <Field label={COMPANY} value={company} onChange={setCompany} />
+          <Field label={ROLE} value={role} onChange={setRole} />
           <div className="row-start">
             <Button type="submit" variant="primary" disabled={busy || company.trim() === '' || role.trim() === ''}>
-              Save this job
+              {SAVE_JOB}
             </Button>
             <Button variant="ghost" disabled={busy} onClick={onCancelDetails}>
-              Cancel
+              {CANCEL}
             </Button>
           </div>
         </form>

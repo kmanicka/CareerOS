@@ -6,30 +6,11 @@ import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { FitRead, FitResult, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
+import type { FitRead, Rec, Requirement, Target, Verdict } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
 import { POSTING_TOO_SHORT } from '../messages'
-
-export const VERDICT_WORDS: Record<Verdict, string> = {
-  apply: 'Apply',
-  'apply-with-referral': 'Apply, with a referral',
-  skip: 'Skip this one'
-}
-export const RESULT_LABELS: Record<FitResult, string> = {
-  met: 'You have this',
-  partly: 'Partly',
-  transferable: 'Transferable',
-  new: 'New to you'
-}
-export const GROUPS: { tier: Exclude<ReqTier, 'boilerplate'>; heading: string }[] = [
-  { tier: 'gate', heading: 'Must have' },
-  { tier: 'core', heading: 'Core' },
-  { tier: 'listed', heading: 'Also listed' }
-]
-export const NO_REQUIREMENTS = 'Paste the posting text to get a fit read.'
-export const NOTHING_TO_DO = 'Nothing to do'
-export const DEFAULT_APPLY = 'Tailor your resume and apply'
+import { DEFAULT_APPLY, GROUPS, NOTHING_TO_DO, NO_REQUIREMENTS, findReferrer } from './copy'
 
 /** Requirements by heading. Boilerplate is returned apart, because it is never counted. */
 export function groupRequirements(reqs: Requirement[]) {
@@ -56,7 +37,7 @@ export function nextStepFor(verdict: Verdict, company: string, answered: string)
   const said = answered.trim()
   if (verdict === 'skip') return NOTHING_TO_DO
   if (verdict === 'apply') return said || DEFAULT_APPLY
-  return said.startsWith('Find someone at') ? said : cap(`Find someone at ${company} who can refer you`)
+  return said.startsWith('Find someone at') ? said : cap(findReferrer(company))
 }
 
 /**

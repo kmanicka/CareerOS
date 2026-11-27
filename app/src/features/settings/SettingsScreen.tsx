@@ -4,23 +4,38 @@ import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
 import { Banner, Button, Field } from '../../ui'
-import { BROWSER_UNAVAILABLE, SAVE_FAILED } from '../messages'
+import { SAVE_FAILED } from '../messages'
+import {
+  APP,
+  BACKUP_FILE,
+  BACKUP_HINT,
+  BACKUP_NOT_SAVED,
+  CANCEL,
+  DELETE_EVERYTHING,
+  DELETE_FAILED,
+  DELETE_HINT,
+  EXPORT_BACKUP,
+  INSTALL,
+  INSTALLED,
+  INSTALL_ELSEWHERE,
+  KEEP_OPEN,
+  NEEDS_APP,
+  PRIVACY,
+  PRIVACY_HEADING,
+  REFUSED,
+  RESTORE,
+  RESTORED,
+  RESTORE_BACKUP,
+  RESTORE_PARTIAL,
+  RESTORE_WARNING,
+  SETTINGS,
+  TYPE_DELETE,
+  YOUR_DATA,
+  savedAs,
+  version,
+  workProgress
+} from './copy'
 import './settings.css'
-
-export const PRIVACY =
-  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
-export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
-export const KEEP_OPEN = 'Keep this window open until it finishes.'
-export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
-export const RESTORE_PARTIAL =
-  "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
-export const NEEDS_APP = BROWSER_UNAVAILABLE
-export const INSTALL_ELSEWHERE = 'Installing as an app works in the Claude desktop app.'
-const REFUSED = {
-  'not-careeros': "That file isn't a CareerOS backup.",
-  'newer-schema': 'That backup is from a newer version of CareerOS. Update the app first.',
-  'bad-json': "That file couldn't be read."
-} as const
 
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
 
@@ -111,9 +126,7 @@ export function SettingsScreen({
     try {
       const name = `careeros-backup-${today().toISOString().slice(0, 10)}.json`
       const ok = await rt.files.save(name, await exportBackup(repo))
-      setMessage(
-        ok ? { tone: 'info', text: `Saved ${name}` } : { tone: 'error', text: "The backup didn't save. Try again." }
-      )
+      setMessage(ok ? { tone: 'info', text: savedAs(name) } : { tone: 'error', text: BACKUP_NOT_SAVED })
     } catch {
       setMessage({ tone: 'error', text: SAVE_FAILED })
     }
@@ -142,7 +155,7 @@ export function SettingsScreen({
     })
     if (ok && alive.current) {
       setPending(null)
-      setMessage({ tone: 'info', text: 'Restored.' })
+      setMessage({ tone: 'info', text: RESTORED })
     }
   }
 
@@ -156,13 +169,11 @@ export function SettingsScreen({
 
   return (
     <main className="page settings">
-      <h1>Settings</h1>
+      <h1>{SETTINGS}</h1>
 
       {work && (
         <div className="head-block stack-tight">
-          <p role="status">
-            {work.kind === 'restore' ? 'Restoring…' : 'Deleting…'} {work.done} of {work.total}
-          </p>
+          <p role="status">{workProgress(work.kind === 'restore', work.done, work.total)}</p>
           <p className="hint">{KEEP_OPEN}</p>
         </div>
       )}
@@ -173,21 +184,21 @@ export function SettingsScreen({
       )}
 
       <section className="settings-section stack" aria-labelledby="set-data">
-        <h2 id="set-data">Your data</h2>
-        <p className="hint">A backup is one file with everything you have added. Keep it somewhere safe.</p>
+        <h2 id="set-data">{YOUR_DATA}</h2>
+        <p className="hint">{BACKUP_HINT}</p>
         <div className="row-start">
           <Button disabled={busy} onClick={() => void exportNow()}>
-            Export backup
+            {EXPORT_BACKUP}
           </Button>
           <Button disabled={busy} onClick={() => pick.current?.click()}>
-            Restore backup
+            {RESTORE_BACKUP}
           </Button>
           <input
             ref={pick}
             type="file"
             className="sr-only"
             tabIndex={-1}
-            aria-label="Backup file"
+            aria-label={BACKUP_FILE}
             accept=".json,application/json"
             onChange={(e) => {
               const f = e.target.files?.[0]
@@ -197,15 +208,15 @@ export function SettingsScreen({
           />
         </div>
         {pending !== null && (
-          <div className="stack-tight" role="group" aria-label="Restore backup">
+          <div className="stack-tight" role="group" aria-label={RESTORE_BACKUP}>
             <p>{RESTORE_WARNING}</p>
             <p className="hint">{KEEP_OPEN}</p>
             <div className="row-start">
               <Button variant="danger" onClick={() => void restore()}>
-                Restore
+                {RESTORE}
               </Button>
               <Button variant="ghost" onClick={() => setPending(null)}>
-                Cancel
+                {CANCEL}
               </Button>
             </div>
           </div>
@@ -213,34 +224,33 @@ export function SettingsScreen({
       </section>
 
       <section className="settings-section stack" aria-labelledby="set-delete">
-        <h2 id="set-delete">Delete everything</h2>
+        <h2 id="set-delete">{DELETE_EVERYTHING}</h2>
         <p className="hint">
-          This removes your resume facts, jobs, fit reads and resumes from here. Export a backup first if you might want
-          them back. {KEEP_OPEN}
+          {DELETE_HINT} {KEEP_OPEN}
         </p>
-        <Field label="Type DELETE to confirm" value={typed} onChange={setTyped} />
+        <Field label={TYPE_DELETE} value={typed} onChange={setTyped} />
         <div className="row-start">
           <Button variant="danger" disabled={busy || typed !== 'DELETE'} onClick={() => void wipe()}>
-            Delete everything
+            {DELETE_EVERYTHING}
           </Button>
         </div>
       </section>
 
       <section className="settings-section stack" aria-labelledby="set-app">
-        <h2 id="set-app">App</h2>
+        <h2 id="set-app">{APP}</h2>
         {install === 'available' && (
           <div className="row-start">
-            <Button onClick={() => void requestInstall()}>Install as an app</Button>
+            <Button onClick={() => void requestInstall()}>{INSTALL}</Button>
           </div>
         )}
-        {install === 'installed' && <p>CareerOS is installed as an app.</p>}
+        {install === 'installed' && <p>{INSTALLED}</p>}
         {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
-        <p className="hint">Version {__APP_VERSION__}</p>
+        <p className="hint">{version(__APP_VERSION__)}</p>
       </section>
 
       <section className="settings-section stack" aria-labelledby="set-privacy">
-        <h2 id="set-privacy">Privacy</h2>
+        <h2 id="set-privacy">{PRIVACY_HEADING}</h2>
         <p>{PRIVACY}</p>
       </section>
     </main>
