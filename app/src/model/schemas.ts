@@ -3,7 +3,7 @@ import { z } from 'zod'
 const str = z.string()
 const opt = z.string().optional()
 const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
-const prov = z.object({ sourceId: str, quote: str, review })
+const prov = z.object({ sourceId: str, quote: str, review, changed: z.boolean().optional() })
 const base = { id: str, prov, updatedAt: str }
 
 const SourceSchema = z.object({

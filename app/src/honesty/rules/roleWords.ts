@@ -76,7 +76,8 @@ export function roleSpellings(words: string[]): string[] {
 // "Sales-led", "product-led" and "self-owned" describe a thing, not the person's rank.
 const compounds = (text: string) =>
   text.replace(/[-‐‑–](?:led|lead|leading|owned|founded|founding)(?![\p{L}\p{N}])/giu, ' ')
-const rolesOf = (text: string) => rolesIn(wordsOf(compounds(text)))
+/** The title, seniority and ownership words in a text, one form each (see SENIORITY). */
+export const rolesOf = (text: string) => rolesIn(wordsOf(compounds(text)))
 
 /** Every title or seniority word in a line is one that the records it rests on, or its extra records (its position), have. */
 export const rolesRule: LineRule = (line, recs, extra) => {
