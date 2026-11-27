@@ -2,19 +2,19 @@ import { z } from 'zod'
 import { asData } from '../../honesty/checks'
 import type { Direction, FitRead, Id, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
 import type { Task } from '../task'
-import { listRecords, summaryOf } from '../recordList'
-import { dropNulls } from './readResume'
-
-export { summaryOf }
+import { listRecords } from '../recordList'
+import { dropNulls } from '../json'
 
 export type FitInput = { target: Target; records: Rec[]; direction: Direction | null }
 export type FitAnswer = Omit<FitRead, 'id' | 'targetId' | 'createdAt'> & { nextStep: string }
 
+/** @internal test seam */
 export const MAX_TEXT = 240
+/** @internal test seam */
 export const NOT_ASSESSED = 'Not assessed'
-export const MAX_GAPS = 3
+const MAX_GAPS = 3
 /** The note of a result that Claude gave but no listed record supports, so it was set to "new". */
-export const NOT_SHOWN = 'Not shown in your profile.'
+const NOT_SHOWN = 'Not shown in your profile.'
 
 /** 1 to apply this week, 2 for the next two weeks (go through a person), 4 to deprioritize. */
 export function tierFor(v: Verdict): 1 | 2 | 4 {
@@ -61,7 +61,7 @@ const Answer = z.preprocess(
 // A score, a percentage, a count out of a total, or talk of applicant tracking: none of it may reach the screen.
 const SCORELIKE = /%|\bper\s?cent\b|\bscor(?:e|es|ed|ing)\b|\bmatch\s+rate\b|\bATS\b|\b\d+\s+(?:of|out of)\s+\d+\b/i
 
-export const scorelike = (s: string): boolean => SCORELIKE.test(s.normalize('NFKC'))
+const scorelike = (s: string): boolean => SCORELIKE.test(s.normalize('NFKC'))
 
 /** At most 240 characters, cut at a word boundary with an ellipsis. */
 export function cap(text: string, max = MAX_TEXT): string {
@@ -74,6 +74,7 @@ export function cap(text: string, max = MAX_TEXT): string {
 
 const clean = (s: string) => (scorelike(s) ? '' : cap(s))
 
+/** @internal test seam */
 export const NEUTRAL: Record<Verdict, string> = {
   apply: 'This looks worth applying to.',
   'apply-with-referral': 'This looks worth applying to if someone there can refer you.',
@@ -96,7 +97,7 @@ function mentions(reason: string, req: Requirement): boolean {
 type Item = FitRead['items'][number]
 
 /** Gaps to work on: never boilerplate; gates first, then core, then listed; new before partly; at most three. */
-export function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
+function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
   const resultOf = new Map(items.map((i) => [i.requirementId, i.result]))
   return requirements
     .map((r, order) => ({ r, order, result: resultOf.get(r.id) }))

@@ -52,6 +52,7 @@ const NOT_TERMS = new Set([
 // Names that the stem rule would otherwise read as ordinary words ("Lowes" as low + es). Checked first.
 const NEVER_COMMON = new Set(['lowes'])
 
+/** @internal test seam */
 export function isCommon(low: string): boolean {
   if (NEVER_COMMON.has(low)) return false
   if (COMMON.has(low)) return true

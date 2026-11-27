@@ -9,6 +9,7 @@ import type { Runtime } from '../../runtime/types'
 import { AiError } from '../errors'
 import { runTask, type Task } from '../task'
 import { byteLength, MAX_SOURCE_BYTES } from '../size'
+import { dropNulls } from '../json'
 
 /** `fields` counts single details removed from records that were kept. */
 export interface Digest {
@@ -26,18 +27,6 @@ const draftOptions = RecSchema.options.map((option) => {
     ? quoted.omit({ positionId: true }).extend({ positionRef: z.number().int().min(0).optional() })
     : quoted
 }) as unknown as [z.ZodObject<z.ZodRawShape>, ...z.ZodObject<z.ZodRawShape>[]]
-
-// Models often write null for "not there". Treat it as absent.
-export const dropNulls = (v: unknown): unknown =>
-  Array.isArray(v)
-    ? v.map(dropNulls)
-    : v && typeof v === 'object'
-      ? Object.fromEntries(
-          Object.entries(v)
-            .filter(([, x]) => x !== null)
-            .map(([k, x]) => [k, dropNulls(x)])
-        )
-      : v
 
 export const AnswerSchema = z.preprocess(
   dropNulls,
@@ -59,6 +48,7 @@ const RULES = [
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"SQL","prov":{"quote":"SQL"}}]}. No other text.'
 ].join('\n')
 
+/** @internal test seam */
 export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
   name: 'readResume',
   tier: 'default',

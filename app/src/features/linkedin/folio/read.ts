@@ -26,7 +26,7 @@ import { emptyProfile, type FolioProfile, type ListSection } from './types'
 import { LIST_TIMED_OUT, PROFILE_NOT_OPENED, READING_SECTION, SIGN_IN_MESSAGE, STOPPED } from '../copy'
 import { READING_LINKEDIN } from '../../messages'
 
-export const BASE = 'https://www.linkedin.com'
+const BASE = 'https://www.linkedin.com'
 
 export class SignInError extends Error {
   constructor() {
@@ -60,7 +60,7 @@ const WALL_URL = /\/(login|authwall|checkpoint|uas\/login|signup)/
 const SECTIONS: ListSection[] = ['experience', 'education', 'skills', 'certifications']
 const SKILL_LINK = /\/details\/skills\/edit\/forms\/(\d+)/
 
-export function humanPause(signal?: AbortSignal): Promise<void> {
+function humanPause(signal?: AbortSignal): Promise<void> {
   const ms = 1500 + Math.random() * 1500
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Stopped())
@@ -78,7 +78,7 @@ export function humanPause(signal?: AbortSignal): Promise<void> {
 }
 
 /** True when the text of a page is LinkedIn asking the person to sign in. */
-export function isSignInWall(text: string): boolean {
+function isSignInWall(text: string): boolean {
   if (WALL_URL.test(pageUrl(text))) return true
   const body = pageBody(text)
   if (/\nContact info\n/i.test(body)) return false
@@ -169,6 +169,7 @@ function entryCount(nodes: TreeNode[], section: ListSection): number {
   return entriesOf(nodes).length
 }
 
+/** @internal test seam */
 export function parseSection(nodes: TreeNode[], index: TextIndex, section: ListSection): Record<string, any>[] {
   const cursor = { at: 0 }
   if (section === 'skills') {

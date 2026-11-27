@@ -48,9 +48,6 @@ import {
   someNotRead
 } from './copy'
 
-export { MAX_CHARS, MIN_CHARS }
-export { LINK_FAILED, SAVE_FAILED }
-
 export interface Notice {
   tone: 'info' | 'error'
   text: string
@@ -77,8 +74,6 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
   setHandOpen(open: boolean): void
 }
-
-export type ProfileStore = ReturnType<typeof createProfileStore>
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
   let running: AbortController | null = null

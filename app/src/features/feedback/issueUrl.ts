@@ -1,7 +1,7 @@
 import { KIND_LABELS } from './copy'
 
 export type FeedbackKind = 'idea' | 'problem' | 'praise'
-export type FeedbackWhere = 'artifact' | 'installed' | 'local'
+type FeedbackWhere = 'artifact' | 'installed' | 'local'
 export interface IssueInput {
   kind: FeedbackKind
   text: string
@@ -9,10 +9,12 @@ export interface IssueInput {
   where: FeedbackWhere
 }
 
-export const ISSUE_BASE = 'https://github.com/kmanicka/CareerOS/issues/new'
+const ISSUE_BASE = 'https://github.com/kmanicka/CareerOS/issues/new'
+/** @internal test seam */
 export const MAX_NOTE = 4000
+/** @internal test seam */
 export const MAX_URL = 8000
-export const TITLE_CHARS = 60
+const TITLE_CHARS = 60
 
 const chars = (s: string) => Array.from(s) // whole characters, so a cut never splits an emoji
 
@@ -50,4 +52,5 @@ export function buildIssue(input: IssueInput): { url: string; cut: boolean } {
   return { url: make(input, all.slice(0, n).join('')), cut: n < all.length }
 }
 
+/** @internal test seam */
 export const issueUrl = (input: IssueInput): string => buildIssue(input).url

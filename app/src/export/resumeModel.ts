@@ -4,7 +4,8 @@ import type { Id, Position, Rec, ResumeDoc, ResumeLine, Section } from '../model
 // The resume as a page: headings come from the profile records, lines from the document.
 // Every line is checked again against the records each time the page is made, so a stale line never reaches a file.
 
-export const SECTIONS: Section[] = ['summary', 'experience', 'skills', 'education', 'credentials']
+const SECTIONS: Section[] = ['summary', 'experience', 'skills', 'education', 'credentials']
+/** @internal test seam */
 export const SECTION_TITLES: Record<Section, string> = {
   summary: 'Summary',
   experience: 'Experience',
@@ -34,7 +35,7 @@ export const wordsFor = (problem: Problem, term?: string): string =>
     ? `"${term}" isn't in your profile. Add it there first, or change the line.`
     : PROBLEM_WORDS[problem]
 
-export type CheckedLine = Omit<ResumeLine, 'id'>
+type CheckedLine = Omit<ResumeLine, 'id'>
 /** `generated` lines are written from the current records every time and are not stored in the document. */
 export interface ArrLine {
   line: ResumeLine
@@ -43,7 +44,7 @@ export interface ArrLine {
   generated?: boolean
 }
 /** `needsConfirm` on a group: its heading comes from a position record the person has not confirmed. */
-export interface ArrGroup {
+interface ArrGroup {
   positionId?: Id
   heading?: string
   needsConfirm?: boolean
@@ -83,7 +84,7 @@ const endKey = (p: Position): string =>
   p.end?.trim().toLowerCase() === 'present' ? '9999-99' : monthKey(p.end ?? p.start, 'end')
 
 /** "Title · Organization · Jan 2025 – Present", from the position record alone. */
-export function headingOf(p: Position): string {
+function headingOf(p: Position): string {
   const start = p.start?.trim() ? dateWords(p.start) : ''
   const end = p.end?.trim() ? dateWords(p.end) : ''
   const dates =
@@ -92,7 +93,7 @@ export function headingOf(p: Position): string {
 }
 
 /** Positions that are not rejected: a current role first, then the newest end, then the newest start. */
-export function positionsOf(records: Rec[]): Position[] {
+function positionsOf(records: Rec[]): Position[] {
   return live(records, 'position')
     .map((p, i) => ({ p, i }))
     .sort(
@@ -108,7 +109,7 @@ export function positionsOf(records: Rec[]): Position[] {
  * The page's header: the person's name, and one line of the contact details that are there. Location, email and phone
  * come from the person record; links only from confirmed link records, the first two saved.
  */
-export function headerOf(records: Rec[]): { name: string; contact: string; headerNeedsConfirm: boolean } {
+function headerOf(records: Rec[]): { name: string; contact: string; headerNeedsConfirm: boolean } {
   const person = live(records, 'person')[0]
   const links = live(records, 'link')
     .filter((l) => l.prov.review === 'confirmed')
@@ -221,7 +222,10 @@ export function needConfirming(doc: ResumeDoc, records: Rec[]): number {
   return lines + groups.filter((g) => g.needsConfirm).length + (a.headerNeedsConfirm ? 1 : 0)
 }
 
-/** Education and credentials lines, one per record, written from the record alone. */
+/**
+ * Education and credentials lines, one per record, written from the record alone.
+ * @internal test seam
+ */
 export function codeLines(records: Rec[]): CheckedLine[] {
   const byId = byIdOf(records)
   const year = (d?: string) => /^\d{4}/.exec(d?.trim() ?? '')?.[0]

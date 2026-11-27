@@ -28,7 +28,7 @@ function digest(bytes: Uint8Array): string {
  * An id whose encoding exceeds the segment limit keeps a prefix, then '~~' (which
  * no normal encoding contains) and a digest of the whole id.
  */
-export function docId(id: string): string {
+function docId(id: string): string {
   if (id === '') return '~'
   const enc = new TextEncoder()
   const pieces = [...id].map((ch) =>

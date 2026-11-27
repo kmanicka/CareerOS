@@ -9,7 +9,6 @@ import { SOURCE_NAME } from './copy'
 
 export { ReadError as LinkedInReadError, SignInError, Stopped } from './folio/read'
 export { SIGN_IN_MESSAGE } from './copy'
-export { parseLinkedInUrl }
 
 /** Reads the profile page and its experience, education, skills and certifications pages, one at a time. */
 export async function readLinkedIn(
@@ -33,7 +32,10 @@ export function linkedInSource(profile: FolioProfile): Source {
   }
 }
 
-/** Reads the person's own LinkedIn profile, read-only, and returns it as a source. */
+/**
+ * Reads the person's own LinkedIn profile, read-only, and returns it as a source.
+ * @internal test seam
+ */
 export async function importLinkedIn(rt: Runtime, url: string, opts: ReadOptions = {}): Promise<Source> {
   return linkedInSource((await readLinkedIn(rt, url, opts)).profile)
 }

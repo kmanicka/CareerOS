@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Rec } from '../model/types'
 import { aRecord } from '../test/builders'
 import { ach, map } from '../test/lines'
-import { checkLine, isCommon, numbersIn, properTerms, quoteInSource } from './checks'
+import { checkLine, numbersIn, properTerms, quoteInSource } from './checks'
+import { isCommon } from './rules/properTerms'
 import { hasBannedWord } from './resumeLines'
 
 describe('checkLine proper terms and number words', () => {

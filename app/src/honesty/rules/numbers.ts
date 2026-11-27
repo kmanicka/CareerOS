@@ -26,7 +26,7 @@ export function numbersIn(text: string): string[] {
 }
 
 /** True when a text holds a decimal digit outside 0-9 (Arabic-Indic, Devanagari and the like): such a figure is never read, so it is never supported. */
-export const hasForeignDigit = (text: string): boolean => /[^\P{Nd}0-9]/u.test(plain(text))
+const hasForeignDigit = (text: string): boolean => /[^\P{Nd}0-9]/u.test(plain(text))
 
 const DATE_FIELDS: Record<string, string[]> = {
   position: ['start', 'end'],

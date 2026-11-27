@@ -12,6 +12,7 @@ export interface Progress {
 export const resumeDone = (sources: Source[], records: Rec[]): boolean =>
   sources.some((s) => s.kind === 'resume') || records.some((r) => r.prov.review !== 'rejected')
 
+/** @internal test seam */
 export const stepsDone = (p: Progress): [boolean, boolean, boolean] => [
   p.direction !== null,
   resumeDone(p.sources, p.records),
@@ -28,7 +29,7 @@ export const firstUndone = (p: Progress): number => {
 export const isFirstRun = (p: Progress, skipped: boolean): boolean =>
   !skipped && p.sources.length === 0 && p.records.length === 0 && p.targets.length === 0
 
-export const SETUP_ID = 'setup'
+const SETUP_ID = 'setup'
 
 export async function readProgress(repo: Repo): Promise<Progress & { skipped: boolean }> {
   const [direction, sources, records, targets, setup] = await Promise.all([

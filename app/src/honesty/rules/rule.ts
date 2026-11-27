@@ -12,7 +12,7 @@ export type LineContext = {
 }
 
 /** A problem a rule found: its code and, for a word or term, the word. */
-export type RuleProblem = { problem: LineProblem; term?: string }
+type RuleProblem = { problem: LineProblem; term?: string }
 export type LineFailure = { ok: false } & RuleProblem
 
 /**

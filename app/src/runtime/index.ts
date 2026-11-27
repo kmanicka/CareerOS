@@ -3,8 +3,6 @@ import { localRuntime, type LocalSeed } from './local'
 import { AiError, type AiErrorCode, type Runtime } from './types'
 
 export * from './types'
-export { localRuntime } from './local'
-export { artifactRuntime } from './artifact'
 
 let memo: Promise<Runtime> | null = null
 

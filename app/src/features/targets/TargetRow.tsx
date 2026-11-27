@@ -34,7 +34,7 @@ const TIER_ORDER: ReqTier[] = ['gate', 'core', 'listed', 'boilerplate']
 const HEADINGS = ([1, 2, 3, 4] as const).map((t) => TIER_HEADINGS[t])
 
 /** True when the posting is more than 21 days old. */
-export function postedLong(postedOn: string | undefined, today: Date): boolean {
+function postedLong(postedOn: string | undefined, today: Date): boolean {
   const t = postedOn ? Date.parse(`${postedOn}T00:00:00Z`) : NaN
   const midnight = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate())
   return !Number.isNaN(t) && midnight - t > 21 * DAY

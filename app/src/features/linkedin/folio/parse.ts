@@ -22,6 +22,7 @@ const EMP = [
 ]
 const LOCTYPES = ['on-site', 'hybrid', 'remote']
 
+/** @internal test seam */
 export function parseMonthYear(s: string): MonthYear | null {
   s = (s || '').trim().toLowerCase()
   let m = s.match(/^([a-z]{3})[a-z]*\.?\s+(\d{4})$/)
@@ -33,6 +34,7 @@ export function parseMonthYear(s: string): MonthYear | null {
   return null
 }
 
+/** @internal test seam */
 export function parseRange(t: string) {
   const main = t.split(' · ')[0]
   const parts = main.split(/\s+[-–—]\s+|\s+to\s+/i)
@@ -225,7 +227,7 @@ export function parseAbout(body: string): string {
   return tidy(body.slice(start, end))
 }
 
-export function tidy(s: string): string {
+function tidy(s: string): string {
   return s
     .replace(/ /g, ' ')
     .split('\n')

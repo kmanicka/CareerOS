@@ -1,7 +1,6 @@
 // The order of these exports is the order of the components' CSS in the built stylesheet (each component imports
 // its own CSS file), so keep it when adding a component: later rules win over earlier ones of equal specificity.
 export { Button, IconButton } from './Button'
-export type { ButtonProps } from './Button'
 export { Field } from './Field'
 export { TextArea } from './TextArea'
 export { Select } from './Select'
@@ -16,5 +15,3 @@ export { Banner } from './Banner'
 export { Menu, MenuItem, MenuLabel, MenuRule } from './Menu'
 export { Stepper } from './Stepper'
 export { ToastHost, useToast } from './Toast'
-export { wordDiff } from './wordDiff'
-export type { DiffPart } from './wordDiff'

@@ -58,7 +58,7 @@ export function cleanDates(rec: Record<string, unknown>, quote: string): void {
 
 const URLS = /https?:\/\/[^\s"'<>)\]]+/gi
 /** A url as compared: lower case, no trailing punctuation or slash, no "www.". */
-export const plainUrl = (u: string) =>
+const plainUrl = (u: string) =>
   u
     .trim()
     .toLowerCase()

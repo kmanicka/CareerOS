@@ -46,7 +46,10 @@ export function sortTargets(ts: Target[]): Target[] {
 // A job id in the query is part of the job's identity; everything else in the query is not.
 const ID_PARAMS = new Set(['gh_jid', 'jobid', 'job_id', 'id'])
 
-/** The same job at the same address, ignoring case, `www.`, a trailing slash, the fragment and tracking in the query. */
+/**
+ * The same job at the same address, ignoring case, `www.`, a trailing slash, the fragment and tracking in the query.
+ * @internal test seam
+ */
 export function normalizeUrl(url: string): string {
   try {
     const u = new URL(url.trim())
