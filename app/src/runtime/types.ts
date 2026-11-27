@@ -21,7 +21,13 @@ export interface Runtime {
     remove(col: string, id: string): Promise<void>
     list<T>(col: string): Promise<T[]>
   }
-  browser: { available(): Promise<boolean>; readPage(url: string): Promise<{ url: string; text: string }> }
+  browser: {
+    available(): Promise<boolean>
+    /** The page's visible text (`get_page_text`). */
+    readPage(url: string): Promise<{ url: string; text: string }>
+    /** The page's accessibility tree as text (`read_page`), for short fields such as titles and dates. */
+    readTree(url: string): Promise<string>
+  }
   files: { save(filename: string, data: Blob | string): Promise<boolean> }
   install: { state(): Promise<'available' | 'installed' | 'unavailable'>; request(): Promise<void> }
   openExternal(url: string): void

@@ -94,6 +94,24 @@ test('artifact browser navigates then reads text, https only', async () => {
   await expect(none.browser.readPage('https://x.test/')).rejects.toThrow('browser-unavailable')
 })
 
+test('artifact browser reads the accessibility tree with navigate then read_page, https only', async () => {
+  const calls: string[] = []
+  const mcp = {
+    callTool: async (server: string, tool: string) => {
+      calls.push(`${server}:${tool}`)
+      return { content: [{ type: 'text', text: 'link [ref_1] href="https://x.test/"' }] }
+    }
+  }
+  const rt = await artifactRuntime(fake({ mcp }))
+  expect(await rt.browser.readTree('https://x.test/')).toBe('link [ref_1] href="https://x.test/"')
+  expect(calls).toEqual(['host:claude_browser:navigate', 'host:claude_browser:read_page'])
+  await expect(rt.browser.readTree('http://x.test/')).rejects.toThrow('not-https')
+  await expect(rt.browser.readTree('javascript:alert(1)')).rejects.toThrow('not-https')
+  expect(calls).toHaveLength(2)
+  const none = await artifactRuntime(fake({}))
+  await expect(none.browser.readTree('https://x.test/')).rejects.toThrow('browser-unavailable')
+})
+
 test('artifact files.save and install.state map absence and errors', async () => {
   const none = await artifactRuntime(fake({}))
   expect(await none.files.save('a.txt', 'x')).toBe(false)

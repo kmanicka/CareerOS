@@ -3,6 +3,8 @@ import { AiError, type Runtime } from './types'
 export interface LocalSeed {
   ai?: Record<string, unknown | ((prompt: string) => unknown) | AiError>
   pages?: Record<string, string>
+  /** Accessibility-tree text per url, as `read_page` returns it. */
+  trees?: Record<string, string>
 }
 
 export type LocalRuntime = Runtime & {
@@ -22,6 +24,7 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
   const saved: LocalRuntime['saved'] = []
   const opened: string[] = []
   const pages = seed.pages ?? {}
+  const trees = seed.trees ?? {}
   return {
     kind: 'local',
     saved,
@@ -54,10 +57,14 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
       }
     },
     browser: {
-      available: async () => Object.keys(pages).length > 0,
+      available: async () => Object.keys(pages).length + Object.keys(trees).length > 0,
       async readPage(url) {
         if (!Object.prototype.hasOwnProperty.call(pages, url)) throw new Error('browser-unavailable')
         return { url, text: pages[url] }
+      },
+      async readTree(url) {
+        if (!Object.prototype.hasOwnProperty.call(trees, url)) throw new Error('browser-unavailable')
+        return trees[url]
       }
     },
     files: {

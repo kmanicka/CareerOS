@@ -27,8 +27,8 @@ function Section({ title, recs, onConfirmAll, children }: { title: string; recs:
   )
 }
 
-export function ProfileScreen({ repo, rt }: { repo: Repo; rt: Runtime }) {
-  const [store] = useState(() => createProfileStore(repo, rt))
+export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pause?: () => Promise<void> }) {
+  const [store] = useState(() => createProfileStore(repo, rt, { pause }))
   const s = useStore(store)
   useEffect(() => { void s.load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -60,7 +60,7 @@ export function ProfileScreen({ repo, rt }: { repo: Repo; rt: Runtime }) {
   return (
     <main className="page profile">
       <h1>Profile</h1>
-      <p className="lede">Add your resume. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.</p>
+      <p className="lede">Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.</p>
 
       {s.saveError && (
         <div className="head-block row-start">
@@ -68,7 +68,10 @@ export function ProfileScreen({ repo, rt }: { repo: Repo; rt: Runtime }) {
           <Button variant="ghost" onClick={s.dismissSaveError}>Dismiss</Button>
         </div>
       )}
-      <AddSource busy={s.busy} notice={s.notice} onFile={(f) => void s.addFile(f)} onText={s.addText} />
+      <AddSource
+        busy={s.busy} notice={s.notice} progress={s.progress}
+        onFile={(f) => void s.addFile(f)} onText={s.addText} onLink={s.addLink} onPage={s.addPage} onCancel={s.cancelImport}
+      />
       {s.summary && <div className="head-block"><Banner>{s.summary}</Banner></div>}
 
       {toConfirm.map(({ src, n }) => (

@@ -1,16 +1,21 @@
 import { createStore } from 'zustand'
 import { AiError, aiMessage } from '../../ai/errors'
-import { addSourceAndRead } from '../../ai/tasks/readResume'
+import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Achievement, Id, Rec, Review, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { extractText } from '../../ingest/extractText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
+import {
+  LINKEDIN_NEEDS_APP, LINK_NEEDS_APP, PageTextError, addLinkSource, checkLink, pageSource, readPageSource
+} from '../links'
+import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDrafts, linkedInSource, readLinkedIn } from '../linkedin'
 
 export const MIN_CHARS = 200
 export const MAX_CHARS = 200_000
 export const COULD_NOT_READ = "We couldn't read text from this file"
+export const LINK_FAILED = "We couldn't read that page. Check the link and try again, or paste the page text here."
 export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 
@@ -22,11 +27,16 @@ export interface ProfileState {
   busy: boolean
   notice: Notice | null
   summary: string | null
+  /** Plain words about a read that is under way, such as "Reading experience…". */
+  progress: string | null
   saveError: string | null
   handOpen: boolean
   load(): Promise<void>
   addFile(file: File): Promise<boolean>
   addText(text: string): Promise<boolean>
+  addLink(url: string): Promise<boolean>
+  addPage(text: string): Promise<boolean>
+  cancelImport(): void
   confirm(ids: Id[]): Promise<boolean>
   reject(id: Id): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
@@ -36,16 +46,17 @@ export interface ProfileState {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export function describeRead(name: string, d: { added: number; dropped: number; skipped: number }): string {
+export function describeRead(name: string, d: { added: number; dropped: number; skipped: number }, where = 'your resume'): string {
   const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
-  if (d.dropped) parts.push(`${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in your resume.`)
+  if (d.dropped) parts.push(`${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`)
   if (d.skipped) parts.push(`${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`)
   return parts.join(' ')
 }
 
 export type ProfileStore = ReturnType<typeof createProfileStore>
 
-export function createProfileStore(repo: Repo, rt: Runtime) {
+export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
+  let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
@@ -95,8 +106,67 @@ export function createProfileStore(repo: Repo, rt: Runtime) {
       return ok
     }
 
+
+    // Runs a read that begins with a page: fetch it, then save and read it. Page errors and save errors say different things.
+    async function readFromLink(
+      fetch: () => Promise<Source | null>,
+      finish: (source: Source) => Promise<string>
+    ): Promise<boolean> {
+      set({ busy: true, notice: null, summary: null })
+      let ok = false
+      try {
+        let source: Source | null
+        try {
+          source = await fetch()
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : ''
+          const text = e instanceof SignInError ? SIGN_IN_MESSAGE
+            : e instanceof Stopped ? 'Stopped. Nothing was added.'
+              : e instanceof PageTextError ? e.message
+                : e instanceof LinkedInReadError ? msg : LINK_FAILED
+          set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
+          return false
+        }
+        if (!source) return false
+        try {
+          set({ summary: await finish(source), saveError: null })
+          ok = true
+        } catch (e) {
+          if (e instanceof AiError) set({ notice: { tone: 'error', text: aiMessage(e.code) }, handOpen: true })
+          else set({ saveError: SAVE_FAILED })
+        }
+      } finally {
+        running = null
+        try { await refresh() } catch { /* nothing more to do */ }
+        set({ busy: false, progress: null })
+      }
+      return ok
+    }
+
+    async function readLinkedInProfile(vanityUrl: string): Promise<boolean> {
+      const ctl = new AbortController()
+      running = ctl
+      set({ progress: 'Reading your LinkedIn profile…' })
+      let warnings: string[] = []
+      let profile: Awaited<ReturnType<typeof readLinkedIn>>['profile'] | null = null
+      return readFromLink(
+        async () => {
+          const r = await readLinkedIn(rt, vanityUrl, { signal: ctl.signal, pause: opts.pause, onProgress: (t) => set({ progress: t }) })
+          profile = r.profile
+          warnings = r.warnings
+          return linkedInSource(r.profile)
+        },
+        async (source) => {
+          await repo.sources.put(source)
+          const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
+          const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
+          return describeRead('your LinkedIn profile', digest, 'your LinkedIn profile') + note
+        }
+      )
+    }
+
     return {
-      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, saveError: null, handOpen: false,
+      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, progress: null, saveError: null, handOpen: false,
       load: refresh,
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
@@ -121,6 +191,34 @@ export function createProfileStore(repo: Repo, rt: Runtime) {
         }
         return read('Pasted resume', text)
       },
+      async addLink(input) {
+        const link = checkLink(input)
+        if (!link.ok) {
+          set({ notice: { tone: 'error', text: link.text }, summary: null })
+          return false
+        }
+        if (!(await rt.browser.available())) {
+          set({ notice: { tone: 'error', text: link.linkedin ? LINKEDIN_NEEDS_APP : LINK_NEEDS_APP }, summary: null })
+          return false
+        }
+        if (link.linkedin) return readLinkedInProfile(link.linkedin.url)
+        return readFromLink(
+          () => readPageSource(rt, link.url, link.host),
+          async (source) => describeRead(source.name, await addLinkSource(repo, rt, source), 'that page')
+        )
+      },
+      async addPage(text) {
+        let source: Source
+        try {
+          source = pageSource(text, 'Pasted page')
+        } catch (e) {
+          if (!(e instanceof PageTextError)) throw e
+          set({ notice: { tone: 'error', text: e.message }, summary: null })
+          return false
+        }
+        return readFromLink(async () => source, async (src) => describeRead(src.name, await addLinkSource(repo, rt, src), 'that page'))
+      },
+      cancelImport: () => running?.abort(),
       confirm: (ids) => write(async () => { for (const id of ids) await repo.setReview(id, 'confirmed') }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
       dismissSaveError: () => set({ saveError: null }),

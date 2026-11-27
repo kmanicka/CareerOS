@@ -78,6 +78,18 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     return db.collection(`data/users/${uid}/careeros/${col}`)
   }
   const SERVER = 'host:claude_browser'
+  // Opens a page in the Claude app's browser. Only https links are opened.
+  const open = async (url: string) => {
+    if (!mcp) throw new Error('browser-unavailable')
+    let parsed: URL
+    try {
+      parsed = new URL(url)
+    } catch {
+      throw new Error('not-https')
+    }
+    if (parsed.protocol !== 'https:') throw new Error('not-https')
+    await mcp.callTool(SERVER, 'navigate', { url }, { cache: false })
+  }
 
   return {
     kind: 'artifact',
@@ -117,17 +129,14 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     browser: {
       available: async () => !!mcp,
       async readPage(url) {
-        if (!mcp) throw new Error('browser-unavailable')
-        let parsed: URL
-        try {
-          parsed = new URL(url)
-        } catch {
-          throw new Error('not-https')
-        }
-        if (parsed.protocol !== 'https:') throw new Error('not-https')
-        await mcp.callTool(SERVER, 'navigate', { url }, { cache: false })
+        await open(url)
         const res = await mcp.callTool(SERVER, 'get_page_text', {}, { cache: false })
         return { url, text: textOf(res) }
+      },
+      async readTree(url) {
+        await open(url)
+        const res = await mcp.callTool(SERVER, 'read_page', { filter: 'all', max_chars: 400000 }, { cache: false })
+        return textOf(res)
       }
     },
     files: {

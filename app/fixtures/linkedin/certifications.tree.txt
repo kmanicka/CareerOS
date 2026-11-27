@@ -1,0 +1,19 @@
+main [ref_21]
+ region "Primary content" [ref_22]
+  button "Navigate back to profile main screen" [ref_23]
+  generic "Licenses & certifications" [ref_24]
+  link "Add a certification" [ref_25] href="https://www.linkedin.com/in/jordan-rivera-demo/details/certifications/edit/forms/new/?profileFormEntryPoint=Detail"
+  generic "Certifications from connected apps sync automatically and can't be edited on LinkedIn." [ref_26]
+  link [ref_27] href="https://www.linkedin.com/company/9004/"
+  generic "Certified Product Owner" [ref_28]
+  generic "Product Practice Council" [ref_29]
+  generic "Issued Jan 2025" [ref_30]
+  generic "Credential ID CPO-482913" [ref_31]
+  link "Show credential for Certified Product Owner" [ref_32] href="https://www.linkedin.com/safety/go/?url=https%3A%2F%2Fcerts%2Eexample%2Etest%2Fcpo-482913&urlhash=AAAA&isSdui=true"
+   generic "Show credential" [ref_33]
+  link "Edit license or certification Certified Product Owner" [ref_34] href="https://www.linkedin.com/in/jordan-rivera-demo/details/certifications/edit/forms/4400000001/"
+  presentation [ref_35]
+  generic "Pricing Strategy Foundations" [ref_37]
+  generic "Fabrikam Learning" [ref_38]
+  generic "Issued Sep 2023" [ref_39]
+  link "Edit license or certification Pricing Strategy Foundations" [ref_46] href="https://www.linkedin.com/in/jordan-rivera-demo/details/certifications/edit/forms/4400000002/"

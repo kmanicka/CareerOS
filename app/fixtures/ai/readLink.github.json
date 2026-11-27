@@ -1,0 +1,17 @@
+{
+  "records": [
+    { "kind": "skill", "name": "TypeScript", "prov": { "quote": "Written in TypeScript" } },
+    { "kind": "skill", "name": "SQL", "prov": { "quote": "Languages: TypeScript, SQL, Python" } },
+    { "kind": "link", "label": "Website", "url": "https://jordanrivera.example.test", "prov": { "quote": "https://jordanrivera.example.test" } },
+    {
+      "kind": "achievement",
+      "text": "Notes and templates for running growth experiments. 14 experiments documented.",
+      "numbers": ["14"],
+      "prov": { "quote": "Notes and templates for running growth experiments. 14 experiments documented." }
+    },
+    { "kind": "credential", "name": "Pricing Strategy Foundations", "issuer": "Fabrikam Learning", "issued": "2023", "prov": { "quote": "Certificate: Pricing Strategy Foundations, Fabrikam Learning, 2023" } },
+    { "kind": "skill", "name": "Kubernetes", "prov": { "quote": "Kubernetes certified expert" } },
+    { "kind": "position", "organization": "Globex", "title": "CTO", "start": "2020", "prov": { "quote": "CTO at Globex since 2020" } },
+    { "kind": "person", "name": "Jordan Rivera", "prov": { "quote": "Jordan Rivera" } }
+  ]
+}

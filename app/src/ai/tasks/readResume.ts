@@ -33,7 +33,7 @@ const dropNulls = (v: unknown): unknown =>
     : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, dropNulls(x)]))
       : v
 
-const AnswerSchema = z.preprocess(dropNulls, z.object({ records: z.array(z.discriminatedUnion('kind', draftOptions)) }))
+export const AnswerSchema = z.preprocess(dropNulls, z.object({ records: z.array(z.discriminatedUnion('kind', draftOptions)) }))
 
 const RULES = [
   'Read the resume below and list what it states, as records. Extract only what is written; add nothing.',
@@ -54,25 +54,27 @@ export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('resume', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<{ records: DraftRec[] }>,
-  // A date has to be written as YYYY or YYYY-MM and its year has to be in the quote. Otherwise it is left out.
-  check(out) {
-    const records = out.records.map((d) => {
-      const rec = { ...d } as Record<string, unknown>
-      const quote = d.prov.quote.toLowerCase()
-      for (const f of DATE_FIELDS) {
-        const v = rec[f]
-        if (typeof v !== 'string') continue
-        const ok = v === 'present' ? /present|current|now/.test(quote) : DATE.test(v) && quote.includes(v.slice(0, 4))
-        if (!ok) delete rec[f]
-      }
-      if (d.kind === 'achievement') {
-        const q = d.prov.quote.toLowerCase()
-        rec.numbers = d.numbers.filter((n) => n.trim() !== '' && q.includes(n.trim().toLowerCase()))
-      }
-      return rec as unknown as DraftRec
-    })
-    return { records }
-  }
+  check: cleanDrafts
+}
+
+/** A date has to be written as YYYY or YYYY-MM and its year has to be in the quote. Otherwise it is left out. */
+export function cleanDrafts(out: { records: DraftRec[] }): { records: DraftRec[] } {
+  const records = out.records.map((d) => {
+    const rec = { ...d } as Record<string, unknown>
+    const quote = d.prov.quote.toLowerCase()
+    for (const f of DATE_FIELDS) {
+      const v = rec[f]
+      if (typeof v !== 'string') continue
+      const ok = v === 'present' ? /present|current|now/.test(quote) : DATE.test(v) && quote.includes(v.slice(0, 4))
+      if (!ok) delete rec[f]
+    }
+    if (d.kind === 'achievement') {
+      const q = d.prov.quote.toLowerCase()
+      rec.numbers = d.numbers.filter((n) => n.trim() !== '' && q.includes(n.trim().toLowerCase()))
+    }
+    return rec as unknown as DraftRec
+  })
+  return { records }
 }
 
 const norm = (s: string | undefined) => (s ?? '').trim().toLowerCase()
@@ -105,8 +107,15 @@ export async function addSourceAndRead(
   await repo.sources.put(source)
   if (task.prompt({ source }).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
   const out = await runTask(rt, task, { source })
+  return applyDrafts(repo, source, out.records)
+}
 
-  const items = out.records.map((draft, index) => ({ draft, index, prov: draft.prov }))
+/**
+ * Keeps only drafts whose quote is in the source text and adds them as unreviewed, skipping
+ * records that are already saved or were rejected. The source must already be saved.
+ */
+export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]): Promise<Digest> {
+  const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
   const { kept, dropped } = keepSourced(items, source.text)
 
   const existing = await repo.records.all()

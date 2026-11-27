@@ -1,0 +1,19 @@
+region "Primary content" [ref_73]
+ region [ref_74]
+  button "Navigate back to profile main screen" [ref_75] type="button"
+  generic "Skills" [ref_76]
+  link "Add a skill" [ref_78] href="https://www.linkedin.com/in/jordan-rivera-demo/skills/edit/forms/new/"
+  generic "Product strategy" [ref_96]
+  list [ref_97]
+   listitem [ref_98]
+    generic "Senior Product Manager, Monetization at Northwind Labs" [ref_99]
+  link "Edit Product strategy skill" [ref_100] href="https://www.linkedin.com/in/jordan-rivera-demo/details/skills/edit/forms/3300000001/"
+  presentation [ref_101]
+  generic "Pricing and packaging" [ref_102]
+  list [ref_103]
+   listitem [ref_104]
+    generic "Senior Product Manager, Monetization at Northwind Labs" [ref_105]
+  link "Edit Pricing and packaging skill" [ref_106] href="https://www.linkedin.com/in/jordan-rivera-demo/details/skills/edit/forms/3300000002/"
+  presentation [ref_107]
+  generic "SQL" [ref_108]
+  link [ref_112] href="https://www.linkedin.com/in/jordan-rivera-demo/details/skills/edit/forms/3300000003/"
