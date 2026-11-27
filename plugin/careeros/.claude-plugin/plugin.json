@@ -1,6 +1,6 @@
 {
   "name": "careeros",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A private app for managing a job search: build your profile, judge which jobs fit, tailor a resume, track applications.",
   "author": { "name": "Kumaresan Manickavelu" },
   "homepage": "https://github.com/kmanicka/CareerOS",
