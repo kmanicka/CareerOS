@@ -1,5 +1,5 @@
 import type { Id, Rec } from '../model/types'
-import { COMMON } from './commonWords'
+import { COMMON } from './words/commonWords'
 
 // Deterministic honesty checks. None of these call Claude.
 
