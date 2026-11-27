@@ -125,3 +125,16 @@ Same machine and app version, page opened inside Claude (not the installed windo
 | browser read | works. `host:claude_browser` connected; google.com: navigate 910 ms, `get_page_text` 327 ms, no sign-in wall |
 
 Still to run: browser reads of a LinkedIn profile, a LinkedIn job, a Greenhouse job and a Workday job; a second account (paid and free); publish from Cowork.
+
+## Run 3: browser reads inside the Claude desktop app (2026-11-27)
+
+| Page | navigate | get_page_text | Sign-in wall |
+|---|---|---|---|
+| Microsoft careers job posting | ok, 1.7 s | ok, 9,804 characters | no |
+| LinkedIn profile (the owner's own, signed in) | ok, 1.2 s | ok, 28,690 characters | no |
+| Greenhouse job posting | ok, 0.6 s | ok, 10,179 characters | no |
+| Walmart careers job posting (Workday-backed) | still running when the results were copied | no result | unknown |
+
+Not yet tried: a LinkedIn job posting, a `myworkdayjobs.com` posting, the LinkedIn `/details/...` pages, and `read_page` (the accessibility tree the LinkedIn reader depends on).
+
+Decision so far: reading job postings by link works; reading the LinkedIn profile page works when the person is signed in to LinkedIn in Claude's browser. The LinkedIn import itself is unproven until the built app runs against the real site.
