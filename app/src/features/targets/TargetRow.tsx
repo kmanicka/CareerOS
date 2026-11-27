@@ -103,6 +103,10 @@ export function TargetRow({
           </div>
         )}
 
+        <div>
+          <a href={`#/targets/${encodeURIComponent(t.id)}`} aria-label={`Fit read for ${title}`}>Open this job's fit read</a>
+        </div>
+
         {asking ? (
           <Banner>
             Remove this job? Its fit read and resume go too.
