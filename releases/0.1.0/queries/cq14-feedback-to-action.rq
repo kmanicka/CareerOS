@@ -1,0 +1,27 @@
+# CQ14 — Am I acting on the feedback I have been given?
+# Every development area someone has pointed out about one of my skills,
+# with my current level and how many open goals and learning activities
+# address that skill. Zero in both columns = feedback not acted on.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?skill ?feedback ?givenBy ?occurredOn ?currentLevel
+       (COUNT(DISTINCT ?g) AS ?openGoals)
+       (COUNT(DISTINCT ?l) AS ?openLearning)
+WHERE {
+  ?f cos:feedbackFor ?person ;
+     cos:feedbackType cos:FeedbackType_DevelopmentArea ;
+     cos:regarding ?s ;
+     cos:description ?feedback .
+  ?s a cos:Skill ; rdfs:label ?skill .
+  OPTIONAL { ?f cos:givenBy/rdfs:label ?givenBy }
+  OPTIONAL { ?f cos:occurredOn ?occurredOn }
+  OPTIONAL { ?sp cos:proficiencyOf ?person ; cos:ofSkill ?s ; cos:atLevel/rdfs:label ?currentLevel }
+  OPTIONAL { ?g cos:goalOf ?person ; cos:targetsSkill ?s ;
+                cos:progressStatus/cos:isTerminal false }
+  OPTIONAL { ?l cos:undertakenBy ?person ; cos:developsSkill ?s ;
+                cos:progressStatus/cos:isTerminal false }
+}
+GROUP BY ?f ?skill ?feedback ?givenBy ?occurredOn ?currentLevel
+ORDER BY DESC(?occurredOn)

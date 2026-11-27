@@ -1,0 +1,476 @@
+@prefix cos:     <https://careeros.example/ontology#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+#################################################################
+# CareerOS Ontology — controlled vocabularies
+#
+# Individuals of the cos:ControlledValue subclasses declared in
+# careeros.ttl, named <Class>_<Value>.
+#
+# Closed sets (lifecycle states, ordered scales) are sealed with
+# owl:oneOf: add a value here, not in instance data.
+# Open sets (job functions, skill categories, work values,
+# industries) are starter lists: extend them freely in your data.
+#################################################################
+
+<https://careeros.example/ontology/vocab> a owl:Ontology ;
+    dcterms:title "CareerOS Controlled Vocabularies"@en ;
+    owl:versionInfo "0.1.0" ;
+    owl:imports <https://careeros.example/ontology> .
+
+
+#################################################################
+# Ordered scales
+#################################################################
+
+# Proficiency — Dreyfus model of skill acquisition
+cos:ProficiencyLevel_Novice a cos:ProficiencyLevel ; cos:rank 1 ;
+    rdfs:label "Novice"@en ;
+    rdfs:comment "Knows the concepts; needs step-by-step guidance to apply them."@en .
+cos:ProficiencyLevel_AdvancedBeginner a cos:ProficiencyLevel ; cos:rank 2 ;
+    rdfs:label "Advanced beginner"@en ;
+    rdfs:comment "Handles routine cases; needs help when the situation is unfamiliar."@en .
+cos:ProficiencyLevel_Competent a cos:ProficiencyLevel ; cos:rank 3 ;
+    rdfs:label "Competent"@en ;
+    rdfs:comment "Works independently on standard problems and plans their own approach."@en .
+cos:ProficiencyLevel_Proficient a cos:ProficiencyLevel ; cos:rank 4 ;
+    rdfs:label "Proficient"@en ;
+    rdfs:comment "Handles complex, ambiguous cases and coaches others."@en .
+cos:ProficiencyLevel_Expert a cos:ProficiencyLevel ; cos:rank 5 ;
+    rdfs:label "Expert"@en ;
+    rdfs:comment "Recognized authority; sets the approach others follow."@en .
+
+cos:ProficiencyLevel owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:ProficiencyLevel_Novice cos:ProficiencyLevel_AdvancedBeginner cos:ProficiencyLevel_Competent
+    cos:ProficiencyLevel_Proficient cos:ProficiencyLevel_Expert ) ] .
+
+# Seniority — ranks line up across tracks (IC title / management title)
+cos:SeniorityLevel_Intern a cos:SeniorityLevel ; cos:rank 1 ;
+    rdfs:label "Intern"@en ;
+    rdfs:comment "Student or trainee placement."@en .
+cos:SeniorityLevel_Entry a cos:SeniorityLevel ; cos:rank 2 ;
+    rdfs:label "Entry"@en ;
+    rdfs:comment "Associate or junior; works on scoped tasks with close guidance."@en .
+cos:SeniorityLevel_Mid a cos:SeniorityLevel ; cos:rank 3 ;
+    rdfs:label "Mid"@en ;
+    rdfs:comment "Owns features or workstreams independently."@en .
+cos:SeniorityLevel_Senior a cos:SeniorityLevel ; cos:rank 4 ;
+    rdfs:label "Senior"@en ;
+    rdfs:comment "Owns a product area or system; mentors others. IC senior or first-line team lead."@en .
+cos:SeniorityLevel_Staff a cos:SeniorityLevel ; cos:rank 5 ;
+    rdfs:label "Staff / Manager"@en ;
+    rdfs:comment "Scope across several teams. IC staff, group lead or manager of a team."@en .
+cos:SeniorityLevel_Principal a cos:SeniorityLevel ; cos:rank 6 ;
+    rdfs:label "Principal / Senior manager"@en ;
+    rdfs:comment "Scope across an organization. IC principal or manager of managers."@en .
+cos:SeniorityLevel_Director a cos:SeniorityLevel ; cos:rank 7 ;
+    rdfs:label "Director"@en ;
+    rdfs:comment "Accountable for a function or business line. IC distinguished or director."@en .
+cos:SeniorityLevel_VicePresident a cos:SeniorityLevel ; cos:rank 8 ;
+    rdfs:label "Vice president"@en ;
+    rdfs:comment "Leads several functions; part of senior leadership. IC fellow or VP."@en .
+cos:SeniorityLevel_Executive a cos:SeniorityLevel ; cos:rank 9 ;
+    rdfs:label "Executive"@en ;
+    rdfs:comment "C-level or equivalent; accountable for the whole organization."@en .
+
+cos:SeniorityLevel owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:SeniorityLevel_Intern cos:SeniorityLevel_Entry cos:SeniorityLevel_Mid cos:SeniorityLevel_Senior
+    cos:SeniorityLevel_Staff cos:SeniorityLevel_Principal cos:SeniorityLevel_Director
+    cos:SeniorityLevel_VicePresident cos:SeniorityLevel_Executive ) ] .
+
+cos:PriorityLevel_Low    a cos:PriorityLevel ; cos:rank 1 ; rdfs:label "Low"@en .
+cos:PriorityLevel_Medium a cos:PriorityLevel ; cos:rank 2 ; rdfs:label "Medium"@en .
+cos:PriorityLevel_High   a cos:PriorityLevel ; cos:rank 3 ; rdfs:label "High"@en .
+
+cos:PriorityLevel owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:PriorityLevel_Low cos:PriorityLevel_Medium cos:PriorityLevel_High ) ] .
+
+
+#################################################################
+# Lifecycle states
+#################################################################
+
+cos:ProgressStatus_NotStarted a cos:ProgressStatus ; cos:rank 1 ; cos:isTerminal false ; rdfs:label "Not started"@en .
+cos:ProgressStatus_InProgress a cos:ProgressStatus ; cos:rank 2 ; cos:isTerminal false ; rdfs:label "In progress"@en .
+cos:ProgressStatus_OnHold     a cos:ProgressStatus ; cos:rank 2 ; cos:isTerminal false ; rdfs:label "On hold"@en .
+cos:ProgressStatus_Completed  a cos:ProgressStatus ; cos:rank 3 ; cos:isTerminal true  ; rdfs:label "Completed"@en .
+cos:ProgressStatus_Abandoned  a cos:ProgressStatus ; cos:rank 3 ; cos:isTerminal true  ; rdfs:label "Abandoned"@en .
+
+cos:ProgressStatus owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:ProgressStatus_NotStarted cos:ProgressStatus_InProgress cos:ProgressStatus_OnHold
+    cos:ProgressStatus_Completed cos:ProgressStatus_Abandoned ) ] .
+
+# Application pipeline — rank is funnel order
+cos:ApplicationStatus_Draft a cos:ApplicationStatus ; cos:rank 1 ; cos:isTerminal false ;
+    rdfs:label "Draft"@en ;
+    rdfs:comment "Being prepared; nothing sent yet."@en .
+cos:ApplicationStatus_Submitted a cos:ApplicationStatus ; cos:rank 2 ; cos:isTerminal false ;
+    rdfs:label "Submitted"@en ;
+    rdfs:comment "Sent; no response yet."@en .
+cos:ApplicationStatus_Screening a cos:ApplicationStatus ; cos:rank 3 ; cos:isTerminal false ;
+    rdfs:label "Screening"@en ;
+    rdfs:comment "Recruiter or resume screen under way."@en .
+cos:ApplicationStatus_Interviewing a cos:ApplicationStatus ; cos:rank 4 ; cos:isTerminal false ;
+    rdfs:label "Interviewing"@en ;
+    rdfs:comment "In the interview rounds."@en .
+cos:ApplicationStatus_OfferReceived a cos:ApplicationStatus ; cos:rank 5 ; cos:isTerminal false ;
+    rdfs:label "Offer received"@en ;
+    rdfs:comment "An offer is on the table and not yet answered."@en .
+cos:ApplicationStatus_Accepted a cos:ApplicationStatus ; cos:rank 6 ; cos:isTerminal true ;
+    rdfs:label "Accepted"@en ;
+    rdfs:comment "The person accepted the offer."@en .
+cos:ApplicationStatus_Declined a cos:ApplicationStatus ; cos:rank 6 ; cos:isTerminal true ;
+    rdfs:label "Declined"@en ;
+    rdfs:comment "The person turned the offer down."@en .
+cos:ApplicationStatus_Rejected a cos:ApplicationStatus ; cos:rank 6 ; cos:isTerminal true ;
+    rdfs:label "Rejected"@en ;
+    rdfs:comment "The organization ended the process."@en .
+cos:ApplicationStatus_Withdrawn a cos:ApplicationStatus ; cos:rank 6 ; cos:isTerminal true ;
+    rdfs:label "Withdrawn"@en ;
+    rdfs:comment "The person ended the process before an offer."@en .
+cos:ApplicationStatus_NoResponse a cos:ApplicationStatus ; cos:rank 6 ; cos:isTerminal true ;
+    rdfs:label "No response"@en ;
+    rdfs:comment "Closed by the person after the organization went silent."@en .
+
+cos:ApplicationStatus owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:ApplicationStatus_Draft cos:ApplicationStatus_Submitted cos:ApplicationStatus_Screening
+    cos:ApplicationStatus_Interviewing cos:ApplicationStatus_OfferReceived cos:ApplicationStatus_Accepted
+    cos:ApplicationStatus_Declined cos:ApplicationStatus_Rejected cos:ApplicationStatus_Withdrawn
+    cos:ApplicationStatus_NoResponse ) ] .
+
+cos:InterviewOutcome_Pending   a cos:InterviewOutcome ; cos:isTerminal false ; rdfs:label "Pending"@en .
+cos:InterviewOutcome_Passed    a cos:InterviewOutcome ; cos:isTerminal true  ; rdfs:label "Passed"@en .
+cos:InterviewOutcome_Failed    a cos:InterviewOutcome ; cos:isTerminal true  ; rdfs:label "Failed"@en .
+cos:InterviewOutcome_Cancelled a cos:InterviewOutcome ; cos:isTerminal true  ; rdfs:label "Cancelled"@en .
+
+cos:InterviewOutcome owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:InterviewOutcome_Pending cos:InterviewOutcome_Passed cos:InterviewOutcome_Failed
+    cos:InterviewOutcome_Cancelled ) ] .
+
+cos:OfferStatus_Pending     a cos:OfferStatus ; cos:isTerminal false ; rdfs:label "Pending"@en .
+cos:OfferStatus_Negotiating a cos:OfferStatus ; cos:isTerminal false ; rdfs:label "Negotiating"@en .
+cos:OfferStatus_Accepted    a cos:OfferStatus ; cos:isTerminal true  ; rdfs:label "Accepted"@en .
+cos:OfferStatus_Declined    a cos:OfferStatus ; cos:isTerminal true  ; rdfs:label "Declined"@en .
+cos:OfferStatus_Expired     a cos:OfferStatus ; cos:isTerminal true  ; rdfs:label "Expired"@en .
+cos:OfferStatus_Rescinded   a cos:OfferStatus ; cos:isTerminal true  ; rdfs:label "Rescinded"@en .
+
+cos:OfferStatus owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:OfferStatus_Pending cos:OfferStatus_Negotiating cos:OfferStatus_Accepted
+    cos:OfferStatus_Declined cos:OfferStatus_Expired cos:OfferStatus_Rescinded ) ] .
+
+
+#################################################################
+# Closed classifications
+#################################################################
+
+cos:WorkArrangement_OnSite a cos:WorkArrangement ; rdfs:label "On site"@en .
+cos:WorkArrangement_Hybrid a cos:WorkArrangement ; rdfs:label "Hybrid"@en .
+cos:WorkArrangement_Remote a cos:WorkArrangement ; rdfs:label "Remote"@en .
+
+cos:WorkArrangement owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:WorkArrangement_OnSite cos:WorkArrangement_Hybrid cos:WorkArrangement_Remote ) ] .
+
+cos:RequirementImportance_Required  a cos:RequirementImportance ; cos:rank 2 ; rdfs:label "Required"@en .
+cos:RequirementImportance_Preferred a cos:RequirementImportance ; cos:rank 1 ; rdfs:label "Preferred"@en .
+
+cos:RequirementImportance owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:RequirementImportance_Required cos:RequirementImportance_Preferred ) ] .
+
+cos:FeedbackType_Strength a cos:FeedbackType ;
+    rdfs:label "Strength"@en ;
+    rdfs:comment "Praise: something to keep doing."@en .
+cos:FeedbackType_DevelopmentArea a cos:FeedbackType ;
+    rdfs:label "Development area"@en ;
+    rdfs:comment "Constructive: something to change or build."@en .
+cos:FeedbackType_Mixed a cos:FeedbackType ;
+    rdfs:label "Mixed"@en ;
+    rdfs:comment "Contains both strengths and development areas."@en .
+
+cos:FeedbackType owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:FeedbackType_Strength cos:FeedbackType_DevelopmentArea cos:FeedbackType_Mixed ) ] .
+
+cos:AssessmentSource_Self a cos:AssessmentSource ;
+    rdfs:label "Self"@en ;
+    rdfs:comment "The person's own judgement."@en .
+cos:AssessmentSource_Manager a cos:AssessmentSource ;
+    rdfs:label "Manager"@en ;
+    rdfs:comment "Judged by the person's manager."@en .
+cos:AssessmentSource_Peer a cos:AssessmentSource ;
+    rdfs:label "Peer"@en ;
+    rdfs:comment "Judged by colleagues, e.g. in 360 feedback."@en .
+cos:AssessmentSource_Formal a cos:AssessmentSource ;
+    rdfs:label "Formal assessment"@en ;
+    rdfs:comment "Established by an exam, certification or structured test."@en .
+
+cos:AssessmentSource owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:AssessmentSource_Self cos:AssessmentSource_Manager cos:AssessmentSource_Peer
+    cos:AssessmentSource_Formal ) ] .
+
+# Pay periods — periodsPerYear annualizes an amount
+cos:PayPeriod_Annual   a cos:PayPeriod ; cos:periodsPerYear 1.0    ; rdfs:label "Annual"@en .
+cos:PayPeriod_Monthly  a cos:PayPeriod ; cos:periodsPerYear 12.0   ; rdfs:label "Monthly"@en .
+cos:PayPeriod_Biweekly a cos:PayPeriod ; cos:periodsPerYear 26.0   ; rdfs:label "Biweekly"@en .
+cos:PayPeriod_Weekly   a cos:PayPeriod ; cos:periodsPerYear 52.0   ; rdfs:label "Weekly"@en .
+cos:PayPeriod_Hourly   a cos:PayPeriod ; cos:periodsPerYear 2080.0 ;
+    rdfs:label "Hourly"@en ;
+    rdfs:comment "Annualized at 40 hours a week for 52 weeks."@en .
+cos:PayPeriod_OneTime  a cos:PayPeriod ; cos:periodsPerYear 0.0 ;
+    rdfs:label "One time"@en ;
+    rdfs:comment "Paid once; excluded from recurring annual totals."@en .
+
+cos:PayPeriod owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:PayPeriod_Annual cos:PayPeriod_Monthly cos:PayPeriod_Biweekly cos:PayPeriod_Weekly
+    cos:PayPeriod_Hourly cos:PayPeriod_OneTime ) ] .
+
+cos:CareerTrack_IndividualContributor a cos:CareerTrack ;
+    rdfs:label "Individual contributor"@en ;
+    rdfs:comment "Advances through deeper expertise and wider technical or craft scope."@en .
+cos:CareerTrack_Management a cos:CareerTrack ;
+    rdfs:label "Management"@en ;
+    rdfs:comment "Advances through leading people and larger organizations."@en .
+cos:CareerTrack_Independent a cos:CareerTrack ;
+    rdfs:label "Independent"@en ;
+    rdfs:comment "Freelance, consulting or portfolio work for several clients."@en .
+cos:CareerTrack_Founder a cos:CareerTrack ;
+    rdfs:label "Founder"@en ;
+    rdfs:comment "Building and running one's own venture."@en .
+
+cos:CareerTrack owl:equivalentClass [ a owl:Class ; owl:oneOf (
+    cos:CareerTrack_IndividualContributor cos:CareerTrack_Management
+    cos:CareerTrack_Independent cos:CareerTrack_Founder ) ] .
+
+
+#################################################################
+# Open classifications (starter lists — extend in your data)
+#################################################################
+
+cos:EmploymentType_FullTime     a cos:EmploymentType ; rdfs:label "Full time"@en .
+cos:EmploymentType_PartTime     a cos:EmploymentType ; rdfs:label "Part time"@en .
+cos:EmploymentType_Contract     a cos:EmploymentType ; rdfs:label "Contract"@en .
+cos:EmploymentType_Freelance    a cos:EmploymentType ; rdfs:label "Freelance"@en .
+cos:EmploymentType_Internship   a cos:EmploymentType ; rdfs:label "Internship"@en .
+cos:EmploymentType_Temporary    a cos:EmploymentType ; rdfs:label "Temporary"@en .
+cos:EmploymentType_Volunteer    a cos:EmploymentType ; rdfs:label "Volunteer"@en .
+cos:EmploymentType_SelfEmployed a cos:EmploymentType ; rdfs:label "Self-employed"@en .
+
+cos:OrganizationType_Company                 a cos:OrganizationType ; rdfs:label "Company"@en .
+cos:OrganizationType_Startup                 a cos:OrganizationType ; rdfs:label "Startup"@en .
+cos:OrganizationType_EducationalInstitution  a cos:OrganizationType ; rdfs:label "Educational institution"@en .
+cos:OrganizationType_CertificationBody       a cos:OrganizationType ; rdfs:label "Certification body"@en .
+cos:OrganizationType_RecruitingFirm          a cos:OrganizationType ; rdfs:label "Recruiting firm"@en .
+cos:OrganizationType_NonProfit               a cos:OrganizationType ; rdfs:label "Non-profit"@en .
+cos:OrganizationType_Government              a cos:OrganizationType ; rdfs:label "Government"@en .
+cos:OrganizationType_ProfessionalAssociation a cos:OrganizationType ; rdfs:label "Professional association"@en .
+
+cos:JobFunction_Engineering     a cos:JobFunction ; rdfs:label "Engineering"@en .
+cos:JobFunction_Product         a cos:JobFunction ; rdfs:label "Product"@en .
+cos:JobFunction_Design          a cos:JobFunction ; rdfs:label "Design"@en .
+cos:JobFunction_Data            a cos:JobFunction ; rdfs:label "Data and analytics"@en .
+cos:JobFunction_Marketing       a cos:JobFunction ; rdfs:label "Marketing"@en .
+cos:JobFunction_Sales           a cos:JobFunction ; rdfs:label "Sales"@en .
+cos:JobFunction_CustomerSuccess a cos:JobFunction ; rdfs:label "Customer success"@en .
+cos:JobFunction_Operations      a cos:JobFunction ; rdfs:label "Operations"@en .
+cos:JobFunction_Finance         a cos:JobFunction ; rdfs:label "Finance"@en .
+cos:JobFunction_People          a cos:JobFunction ; rdfs:label "People and HR"@en .
+cos:JobFunction_Legal           a cos:JobFunction ; rdfs:label "Legal"@en .
+cos:JobFunction_Consulting      a cos:JobFunction ; rdfs:label "Consulting"@en .
+cos:JobFunction_GeneralManagement a cos:JobFunction ; rdfs:label "General management"@en .
+
+cos:SkillCategory_Technical a cos:SkillCategory ;
+    rdfs:label "Technical"@en ;
+    rdfs:comment "Methods and techniques of a craft, e.g. system design, financial modelling."@en .
+cos:SkillCategory_Tool a cos:SkillCategory ;
+    rdfs:label "Tool"@en ;
+    rdfs:comment "A specific product, platform or programming language, e.g. SQL, Figma."@en .
+cos:SkillCategory_Domain a cos:SkillCategory ;
+    rdfs:label "Domain knowledge"@en ;
+    rdfs:comment "Knowledge of an industry or subject area, e.g. healthcare regulation."@en .
+cos:SkillCategory_Leadership a cos:SkillCategory ;
+    rdfs:label "Leadership"@en ;
+    rdfs:comment "Setting direction and getting results through others."@en .
+cos:SkillCategory_Interpersonal a cos:SkillCategory ;
+    rdfs:label "Interpersonal"@en ;
+    rdfs:comment "Communication, influence, negotiation, collaboration."@en .
+cos:SkillCategory_Cognitive a cos:SkillCategory ;
+    rdfs:label "Cognitive"@en ;
+    rdfs:comment "Problem solving, analysis, judgement, learning agility."@en .
+cos:SkillCategory_Language a cos:SkillCategory ;
+    rdfs:label "Language"@en ;
+    rdfs:comment "A human language."@en .
+
+cos:LearningFormat_DegreeProgram     a cos:LearningFormat ; rdfs:label "Degree programme"@en .
+cos:LearningFormat_Course            a cos:LearningFormat ; rdfs:label "Course"@en .
+cos:LearningFormat_Workshop          a cos:LearningFormat ; rdfs:label "Workshop"@en .
+cos:LearningFormat_Book              a cos:LearningFormat ; rdfs:label "Book"@en .
+cos:LearningFormat_Conference        a cos:LearningFormat ; rdfs:label "Conference"@en .
+cos:LearningFormat_Mentoring         a cos:LearningFormat ; rdfs:label "Mentoring or coaching"@en .
+cos:LearningFormat_StretchAssignment a cos:LearningFormat ;
+    rdfs:label "Stretch assignment"@en ;
+    rdfs:comment "On-the-job work chosen because it is beyond the person's current level."@en .
+cos:LearningFormat_PracticeProject   a cos:LearningFormat ; rdfs:label "Practice project"@en .
+cos:LearningFormat_ExamPreparation   a cos:LearningFormat ; rdfs:label "Exam preparation"@en .
+
+cos:ArtifactType_Resume           a cos:ArtifactType ; rdfs:label "Resume"@en .
+cos:ArtifactType_CoverLetter      a cos:ArtifactType ; rdfs:label "Cover letter"@en .
+cos:ArtifactType_Portfolio        a cos:ArtifactType ; rdfs:label "Portfolio"@en .
+cos:ArtifactType_OnlineProfile    a cos:ArtifactType ; rdfs:label "Online profile"@en .
+cos:ArtifactType_BragDocument     a cos:ArtifactType ;
+    rdfs:label "Brag document"@en ;
+    rdfs:comment "A running private log of wins, kept for reviews and resume updates."@en .
+cos:ArtifactType_Publication      a cos:ArtifactType ; rdfs:label "Publication"@en .
+cos:ArtifactType_Talk             a cos:ArtifactType ; rdfs:label "Talk"@en .
+cos:ArtifactType_Patent           a cos:ArtifactType ; rdfs:label "Patent"@en .
+cos:ArtifactType_CodeContribution a cos:ArtifactType ; rdfs:label "Code contribution"@en .
+cos:ArtifactType_CaseStudy        a cos:ArtifactType ; rdfs:label "Case study"@en .
+
+cos:OpportunitySource_JobBoard    a cos:OpportunitySource ; rdfs:label "Job board"@en .
+cos:OpportunitySource_CompanySite a cos:OpportunitySource ; rdfs:label "Company careers site"@en .
+cos:OpportunitySource_Referral    a cos:OpportunitySource ; rdfs:label "Referral"@en .
+cos:OpportunitySource_Recruiter   a cos:OpportunitySource ;
+    rdfs:label "Recruiter outreach"@en ;
+    rdfs:comment "A recruiter contacted the person."@en .
+cos:OpportunitySource_Network     a cos:OpportunitySource ;
+    rdfs:label "Network"@en ;
+    rdfs:comment "Heard about through a contact, without a formal referral."@en .
+cos:OpportunitySource_Internal    a cos:OpportunitySource ; rdfs:label "Internal posting"@en .
+cos:OpportunitySource_Event       a cos:OpportunitySource ; rdfs:label "Event"@en .
+
+cos:InterviewType_RecruiterScreen a cos:InterviewType ; rdfs:label "Recruiter screen"@en .
+cos:InterviewType_HiringManager   a cos:InterviewType ; rdfs:label "Hiring manager"@en .
+cos:InterviewType_Technical       a cos:InterviewType ; rdfs:label "Technical"@en .
+cos:InterviewType_CaseStudy       a cos:InterviewType ; rdfs:label "Case study"@en .
+cos:InterviewType_Behavioral      a cos:InterviewType ; rdfs:label "Behavioral"@en .
+cos:InterviewType_TakeHome        a cos:InterviewType ; rdfs:label "Take-home exercise"@en .
+cos:InterviewType_Panel           a cos:InterviewType ; rdfs:label "Panel"@en .
+cos:InterviewType_Executive       a cos:InterviewType ; rdfs:label "Executive"@en .
+cos:InterviewType_ReferenceCheck  a cos:InterviewType ; rdfs:label "Reference check"@en .
+
+cos:RelationshipType_Manager a cos:RelationshipType ;
+    rdfs:label "Manager"@en ;
+    rdfs:comment "Manages or managed the career owner."@en .
+cos:RelationshipType_DirectReport a cos:RelationshipType ;
+    rdfs:label "Direct report"@en ;
+    rdfs:comment "Reports or reported to the career owner."@en .
+cos:RelationshipType_Peer a cos:RelationshipType ;
+    rdfs:label "Peer"@en ;
+    rdfs:comment "Colleague at a similar level."@en .
+cos:RelationshipType_Mentor a cos:RelationshipType ;
+    rdfs:label "Mentor"@en ;
+    rdfs:comment "Advises the career owner."@en .
+cos:RelationshipType_Mentee a cos:RelationshipType ;
+    rdfs:label "Mentee"@en ;
+    rdfs:comment "Is advised by the career owner."@en .
+cos:RelationshipType_Sponsor a cos:RelationshipType ;
+    rdfs:label "Sponsor"@en ;
+    rdfs:comment "A senior person who advocates for the career owner when they are not in the room."@en .
+cos:RelationshipType_Recruiter a cos:RelationshipType ;
+    rdfs:label "Recruiter"@en ;
+    rdfs:comment "Sources candidates for roles the career owner may want."@en .
+cos:RelationshipType_HiringManager a cos:RelationshipType ;
+    rdfs:label "Hiring manager"@en ;
+    rdfs:comment "Decides on a role the career owner is pursuing."@en .
+cos:RelationshipType_Client a cos:RelationshipType ;
+    rdfs:label "Client"@en ;
+    rdfs:comment "A customer or stakeholder the career owner has served."@en .
+cos:RelationshipType_Reference a cos:RelationshipType ;
+    rdfs:label "Reference"@en ;
+    rdfs:comment "Has agreed to vouch for the career owner to employers."@en .
+cos:RelationshipType_Alumni a cos:RelationshipType ;
+    rdfs:label "Alumni"@en ;
+    rdfs:comment "Shares a former school or employer with the career owner."@en .
+cos:RelationshipType_IndustryContact a cos:RelationshipType ;
+    rdfs:label "Industry contact"@en ;
+    rdfs:comment "Known through the industry or a professional community."@en .
+
+cos:InteractionType_CoffeeChat   a cos:InteractionType ; rdfs:label "Coffee chat"@en .
+cos:InteractionType_Meeting      a cos:InteractionType ; rdfs:label "Meeting"@en .
+cos:InteractionType_Call         a cos:InteractionType ; rdfs:label "Call"@en .
+cos:InteractionType_Email        a cos:InteractionType ; rdfs:label "Email"@en .
+cos:InteractionType_Message      a cos:InteractionType ; rdfs:label "Message"@en .
+cos:InteractionType_Event        a cos:InteractionType ; rdfs:label "Event"@en .
+cos:InteractionType_Introduction a cos:InteractionType ;
+    rdfs:label "Introduction"@en ;
+    rdfs:comment "One contact introduced the career owner to another."@en .
+
+cos:WorkValue_Autonomy a cos:WorkValue ;
+    rdfs:label "Autonomy"@en ;
+    rdfs:comment "Freedom to decide what to work on and how."@en .
+cos:WorkValue_Impact a cos:WorkValue ;
+    rdfs:label "Impact"@en ;
+    rdfs:comment "Work that visibly matters to customers or society."@en .
+cos:WorkValue_Learning a cos:WorkValue ;
+    rdfs:label "Learning"@en ;
+    rdfs:comment "Steep growth in skills and knowledge."@en .
+cos:WorkValue_Compensation a cos:WorkValue ;
+    rdfs:label "Compensation"@en ;
+    rdfs:comment "High total pay."@en .
+cos:WorkValue_Stability a cos:WorkValue ;
+    rdfs:label "Stability"@en ;
+    rdfs:comment "Job security and predictable income."@en .
+cos:WorkValue_Flexibility a cos:WorkValue ;
+    rdfs:label "Flexibility"@en ;
+    rdfs:comment "Control over when and where work happens."@en .
+cos:WorkValue_Advancement a cos:WorkValue ;
+    rdfs:label "Advancement"@en ;
+    rdfs:comment "A clear and fast route to more scope and seniority."@en .
+cos:WorkValue_Mastery a cos:WorkValue ;
+    rdfs:label "Mastery"@en ;
+    rdfs:comment "Depth in a craft and time to do it well."@en .
+cos:WorkValue_Belonging a cos:WorkValue ;
+    rdfs:label "Belonging"@en ;
+    rdfs:comment "Working with people one likes and trusts."@en .
+cos:WorkValue_Recognition a cos:WorkValue ;
+    rdfs:label "Recognition"@en ;
+    rdfs:comment "Visible credit and status for one's work."@en .
+cos:WorkValue_Mission a cos:WorkValue ;
+    rdfs:label "Mission"@en ;
+    rdfs:comment "Belief in what the organization is trying to do."@en .
+
+
+#################################################################
+# Distinctness — values within a set never denote the same thing
+#################################################################
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:ProficiencyLevel_Novice cos:ProficiencyLevel_AdvancedBeginner cos:ProficiencyLevel_Competent
+    cos:ProficiencyLevel_Proficient cos:ProficiencyLevel_Expert ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:SeniorityLevel_Intern cos:SeniorityLevel_Entry cos:SeniorityLevel_Mid cos:SeniorityLevel_Senior
+    cos:SeniorityLevel_Staff cos:SeniorityLevel_Principal cos:SeniorityLevel_Director
+    cos:SeniorityLevel_VicePresident cos:SeniorityLevel_Executive ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:PriorityLevel_Low cos:PriorityLevel_Medium cos:PriorityLevel_High ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:ProgressStatus_NotStarted cos:ProgressStatus_InProgress cos:ProgressStatus_OnHold
+    cos:ProgressStatus_Completed cos:ProgressStatus_Abandoned ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:ApplicationStatus_Draft cos:ApplicationStatus_Submitted cos:ApplicationStatus_Screening
+    cos:ApplicationStatus_Interviewing cos:ApplicationStatus_OfferReceived cos:ApplicationStatus_Accepted
+    cos:ApplicationStatus_Declined cos:ApplicationStatus_Rejected cos:ApplicationStatus_Withdrawn
+    cos:ApplicationStatus_NoResponse ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:InterviewOutcome_Pending cos:InterviewOutcome_Passed cos:InterviewOutcome_Failed
+    cos:InterviewOutcome_Cancelled ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:OfferStatus_Pending cos:OfferStatus_Negotiating cos:OfferStatus_Accepted
+    cos:OfferStatus_Declined cos:OfferStatus_Expired cos:OfferStatus_Rescinded ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:WorkArrangement_OnSite cos:WorkArrangement_Hybrid cos:WorkArrangement_Remote ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:PayPeriod_Annual cos:PayPeriod_Monthly cos:PayPeriod_Biweekly cos:PayPeriod_Weekly
+    cos:PayPeriod_Hourly cos:PayPeriod_OneTime ) .
+
+[] a owl:AllDifferent ; owl:distinctMembers (
+    cos:CareerTrack_IndividualContributor cos:CareerTrack_Management
+    cos:CareerTrack_Independent cos:CareerTrack_Founder ) .

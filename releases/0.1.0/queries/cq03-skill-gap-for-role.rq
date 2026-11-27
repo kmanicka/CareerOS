@@ -1,0 +1,22 @@
+# CQ03 — What stands between me and a target role?
+# Each skill the role requires where my level is below the required level
+# (or I have no recorded level at all). ?gap is the number of levels short.
+# Params: ?person, ?role
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?skill ?importance ?requiredLevel ?currentLevel ?gap
+WHERE {
+  ?role cos:hasSkillRequirement ?req .
+  ?req cos:ofSkill ?s ; cos:atLevel ?rl .
+  ?s rdfs:label ?skill .
+  ?rl rdfs:label ?requiredLevel ; cos:rank ?need .
+  OPTIONAL { ?req cos:importance ?imp . ?imp rdfs:label ?importance ; cos:rank ?impRank }
+  OPTIONAL {
+    ?sp cos:proficiencyOf ?person ; cos:ofSkill ?s ; cos:atLevel ?cl .
+    ?cl rdfs:label ?currentLevel ; cos:rank ?have .
+  }
+  BIND (?need - COALESCE(?have, 0) AS ?gap)
+  FILTER (?gap > 0)
+}
+ORDER BY DESC(?impRank) DESC(?gap) ?skill

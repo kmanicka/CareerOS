@@ -1,0 +1,1326 @@
+@prefix cos: <https://careeros.example/ontology#> .
+@prefix ex: <https://careeros.example/data/jordan#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+ex:ai-answer-globex a cos:ActionItem ;
+    rdfs:label "Answer the Globex offer" ;
+    cos:assignedTo ex:jordan ;
+    cos:dueDate "2026-12-04"^^xsd:date ;
+    cos:priority cos:PriorityLevel_High ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:regarding ex:offer-globex .
+
+ex:ai-ask-dana a cos:ActionItem ;
+    rdfs:label "Ask Dana about taking on a direct report in Q1" ;
+    cos:advancesGoal ex:goal-people-mgmt ;
+    cos:assignedTo ex:jordan ;
+    cos:dueDate "2026-11-13"^^xsd:date ;
+    cos:priority cos:PriorityLevel_High ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:regarding ex:dana .
+
+ex:ai-case-study a cos:ActionItem ;
+    rdfs:label "Prepare the case study for the Lumen final round" ;
+    cos:advancesGoal ex:goal-gpm ;
+    cos:assignedTo ex:jordan ;
+    cos:dueDate "2026-12-01"^^xsd:date ;
+    cos:priority cos:PriorityLevel_High ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:regarding ex:intv-lumen-4 .
+
+ex:ai-catch-up-taylor a cos:ActionItem ;
+    rdfs:label "Catch up with Taylor" ;
+    cos:assignedTo ex:jordan ;
+    cos:dueDate "2026-10-30"^^xsd:date ;
+    cos:priority cos:PriorityLevel_Low ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:regarding ex:taylor .
+
+ex:ai-renew-cpo a cos:ActionItem ;
+    rdfs:label "Renew the product owner certification" ;
+    cos:assignedTo ex:jordan ;
+    cos:dueDate "2027-01-31"^^xsd:date ;
+    cos:priority cos:PriorityLevel_Medium ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:regarding ex:cred-cpo .
+
+ex:ai-thank-you a cos:ActionItem ;
+    rdfs:label "Send thank-you notes after the Lumen panel" ;
+    cos:assignedTo ex:jordan ;
+    cos:completedOn "2026-11-19"^^xsd:date ;
+    cos:dueDate "2026-11-20"^^xsd:date ;
+    cos:priority cos:PriorityLevel_Medium ;
+    cos:progressStatus cos:ProgressStatus_Completed ;
+    cos:regarding ex:intv-lumen-3 .
+
+ex:app-orbit a cos:Application ;
+    cos:applicationStatus cos:ApplicationStatus_Rejected ;
+    cos:closedOn "2026-08-05"^^xsd:date ;
+    cos:forOpportunity ex:opp-orbit-spm ;
+    cos:outcomeNote "They wanted direct logistics experience." ;
+    cos:submittedBy ex:jordan ;
+    cos:submittedOn "2026-06-15"^^xsd:date ;
+    cos:usedDocument ex:resume-ic .
+
+ex:bench-dop-nyc a cos:SalaryBenchmark ;
+    cos:amount 240000.00 ;
+    cos:asOfDate "2026-06-30"^^xsd:date ;
+    cos:currency "USD" ;
+    cos:forRole ex:role-dop ;
+    cos:locatedIn ex:nyc ;
+    cos:percentile 50 ;
+    cos:sourceName "Product Compensation Survey 2026" .
+
+ex:bench-gpm-austin a cos:SalaryBenchmark ;
+    cos:amount 205000.00 ;
+    cos:asOfDate "2026-06-30"^^xsd:date ;
+    cos:currency "USD" ;
+    cos:forRole ex:role-gpm ;
+    cos:locatedIn ex:austin ;
+    cos:percentile 50 ;
+    cos:sourceName "Product Compensation Survey 2026" .
+
+ex:cred-bsc a cos:Credential ;
+    cos:awardedTo ex:jordan ;
+    cos:issuedBy ex:lakeshore ;
+    cos:issuedOn "2018-05-19"^^xsd:date ;
+    cos:ofQualification ex:q-bsc-econ .
+
+ex:cred-mba a cos:Credential ;
+    cos:awardedTo ex:jordan ;
+    cos:earnedThrough ex:la-mba ;
+    cos:issuedBy ex:lakeshore ;
+    cos:issuedOn "2023-06-16"^^xsd:date ;
+    cos:ofQualification ex:q-mba .
+
+ex:ev-join-acme a cos:JobChange ;
+    cos:description "Left consulting to build product instead of advising on it." ;
+    cos:eventFor ex:jordan ;
+    cos:fromPosition ex:pos-brightpath-ba ;
+    cos:occurredOn "2020-06-15"^^xsd:date ;
+    cos:toPosition ex:pos-acme-apm .
+
+ex:ev-join-northwind a cos:JobChange ;
+    cos:description "Moved for a growth remit and a hybrid team in Austin." ;
+    cos:eventFor ex:jordan ;
+    cos:fromPosition ex:pos-acme-pm ;
+    cos:occurredOn "2023-03-13"^^xsd:date ;
+    cos:toPosition ex:pos-northwind-pm .
+
+ex:ev-promo-acme a cos:Promotion ;
+    cos:eventFor ex:jordan ;
+    cos:fromPosition ex:pos-acme-apm ;
+    cos:occurredOn "2022-01-01"^^xsd:date ;
+    cos:toPosition ex:pos-acme-pm .
+
+ex:ev-promo-northwind a cos:Promotion ;
+    cos:eventFor ex:jordan ;
+    cos:fromPosition ex:pos-northwind-pm ;
+    cos:occurredOn "2025-01-01"^^xsd:date ;
+    cos:toPosition ex:pos-northwind-spm .
+
+ex:fb-casey-orgdesign a cos:Feedback ;
+    cos:description "Passed on via Sam: the panel wanted a more concrete view on structuring squads." ;
+    cos:feedbackFor ex:jordan ;
+    cos:feedbackType cos:FeedbackType_DevelopmentArea ;
+    cos:givenBy ex:casey ;
+    cos:occurredOn "2026-11-19"^^xsd:date ;
+    cos:regarding ex:sk-org-design .
+
+ex:fb-dana-delegation a cos:Feedback ;
+    cos:description "Takes work back when it wobbles instead of coaching the owner through it." ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:feedbackFor ex:jordan ;
+    cos:feedbackType cos:FeedbackType_DevelopmentArea ;
+    cos:givenBy ex:dana ;
+    cos:occurredOn "2026-01-20"^^xsd:date ;
+    cos:partOfReview ex:review-2025 ;
+    cos:regarding ex:sk-people-mgmt .
+
+ex:goal-compensation a cos:CompensationGoal ;
+    rdfs:label "Reach 280k total compensation" ;
+    cos:currency "USD" ;
+    cos:dueDate "2027-12-31"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_Medium ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:targetAmount 280000.00 .
+
+ex:goal-cpo-cert a cos:Goal ;
+    rdfs:label "Earn the product owner certification" ;
+    cos:completedOn "2025-02-15"^^xsd:date ;
+    cos:dueDate "2025-03-31"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_Medium ;
+    cos:progressPercent 100 ;
+    cos:progressStatus cos:ProgressStatus_Completed .
+
+ex:goal-dop a cos:RoleGoal ;
+    rdfs:label "Become a Director of Product" ;
+    cos:dueDate "2030-12-31"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_Low ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:supportsVision ex:vision ;
+    cos:targetsRole ex:role-dop .
+
+ex:int-dana-career a cos:Interaction ;
+    cos:description "Career conversation: Dana supports a group PM move and mentioned the internal Growth opening." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Meeting ;
+    cos:involves ex:dana ;
+    cos:occurredOn "2026-11-12"^^xsd:date ;
+    cos:regarding ex:goal-gpm .
+
+ex:int-morgan-event a cos:Interaction ;
+    cos:description "Ran into Morgan at a product meetup; Helios is hiring across product." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Event ;
+    cos:involves ex:morgan ;
+    cos:occurredOn "2026-04-18"^^xsd:date .
+
+ex:int-riley-offer a cos:Interaction ;
+    cos:description "Riley walked through the Globex offer; base is negotiable, on-site is not." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Call ;
+    cos:involves ex:riley ;
+    cos:occurredOn "2026-11-17"^^xsd:date ;
+    cos:regarding ex:offer-globex .
+
+ex:int-riley-outreach a cos:Interaction ;
+    cos:description "Riley reached out about the Globex director role." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Email ;
+    cos:involves ex:riley ;
+    cos:occurredOn "2026-08-22"^^xsd:date ;
+    cos:regarding ex:opp-globex-dop .
+
+ex:int-sam-coffee a cos:Interaction ;
+    cos:description "Sam flagged the group PM opening on Casey's team and offered to refer me." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_CoffeeChat ;
+    cos:involves ex:sam ;
+    cos:occurredOn "2026-09-25"^^xsd:date ;
+    cos:regarding ex:opp-lumen-gpm .
+
+ex:int-sam-prep a cos:Interaction ;
+    cos:description "Panel prep: expect questions on team structure and prioritization trade-offs." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Call ;
+    cos:involves ex:sam ;
+    cos:occurredOn "2026-11-10"^^xsd:date ;
+    cos:regarding ex:app-lumen .
+
+ex:int-taylor-email a cos:Interaction ;
+    cos:description "Taylor agreed to act as a reference for leadership roles." ;
+    cos:interactionOf ex:jordan ;
+    cos:interactionType cos:InteractionType_Email ;
+    cos:involves ex:taylor ;
+    cos:occurredOn "2026-05-02"^^xsd:date .
+
+ex:intv-globex-1 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_RecruiterScreen ;
+    cos:interviewer ex:riley ;
+    cos:partOfApplication ex:app-globex ;
+    cos:roundNumber 1 ;
+    cos:scheduledAt "2026-09-10T14:00:00+00:00"^^xsd:dateTime .
+
+ex:intv-globex-2 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_HiringManager ;
+    cos:partOfApplication ex:app-globex ;
+    cos:roundNumber 2 ;
+    cos:scheduledAt "2026-09-29T18:00:00+00:00"^^xsd:dateTime .
+
+ex:intv-globex-3 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_Executive ;
+    cos:partOfApplication ex:app-globex ;
+    cos:roundNumber 3 ;
+    cos:scheduledAt "2026-11-05T15:00:00+00:00"^^xsd:dateTime .
+
+ex:intv-lumen-1 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_RecruiterScreen ;
+    cos:partOfApplication ex:app-lumen ;
+    cos:roundNumber 1 ;
+    cos:scheduledAt "2026-10-14T15:00:00+00:00"^^xsd:dateTime .
+
+ex:intv-lumen-2 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_HiringManager ;
+    cos:interviewer ex:casey ;
+    cos:partOfApplication ex:app-lumen ;
+    cos:roundNumber 2 ;
+    cos:scheduledAt "2026-10-28T16:30:00+00:00"^^xsd:dateTime .
+
+ex:la-finance-book a cos:LearningActivity ;
+    rdfs:label "Book: Financial Intelligence for Product Leaders" ;
+    cos:advancesGoal ex:goal-financial-modeling ;
+    cos:developsSkill ex:sk-financial-modeling ;
+    cos:learningFormat cos:LearningFormat_Book ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:undertakenBy ex:jordan .
+
+ex:la-managing-people a cos:LearningActivity ;
+    rdfs:label "Course: Managing People for First-Time Leaders" ;
+    cos:advancesGoal ex:goal-people-mgmt ;
+    cos:cost 1800.00 ;
+    cos:currency "USD" ;
+    cos:developsSkill ex:sk-coaching,
+        ex:sk-people-mgmt ;
+    cos:effortHours 40.0 ;
+    cos:learningFormat cos:LearningFormat_Course ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:providedBy ex:lakeshore ;
+    cos:startDate "2026-09-14"^^xsd:date ;
+    cos:undertakenBy ex:jordan .
+
+ex:la-mentoring-apms a cos:LearningActivity ;
+    rdfs:label "Stretch: mentor two associate PMs" ;
+    cos:advancesGoal ex:goal-people-mgmt ;
+    cos:developsSkill ex:sk-coaching,
+        ex:sk-people-mgmt ;
+    cos:learningFormat cos:LearningFormat_StretchAssignment ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:startDate "2026-04-01"^^xsd:date ;
+    cos:undertakenBy ex:jordan .
+
+ex:ms-course a cos:Milestone ;
+    rdfs:label "Finish the managing-people course" ;
+    cos:dueDate "2026-12-18"^^xsd:date ;
+    cos:milestoneOf ex:goal-people-mgmt ;
+    cos:progressStatus cos:ProgressStatus_InProgress .
+
+ex:ms-first-report a cos:Milestone ;
+    rdfs:label "Formally manage a first direct report" ;
+    cos:dueDate "2027-03-31"^^xsd:date ;
+    cos:milestoneOf ex:goal-people-mgmt ;
+    cos:progressStatus cos:ProgressStatus_NotStarted .
+
+ex:offer-northwind-2023 a cos:Offer ;
+    rdfs:label "Northwind — Product Manager" ;
+    cos:forRole ex:role-pm ;
+    cos:hasCompensation ex:pkg-northwind-2023 ;
+    cos:ledToPosition ex:pos-northwind-pm ;
+    cos:offerStatus cos:OfferStatus_Accepted ;
+    cos:offeredOn "2023-01-27"^^xsd:date ;
+    cos:respondBy "2023-02-03"^^xsd:date ;
+    cos:resultsFrom ex:app-northwind-2023 .
+
+ex:opp-helios-ppm a cos:JobOpening ;
+    rdfs:label "Principal Product Manager, Grid Analytics" ;
+    cos:atOrganization ex:helios ;
+    cos:closesOn "2026-12-15"^^xsd:date ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:forRole ex:role-ppm ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Expert ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-experimentation ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-stakeholder-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Preferred ;
+            cos:ofSkill ex:sk-sql ] ;
+    cos:interestLevel 4 ;
+    cos:isOpen true ;
+    cos:jobTitle "Principal Product Manager, Grid Analytics" ;
+    cos:postedOn "2026-11-10"^^xsd:date ;
+    cos:sourcedVia cos:OpportunitySource_JobBoard ;
+    cos:url "https://jobs.example/helios/principal-pm-grid-analytics"^^xsd:anyURI ;
+    cos:workArrangement cos:WorkArrangement_Remote .
+
+ex:opp-northwind-gpm a cos:InternalOpening ;
+    rdfs:label "Group Product Manager, Growth (internal)" ;
+    cos:atOrganization ex:northwind ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:forRole ex:role-gpm ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-experimentation ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-people-mgmt ] ;
+    cos:interestLevel 4 ;
+    cos:isOpen true ;
+    cos:jobTitle "Group Product Manager, Growth" ;
+    cos:locatedIn ex:austin ;
+    cos:postedOn "2026-11-03"^^xsd:date ;
+    cos:sourcedVia cos:OpportunitySource_Internal ;
+    cos:workArrangement cos:WorkArrangement_Hybrid .
+
+ex:path a cos:CareerPath ;
+    rdfs:label "Product leadership path" ;
+    cos:hasStep [ a cos:PathStep ;
+            cos:stepOrder 1 ;
+            cos:stepRole ex:role-spm ],
+        [ a cos:PathStep ;
+            cos:stepOrder 2 ;
+            cos:stepRole ex:role-gpm ],
+        [ a cos:PathStep ;
+            cos:stepOrder 3 ;
+            cos:stepRole ex:role-dop ],
+        [ a cos:PathStep ;
+            cos:stepOrder 4 ;
+            cos:stepRole ex:role-vpp ] ;
+    cos:pathOf ex:jordan .
+
+ex:pos-casey-lumen a cos:Position ;
+    cos:atOrganization ex:lumen ;
+    cos:heldBy ex:casey ;
+    cos:inRole ex:role-dop ;
+    cos:startDate "2023-01-09"^^xsd:date .
+
+ex:pos-dana-northwind a cos:Position ;
+    cos:atOrganization ex:northwind ;
+    cos:heldBy ex:dana ;
+    cos:inRole ex:role-dop ;
+    cos:startDate "2021-05-03"^^xsd:date .
+
+ex:pos-morgan-acme a cos:Position ;
+    cos:atOrganization ex:acme ;
+    cos:endDate "2024-06-28"^^xsd:date ;
+    cos:heldBy ex:morgan ;
+    cos:inRole ex:role-pm ;
+    cos:startDate "2020-01-13"^^xsd:date .
+
+ex:pos-morgan-helios a cos:Position ;
+    cos:atOrganization ex:helios ;
+    cos:heldBy ex:morgan ;
+    cos:inRole ex:role-dop ;
+    cos:startDate "2024-07-08"^^xsd:date .
+
+ex:pos-riley-talentbridge a cos:Position ;
+    cos:atOrganization ex:talentbridge ;
+    cos:heldBy ex:riley ;
+    cos:inRole ex:role-recruiter ;
+    cos:startDate "2021-02-01"^^xsd:date .
+
+ex:pos-sam-lumen a cos:Position ;
+    cos:atOrganization ex:lumen ;
+    cos:heldBy ex:sam ;
+    cos:inRole ex:role-vpp ;
+    cos:startDate "2022-09-01"^^xsd:date .
+
+ex:pos-taylor-acme a cos:Position ;
+    cos:atOrganization ex:acme ;
+    cos:heldBy ex:taylor ;
+    cos:inRole ex:role-dop ;
+    cos:startDate "2019-04-01"^^xsd:date .
+
+ex:preferences a cos:PreferenceProfile ;
+    cos:avoidsIndustry ex:ind-gambling ;
+    cos:currency "USD" ;
+    cos:minimumTotalCompensation 240000.00 ;
+    cos:openToRelocation false ;
+    cos:preferencesOf ex:jordan ;
+    cos:prefersEmploymentType cos:EmploymentType_FullTime ;
+    cos:prefersIndustry ex:ind-healthtech,
+        ex:ind-saas ;
+    cos:prefersLocation ex:austin ;
+    cos:prefersWorkArrangement cos:WorkArrangement_Hybrid,
+        cos:WorkArrangement_Remote ;
+    cos:prioritizesValue cos:WorkValue_Autonomy,
+        cos:WorkValue_Impact,
+        cos:WorkValue_Learning .
+
+ex:profile-online a cos:CareerDocument ;
+    rdfs:label "Professional profile" ;
+    cos:artifactType cos:ArtifactType_OnlineProfile ;
+    cos:createdBy ex:jordan ;
+    cos:url "https://profiles.example/jordan-rivera"^^xsd:anyURI .
+
+ex:refl-october a cos:Reflection ;
+    cos:description "Mentoring sessions are the best part of my week; roadmap negotiation is the worst." ;
+    cos:energyRating 4 ;
+    cos:lessonLearned "The work that energizes me is growing people, which is the group PM job." ;
+    cos:occurredOn "2026-10-30"^^xsd:date ;
+    cos:reflectionBy ex:jordan ;
+    cos:regarding ex:pos-northwind-spm ;
+    cos:satisfactionRating 3 .
+
+ex:refl-panel a cos:Reflection ;
+    cos:description "Panel went well overall, but I improvised the team-structure answer." ;
+    cos:lessonLearned "Bring one worked example of an org design decision to every leadership interview." ;
+    cos:occurredOn "2026-11-19"^^xsd:date ;
+    cos:reflectionBy ex:jordan ;
+    cos:regarding ex:intv-lumen-3 .
+
+ex:rel-casey a cos:Relationship ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_HiringManager ;
+    cos:startDate "2026-10-28"^^xsd:date ;
+    cos:strength 2 ;
+    cos:withPerson ex:casey .
+
+ex:rel-dana a cos:Relationship ;
+    cos:contactCadenceDays 14 ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_Manager,
+        cos:RelationshipType_Sponsor ;
+    cos:startDate "2023-03-13"^^xsd:date ;
+    cos:strength 4 ;
+    cos:withPerson ex:dana .
+
+ex:rel-morgan a cos:Relationship ;
+    cos:contactCadenceDays 90 ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_Alumni,
+        cos:RelationshipType_Peer ;
+    cos:startDate "2020-06-15"^^xsd:date ;
+    cos:strength 3 ;
+    cos:withPerson ex:morgan .
+
+ex:rel-riley a cos:Relationship ;
+    cos:contactCadenceDays 120 ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_Recruiter ;
+    cos:startDate "2026-08-22"^^xsd:date ;
+    cos:strength 2 ;
+    cos:withPerson ex:riley .
+
+ex:rel-sam a cos:Relationship ;
+    cos:contactCadenceDays 45 ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_Mentor ;
+    cos:startDate "2021-03-01"^^xsd:date ;
+    cos:strength 5 ;
+    cos:withPerson ex:sam .
+
+ex:rel-taylor a cos:Relationship ;
+    cos:contactCadenceDays 120 ;
+    cos:relationshipOf ex:jordan ;
+    cos:relationshipType cos:RelationshipType_Manager,
+        cos:RelationshipType_Reference ;
+    cos:startDate "2020-06-15"^^xsd:date ;
+    cos:strength 4 ;
+    cos:withPerson ex:taylor .
+
+ex:sp-coaching a cos:SkillProficiency ;
+    cos:assessedOn "2026-10-01"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Peer ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:evidencedBy ex:ach-mentoring ;
+    cos:interestLevel 5 ;
+    cos:lastUsedOn "2026-11-18"^^xsd:date ;
+    cos:ofSkill ex:sk-coaching ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 1.0 .
+
+ex:sp-experimentation a cos:SkillProficiency ;
+    cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Self ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:evidencedBy ex:ach-onboarding,
+        ex:talk-pricing ;
+    cos:interestLevel 4 ;
+    cos:lastUsedOn "2026-09-15"^^xsd:date ;
+    cos:ofSkill ex:sk-experimentation ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 5.0 .
+
+ex:sp-financial-modeling a cos:SkillProficiency ;
+    cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Self ;
+    cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+    cos:interestLevel 3 ;
+    cos:lastUsedOn "2025-11-28"^^xsd:date ;
+    cos:ofSkill ex:sk-financial-modeling ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 1.5 .
+
+ex:sp-people-mgmt a cos:SkillProficiency ;
+    cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Manager ;
+    cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+    cos:interestLevel 5 ;
+    cos:lastUsedOn "2026-11-18"^^xsd:date ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 0.5 .
+
+ex:sp-pricing a cos:SkillProficiency ;
+    cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Self ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:evidencedBy ex:ach-pricing ;
+    cos:interestLevel 4 ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ;
+    cos:ofSkill ex:sk-pricing ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 2.0 .
+
+ex:sp-product-strategy a cos:SkillProficiency ;
+    cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Manager ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:evidencedBy ex:ach-pricing,
+        ex:award-impact-2025,
+        ex:fb-dana-strategy ;
+    cos:interestLevel 5 ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 6.0 .
+
+ex:sp-sql a cos:SkillProficiency ;
+    cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Self ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:evidencedBy ex:ach-dashboards ;
+    cos:interestLevel 2 ;
+    cos:lastUsedOn "2025-03-14"^^xsd:date ;
+    cos:ofSkill ex:sk-sql ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 6.0 .
+
+ex:sp-stakeholder-mgmt a cos:SkillProficiency ;
+    cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:assessmentSource cos:AssessmentSource_Manager ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:evidencedBy ex:ach-pricing,
+        ex:rec-taylor ;
+    cos:interestLevel 4 ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:proficiencyOf ex:jordan ;
+    cos:yearsOfExperience 8.0 .
+
+ex:ach-dashboards a cos:Achievement ;
+    rdfs:label "Shipped self-serve dashboards" ;
+    cos:achievedBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-sql,
+        ex:sk-stakeholder-mgmt ;
+    cos:duringPosition ex:pos-acme-pm ;
+    cos:impactStatement "Cut analyst ticket volume by 40% within a quarter of launch." ;
+    cos:occurredOn "2022-10-14"^^xsd:date ;
+    cos:withinProject ex:proj-dashboards .
+
+ex:ach-mentoring a cos:Achievement ;
+    rdfs:label "Started the associate PM mentoring programme" ;
+    cos:achievedBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-coaching ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:impactStatement "Both mentees shipped their first independent launch within six months." ;
+    cos:occurredOn "2026-10-01"^^xsd:date .
+
+ex:ach-onboarding a cos:Achievement ;
+    rdfs:label "Lifted trial activation through self-serve onboarding" ;
+    cos:achievedBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-ab-testing ;
+    cos:duringPosition ex:pos-northwind-pm ;
+    cos:impactStatement "Raised trial-to-active conversion from 31% to 37% across 14 experiments." ;
+    cos:occurredOn "2024-05-31"^^xsd:date ;
+    cos:withinProject ex:proj-onboarding .
+
+ex:app-northwind-2023 a cos:Application ;
+    cos:applicationStatus cos:ApplicationStatus_Accepted ;
+    cos:closedOn "2023-02-03"^^xsd:date ;
+    cos:forOpportunity ex:opp-northwind-pm-2023 ;
+    cos:submittedBy ex:jordan ;
+    cos:submittedOn "2022-12-12"^^xsd:date .
+
+ex:award-impact-2025 a cos:Award ;
+    rdfs:label "Northwind Product Impact Award 2025" ;
+    cos:achievedBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-product-strategy ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:impactStatement "Company-wide award for the pricing migration." ;
+    cos:occurredOn "2025-12-12"^^xsd:date .
+
+ex:brightpath a cos:Organization ;
+    rdfs:label "Brightpath Consulting" ;
+    cos:inIndustry ex:ind-consulting ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:cred-cpo a cos:Credential ;
+    cos:awardedTo ex:jordan ;
+    cos:credentialId "CPO-482913" ;
+    cos:expiresOn "2027-02-15"^^xsd:date ;
+    cos:issuedBy ex:productcouncil ;
+    cos:issuedOn "2025-02-15"^^xsd:date ;
+    cos:ofQualification ex:q-cpo .
+
+ex:fb-dana-strategy a cos:Feedback ;
+    cos:description "Frames trade-offs so clearly that sales and finance aligned on pricing without escalation." ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:feedbackFor ex:jordan ;
+    cos:feedbackType cos:FeedbackType_Strength ;
+    cos:givenBy ex:dana ;
+    cos:occurredOn "2026-01-20"^^xsd:date ;
+    cos:partOfReview ex:review-2025 ;
+    cos:regarding ex:sk-product-strategy .
+
+ex:globex a cos:Organization ;
+    rdfs:label "Globex Payments" ;
+    cos:inIndustry ex:ind-fintech ;
+    cos:locatedIn ex:nyc ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:goal-financial-modeling a cos:SkillGoal ;
+    rdfs:label "Build financial modelling to competent" ;
+    cos:dueDate "2027-03-31"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_Medium ;
+    cos:progressPercent 0 ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:subGoalOf ex:goal-gpm ;
+    cos:targetLevel cos:ProficiencyLevel_Competent ;
+    cos:targetsSkill ex:sk-financial-modeling .
+
+ex:ind-climate a cos:Industry ;
+    rdfs:label "Climate and energy" .
+
+ex:ind-consulting a cos:Industry ;
+    rdfs:label "Management consulting" .
+
+ex:ind-fintech a cos:Industry ;
+    rdfs:label "Financial technology" .
+
+ex:ind-gambling a cos:Industry ;
+    rdfs:label "Gambling" .
+
+ex:ind-logistics a cos:Industry ;
+    rdfs:label "Logistics" .
+
+ex:intv-lumen-4 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Pending ;
+    cos:interviewType cos:InterviewType_CaseStudy ;
+    cos:partOfApplication ex:app-lumen ;
+    cos:roundNumber 4 ;
+    cos:scheduledAt "2026-12-02T16:00:00+00:00"^^xsd:dateTime .
+
+ex:la-mba a cos:LearningActivity ;
+    rdfs:label "Part-time MBA" ;
+    cos:developsSkill ex:sk-financial-modeling,
+        ex:sk-product-strategy ;
+    cos:endDate "2023-06-16"^^xsd:date ;
+    cos:learningFormat cos:LearningFormat_DegreeProgram ;
+    cos:progressStatus cos:ProgressStatus_Completed ;
+    cos:providedBy ex:lakeshore ;
+    cos:startDate "2021-09-06"^^xsd:date ;
+    cos:towardQualification ex:q-mba ;
+    cos:undertakenBy ex:jordan .
+
+ex:opp-northwind-pm-2023 a cos:JobOpening ;
+    rdfs:label "Product Manager, Growth" ;
+    cos:atOrganization ex:northwind ;
+    cos:forRole ex:role-pm ;
+    cos:isOpen false ;
+    cos:postedOn "2022-12-05"^^xsd:date ;
+    cos:sourcedVia cos:OpportunitySource_CompanySite .
+
+ex:opp-orbit-spm a cos:JobOpening ;
+    rdfs:label "Senior Product Manager, Carrier Network" ;
+    cos:atOrganization ex:orbit ;
+    cos:forRole ex:role-spm ;
+    cos:interestLevel 2 ;
+    cos:isOpen false ;
+    cos:postedOn "2026-06-08"^^xsd:date ;
+    cos:sourcedVia cos:OpportunitySource_JobBoard .
+
+ex:orbit a cos:Organization ;
+    rdfs:label "Orbit Freight" ;
+    cos:inIndustry ex:ind-logistics ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:pkg-globex-offer a cos:CompensationPackage ;
+    cos:currency "USD" ;
+    cos:hasComponent [ a cos:BaseSalary ;
+            cos:amount 215000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:VariablePay ;
+            cos:amount 32000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:EquityGrant ;
+            cos:amount 60000.00 ;
+            cos:grantValue 240000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ;
+            cos:vestingMonths 48 ],
+        [ a cos:SigningBonus ;
+            cos:amount 25000.00 ;
+            cos:payPeriod cos:PayPeriod_OneTime ] .
+
+ex:pkg-lumen-advertised a cos:CompensationPackage ;
+    cos:currency "USD" ;
+    cos:hasComponent [ a cos:BaseSalary ;
+            cos:maxAmount 225000.00 ;
+            cos:minAmount 190000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:Benefit ;
+            cos:amount 5000.00 ;
+            cos:description "Learning and conference budget." ;
+            cos:payPeriod cos:PayPeriod_Annual ] .
+
+ex:pkg-northwind-2025 a cos:CompensationPackage ;
+    cos:currency "USD" ;
+    cos:effectiveFrom "2025-01-01"^^xsd:date ;
+    cos:hasComponent [ a cos:BaseSalary ;
+            cos:amount 165000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:VariablePay ;
+            cos:amount 20000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:EquityGrant ;
+            cos:amount 35000.00 ;
+            cos:grantValue 140000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ;
+            cos:vestingMonths 48 ] .
+
+ex:pkg-northwind-2026 a cos:CompensationPackage ;
+    cos:currency "USD" ;
+    cos:effectiveFrom "2026-03-01"^^xsd:date ;
+    cos:hasComponent [ a cos:BaseSalary ;
+            cos:amount 175000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:VariablePay ;
+            cos:amount 22000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:EquityGrant ;
+            cos:amount 40000.00 ;
+            cos:grantValue 160000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ;
+            cos:vestingMonths 48 ] .
+
+ex:pos-brightpath-ba a cos:Position ;
+    cos:atOrganization ex:brightpath ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:endDate "2020-05-29"^^xsd:date ;
+    cos:heldBy ex:jordan ;
+    cos:inRole ex:role-ba ;
+    cos:jobTitle "Business Analyst" ;
+    cos:startDate "2018-07-02"^^xsd:date ;
+    cos:workArrangement cos:WorkArrangement_OnSite .
+
+ex:proj-dashboards a cos:Project ;
+    rdfs:label "Self-serve dashboards" ;
+    cos:contributor ex:jordan ;
+    cos:demonstratesSkill ex:sk-sql,
+        ex:sk-stakeholder-mgmt ;
+    cos:duringPosition ex:pos-acme-pm ;
+    cos:endDate "2022-10-14"^^xsd:date ;
+    cos:startDate "2022-02-01"^^xsd:date .
+
+ex:proj-onboarding a cos:Project ;
+    rdfs:label "Self-serve onboarding redesign" ;
+    cos:contributor ex:jordan ;
+    cos:demonstratesSkill ex:sk-experimentation ;
+    cos:duringPosition ex:pos-northwind-pm ;
+    cos:endDate "2024-05-31"^^xsd:date ;
+    cos:startDate "2023-09-04"^^xsd:date .
+
+ex:proj-pricing a cos:Project ;
+    rdfs:label "Usage-based pricing migration" ;
+    cos:contributor ex:jordan ;
+    cos:demonstratesSkill ex:sk-financial-modeling,
+        ex:sk-pricing,
+        ex:sk-stakeholder-mgmt ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:endDate "2025-11-28"^^xsd:date ;
+    cos:startDate "2025-02-03"^^xsd:date .
+
+ex:q-bsc-econ a cos:AcademicDegree ;
+    rdfs:label "BSc Economics" ;
+    cos:fieldOfStudy "Economics" ;
+    cos:providedBy ex:lakeshore .
+
+ex:q-cpo a cos:Certification ;
+    rdfs:label "Certified Product Owner" ;
+    cos:certifiesSkill ex:sk-roadmapping ;
+    cos:providedBy ex:productcouncil .
+
+ex:rec-taylor a cos:Recommendation ;
+    cos:description "Jordan earned the trust of our most sceptical analysts and turned them into the product's advocates." ;
+    cos:duringPosition ex:pos-acme-pm ;
+    cos:feedbackFor ex:jordan ;
+    cos:feedbackType cos:FeedbackType_Strength ;
+    cos:givenBy ex:taylor ;
+    cos:occurredOn "2023-03-01"^^xsd:date ;
+    cos:regarding ex:sk-stakeholder-mgmt .
+
+ex:resume-ic a cos:CareerDocument ;
+    rdfs:label "Resume — senior IC" ;
+    cos:artifactType cos:ArtifactType_Resume ;
+    cos:createdBy ex:jordan ;
+    cos:version "2026-06 senior IC" .
+
+ex:role-apm a cos:Role ;
+    rdfs:label "Associate Product Manager" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:progressesTo ex:role-pm ;
+    cos:seniorityLevel cos:SeniorityLevel_Entry .
+
+ex:role-ba a cos:Role ;
+    rdfs:label "Business Analyst" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_Consulting ;
+    cos:seniorityLevel cos:SeniorityLevel_Entry .
+
+ex:role-recruiter a cos:Role ;
+    rdfs:label "Executive Recruiter" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_People ;
+    cos:seniorityLevel cos:SeniorityLevel_Senior .
+
+ex:sk-ab-testing a cos:Skill ;
+    rdfs:label "A/B testing" ;
+    skos:altLabel "Split testing" ;
+    cos:broaderSkill ex:sk-experimentation ;
+    cos:skillCategory cos:SkillCategory_Technical .
+
+ex:sk-healthcare a cos:Skill ;
+    rdfs:label "Healthcare domain knowledge" ;
+    cos:skillCategory cos:SkillCategory_Domain .
+
+ex:sk-roadmapping a cos:Skill ;
+    rdfs:label "Roadmapping" ;
+    cos:broaderSkill ex:sk-product-strategy ;
+    cos:skillCategory cos:SkillCategory_Technical .
+
+ex:talentbridge a cos:Organization ;
+    rdfs:label "TalentBridge Search" ;
+    cos:organizationType cos:OrganizationType_RecruitingFirm .
+
+ex:talk-pricing a cos:WorkProduct ;
+    rdfs:label "Talk: Pricing experiments that survived contact with sales" ;
+    cos:artifactType cos:ArtifactType_Talk ;
+    cos:createdBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-experimentation,
+        ex:sk-pricing ;
+    cos:url "https://talks.example/pricing-experiments"^^xsd:anyURI .
+
+ex:denver a cos:Location ;
+    rdfs:label "Denver, CO" ;
+    cos:city "Denver" ;
+    cos:countryCode "US" .
+
+ex:helios a cos:Organization ;
+    rdfs:label "Helios Energy" ;
+    cos:inIndustry ex:ind-climate ;
+    cos:locatedIn ex:denver ;
+    cos:organizationType cos:OrganizationType_Startup .
+
+ex:ind-healthtech a cos:Industry ;
+    rdfs:label "Health technology" .
+
+ex:intv-lumen-3 a cos:Interview ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:interviewType cos:InterviewType_Panel ;
+    cos:interviewer ex:casey,
+        ex:sam ;
+    cos:notes "Strong on strategy; thin answer on how I would structure three squads." ;
+    cos:partOfApplication ex:app-lumen ;
+    cos:roundNumber 3 ;
+    cos:scheduledAt "2026-11-18T17:00:00+00:00"^^xsd:dateTime .
+
+ex:offer-globex a cos:Offer ;
+    rdfs:label "Globex — Director of Product" ;
+    cos:forRole ex:role-dop ;
+    cos:hasCompensation ex:pkg-globex-offer ;
+    cos:jobTitle "Director of Product, Payments Platform" ;
+    cos:offerStatus cos:OfferStatus_Negotiating ;
+    cos:offeredOn "2026-11-17"^^xsd:date ;
+    cos:proposedStartDate "2027-01-18"^^xsd:date ;
+    cos:respondBy "2026-12-04"^^xsd:date ;
+    cos:resultsFrom ex:app-globex .
+
+ex:opp-globex-dop a cos:JobOpening ;
+    rdfs:label "Director of Product, Payments Platform" ;
+    cos:atOrganization ex:globex ;
+    cos:contactPerson ex:riley ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:forRole ex:role-dop ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Expert ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-stakeholder-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-people-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-financial-modeling ] ;
+    cos:interestLevel 3 ;
+    cos:isOpen true ;
+    cos:jobTitle "Director of Product, Payments Platform" ;
+    cos:locatedIn ex:nyc ;
+    cos:postedOn "2026-08-20"^^xsd:date ;
+    cos:requiresQualification ex:q-mba ;
+    cos:sourcedVia cos:OpportunitySource_Recruiter ;
+    cos:workArrangement cos:WorkArrangement_OnSite .
+
+ex:opp-lumen-gpm a cos:JobOpening ;
+    rdfs:label "Group Product Manager, Patient Access" ;
+    cos:atOrganization ex:lumen ;
+    cos:contactPerson ex:casey ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:forRole ex:role-gpm ;
+    cos:hasCompensation ex:pkg-lumen-advertised ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-stakeholder-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-people-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+            cos:importance cos:RequirementImportance_Preferred ;
+            cos:ofSkill ex:sk-healthcare ] ;
+    cos:interestLevel 5 ;
+    cos:isOpen true ;
+    cos:jobTitle "Group Product Manager, Patient Access" ;
+    cos:locatedIn ex:austin ;
+    cos:postedOn "2026-09-28"^^xsd:date ;
+    cos:referredBy ex:sam ;
+    cos:sourcedVia cos:OpportunitySource_Referral ;
+    cos:workArrangement cos:WorkArrangement_Hybrid .
+
+ex:pkg-northwind-2023 a cos:CompensationPackage ;
+    cos:currency "USD" ;
+    cos:effectiveFrom "2023-03-13"^^xsd:date ;
+    cos:hasComponent [ a cos:BaseSalary ;
+            cos:amount 140000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:VariablePay ;
+            cos:amount 12000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ],
+        [ a cos:EquityGrant ;
+            cos:amount 25000.00 ;
+            cos:grantValue 100000.00 ;
+            cos:payPeriod cos:PayPeriod_Annual ;
+            cos:vestingMonths 48 ] .
+
+ex:pos-acme-apm a cos:Position ;
+    cos:atOrganization ex:acme ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:endDate "2021-12-31"^^xsd:date ;
+    cos:heldBy ex:jordan ;
+    cos:inRole ex:role-apm ;
+    cos:jobTitle "Associate Product Manager" ;
+    cos:reportsTo ex:taylor ;
+    cos:startDate "2020-06-15"^^xsd:date ;
+    cos:workArrangement cos:WorkArrangement_Remote .
+
+ex:productcouncil a cos:Organization ;
+    rdfs:label "Product Practice Council" ;
+    cos:organizationType cos:OrganizationType_CertificationBody .
+
+ex:resume-leadership a cos:CareerDocument ;
+    rdfs:label "Resume — product leadership" ;
+    cos:artifactType cos:ArtifactType_Resume ;
+    cos:createdBy ex:jordan ;
+    cos:version "2026-09 leadership" .
+
+ex:review-2025 a cos:PerformanceReview ;
+    cos:description "Delivered the pricing migration ahead of plan; ready for wider scope once delegation improves." ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:endDate "2025-12-31"^^xsd:date ;
+    cos:ratingLabel "Exceeds expectations" ;
+    cos:ratingScore 0.8 ;
+    cos:reviewOf ex:jordan ;
+    cos:reviewedBy ex:dana ;
+    cos:startDate "2025-01-01"^^xsd:date .
+
+ex:role-ppm a cos:Role ;
+    rdfs:label "Principal Product Manager" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:seniorityLevel cos:SeniorityLevel_Principal .
+
+ex:sk-org-design a cos:Skill ;
+    rdfs:label "Organization design" ;
+    cos:skillCategory cos:SkillCategory_Leadership .
+
+ex:vision a cos:CareerVision ;
+    cos:horizonYears 5 ;
+    cos:visionOf ex:jordan ;
+    cos:visionStatement "Lead a product organization that makes healthcare easier to reach." .
+
+ex:ach-pricing a cos:Achievement ;
+    rdfs:label "Led the migration to usage-based pricing" ;
+    cos:achievedBy ex:jordan ;
+    cos:demonstratesSkill ex:sk-pricing,
+        ex:sk-stakeholder-mgmt ;
+    cos:duringPosition ex:pos-northwind-spm ;
+    cos:impactStatement "Added $2.4M ARR in two quarters with under 1% churn among migrated accounts." ;
+    cos:occurredOn "2025-11-28"^^xsd:date ;
+    cos:withinProject ex:proj-pricing .
+
+ex:ind-saas a cos:Industry ;
+    rdfs:label "B2B software" .
+
+ex:lumen a cos:Organization ;
+    rdfs:label "Lumen Health" ;
+    cos:inIndustry ex:ind-healthtech ;
+    cos:locatedIn ex:austin ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:nyc a cos:Location ;
+    rdfs:label "New York, NY" ;
+    cos:city "New York" ;
+    cos:countryCode "US" .
+
+ex:q-mba a cos:AcademicDegree ;
+    rdfs:label "Master of Business Administration" ;
+    cos:certifiesSkill ex:sk-financial-modeling ;
+    cos:fieldOfStudy "Business administration" ;
+    cos:providedBy ex:lakeshore .
+
+ex:role-vpp a cos:Role ;
+    rdfs:label "VP of Product" ;
+    cos:careerTrack cos:CareerTrack_Management ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:seniorityLevel cos:SeniorityLevel_VicePresident .
+
+ex:acme a cos:Organization ;
+    rdfs:label "Acme Analytics" ;
+    cos:inIndustry ex:ind-saas ;
+    cos:locatedIn ex:denver ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:app-globex a cos:Application ;
+    cos:applicationStatus cos:ApplicationStatus_OfferReceived ;
+    cos:forOpportunity ex:opp-globex-dop ;
+    cos:submittedBy ex:jordan ;
+    cos:submittedOn "2026-09-02"^^xsd:date ;
+    cos:usedDocument ex:resume-leadership .
+
+ex:goal-gpm a cos:RoleGoal ;
+    rdfs:label "Become a Group Product Manager" ;
+    cos:dueDate "2027-12-31"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_High ;
+    cos:progressPercent 40 ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:successCriterion "Hold a group PM title with at least three direct reports." ;
+    cos:supportsVision ex:vision ;
+    cos:targetsRole ex:role-gpm .
+
+ex:morgan a cos:Person ;
+    rdfs:label "Morgan Patel" .
+
+ex:role-spm a cos:Role ;
+    rdfs:label "Senior Product Manager" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:progressesTo ex:role-gpm,
+        ex:role-ppm ;
+    cos:seniorityLevel cos:SeniorityLevel_Senior .
+
+ex:sk-coaching a cos:Skill ;
+    rdfs:label "Coaching" ;
+    cos:broaderSkill ex:sk-people-mgmt ;
+    cos:skillCategory cos:SkillCategory_Leadership .
+
+ex:sk-pricing a cos:Skill ;
+    rdfs:label "Pricing and packaging" ;
+    cos:broaderSkill ex:sk-product-strategy ;
+    cos:skillCategory cos:SkillCategory_Domain .
+
+ex:sk-sql a cos:Skill ;
+    rdfs:label "SQL" ;
+    cos:skillCategory cos:SkillCategory_Tool .
+
+ex:app-lumen a cos:Application ;
+    cos:applicationStatus cos:ApplicationStatus_Interviewing ;
+    cos:forOpportunity ex:opp-lumen-gpm ;
+    cos:referredBy ex:sam ;
+    cos:submittedBy ex:jordan ;
+    cos:submittedOn "2026-10-06"^^xsd:date ;
+    cos:usedDocument ex:resume-leadership .
+
+ex:goal-people-mgmt a cos:SkillGoal ;
+    rdfs:label "Reach competent people management" ;
+    cos:dueDate "2027-06-30"^^xsd:date ;
+    cos:goalOf ex:jordan ;
+    cos:priority cos:PriorityLevel_High ;
+    cos:progressPercent 35 ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:subGoalOf ex:goal-gpm ;
+    cos:successCriterion "Manager rates people management as competent in the mid-2027 review." ;
+    cos:targetLevel cos:ProficiencyLevel_Competent ;
+    cos:targetsSkill ex:sk-people-mgmt .
+
+ex:northwind a cos:Organization ;
+    rdfs:label "Northwind Labs" ;
+    cos:inIndustry ex:ind-saas ;
+    cos:locatedIn ex:austin ;
+    cos:organizationType cos:OrganizationType_Company .
+
+ex:pos-acme-pm a cos:Position ;
+    cos:atOrganization ex:acme ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:endDate "2023-02-24"^^xsd:date ;
+    cos:heldBy ex:jordan ;
+    cos:inRole ex:role-pm ;
+    cos:jobTitle "Product Manager, Dashboards" ;
+    cos:reportsTo ex:taylor ;
+    cos:startDate "2022-01-01"^^xsd:date ;
+    cos:workArrangement cos:WorkArrangement_Remote .
+
+ex:pos-northwind-pm a cos:Position ;
+    cos:atOrganization ex:northwind ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:endDate "2024-12-31"^^xsd:date ;
+    cos:hasCompensation ex:pkg-northwind-2023 ;
+    cos:heldBy ex:jordan ;
+    cos:inRole ex:role-pm ;
+    cos:jobTitle "Product Manager, Growth" ;
+    cos:locatedIn ex:austin ;
+    cos:reportsTo ex:dana ;
+    cos:startDate "2023-03-13"^^xsd:date ;
+    cos:workArrangement cos:WorkArrangement_Hybrid .
+
+ex:casey a cos:Person ;
+    rdfs:label "Casey Nguyen" .
+
+ex:lakeshore a cos:Organization ;
+    rdfs:label "Lakeshore University" ;
+    cos:organizationType cos:OrganizationType_EducationalInstitution .
+
+ex:riley a cos:Person ;
+    rdfs:label "Riley Park" ;
+    cos:email "riley.park@talentbridge.example" .
+
+ex:role-gpm a cos:Role ;
+    rdfs:label "Group Product Manager" ;
+    cos:careerTrack cos:CareerTrack_Management ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-stakeholder-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-people-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Preferred ;
+            cos:ofSkill ex:sk-financial-modeling ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Preferred ;
+            cos:ofSkill ex:sk-experimentation ] ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:progressesTo ex:role-dop ;
+    cos:seniorityLevel cos:SeniorityLevel_Staff .
+
+ex:role-pm a cos:Role ;
+    rdfs:label "Product Manager" ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:progressesTo ex:role-spm ;
+    cos:seniorityLevel cos:SeniorityLevel_Mid .
+
+ex:sam a cos:Person ;
+    rdfs:label "Sam Okafor" .
+
+ex:sk-experimentation a cos:Skill ;
+    rdfs:label "Experimentation" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+
+ex:taylor a cos:Person ;
+    rdfs:label "Taylor Brooks" .
+
+ex:austin a cos:Location ;
+    rdfs:label "Austin, TX" ;
+    cos:city "Austin" ;
+    cos:countryCode "US" .
+
+ex:dana a cos:Person ;
+    rdfs:label "Dana Lee" .
+
+ex:pos-northwind-spm a cos:Position ;
+    cos:atOrganization ex:northwind ;
+    cos:employmentType cos:EmploymentType_FullTime ;
+    cos:hasCompensation ex:pkg-northwind-2025,
+        ex:pkg-northwind-2026 ;
+    cos:heldBy ex:jordan ;
+    cos:inRole ex:role-spm ;
+    cos:jobTitle "Senior Product Manager, Monetization" ;
+    cos:locatedIn ex:austin ;
+    cos:reportsTo ex:dana ;
+    cos:startDate "2025-01-01"^^xsd:date ;
+    cos:workArrangement cos:WorkArrangement_Hybrid .
+
+ex:sk-financial-modeling a cos:Skill ;
+    rdfs:label "Financial modelling" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+
+ex:role-dop a cos:Role ;
+    rdfs:label "Director of Product" ;
+    cos:careerTrack cos:CareerTrack_Management ;
+    cos:hasSkillRequirement [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Competent ;
+            cos:importance cos:RequirementImportance_Preferred ;
+            cos:ofSkill ex:sk-org-design ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Expert ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-product-strategy ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Expert ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-stakeholder-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-people-mgmt ],
+        [ a cos:SkillRequirement ;
+            cos:atLevel cos:ProficiencyLevel_Proficient ;
+            cos:importance cos:RequirementImportance_Required ;
+            cos:ofSkill ex:sk-financial-modeling ] ;
+    cos:jobFunction cos:JobFunction_Product ;
+    cos:progressesTo ex:role-vpp ;
+    cos:seniorityLevel cos:SeniorityLevel_Director .
+
+ex:sk-people-mgmt a cos:Skill ;
+    rdfs:label "People management" ;
+    cos:skillCategory cos:SkillCategory_Leadership .
+
+ex:sk-stakeholder-mgmt a cos:Skill ;
+    rdfs:label "Stakeholder management" ;
+    cos:skillCategory cos:SkillCategory_Interpersonal .
+
+ex:sk-product-strategy a cos:Skill ;
+    rdfs:label "Product strategy" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+
+ex:jordan a cos:Person ;
+    rdfs:label "Jordan Rivera" ;
+    cos:locatedIn ex:austin .
+

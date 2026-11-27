@@ -1,0 +1,57 @@
+@prefix cos:  <https://careeros.example/ontology#> .
+@prefix bad:  <https://careeros.example/data/invalid#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+#################################################################
+# Deliberately invalid records. tests/validate.py checks that the
+# SHACL shapes report exactly these problems — proof that the
+# shapes reject bad data, not just accept good data.
+#################################################################
+
+bad:person a cos:Person ; rdfs:label "Test Person" .
+bad:org    a cos:Organization ; rdfs:label "Test Organization" .
+bad:skill  a cos:Skill ; rdfs:label "Test skill" .
+bad:cert   a cos:Certification ; rdfs:label "Test certification" .
+bad:opening a cos:JobOpening ; rdfs:label "Test opening" .
+
+# 1. A position that ends before it starts
+bad:pos-dates a cos:Position ; cos:heldBy bad:person ; cos:atOrganization bad:org ;
+    cos:startDate "2025-06-01"^^xsd:date ; cos:endDate "2024-06-01"^^xsd:date .
+
+# 2. A position nobody holds
+bad:pos-no-holder a cos:Position ; cos:atOrganization bad:org ;
+    cos:startDate "2025-01-01"^^xsd:date .
+
+# 3. A proficiency with no level, and an interest level off the 1-5 scale
+bad:sp-no-level a cos:SkillProficiency ; cos:proficiencyOf bad:person ; cos:ofSkill bad:skill ;
+    cos:assessedOn "2026-01-01"^^xsd:date ; cos:interestLevel 9 .
+
+# 4. A proficiency whose level is a seniority level
+bad:sp-wrong-scale a cos:SkillProficiency ; cos:proficiencyOf bad:person ; cos:ofSkill bad:skill ;
+    cos:assessedOn "2026-01-01"^^xsd:date ; cos:atLevel cos:SeniorityLevel_Senior .
+
+# 5. A package with a malformed currency, holding a component with no amount
+bad:pkg a cos:CompensationPackage ; cos:currency "usd" ;
+    cos:hasComponent [ a cos:BaseSalary ; cos:payPeriod cos:PayPeriod_Annual ] .
+
+# 6. An application with no status
+bad:app a cos:Application ; cos:submittedBy bad:person ; cos:forOpportunity bad:opening .
+
+# 7. A role goal that names no role and is 140% complete
+bad:goal a cos:RoleGoal ; rdfs:label "Test goal" ; cos:goalOf bad:person ;
+    cos:progressStatus cos:ProgressStatus_InProgress ; cos:progressPercent 140 .
+
+# 8. A relationship with oneself
+bad:rel a cos:Relationship ; cos:relationshipOf bad:person ; cos:withPerson bad:person ;
+    cos:relationshipType cos:RelationshipType_Peer .
+
+# 9. A credential that expires before it is issued
+bad:cred a cos:Credential ; cos:awardedTo bad:person ; cos:ofQualification bad:cert ;
+    cos:issuedOn "2026-01-01"^^xsd:date ; cos:expiresOn "2025-01-01"^^xsd:date .
+
+# 10. A skill with no name
+bad:skill-unnamed a cos:Skill .
+
+# 11. An achievement with no impact statement (warning, not violation)
+bad:achievement a cos:Achievement ; rdfs:label "Test achievement" ; cos:achievedBy bad:person .

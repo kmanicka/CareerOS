@@ -1,0 +1,24 @@
+{
+ "person": "Quinn Avery",
+ "files": [
+  "resume.txt"
+ ],
+ "positions": [
+  {
+   "org": "Bright Retail",
+   "title": "Store Manager",
+   "start": "2019-05",
+   "end": null
+  }
+ ],
+ "orgs": 1,
+ "questions_affect": [],
+ "questions_mention": [
+  "significant|performance|how much|number|grew|we "
+ ],
+ "credentials": [],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

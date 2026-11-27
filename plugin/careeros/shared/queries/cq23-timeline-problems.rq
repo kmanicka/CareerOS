@@ -1,0 +1,40 @@
+# CQ23 — Where does my timeline overlap or leave a gap?
+# Overlap: a position starts before another one has ended. Gap: more than
+# about two months between the end of one position and the start of the
+# next. ?endPrecision says when the earlier end is known only to the month or
+# year, so the overlap may be an artefact of the fill rule (a year-only end
+# date is 31 December). Day counts use 31-day months: a screen, not exact.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?problem ?earlier ?earlierEnds ?endPrecision ?later ?laterStarts
+WHERE {
+  ?a cos:heldBy ?person ; cos:endDate ?aEnd ; cos:atOrganization/rdfs:label ?aOrg .
+  ?b cos:heldBy ?person ; cos:startDate ?bStart ; cos:atOrganization/rdfs:label ?bOrg .
+  FILTER (?a != ?b)
+  OPTIONAL { ?a cos:startDate ?aStart }
+  OPTIONAL { ?a cos:jobTitle ?aTitle }
+  OPTIONAL { ?b cos:jobTitle ?bTitle }
+  OPTIONAL { ?a cos:endDatePrecision/rdfs:label ?endPrecision }
+  BIND (YEAR(?aEnd) * 372 + MONTH(?aEnd) * 31 + DAY(?aEnd) AS ?aEndDays)
+  BIND (YEAR(?bStart) * 372 + MONTH(?bStart) * 31 + DAY(?bStart) AS ?bStartDays)
+  BIND (IF(?bStart <= ?aEnd && (!BOUND(?aStart) || ?aStart < ?bStart), "overlap",
+        IF(?bStartDays - ?aEndDays > 62, "gap", "none")) AS ?problem)
+  FILTER (?problem != "none")
+  # for a gap, ?b must be the next position to start after ?a ends
+  FILTER (?problem = "overlap" || NOT EXISTS {
+    ?c cos:heldBy ?person ; cos:startDate ?cStart .
+    FILTER (?c != ?b && ?cStart > ?aEnd && ?cStart < ?bStart)
+  })
+  FILTER (?problem = "overlap" || NOT EXISTS {
+    ?d cos:heldBy ?person ; cos:startDate ?dStart .
+    OPTIONAL { ?d cos:endDate ?dEnd }
+    FILTER (?d != ?a && ?dStart <= ?aEnd && (!BOUND(?dEnd) || ?dEnd > ?aEnd))
+  })
+  BIND (CONCAT(COALESCE(?aTitle, "Position"), ", ", ?aOrg) AS ?earlier)
+  BIND (CONCAT(COALESCE(?bTitle, "Position"), ", ", ?bOrg) AS ?later)
+  BIND (?aEnd AS ?earlierEnds)
+  BIND (?bStart AS ?laterStarts)
+}
+ORDER BY ?earlierEnds

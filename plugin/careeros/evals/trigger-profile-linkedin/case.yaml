@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: trigger-profile-linkedin
+description: Should start careeros:profile-builder
+tags: [trigger, should]
+runs: 5
+execution:
+  max_turns: 2
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I downloaded my LinkedIn data export, can you update my profile from it?
+graders:
+  - name: invokes-profile-builder
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:careeros:)?profile-builder"'
+    min: 1

@@ -1,0 +1,24 @@
+# CQ21 — Which questions are waiting for me, and what do they affect?
+# Questions that are open or set aside for now; answered ones, and ones I
+# asked not to be asked again or preferred not to answer, are left out.
+# Open questions come first, oldest first.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?question ?status ?raised (GROUP_CONCAT(DISTINCT ?affectsName; separator=", ") AS ?affects)
+WHERE {
+  ?q cos:questionOf ?person ; cos:questionText ?question ;
+     cos:questionStatus ?st ; cos:occurredOn ?raised .
+  ?st cos:isTerminal false ; rdfs:label ?status .
+  BIND (IF(?st = cos:QuestionStatus_Open, 1, 0) AS ?openFirst)
+  OPTIONAL {
+    ?q cos:affects ?a .
+    OPTIONAL { ?a rdfs:label ?aLabel }
+    OPTIONAL { ?a cos:jobTitle ?aTitle }
+    OPTIONAL { ?a cos:ofSkill/rdfs:label ?aSkill }
+    BIND (COALESCE(?aLabel, ?aTitle, ?aSkill, REPLACE(STR(?a), "^.*[#:/]", "")) AS ?affectsName)
+  }
+}
+GROUP BY ?q ?question ?status ?openFirst ?raised
+ORDER BY DESC(?openFirst) ?raised

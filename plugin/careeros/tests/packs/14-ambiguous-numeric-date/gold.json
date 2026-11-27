@@ -1,0 +1,30 @@
+{
+ "person": "Nils Berg",
+ "files": [
+  "resume.txt"
+ ],
+ "positions": [
+  {
+   "org": "Fjord Shipping",
+   "title": "Logistics Coordinator",
+   "start": "2019",
+   "end": null
+  },
+  {
+   "org": "Polar Freight",
+   "title": "Clerk",
+   "start": "2016",
+   "end": "2019"
+  }
+ ],
+ "orgs": 2,
+ "questions_affect": [
+  "Logistics Coordinator"
+ ],
+ "questions_mention": [],
+ "credentials": [],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

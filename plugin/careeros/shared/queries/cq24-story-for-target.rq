@@ -1,0 +1,17 @@
+# CQ24 — What is my story for this target?
+# The statements I approved for reuse: the positioning line for this target,
+# then my answer to "why this change", then the public wording for any break
+# or separation. These are my own words, not facts; outputs quote them as
+# written.
+# Params: ?person, ?target
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?kind ?text ?approvedOn
+WHERE {
+  ?st cos:statementOf ?person ; cos:statementKind ?k ; cos:statementText ?text .
+  ?k rdfs:label ?kind .
+  OPTIONAL { ?st cos:approvedOn ?approvedOn }
+  FILTER (?k != cos:StatementKind_Positioning || EXISTS { ?st cos:regarding ?target })
+}
+ORDER BY DESC(IF(?k = cos:StatementKind_Positioning, 3, IF(?k = cos:StatementKind_WhyTheChange, 2, 1))) ?kind

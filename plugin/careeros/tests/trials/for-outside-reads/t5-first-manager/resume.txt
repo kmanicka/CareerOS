@@ -1,0 +1,22 @@
+Sofia Romero
+Denver, CO · sofia.romero@example.com
+Summary
+Senior Data Scientist at Alpine Outdoor Co. who led the demand forecasting model used for all 400 stores, now seeking a first people-manager role in data science.
+Has mentored two junior data scientists since 2023, setting their weekly goals and reviewing their work, and led planning for a team of 5 analysts during a manager's 3-month leave.
+Highlights
+- Cut demand forecast error (MAPE) from 18% to 11% on the 2023 holdout season, leading the model build with one engineer.
+- Mentored two junior data scientists, both promoted in 2025.
+Experience
+Alpine Outdoor Co.
+Senior Data Scientist | Jan 2022 – Present
+- Led the demand forecasting model used for all 400 stores, working with one engineer; forecast error (MAPE) fell from 18% to 11% on the 2023 holdout season.
+- Since 2023, mentored two junior data scientists: set their weekly goals and reviewed their work (informal mentor, not line manager). Both were promoted in 2025.
+- Led the planning for a team of 5 analysts during the manager's 3-month leave in 2024.
+Alpine Outdoor Co.
+Data Scientist | Jun 2019 – Dec 2021
+Summit Bank
+Data Analyst | Jul 2016 – May 2019
+Education
+MS Statistics, University of Colorado, 2016
+Skills
+Forecasting, Python, SQL, Experimentation

@@ -1,0 +1,23 @@
+# CQ16 — What did this source contribute, field by field?
+# Every value the source states on a checkable field, and whether I have
+# confirmed, rejected or not yet reviewed it. A source whose values were all
+# rejected contributed nothing that is used.
+# Params: ?source
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?record ?field ?value ?quoted ?state
+WHERE {
+  ?claim cos:derivedFrom ?source ; cos:claimAbout ?r ; cos:claimProperty ?p ;
+         cos:reviewState/rdfs:label ?state .
+  OPTIONAL { ?r rdfs:label ?rLabel }
+  OPTIONAL { ?r cos:jobTitle ?rTitle }
+  OPTIONAL { ?r cos:measures ?rMeasures }
+  OPTIONAL { ?claim cos:claimedValue ?v }
+  OPTIONAL { ?claim cos:claimedResource/rdfs:label ?vLabel }
+  OPTIONAL { ?claim cos:quotedText ?quoted }
+  BIND (COALESCE(?rLabel, ?rTitle, ?rMeasures, STR(?r)) AS ?record)
+  BIND (STRAFTER(STR(?p), "#") AS ?field)
+  BIND (COALESCE(STR(?v), ?vLabel) AS ?value)
+}
+ORDER BY ?record ?field

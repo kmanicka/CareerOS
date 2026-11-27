@@ -1,0 +1,24 @@
+# CQ25 — What scope have I held in each role?
+# Newest first: team, direct reports, budget, scale, manager's title and the
+# employer's own title and grade. ?scopeMissing flags a position with neither
+# a team size nor a count of direct reports: a reader cannot level it.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?jobTitle ?organization ?startDate ?teamSize ?directReports ?budgetOwned ?currency
+       ?scaleServed ?managerTitle ?officialJobTitle ?gradeLevel ?scopeMissing
+WHERE {
+  ?p cos:heldBy ?person ; cos:atOrganization/rdfs:label ?organization .
+  OPTIONAL { ?p cos:jobTitle ?jobTitle }
+  OPTIONAL { ?p cos:startDate ?startDate }
+  OPTIONAL { ?p cos:teamSize ?teamSize }
+  OPTIONAL { ?p cos:directReports ?directReports }
+  OPTIONAL { ?p cos:budgetOwned ?budgetOwned . OPTIONAL { ?p cos:currency ?currency } }
+  OPTIONAL { ?p cos:scaleServed ?scaleServed }
+  OPTIONAL { ?p cos:managerTitle ?managerTitle }
+  OPTIONAL { ?p cos:officialJobTitle ?officialJobTitle }
+  OPTIONAL { ?p cos:gradeLevel ?gradeLevel }
+  BIND (!BOUND(?teamSize) && !BOUND(?directReports) AS ?scopeMissing)
+}
+ORDER BY DESC(?startDate)

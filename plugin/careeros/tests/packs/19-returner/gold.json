@@ -1,0 +1,30 @@
+{
+ "person": "Sam Taylor",
+ "files": [
+  "resume.txt"
+ ],
+ "positions": [
+  {
+   "org": "Willow Accounting",
+   "title": "Senior Accountant",
+   "start": "2010-08",
+   "end": "2017-12"
+  },
+  {
+   "org": "Willow Accounting",
+   "title": "Accountant",
+   "start": "2006-06",
+   "end": "2010-07"
+  }
+ ],
+ "orgs": 1,
+ "questions_affect": [],
+ "questions_mention": [],
+ "credentials": [
+  "Chartered Accountant"
+ ],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

@@ -1,0 +1,25 @@
+{
+ "person": "Olga Petrova",
+ "files": [
+  "resume.txt",
+  "certificate.txt"
+ ],
+ "positions": [
+  {
+   "org": "Vector Bank",
+   "title": "Risk Analyst",
+   "start": "2020-01",
+   "end": null
+  }
+ ],
+ "orgs": 1,
+ "questions_affect": [],
+ "questions_mention": [],
+ "credentials": [
+  "Financial Risk Manager"
+ ],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

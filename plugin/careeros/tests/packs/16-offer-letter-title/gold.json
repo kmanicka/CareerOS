@@ -1,0 +1,31 @@
+{
+ "person": "Paul Okafor",
+ "files": [
+  "resume.txt",
+  "offer-letter.txt"
+ ],
+ "positions": [
+  {
+   "org": "Kite Payments",
+   "title": "Senior Product Manager",
+   "start": "2022-04",
+   "end": null
+  },
+  {
+   "org": "Loop Media",
+   "title": "Product Manager",
+   "start": "2019-03",
+   "end": "2022-03"
+  }
+ ],
+ "orgs": 2,
+ "questions_affect": [],
+ "questions_mention": [],
+ "credentials": [],
+ "official_title": {
+  "Senior Product Manager": "Product Manager II"
+ },
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

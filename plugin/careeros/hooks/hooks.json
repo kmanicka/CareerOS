@@ -1,0 +1,13 @@
+{
+  "description": "Only the CareerOS gateway writes a career graph: direct edits to graph files, the manifest and the journal are blocked inside a CareerOS workspace.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit|NotebookEdit|Bash",
+        "hooks": [
+          {"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/guard.py\"", "timeout": 10}
+        ]
+      }
+    ]
+  }
+}

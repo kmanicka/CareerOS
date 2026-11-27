@@ -1,0 +1,25 @@
+# CQ04 — Where does my job search stand?
+# Every application that has not reached a terminal status, furthest stage
+# first, with interviews passed so far and the next scheduled interview.
+# ?stage is the status's funnel rank.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?opportunity ?organization ?status ?stage ?submittedOn
+       (COUNT(DISTINCT ?passed) AS ?interviewsPassed)
+       (MIN(?upcoming) AS ?nextInterview)
+WHERE {
+  ?app cos:submittedBy ?person ; cos:forOpportunity ?opp ; cos:applicationStatus ?st .
+  ?st rdfs:label ?status ; cos:rank ?stage ; cos:isTerminal false .
+  ?opp rdfs:label ?opportunity .
+  OPTIONAL { ?opp cos:atOrganization/rdfs:label ?organization }
+  OPTIONAL { ?app cos:submittedOn ?submittedOn }
+  OPTIONAL { ?passed cos:partOfApplication ?app ;
+                     cos:interviewOutcome cos:InterviewOutcome_Passed }
+  OPTIONAL { ?pending cos:partOfApplication ?app ;
+                      cos:interviewOutcome cos:InterviewOutcome_Pending ;
+                      cos:scheduledAt ?upcoming }
+}
+GROUP BY ?app ?opportunity ?organization ?status ?stage ?submittedOn
+ORDER BY DESC(?stage) ?submittedOn

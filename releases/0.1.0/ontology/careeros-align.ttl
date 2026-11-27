@@ -1,0 +1,67 @@
+@prefix cos:    <https://careeros.example/ontology#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix schema: <https://schema.org/> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix org:    <http://www.w3.org/ns/org#> .
+@prefix esco:   <http://data.europa.eu/esco/model#> .
+
+#################################################################
+# CareerOS — alignments to external vocabularies (optional)
+#
+# Load this file when exchanging data with other systems:
+#   schema.org — job boards publish JobPosting markup
+#   ESCO       — the EU skills and occupations taxonomy
+#   FOAF, ORG  — people and organizational membership
+#
+# rdfs:subClassOf / rdfs:subPropertyOf are used where every CareerOS
+# instance is safely an instance of the external term; skos:closeMatch
+# marks a looser correspondence that should not drive inference.
+#
+# To link an individual skill to ESCO, add in your data:
+#   ex:sql skos:exactMatch <http://data.europa.eu/esco/skill/...> .
+#################################################################
+
+<https://careeros.example/ontology/align> a owl:Ontology ;
+    dcterms:title "CareerOS Alignments"@en ;
+    owl:versionInfo "0.1.0" ;
+    owl:imports <https://careeros.example/ontology> .
+
+skos:closeMatch a owl:AnnotationProperty .
+
+# Agents and places
+cos:Person        rdfs:subClassOf schema:Person , foaf:Person .
+cos:Organization  rdfs:subClassOf schema:Organization , foaf:Organization .
+cos:Location      rdfs:subClassOf schema:Place .
+
+# Work
+cos:Role          skos:closeMatch schema:Occupation , esco:Occupation .
+cos:Position      skos:closeMatch schema:EmployeeRole , org:Membership .
+cos:Project       skos:closeMatch schema:Project .
+
+# Skills, qualifications, learning
+cos:Skill         skos:closeMatch esco:Skill , schema:DefinedTerm .
+cos:Qualification rdfs:subClassOf schema:EducationalOccupationalCredential .
+cos:LearningActivity skos:closeMatch schema:Course , schema:EducationalOccupationalProgram .
+
+# Opportunities and compensation
+cos:JobOpening    rdfs:subClassOf schema:JobPosting .
+cos:CompensationComponent skos:closeMatch schema:MonetaryAmount .
+
+# Artifacts
+cos:Artifact      rdfs:subClassOf schema:CreativeWork .
+cos:Recommendation skos:closeMatch schema:Recommendation .
+
+# Properties
+cos:jobTitle      rdfs:subPropertyOf schema:jobTitle .
+cos:description   rdfs:subPropertyOf schema:description .
+cos:url           rdfs:subPropertyOf schema:url .
+cos:email         rdfs:subPropertyOf schema:email .
+cos:startDate     rdfs:subPropertyOf schema:startDate .
+cos:endDate       rdfs:subPropertyOf schema:endDate .
+cos:workedAt      skos:closeMatch schema:worksFor , schema:alumniOf .
+cos:locatedIn     skos:closeMatch schema:location .
+cos:hasSkill      skos:closeMatch schema:knowsAbout .
+cos:requiresSkill skos:closeMatch schema:skills .

@@ -1,0 +1,17 @@
+schema_version: "1.1"
+name: trigger-home-outcome
+description: Should start careeros:career-home
+tags: [trigger, should]
+runs: 5
+execution:
+  max_turns: 2
+  timeout_seconds: 180
+  allowed_tools: [Read, Glob, Grep, Skill]
+  prompt: |
+    I applied to Meridian Care today for the group PM role.
+graders:
+  - name: invokes-career-home
+    type: tool_used
+    tool: Skill
+    input_match: '"skill"\s*:\s*"(?:careeros:)?career-home"'
+    min: 1

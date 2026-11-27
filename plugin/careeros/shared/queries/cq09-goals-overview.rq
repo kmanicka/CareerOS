@@ -1,0 +1,27 @@
+# CQ09 — What am I working toward, and is anything actually moving it?
+# Open goals by priority and due date, with open action items and learning
+# activities in progress — counted on the goal itself and on its sub-goals.
+# A goal with zeros in both columns is a wish, not a plan.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?goal ?priority ?priorityRank ?status ?dueDate ?progressPercent ?parentGoal
+       (COUNT(DISTINCT ?action) AS ?openActions)
+       (COUNT(DISTINCT ?learning) AS ?activeLearning)
+WHERE {
+  ?g cos:goalOf ?person ; rdfs:label ?goal ; cos:progressStatus ?st .
+  ?st rdfs:label ?status ; cos:isTerminal false .
+  OPTIONAL { ?g cos:priority ?p . ?p rdfs:label ?priority ; cos:rank ?priorityRank }
+  OPTIONAL { ?g cos:dueDate ?dueDate }
+  OPTIONAL { ?g cos:progressPercent ?progressPercent }
+  OPTIONAL { ?g cos:subGoalOf/rdfs:label ?parentGoal }
+  OPTIONAL { ?action a cos:ActionItem ;
+                     cos:advancesGoal/cos:subGoalOf* ?g ;
+                     cos:progressStatus/cos:isTerminal false }
+  OPTIONAL { ?learning a cos:LearningActivity ;
+                       cos:advancesGoal/cos:subGoalOf* ?g ;
+                       cos:progressStatus cos:ProgressStatus_InProgress }
+}
+GROUP BY ?g ?goal ?priority ?priorityRank ?status ?dueDate ?progressPercent ?parentGoal
+ORDER BY DESC(?priorityRank) ?dueDate

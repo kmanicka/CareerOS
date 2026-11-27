@@ -1,0 +1,19 @@
+# CQ06 — How has my pay grown?
+# Annualized recurring total of every compensation package I have held,
+# in order of the date it took effect.
+# Params: ?person
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?effectiveFrom ?organization ?jobTitle ?currency
+       (SUM(?amount * ?perYear) AS ?annualTotal)
+WHERE {
+  ?position cos:heldBy ?person ;
+            cos:atOrganization/rdfs:label ?organization ;
+            cos:hasCompensation ?pkg .
+  OPTIONAL { ?position cos:jobTitle ?jobTitle }
+  ?pkg cos:effectiveFrom ?effectiveFrom ; cos:currency ?currency ; cos:hasComponent ?component .
+  ?component cos:amount ?amount ; cos:payPeriod/cos:periodsPerYear ?perYear .
+}
+GROUP BY ?pkg ?effectiveFrom ?organization ?jobTitle ?currency
+ORDER BY ?effectiveFrom

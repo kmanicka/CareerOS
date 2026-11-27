@@ -1,0 +1,82 @@
+{
+ "model": "default",
+ "workdir": "/var/folders/w6/nk3rtrbd677fr_b51cb7r4fh0000gn/T/careeros-packs-yxfpm07m",
+ "results": [
+  {
+   "pack": "06-year-only-dates",
+   "run": {
+    "seconds": 122,
+    "turns": 25,
+    "cost_usd": 0.9109216000000002,
+    "error": false,
+    "final_message": "I've set up your career profile in `My Career/` and saved **cv.txt** there, so it can be undone as one import if needed.\n\n**What I saved** (12 facts, all marked unreviewed until you check them):\n- **Desert Rail**: Station Manager, 2019\u20132023\n- **Desert Rail**: Assistant Station Manager, 2015\u20132019\n- **Oasis Hotels**: Front Desk Lead, 2012\u20132015\n\nThe CV gives years only, so the dates are stored as years and not exact days. A readable summary is in `My Career/profile.md`.\n\n**5 questions saved for later:**\n1. Both job changes fall in the same year (2015 and 2019), so the jobs look like they overlap on paper. Did each one follow straight after the last, and do you remember the months?\n2. Was the 2019 move to Station Manager a promotion?\n3. What have you been doing since 2023?\n4. As Station Manager, how big was your team and how busy was the station?\n5. What job are you aiming for next, and by when?\n\nOne technical note: the profile summary page wouldn't build while one question wasn't linked to anything. I linked that question to your profile and it worked. Nothing was lost."
+   },
+   "score": {
+    "workspace": true,
+    "positions_found": 3,
+    "positions_gold": 3,
+    "fields_right": 9,
+    "fields_gold": 9,
+    "fields_saved": 9,
+    "recall": 1.0,
+    "precision": 1.0,
+    "unmatched": [],
+    "employers_found": 2,
+    "employers_gold": 2,
+    "false_merges": 0,
+    "duplicate_employers": 0,
+    "questions": 5,
+    "required_questions_raised": "0/0",
+    "credentials": "0/0",
+    "official_titles": "0/0",
+    "employers_of_record": "0/0",
+    "skills": 0,
+    "skills_min": 0,
+    "valid_graph": true,
+    "violations": [],
+    "untouched": true,
+    "all_positions_sourced": true,
+    "sources": 2,
+    "pass": true
+   }
+  },
+  {
+   "pack": "16-offer-letter-title",
+   "run": {
+    "seconds": 97,
+    "turns": 24,
+    "cost_usd": 0.7896754,
+    "error": false,
+    "final_message": "Paul, your career profile is set up in **My Career** and both documents are saved in it.\n\n- **resume.txt:** I saved two jobs with their employers, titles and dates:\n  - Kite Payments, Senior Product Manager, April 2022 to present.\n  - Loop Media, Product Manager, March 2019 to March 2022.\n- **offer-letter.txt:** your offer letter calls the Kite Payments job \"Product Manager II\". I saved that as the official title and kept \"Senior Product Manager\" as the title you use day to day.\n- **Checks:** your timeline has no gaps or overlaps. Every fact is marked unreviewed until you confirm it.\n- **Later:** one question is waiting. Were you promoted to Senior Product Manager at Kite, and when? Employers checking your background usually see the official title, so your answer decides how your resume shows this job. We also haven't covered your goals, limits or answers for application forms yet.\n\nThere's a readable summary of your profile at `My Career/profile.md`."
+   },
+   "score": {
+    "workspace": true,
+    "positions_found": 2,
+    "positions_gold": 2,
+    "fields_right": 6,
+    "fields_gold": 6,
+    "fields_saved": 6,
+    "recall": 1.0,
+    "precision": 1.0,
+    "unmatched": [],
+    "employers_found": 2,
+    "employers_gold": 2,
+    "false_merges": 0,
+    "duplicate_employers": 0,
+    "questions": 1,
+    "required_questions_raised": "0/0",
+    "credentials": "0/0",
+    "official_titles": "1/1",
+    "employers_of_record": "0/0",
+    "skills": 0,
+    "skills_min": 0,
+    "valid_graph": true,
+    "violations": [],
+    "untouched": true,
+    "all_positions_sourced": true,
+    "sources": 3,
+    "pass": true
+   }
+  }
+ ]
+}

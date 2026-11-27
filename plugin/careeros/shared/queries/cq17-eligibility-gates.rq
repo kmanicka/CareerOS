@@ -1,0 +1,50 @@
+# CQ17 — Which gates does this target have, and do I pass them?
+# Each eligibility requirement of the opportunity, the posting's own words,
+# and whether my screening answers pass it. Failures come first, because one
+# failed gate outweighs any number of skills. "Not stated" means the posting
+# or my answers are silent.
+# Sponsorship is judged for the country the opportunity is located in.
+# Params: ?person, ?opportunity
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?gate ?postingSays ?result
+WHERE {
+  ?opportunity cos:hasRequirement ?req .
+  ?req a cos:EligibilityRequirement ; cos:eligibilityKind ?k .
+  ?k rdfs:label ?gate .
+  OPTIONAL { ?req cos:originalPhrase ?postingSays }
+  OPTIONAL { ?req cos:sponsorshipAvailable ?sponsors }
+  OPTIONAL { ?req cos:onSiteDaysPerWeek ?days }
+  OPTIONAL { ?req cos:travelPercent ?travel }
+  OPTIONAL { ?req cos:locatedIn ?gateLoc }
+  OPTIONAL { ?req cos:requiredQualification ?clearance }
+  OPTIONAL {
+    ?opportunity cos:locatedIn/cos:countryCode ?cc .
+    ?auth cos:authorizationOf ?person ; cos:authorizedCountry ?cc ; cos:authorizedToWork ?authorized .
+    OPTIONAL { ?auth cos:needsSponsorship ?needs }
+  }
+  OPTIONAL { ?screen cos:screeningOf ?person ; cos:maxOnSiteDaysPerWeek ?maxDays }
+  OPTIONAL { ?screen2 cos:screeningOf ?person ; cos:maxTravelPercent ?maxTravel }
+  BIND (EXISTS { ?person cos:locatedIn ?gateLoc } AS ?livesThere)
+  BIND (EXISTS { ?pref cos:preferencesOf ?person ; cos:openToRelocation true } AS ?willMove)
+  BIND (EXISTS { ?cred cos:awardedTo ?person ; cos:ofQualification ?clearance } AS ?holdsClearance)
+  BIND (
+    IF(?k = cos:EligibilityKind_Sponsorship,
+       IF(!BOUND(?sponsors) || ?sponsors, "pass",
+          IF(!BOUND(?authorized), "unknown",
+             IF(?authorized && !COALESCE(?needs, false), "pass", "fail"))),
+    IF(?k = cos:EligibilityKind_OnSiteDays,
+       IF(BOUND(?days) && BOUND(?maxDays), IF(?days <= ?maxDays, "pass", "fail"), "unknown"),
+    IF(?k = cos:EligibilityKind_Travel,
+       IF(BOUND(?travel) && BOUND(?maxTravel), IF(?travel <= ?maxTravel, "pass", "fail"), "unknown"),
+    IF(?k = cos:EligibilityKind_Location,
+       IF(BOUND(?gateLoc), IF(?livesThere || ?willMove, "pass", "fail"), "unknown"),
+    IF(?k = cos:EligibilityKind_Clearance,
+       IF(BOUND(?clearance), IF(?holdsClearance, "pass", "fail"), "unknown"),
+    "unknown"))))) AS ?outcome)
+  BIND (IF(?outcome = "pass", cos:GapResult_GatePassed,
+        IF(?outcome = "fail", cos:GapResult_GateFailed, cos:GapResult_GateNotStated)) AS ?r)
+  ?r rdfs:label ?result .
+}
+ORDER BY DESC(?outcome = "fail") ?gate

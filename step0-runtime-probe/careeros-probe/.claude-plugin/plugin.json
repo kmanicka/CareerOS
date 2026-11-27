@@ -1,0 +1,8 @@
+{
+  "name": "careeros-probe",
+  "version": "0.0.1",
+  "description": "CareerOS build step 0: checks that this environment can run CareerOS (Python, the RDF libraries, shared plugin files, folder writes, a blocking hook) and writes a report. Remove it after the test.",
+  "author": {
+    "name": "CareerOS"
+  }
+}

@@ -1,0 +1,811 @@
+@prefix cos:  <https://careeros.example/ontology#> .
+@prefix cosh: <https://careeros.example/shapes#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+
+#################################################################
+# CareerOS — SHACL shapes
+#
+# The ontology says what things mean; these shapes say what a
+# valid record looks like. Validate the union of your data with
+# careeros.ttl and careeros-vocab.ttl (so subclass and controlled-
+# value membership can be resolved), with inference off (so a wrong
+# type is reported, not inferred away).
+#
+# Severity: sh:Violation = the record is unusable or contradictory.
+#           sh:Warning   = the record is valid but thin.
+#
+# Numeric amounts are checked by range (sh:minInclusive ...), not by
+# exact datatype, so both 175000 and 175000.00 are accepted.
+#
+# Version 0.2 changes five rules:
+#   tighter  every record about a person names a source, and each
+#            checkable field of the career owner's records has an
+#            accepted claim with the same value (SourcedRecordShape,
+#            CheckableFieldShape)
+#   tighter  personal value objects are named, never blank nodes
+#            (NamedValueObjectShape)
+#   looser   a skill requirement needs no level (SkillRequirementShape)
+#   looser   a claimed skill needs no level (SkillProficiencyShape)
+#   looser   a position with no start date is a warning, not a
+#            violation (PositionShape); the skill raises an open
+#            question for it
+#################################################################
+
+<https://careeros.example/shapes> a owl:Ontology ;
+    rdfs:label "CareerOS shapes"@en ;
+    owl:versionInfo "0.2.0" ;
+    sh:declare [ sh:prefix "cos" ; sh:namespace "https://careeros.example/ontology#"^^xsd:anyURI ] ,
+               [ sh:prefix "xsd" ; sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] .
+
+
+#################################################################
+# Cross-cutting shapes
+#################################################################
+
+cosh:NamedShape a sh:NodeShape ;
+    rdfs:comment "Everything a person picks from a list or reads in a report needs a display name."@en ;
+    sh:targetClass cos:Agent , cos:Location , cos:Role , cos:Project , cos:Skill , cos:Qualification ,
+                   cos:LearningActivity , cos:Achievement , cos:Artifact , cos:Goal , cos:Milestone ,
+                   cos:ActionItem , cos:CareerPath , cos:Opportunity , cos:Offer , cos:ControlledValue ;
+    sh:property [
+        sh:path rdfs:label ; sh:minCount 1 ;
+        sh:message "A display name (rdfs:label) is required." ] .
+
+cosh:PeriodShape a sh:NodeShape ;
+    rdfs:comment "Any dated period must be well-formed and must not end before it starts."@en ;
+    sh:targetSubjectsOf cos:startDate , cos:endDate ;
+    sh:property [
+        sh:path cos:startDate ; sh:datatype xsd:date ; sh:maxCount 1 ;
+        sh:lessThanOrEquals cos:endDate ;
+        sh:message "cos:startDate must be a single xsd:date no later than cos:endDate." ] ;
+    sh:property [
+        sh:path cos:endDate ; sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:OccurrenceShape a sh:NodeShape ;
+    sh:targetSubjectsOf cos:occurredOn ;
+    sh:property [ sh:path cos:occurredOn ; sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:CurrencyShape a sh:NodeShape ;
+    sh:targetSubjectsOf cos:currency ;
+    sh:property [
+        sh:path cos:currency ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ;
+        sh:message "cos:currency must be a three-letter ISO 4217 code such as 'USD'." ] .
+
+cosh:RankedValueShape a sh:NodeShape ;
+    rdfs:comment "Ordered scales are compared by rank, so every level needs one."@en ;
+    sh:targetClass cos:ProficiencyLevel , cos:SeniorityLevel , cos:PriorityLevel , cos:ApplicationStatus ,
+                   cos:DatePrecision , cos:RequirementTier ;
+    sh:property [ sh:path cos:rank ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+cosh:LifecycleValueShape a sh:NodeShape ;
+    rdfs:comment "Open/closed filtering relies on every status saying whether it is terminal."@en ;
+    sh:targetClass cos:ProgressStatus , cos:ApplicationStatus , cos:InterviewOutcome , cos:OfferStatus ,
+                   cos:QuestionStatus ;
+    sh:property [ sh:path cos:isTerminal ; sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+cosh:PayPeriodShape a sh:NodeShape ;
+    sh:targetClass cos:PayPeriod ;
+    sh:property [
+        sh:path cos:periodsPerYear ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:minInclusive 0 ] .
+
+
+#################################################################
+# Work history
+#################################################################
+
+cosh:PositionShape a sh:NodeShape ;
+    sh:targetClass cos:Position ;
+    sh:property [ sh:path cos:heldBy ;          sh:class cos:Person ;       sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:atOrganization ;  sh:class cos:Organization ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:startDate ;       sh:minCount 1 ; sh:severity sh:Warning ;
+                  sh:message "A position has no cos:startDate; it cannot be placed on the timeline until the person answers." ] ;
+    sh:property [ sh:path cos:inRole ;          sh:class cos:Role ;            sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:employmentType ;  sh:class cos:EmploymentType ;  sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:workArrangement ; sh:class cos:WorkArrangement ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:locatedIn ;       sh:class cos:Location ] ;
+    sh:property [ sh:path cos:reportsTo ;       sh:class cos:Person ] ;
+    sh:property [ sh:path cos:hasCompensation ; sh:class cos:CompensationPackage ] ;
+    sh:property [ sh:path cos:jobTitle ;        sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:officialJobTitle ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:employerOfRecord ; sh:class cos:Organization ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:directReports ;   sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:teamSize ;        sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:budgetOwned ;     sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:scaleServed ;     sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:managerTitle ;    sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:gradeLevel ;      sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:responsibility ;  sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:leavingReason ;   sh:class cos:ReasonForLeaving ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:leavingNote ;     sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:usedSkill ;       sh:class cos:Skill ] ;
+    sh:property [ sh:path cos:hasMetric ;       sh:class cos:Metric ] .
+
+cosh:RoleShape a sh:NodeShape ;
+    sh:targetClass cos:Role ;
+    sh:property [ sh:path cos:seniorityLevel ;      sh:class cos:SeniorityLevel ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:jobFunction ;         sh:class cos:JobFunction ] ;
+    sh:property [ sh:path cos:careerTrack ;         sh:class cos:CareerTrack ] ;
+    sh:property [ sh:path cos:progressesTo ;        sh:class cos:Role ] ;
+    sh:property [ sh:path cos:hasSkillRequirement ; sh:class cos:SkillRequirement ] ;
+    sh:property [ sh:path cos:hasRequirement ;      sh:class cos:Requirement ] .
+
+cosh:OrganizationShape a sh:NodeShape ;
+    sh:targetClass cos:Organization ;
+    sh:property [ sh:path cos:organizationType ; sh:class cos:OrganizationType ] ;
+    sh:property [ sh:path cos:inIndustry ;       sh:class cos:Industry ] .
+
+cosh:LocationShape a sh:NodeShape ;
+    sh:targetClass cos:Location ;
+    sh:property [
+        sh:path cos:countryCode ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[A-Z]{2}$" ;
+        sh:message "cos:countryCode must be a two-letter ISO 3166-1 code such as 'US'." ] .
+
+cosh:ProjectShape a sh:NodeShape ;
+    sh:targetClass cos:Project ;
+    sh:property [ sh:path cos:contributor ;       sh:class cos:Person ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:duringPosition ;    sh:class cos:Position ] ;
+    sh:property [ sh:path cos:demonstratesSkill ; sh:class cos:Skill ] .
+
+
+#################################################################
+# Skills
+#################################################################
+
+cosh:SkillShape a sh:NodeShape ;
+    sh:targetClass cos:Skill ;
+    sh:property [ sh:path cos:skillCategory ; sh:class cos:SkillCategory ] ;
+    sh:property [ sh:path cos:broaderSkill ;  sh:class cos:Skill ] ;
+    sh:property [ sh:path cos:relatedSkill ;  sh:class cos:Skill ] .
+
+cosh:SkillProficiencyShape a sh:NodeShape ;
+    sh:targetClass cos:SkillProficiency ;
+    sh:property [ sh:path cos:proficiencyOf ; sh:class cos:Person ;           sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:ofSkill ;       sh:class cos:Skill ;            sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:atLevel ;       sh:class cos:ProficiencyLevel ; sh:maxCount 1 ;
+                  sh:message "A proficiency's level must be one ProficiencyLevel; since 0.2 it may be absent." ] ;
+    sh:property [ sh:path cos:assessmentSource ; sh:class cos:AssessmentSource ] ;
+    sh:property [ sh:path cos:assessedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:lastUsedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:yearsOfExperience ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:interestLevel ; sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] ;
+    sh:property [
+        sh:path cos:assessedOn ; sh:minCount 1 ; sh:severity sh:Warning ;
+        sh:message "A proficiency without cos:assessedOn cannot be judged for staleness." ] .
+
+cosh:SkillRequirementShape a sh:NodeShape ;
+    sh:targetClass cos:SkillRequirement ;
+    sh:property [ sh:path cos:ofSkill ;    sh:class cos:Skill ;                 sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:atLevel ;    sh:class cos:ProficiencyLevel ;      sh:maxCount 1 ;
+                  sh:message "A requirement's level must be one ProficiencyLevel; since 0.2 it may be absent." ] .
+
+
+#################################################################
+# Qualifications and learning
+#################################################################
+
+cosh:QualificationShape a sh:NodeShape ;
+    sh:targetClass cos:Qualification ;
+    sh:property [ sh:path cos:providedBy ;     sh:class cos:Organization ] ;
+    sh:property [ sh:path cos:certifiesSkill ; sh:class cos:Skill ] .
+
+cosh:CredentialShape a sh:NodeShape ;
+    sh:targetClass cos:Credential ;
+    sh:property [ sh:path cos:awardedTo ;       sh:class cos:Person ;        sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:ofQualification ; sh:class cos:Qualification ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:issuedBy ;        sh:class cos:Organization ] ;
+    sh:property [ sh:path cos:earnedThrough ;   sh:class cos:LearningActivity ] ;
+    sh:property [ sh:path cos:issuedOnPrecision ; sh:class cos:DatePrecision ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:issuedOn ;        sh:datatype xsd:date ; sh:maxCount 1 ;
+                  sh:lessThan cos:expiresOn ;
+                  sh:message "cos:issuedOn must be a single xsd:date before cos:expiresOn." ] ;
+    sh:property [ sh:path cos:expiresOn ;       sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:LearningActivityShape a sh:NodeShape ;
+    sh:targetClass cos:LearningActivity ;
+    sh:property [ sh:path cos:undertakenBy ;        sh:class cos:Person ;         sh:minCount 1 ] ;
+    sh:property [ sh:path cos:progressStatus ;      sh:class cos:ProgressStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:learningFormat ;      sh:class cos:LearningFormat ] ;
+    sh:property [ sh:path cos:developsSkill ;       sh:class cos:Skill ] ;
+    sh:property [ sh:path cos:providedBy ;          sh:class cos:Organization ] ;
+    sh:property [ sh:path cos:towardQualification ; sh:class cos:Qualification ] ;
+    sh:property [ sh:path cos:advancesGoal ;        sh:class cos:Goal ] ;
+    sh:property [ sh:path cos:effortHours ;         sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:cost ;                sh:maxCount 1 ; sh:minInclusive 0 ] .
+
+
+#################################################################
+# Achievements and artifacts
+#################################################################
+
+cosh:AchievementShape a sh:NodeShape ;
+    sh:targetClass cos:Achievement ;
+    sh:property [ sh:path cos:achievedBy ;        sh:class cos:Person ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:duringPosition ;    sh:class cos:Position ] ;
+    sh:property [ sh:path cos:withinProject ;     sh:class cos:Project ] ;
+    sh:property [ sh:path cos:demonstratesSkill ; sh:class cos:Skill ] ;
+    sh:property [ sh:path cos:impactStatement ;   sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:ownRole ;           sh:class cos:ContributionRole ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:groupSize ;         sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path cos:hasMetric ;         sh:class cos:Metric ] ;
+    sh:property [ sh:path cos:confirmableBy ;     sh:class cos:Person ] ;
+    sh:property [ sh:path cos:situation ;         sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:actionTaken ;       sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:outcome ;           sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:ownWords ;          sh:datatype xsd:string ] ;
+    sh:property [
+        sh:path cos:impactStatement ; sh:minCount 1 ; sh:severity sh:Warning ;
+        sh:message "An achievement without a cos:impactStatement is hard to use in a resume or interview." ] .
+
+cosh:ArtifactShape a sh:NodeShape ;
+    sh:targetClass cos:Artifact ;
+    sh:property [ sh:path cos:createdBy ;         sh:class cos:Person ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:artifactType ;      sh:class cos:ArtifactType ] ;
+    sh:property [ sh:path cos:demonstratesSkill ; sh:class cos:Skill ] ;
+    sh:property [ sh:path cos:url ;               sh:datatype xsd:anyURI ] .
+
+
+#################################################################
+# Direction
+#################################################################
+
+cosh:CareerVisionShape a sh:NodeShape ;
+    sh:targetClass cos:CareerVision ;
+    sh:property [ sh:path cos:visionOf ;        sh:class cos:Person ;    sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:visionStatement ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:horizonYears ;    sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 1 ] .
+
+cosh:GoalShape a sh:NodeShape ;
+    sh:targetClass cos:Goal ;
+    sh:property [ sh:path cos:goalOf ;          sh:class cos:Person ;         sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:progressStatus ;  sh:class cos:ProgressStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:priority ;        sh:class cos:PriorityLevel ;  sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:supportsVision ;  sh:class cos:CareerVision ] ;
+    sh:property [ sh:path cos:subGoalOf ;       sh:class cos:Goal ] ;
+    sh:property [ sh:path cos:dueDate ;         sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:completedOn ;     sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:progressPercent ; sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 0 ; sh:maxInclusive 100 ] .
+
+cosh:RoleGoalShape a sh:NodeShape ;
+    sh:targetClass cos:RoleGoal ;
+    sh:property [ sh:path cos:targetsRole ; sh:class cos:Role ; sh:minCount 1 ;
+                  sh:message "A role goal must name the role it targets." ] .
+
+cosh:SkillGoalShape a sh:NodeShape ;
+    sh:targetClass cos:SkillGoal ;
+    sh:property [ sh:path cos:targetsSkill ; sh:class cos:Skill ;            sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:targetLevel ;  sh:class cos:ProficiencyLevel ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+cosh:CompensationGoalShape a sh:NodeShape ;
+    sh:targetClass cos:CompensationGoal ;
+    sh:property [ sh:path cos:targetAmount ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:minExclusive 0 ] ;
+    sh:property [ sh:path cos:currency ;     sh:minCount 1 ] .
+
+cosh:MilestoneShape a sh:NodeShape ;
+    sh:targetClass cos:Milestone ;
+    sh:property [ sh:path cos:milestoneOf ;    sh:class cos:Goal ;           sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:progressStatus ; sh:class cos:ProgressStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:dueDate ;        sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:completedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:ActionItemShape a sh:NodeShape ;
+    sh:targetClass cos:ActionItem ;
+    sh:property [ sh:path cos:assignedTo ;     sh:class cos:Person ;         sh:minCount 1 ] ;
+    sh:property [ sh:path cos:progressStatus ; sh:class cos:ProgressStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:priority ;       sh:class cos:PriorityLevel ;  sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:advancesGoal ;   sh:class cos:Goal ] ;
+    sh:property [ sh:path cos:dueDate ;        sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:completedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:CareerPathShape a sh:NodeShape ;
+    sh:targetClass cos:CareerPath ;
+    sh:property [ sh:path cos:pathOf ;  sh:class cos:Person ;   sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:hasStep ; sh:class cos:PathStep ; sh:minCount 1 ] .
+
+cosh:PathStepShape a sh:NodeShape ;
+    sh:targetClass cos:PathStep ;
+    sh:property [ sh:path cos:stepOrder ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path cos:stepRole ;  sh:class cos:Role ;       sh:minCount 1 ; sh:maxCount 1 ] .
+
+cosh:PreferenceProfileShape a sh:NodeShape ;
+    sh:targetClass cos:PreferenceProfile ;
+    sh:property [ sh:path cos:preferencesOf ;          sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:prioritizesValue ;       sh:class cos:WorkValue ] ;
+    sh:property [ sh:path cos:prefersWorkArrangement ; sh:class cos:WorkArrangement ] ;
+    sh:property [ sh:path cos:prefersEmploymentType ;  sh:class cos:EmploymentType ] ;
+    sh:property [ sh:path cos:prefersLocation ;        sh:class cos:Location ] ;
+    sh:property [ sh:path cos:prefersIndustry ;        sh:class cos:Industry ; sh:disjoint cos:avoidsIndustry ;
+                  sh:message "An industry cannot be both preferred and avoided." ] ;
+    sh:property [ sh:path cos:avoidsIndustry ;         sh:class cos:Industry ] ;
+    sh:property [ sh:path cos:openToRelocation ;       sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:minimumTotalCompensation ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:statedPayRange ;         sh:class cos:CompensationPackage ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:disclosesCurrentPay ;    sh:datatype xsd:boolean ; sh:maxCount 1 ] .
+
+
+#################################################################
+# Opportunities and job search
+#################################################################
+
+cosh:OpportunityShape a sh:NodeShape ;
+    sh:targetClass cos:Opportunity ;
+    sh:property [ sh:path cos:atOrganization ;      sh:class cos:Organization ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:forRole ;             sh:class cos:Role ] ;
+    sh:property [ sh:path cos:sourcedVia ;          sh:class cos:OpportunitySource ] ;
+    sh:property [ sh:path cos:referredBy ;          sh:class cos:Person ] ;
+    sh:property [ sh:path cos:contactPerson ;       sh:class cos:Person ] ;
+    sh:property [ sh:path cos:employmentType ;      sh:class cos:EmploymentType ] ;
+    sh:property [ sh:path cos:workArrangement ;     sh:class cos:WorkArrangement ] ;
+    sh:property [ sh:path cos:locatedIn ;           sh:class cos:Location ] ;
+    sh:property [ sh:path cos:hasSkillRequirement ; sh:class cos:SkillRequirement ] ;
+    sh:property [ sh:path cos:hasCompensation ;     sh:class cos:CompensationPackage ] ;
+    sh:property [ sh:path cos:isOpen ;              sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:postedOn ;            sh:datatype xsd:date ; sh:maxCount 1 ;
+                  sh:lessThanOrEquals cos:closesOn ] ;
+    sh:property [ sh:path cos:closesOn ;            sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:interestLevel ;       sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] ;
+    sh:property [ sh:path cos:url ;                 sh:datatype xsd:anyURI ] ;
+    sh:property [ sh:path cos:hasRequirement ;      sh:class cos:Requirement ] ;
+    sh:property [ sh:path cos:postedBy ;            sh:class cos:Organization ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:requisitionId ;       sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:repostedOn ;          sh:datatype xsd:date ] ;
+    sh:property [ sh:path cos:lastSeenOpenOn ;      sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:levelWording ;        sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:managerTitle ;        sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:directReports ;       sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:teamSize ;            sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:responsibility ;      sh:datatype xsd:string ] .
+
+cosh:ApplicationShape a sh:NodeShape ;
+    sh:targetClass cos:Application ;
+    sh:property [ sh:path cos:submittedBy ;       sh:class cos:Person ;            sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:forOpportunity ;    sh:class cos:Opportunity ;       sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:applicationStatus ; sh:class cos:ApplicationStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:usedDocument ;      sh:class cos:CareerDocument ] ;
+    sh:property [ sh:path cos:referredBy ;        sh:class cos:Person ] ;
+    sh:property [ sh:path cos:submittedOn ;       sh:datatype xsd:date ; sh:maxCount 1 ;
+                  sh:lessThanOrEquals cos:closedOn ] ;
+    sh:property [ sh:path cos:closedOn ;          sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:InterviewShape a sh:NodeShape ;
+    sh:targetClass cos:Interview ;
+    sh:property [ sh:path cos:partOfApplication ; sh:class cos:Application ;      sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:interviewType ;     sh:class cos:InterviewType ] ;
+    sh:property [ sh:path cos:interviewer ;       sh:class cos:Person ] ;
+    sh:property [ sh:path cos:interviewOutcome ;  sh:class cos:InterviewOutcome ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:scheduledAt ;       sh:datatype xsd:dateTime ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:roundNumber ;       sh:datatype xsd:integer ;  sh:maxCount 1 ; sh:minInclusive 1 ] .
+
+cosh:OfferShape a sh:NodeShape ;
+    sh:targetClass cos:Offer ;
+    sh:property [ sh:path cos:resultsFrom ;     sh:class cos:Application ;         sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:offerStatus ;     sh:class cos:OfferStatus ;         sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:hasCompensation ; sh:class cos:CompensationPackage ; sh:minCount 1 ;
+                  sh:message "An offer must carry the compensation it proposes." ] ;
+    sh:property [ sh:path cos:forRole ;         sh:class cos:Role ] ;
+    sh:property [ sh:path cos:ledToPosition ;   sh:class cos:Position ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:offeredOn ;       sh:datatype xsd:date ; sh:maxCount 1 ;
+                  sh:lessThanOrEquals cos:respondBy ] ;
+    sh:property [ sh:path cos:respondBy ;       sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:proposedStartDate ; sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+
+#################################################################
+# Compensation
+#################################################################
+
+cosh:CompensationPackageShape a sh:NodeShape ;
+    sh:targetClass cos:CompensationPackage ;
+    sh:property [ sh:path cos:currency ;      sh:minCount 1 ;
+                  sh:message "A compensation package must state its cos:currency." ] ;
+    sh:property [ sh:path cos:hasComponent ;  sh:class cos:CompensationComponent ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:effectiveFrom ; sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:CompensationComponentShape a sh:NodeShape ;
+    sh:targetClass cos:CompensationComponent ;
+    sh:property [ sh:path cos:payPeriod ; sh:class cos:PayPeriod ;  sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:amount ;    sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:minAmount ; sh:maxCount 1 ; sh:minInclusive 0 ;
+                  sh:lessThanOrEquals cos:maxAmount ] ;
+    sh:property [ sh:path cos:maxAmount ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:or (
+        [ sh:path cos:amount ;    sh:minCount 1 ]
+        [ sh:path cos:minAmount ; sh:minCount 1 ]
+        [ sh:path cos:maxAmount ; sh:minCount 1 ]
+    ) ;
+    sh:message "A compensation component needs a cos:amount or a cos:minAmount / cos:maxAmount range." .
+
+cosh:EquityGrantShape a sh:NodeShape ;
+    sh:targetClass cos:EquityGrant ;
+    sh:property [ sh:path cos:grantValue ;    sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:vestingMonths ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 1 ] .
+
+cosh:SalaryBenchmarkShape a sh:NodeShape ;
+    sh:targetClass cos:SalaryBenchmark ;
+    sh:property [ sh:path cos:forRole ;    sh:class cos:Role ;       sh:minCount 1 ] ;
+    sh:property [ sh:path cos:amount ;     sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:currency ;   sh:minCount 1 ] ;
+    sh:property [ sh:path cos:percentile ; sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 99 ] ;
+    sh:property [ sh:path cos:asOfDate ;   sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:locatedIn ;  sh:class cos:Location ] .
+
+
+#################################################################
+# Network
+#################################################################
+
+cosh:RelationshipShape a sh:NodeShape ;
+    sh:targetClass cos:Relationship ;
+    sh:property [ sh:path cos:relationshipOf ;   sh:class cos:Person ;           sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:withPerson ;       sh:class cos:Person ;           sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:disjoint cos:relationshipOf ;
+                  sh:message "A relationship needs exactly one other person, who is not the career owner." ] ;
+    sh:property [ sh:path cos:relationshipType ; sh:class cos:RelationshipType ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:strength ;         sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] ;
+    sh:property [ sh:path cos:contactCadenceDays ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 1 ] .
+
+cosh:InteractionShape a sh:NodeShape ;
+    sh:targetClass cos:Interaction ;
+    sh:property [ sh:path cos:interactionOf ;   sh:class cos:Person ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:involves ;        sh:class cos:Person ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:interactionType ; sh:class cos:InteractionType ] ;
+    sh:property [ sh:path cos:occurredOn ;      sh:minCount 1 ;
+                  sh:message "An interaction needs the date it happened (cos:occurredOn)." ] .
+
+
+#################################################################
+# Feedback, performance and reflection
+#################################################################
+
+cosh:FeedbackShape a sh:NodeShape ;
+    sh:targetClass cos:Feedback ;
+    sh:property [ sh:path cos:feedbackFor ;    sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:givenBy ;        sh:class cos:Person ] ;
+    sh:property [ sh:path cos:feedbackType ;   sh:class cos:FeedbackType ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:partOfReview ;   sh:class cos:PerformanceReview ] ;
+    sh:property [ sh:path cos:duringPosition ; sh:class cos:Position ] ;
+    sh:property [ sh:path cos:description ;    sh:minCount 1 ;
+                  sh:message "Feedback needs its content (cos:description)." ] .
+
+cosh:PerformanceReviewShape a sh:NodeShape ;
+    sh:targetClass cos:PerformanceReview ;
+    sh:property [ sh:path cos:reviewOf ;       sh:class cos:Person ;   sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:duringPosition ; sh:class cos:Position ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:reviewedBy ;     sh:class cos:Person ] ;
+    sh:property [ sh:path cos:ratingLabel ;    sh:datatype xsd:string ;  sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:ratingScore ;    sh:maxCount 1 ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1 ] .
+
+cosh:CareerEventShape a sh:NodeShape ;
+    sh:targetClass cos:CareerEvent ;
+    sh:property [ sh:path cos:eventFor ;     sh:class cos:Person ;   sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:fromPosition ; sh:class cos:Position ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:toPosition ;   sh:class cos:Position ; sh:maxCount 1 ;
+                  sh:disjoint cos:fromPosition ;
+                  sh:message "A career event cannot lead from a position to the same position." ] .
+
+cosh:PromotionShape a sh:NodeShape ;
+    sh:targetClass cos:Promotion , cos:LateralMove , cos:JobChange ;
+    sh:property [ sh:path cos:toPosition ; sh:minCount 1 ;
+                  sh:message "A promotion, lateral move or job change must name the position entered." ] ;
+    sh:property [ sh:path cos:occurredOn ; sh:minCount 1 ] .
+
+cosh:ReflectionShape a sh:NodeShape ;
+    sh:targetClass cos:Reflection ;
+    sh:property [ sh:path cos:reflectionBy ; sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:occurredOn ;   sh:minCount 1 ] ;
+    sh:property [ sh:path cos:description ;  sh:minCount 1 ;
+                  sh:message "A reflection needs its text (cos:description)." ] ;
+    sh:property [ sh:path cos:satisfactionRating ; sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] ;
+    sh:property [ sh:path cos:energyRating ;       sh:datatype xsd:integer ; sh:maxCount 1 ;
+                  sh:minInclusive 1 ; sh:maxInclusive 5 ] .
+
+
+#################################################################
+#################################################################
+# Added in 0.2
+#################################################################
+#################################################################
+
+
+#################################################################
+# Provenance: sources, claims, open questions
+#################################################################
+
+cosh:SourcedRecordShape a sh:NodeShape ;
+    rdfs:comment "Rule change 1 (tighter): every record about a person names the source it was read from. Targets every record linked to a person by a sub-property of cos:concernsPerson (listed, because validation runs without inference), plus the records that belong to a person through another record."@en ;
+    sh:targetSubjectsOf cos:heldBy , cos:proficiencyOf , cos:awardedTo , cos:undertakenBy , cos:achievedBy ,
+                        cos:createdBy , cos:contributor , cos:visionOf , cos:goalOf , cos:assignedTo ,
+                        cos:pathOf , cos:preferencesOf , cos:submittedBy , cos:relationshipOf ,
+                        cos:interactionOf , cos:feedbackFor , cos:reviewOf , cos:eventFor , cos:reflectionBy ,
+                        cos:questionOf , cos:screeningOf , cos:authorizationOf , cos:transitionOf ,
+                        cos:statementOf , cos:assessmentOf ;
+    sh:targetClass cos:Opportunity , cos:Offer , cos:Interview , cos:Milestone , cos:CompensationPackage ;
+    sh:property [
+        sh:path cos:derivedFrom ; sh:minCount 1 ; sh:class cos:Source ;
+        sh:message "A record about a person must name its cos:Source with cos:derivedFrom." ] .
+
+cosh:SourceShape a sh:NodeShape ;
+    sh:targetClass cos:Source ;
+    sh:property [ sh:path cos:sourceType ;  sh:class cos:SourceType ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:retrievedOn ; sh:datatype xsd:date ;    sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:savedCopy ;   sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:url ;         sh:datatype xsd:anyURI ] ;
+    sh:property [ sh:path cos:contentHash ; sh:datatype xsd:string ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{64}$" ;
+                  sh:message "cos:contentHash must be a SHA-256 fingerprint: 64 lower-case hexadecimal characters." ] .
+
+cosh:ClaimShape a sh:NodeShape ;
+    sh:targetClass cos:Claim ;
+    sh:property [ sh:path cos:claimAbout ;    sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:claimProperty ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:derivedFrom ;   sh:class cos:Source ; sh:minCount 1 ;
+                  sh:message "A claim must name the source that states it." ] ;
+    sh:property [ sh:path cos:claimOrigin ;   sh:class cos:ClaimOrigin ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:reviewState ;   sh:class cos:ReviewState ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:quotedText ;    sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:locator ;       sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:confirmedOn ;   sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:xone (
+        [ sh:path cos:claimedValue ;    sh:minCount 1 ; sh:maxCount 1 ]
+        [ sh:path cos:claimedResource ; sh:minCount 1 ; sh:maxCount 1 ]
+    ) ;
+    sh:message "A claim states exactly one value: a cos:claimedValue or a cos:claimedResource." .
+
+cosh:CheckableFieldShape a sh:NodeShape ;
+    rdfs:comment "Rule change 1 (tighter), second half: on the career owner's positions, credentials and metrics, every value an employer can check has a claim with the same value that the person has not rejected."@en ;
+    sh:targetClass cos:Position , cos:Credential , cos:Metric ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://careeros.example/shapes> ;
+        sh:message "{?path} = {?value} has no accepted claim: name the source that states it." ;
+        sh:select """
+            SELECT $this ?path ?value WHERE {
+              { $this cos:heldBy ?owner } UNION { $this cos:awardedTo ?owner }
+              UNION { ?a cos:hasMetric $this . ?a cos:achievedBy ?owner }
+              UNION { ?a cos:hasMetric $this . ?a cos:heldBy ?owner }
+              ?owner cos:isCareerOwner true .
+              $this ?path ?value .
+              FILTER (?path IN (cos:startDate, cos:endDate, cos:jobTitle, cos:officialJobTitle, cos:atOrganization,
+                                cos:employerOfRecord, cos:issuedOn, cos:ofQualification,
+                                cos:baselineValue, cos:resultValue))
+              FILTER (NOT EXISTS { $this a cos:Metric } || ?path IN (cos:baselineValue, cos:resultValue))
+              FILTER NOT EXISTS {
+                ?claim cos:claimAbout $this ; cos:claimProperty ?path .
+                OPTIONAL { ?claim cos:claimedResource ?cr }
+                OPTIONAL { ?claim cos:claimedValue ?cv }
+                FILTER ((BOUND(?cr) && sameTerm(?cr, ?value))
+                        || (BOUND(?cv) && (sameTerm(?cv, ?value) || ?cv = ?value)))
+                FILTER NOT EXISTS { ?claim cos:reviewState cos:ReviewState_Rejected }
+              }
+            }""" ] .
+
+cosh:OpenQuestionShape a sh:NodeShape ;
+    sh:targetClass cos:OpenQuestion ;
+    sh:property [ sh:path cos:questionOf ;     sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:questionText ;   sh:datatype xsd:string ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:questionStatus ; sh:class cos:QuestionStatus ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:aboutClaim ;     sh:class cos:Claim ] ;
+    sh:property [ sh:path cos:answerText ;     sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:occurredOn ;     sh:minCount 1 ;
+                  sh:message "An open question needs the day it was raised (cos:occurredOn)." ] .
+
+cosh:AnsweredQuestionShape a sh:NodeShape ;
+    sh:targetClass cos:OpenQuestion ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://careeros.example/shapes> ;
+        sh:message "An answered question must record the answer (cos:answerText)." ;
+        sh:select """
+            SELECT $this WHERE {
+              $this cos:questionStatus cos:QuestionStatus_Answered .
+              FILTER NOT EXISTS { $this cos:answerText ?a }
+            }""" ] .
+
+
+#################################################################
+# Dates and naming
+#################################################################
+
+cosh:DatePrecisionShape a sh:NodeShape ;
+    rdfs:comment "A date known only to the month or year is filled by a fixed rule: start-like dates to the first day, end dates to the last day."@en ;
+    sh:targetSubjectsOf cos:startDatePrecision , cos:endDatePrecision , cos:issuedOnPrecision , cos:occurredOnPrecision ;
+    sh:property [ sh:path cos:startDatePrecision ;  sh:class cos:DatePrecision ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:endDatePrecision ;    sh:class cos:DatePrecision ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:occurredOnPrecision ; sh:class cos:DatePrecision ; sh:maxCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://careeros.example/shapes> ;
+        sh:message "{?path} {?value} does not follow the fill rule for its precision: a month or year starts on its first day and ends on its last." ;
+        sh:select """
+            SELECT $this ?path ?value WHERE {
+              { $this cos:startDatePrecision ?precision ; cos:startDate ?value .
+                BIND (cos:startDate AS ?path) BIND (false AS ?isEnd) }
+              UNION { $this cos:issuedOnPrecision ?precision ; cos:issuedOn ?value .
+                BIND (cos:issuedOn AS ?path) BIND (false AS ?isEnd) }
+              UNION { $this cos:occurredOnPrecision ?precision ; cos:occurredOn ?value .
+                BIND (cos:occurredOn AS ?path) BIND (false AS ?isEnd) }
+              UNION { $this cos:endDatePrecision ?precision ; cos:endDate ?value .
+                BIND (cos:endDate AS ?path) BIND (true AS ?isEnd) }
+              BIND (SUBSTR(STR(?value), 6, 2) AS ?mm)
+              BIND (xsd:integer(SUBSTR(STR(?value), 9, 2)) AS ?dd)
+              FILTER (
+                   (!?isEnd && ?precision = cos:DatePrecision_Year  && !(?mm = "01" && ?dd = 1))
+                || (!?isEnd && ?precision = cos:DatePrecision_Month && ?dd != 1)
+                || ( ?isEnd && ?precision = cos:DatePrecision_Year  && !(?mm = "12" && ?dd = 31))
+                || ( ?isEnd && ?precision = cos:DatePrecision_Month && ?dd < 28)
+              )
+            }""" ] .
+
+cosh:NamedValueObjectShape a sh:NodeShape ;
+    rdfs:comment "Rule change 2 (tighter): records that a later session must be able to point at are named. A blank node gets a new identity every time the file is read."@en ;
+    sh:targetClass cos:Requirement , cos:CompensationComponent , cos:PathStep , cos:Metric , cos:ResumeLine ,
+                   cos:GapItem , cos:Claim , cos:OpenQuestion , cos:Source ;
+    sh:nodeKind sh:IRI ;
+    sh:message "This record must have an IRI, not be a blank node, so that claims, gap items and resume lines can point at it." .
+
+cosh:CareerOwnerShape a sh:NodeShape ;
+    sh:targetSubjectsOf cos:isCareerOwner ;
+    sh:class cos:Person ;
+    sh:property [ sh:path cos:isCareerOwner ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:phone ;    sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:headline ; sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:summary ;  sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+
+#################################################################
+# Screening and direction
+#################################################################
+
+cosh:ScreeningProfileShape a sh:NodeShape ;
+    sh:targetClass cos:ScreeningProfile ;
+    sh:property [ sh:path cos:screeningOf ;          sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:maxOnSiteDaysPerWeek ; sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 5 ] ;
+    sh:property [ sh:path cos:maxTravelPercent ;     sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 100 ] ;
+    sh:property [ sh:path cos:noticePeriodDays ;     sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:earliestStartDate ;    sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:WorkAuthorizationShape a sh:NodeShape ;
+    sh:targetClass cos:WorkAuthorization ;
+    sh:property [ sh:path cos:authorizationOf ;   sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:authorizedCountry ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:pattern "^[A-Z]{2}$" ;
+                  sh:message "cos:authorizedCountry must be a two-letter ISO 3166-1 code such as 'US'." ] ;
+    sh:property [ sh:path cos:authorizedToWork ;  sh:datatype xsd:boolean ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:needsSponsorship ;  sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:needsFutureSponsorship ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:validUntil ;        sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+cosh:TransitionProfileShape a sh:NodeShape ;
+    sh:targetClass cos:TransitionProfile ;
+    sh:property [ sh:path cos:transitionOf ;      sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:transitionType ;    sh:class cos:TransitionType ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:movingFrom ;        sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:movingToward ;      sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:incomeNeededBy ;    sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:weeklySearchHours ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:willingToStepDown ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:retrainMonths ;     sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ] .
+
+cosh:ApprovedStatementShape a sh:NodeShape ;
+    sh:targetClass cos:ApprovedStatement ;
+    sh:property [ sh:path cos:statementOf ;   sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:statementKind ; sh:class cos:StatementKind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:statementText ; sh:datatype xsd:string ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:approvedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] .
+
+
+#################################################################
+# Evidence and requirements
+#################################################################
+
+cosh:MetricShape a sh:NodeShape ;
+    sh:targetClass cos:Metric ;
+    sh:property [ sh:path cos:measures ;        sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:resultValue ;     sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:baselineValue ;   sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:unit ;            sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:isEstimate ;      sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:originalPhrase ;  sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:disclosableForm ; sh:datatype xsd:string ] .
+
+cosh:RequirementShape a sh:NodeShape ;
+    sh:targetClass cos:Requirement ;
+    sh:property [ sh:path cos:importance ;      sh:class cos:RequirementImportance ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:requirementTier ; sh:class cos:RequirementTier ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:originalPhrase ;  sh:datatype xsd:string ] .
+
+cosh:ExperienceRequirementShape a sh:NodeShape ;
+    sh:targetClass cos:ExperienceRequirement ;
+    sh:property [ sh:path cos:minYears ;     sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 0 ] ;
+    sh:property [ sh:path cos:experienceIn ; sh:datatype xsd:string ] .
+
+cosh:QualificationRequirementShape a sh:NodeShape ;
+    sh:targetClass cos:QualificationRequirement ;
+    sh:property [ sh:path cos:requiredQualification ; sh:class cos:Qualification ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+cosh:EligibilityRequirementShape a sh:NodeShape ;
+    sh:targetClass cos:EligibilityRequirement ;
+    sh:property [ sh:path cos:eligibilityKind ;      sh:class cos:EligibilityKind ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:requirementTier ;      sh:hasValue cos:RequirementTier_Gate ;
+                  sh:message "An eligibility requirement is always a gate." ] ;
+    sh:property [ sh:path cos:sponsorshipAvailable ; sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:onSiteDaysPerWeek ;    sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 7 ] ;
+    sh:property [ sh:path cos:travelPercent ;        sh:datatype xsd:integer ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 100 ] ;
+    sh:property [ sh:path cos:requiredQualification ; sh:class cos:Qualification ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:locatedIn ;            sh:class cos:Location ] .
+
+
+#################################################################
+# Gap assessment and generated documents
+#################################################################
+
+cosh:GapAssessmentShape a sh:NodeShape ;
+    sh:targetClass cos:GapAssessment ;
+    sh:property [ sh:path cos:assessmentOf ;        sh:class cos:Person ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:assessesTarget ;      sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:occurredOn ;          sh:minCount 1 ] ;
+    sh:property [ sh:path cos:graphRevision ;       sh:datatype xsd:string ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:hasGapItem ;          sh:class cos:GapItem ; sh:minCount 1 ] ;
+    sh:property [ sh:path cos:routeRecommendation ; sh:class cos:RouteRecommendation ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:recommendationReason ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:levelComparison ;     sh:class cos:LevelComparison ; sh:maxCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://careeros.example/shapes> ;
+        sh:message "A gap assessment names at most three gaps to act on ({?n} have a cos:gapResponse)." ;
+        sh:select """
+            SELECT $this (COUNT(?item) AS ?n) WHERE {
+              $this cos:hasGapItem ?item . ?item cos:gapResponse ?r .
+            }
+            GROUP BY $this HAVING (COUNT(?item) > 3)""" ] .
+
+cosh:GapItemShape a sh:NodeShape ;
+    sh:targetClass cos:GapItem ;
+    sh:property [ sh:path cos:forRequirement ;  sh:class cos:Requirement ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:gapResult ;       sh:class cos:GapResult ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:gapResponse ;     sh:class cos:GapResponse ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:levelWasAsked ;   sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:levelWasHeld ;    sh:datatype xsd:boolean ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:supportingAchievement ; sh:class cos:Achievement ] ;
+    sh:property [ sh:path cos:bridgeStatement ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path cos:judgedBy ;        sh:class cos:AssessmentSource ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:bridgeStatus ;    sh:class cos:BridgeStatus ; sh:maxCount 1 ] ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:prefixes <https://careeros.example/shapes> ;
+        sh:message "A transferable result is a judgment: it needs cos:judgedBy and a cos:bridgeStatement, and 'with example' needs a cos:supportingAchievement." ;
+        sh:select """
+            SELECT $this WHERE {
+              $this cos:gapResult ?r .
+              FILTER (?r IN (cos:GapResult_TransferableWithExample, cos:GapResult_PossiblyTransferable))
+              FILTER (
+                   NOT EXISTS { $this cos:judgedBy ?j }
+                || NOT EXISTS { $this cos:bridgeStatement ?b }
+                || (?r = cos:GapResult_TransferableWithExample && NOT EXISTS { $this cos:supportingAchievement ?a })
+              )
+            }""" ] .
+
+cosh:CareerDocumentShape a sh:NodeShape ;
+    sh:targetClass cos:CareerDocument ;
+    sh:property [ sh:path cos:generatedOn ;    sh:datatype xsd:date ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:documentFormat ; sh:class cos:DocumentFormat ] ;
+    sh:property [ sh:path cos:checkStatus ;    sh:class cos:CheckStatus ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:hasLine ;        sh:class cos:ResumeLine ] .
+
+cosh:ResumeLineShape a sh:NodeShape ;
+    sh:targetClass cos:ResumeLine ;
+    sh:property [ sh:path cos:lineText ;   sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path cos:lineOrder ;  sh:datatype xsd:integer ; sh:minCount 1 ; sh:maxCount 1 ; sh:minInclusive 1 ] ;
+    sh:property [ sh:path cos:restsOn ;    sh:minCount 1 ;
+                  sh:message "Every resume line must name the records it rests on." ] ;
+    sh:property [ sh:path cos:isReframed ; sh:datatype xsd:boolean ; sh:maxCount 1 ] .

@@ -1,0 +1,22 @@
+# CQ07 — What proof do I have for what this opportunity asks for?
+# For each skill the opportunity requires: my achievements that demonstrate
+# it (or a narrower skill), newest first. A skill with no achievement is a
+# story I still need — or a requirement I cannot yet back up.
+# Use it to tailor a resume or prepare interview answers.
+# Params: ?person, ?opportunity
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?skill ?achievement ?impact ?occurredOn
+WHERE {
+  ?opportunity cos:hasSkillRequirement/cos:ofSkill ?s .
+  ?s rdfs:label ?skill .
+  OPTIONAL {
+    ?a cos:achievedBy ?person ;
+       cos:demonstratesSkill/cos:broaderSkill* ?s ;
+       rdfs:label ?achievement .
+    OPTIONAL { ?a cos:impactStatement ?impact }
+    OPTIONAL { ?a cos:occurredOn ?occurredOn }
+  }
+}
+ORDER BY ?skill DESC(?occurredOn)

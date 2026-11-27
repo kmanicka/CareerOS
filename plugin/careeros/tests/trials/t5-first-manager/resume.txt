@@ -1,0 +1,12 @@
+SOFIA ROMERO
+Denver, CO · sofia.romero@example.com
+
+Senior Data Scientist, Alpine Outdoor Co., January 2022 – Present
+- Built the demand forecasting model used for all 400 stores.
+- Mentored two junior data scientists.
+
+Data Scientist, Alpine Outdoor Co., June 2019 – December 2021
+Data Analyst, Summit Bank, July 2016 – May 2019
+
+MS Statistics, University of Colorado, 2016
+SKILLS: Python, SQL, forecasting, experimentation

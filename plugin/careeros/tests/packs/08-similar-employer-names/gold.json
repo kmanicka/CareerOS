@@ -1,0 +1,28 @@
+{
+ "person": "Hugo Martin",
+ "files": [
+  "resume.txt"
+ ],
+ "positions": [
+  {
+   "org": "Northwind Logistics",
+   "title": "Fleet Planner",
+   "start": "2021-06",
+   "end": null
+  },
+  {
+   "org": "Northwind Labs",
+   "title": "Data Analyst",
+   "start": "2018-01",
+   "end": "2021-05"
+  }
+ ],
+ "orgs": 2,
+ "questions_affect": [],
+ "questions_mention": [],
+ "credentials": [],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}

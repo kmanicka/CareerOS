@@ -1,0 +1,26 @@
+# CQ03 — What stands between me and a target role?
+# Each skill the role (or opportunity) requires where my level is below the
+# required level, or I have no recorded proficiency at all. ?gap is the
+# number of levels short. A requirement with no stated level asks only that
+# the skill be held. A skill I hold with no recorded level shows no ?gap
+# when the requirement names a level: the level has to be asked.
+# Params: ?person, ?role (a role or an opportunity)
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?skill ?importance ?requiredLevel ?currentLevel ?gap
+WHERE {
+  ?role cos:hasSkillRequirement ?req .
+  ?req cos:ofSkill ?s .
+  ?s rdfs:label ?skill .
+  OPTIONAL { ?req cos:atLevel ?rl . ?rl rdfs:label ?requiredLevel ; cos:rank ?needRank }
+  OPTIONAL { ?req cos:importance ?imp . ?imp rdfs:label ?importance ; cos:rank ?impRank }
+  OPTIONAL {
+    ?sp cos:proficiencyOf ?person ; cos:ofSkill ?s .
+    OPTIONAL { ?sp cos:atLevel ?cl . ?cl rdfs:label ?currentLevel ; cos:rank ?haveRank }
+  }
+  BIND (BOUND(?sp) && !BOUND(?haveRank) AS ?levelUnknown)
+  BIND (IF(?levelUnknown, ?noValue, COALESCE(?needRank, 1) - COALESCE(?haveRank, 0)) AS ?gap)
+  FILTER ((BOUND(?gap) && ?gap > 0) || (?levelUnknown && BOUND(?needRank)))
+}
+ORDER BY DESC(?impRank) DESC(?gap) ?skill

@@ -1,0 +1,28 @@
+# CQ15 — Which facts are still unreviewed, and which does this resume rely on?
+# Every claim on my checkable fields that I have not yet confirmed or
+# rejected, with the source it came from. ?reliedOn is true when a line of
+# ?document rests on the record: those are the ones to confirm before the
+# document is marked ready to send.
+# Params: ?person, ?document
+PREFIX cos:  <https://careeros.example/ontology#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT DISTINCT ?record ?field ?value ?sourceFile ?reliedOn
+WHERE {
+  ?claim cos:claimAbout ?r ; cos:claimProperty ?p ;
+         cos:reviewState cos:ReviewState_Unreviewed ; cos:derivedFrom ?src .
+  { ?r cos:heldBy ?person } UNION { ?r cos:awardedTo ?person }
+  UNION { ?a cos:hasMetric ?r . ?a cos:achievedBy ?person }
+  UNION { ?a cos:hasMetric ?r . ?a cos:heldBy ?person }
+  OPTIONAL { ?r rdfs:label ?rLabel }
+  OPTIONAL { ?r cos:jobTitle ?rTitle }
+  OPTIONAL { ?r cos:measures ?rMeasures }
+  OPTIONAL { ?claim cos:claimedValue ?v }
+  OPTIONAL { ?claim cos:claimedResource/rdfs:label ?vLabel }
+  OPTIONAL { ?src cos:savedCopy ?sourceFile }
+  BIND (COALESCE(?rLabel, ?rTitle, ?rMeasures, STR(?r)) AS ?record)
+  BIND (STRAFTER(STR(?p), "#") AS ?field)
+  BIND (COALESCE(STR(?v), ?vLabel) AS ?value)
+  BIND (EXISTS { ?document cos:hasLine/cos:restsOn ?r } AS ?reliedOn)
+}
+ORDER BY DESC(?reliedOn) ?record ?field

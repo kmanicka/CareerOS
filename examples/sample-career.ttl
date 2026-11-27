@@ -1,0 +1,1663 @@
+@prefix cos:  <https://careeros.example/ontology#> .
+@prefix ex:   <https://careeros.example/data/jordan#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+#################################################################
+# Sample career graph — entirely fictional.
+#
+# Jordan Rivera is a Senior Product Manager at Northwind Labs who
+# wants to move into product leadership. As of late November 2026
+# Jordan has one application in interviews, one offer under
+# negotiation, two untouched openings and a few overdue follow-ups.
+#
+# The data exercises every module of the ontology and is what the
+# competency queries in queries/ are tested against.
+#
+# Version 0.2 adds, at the end of the file: where each record came
+# from (sources and per-field claims), the person's direction and
+# screening answers, a third posting captured in detail, a gap
+# assessment, a tailored resume with its lines, and open questions.
+# A few records are deliberately incomplete, the way real data is: a
+# contract role with no start date, a skill with no level, a posting
+# requirement with no level and one with no importance.
+#################################################################
+
+
+#################################################################
+# Context: locations, industries, organizations
+#################################################################
+
+ex:austin a cos:Location ; rdfs:label "Austin, TX" ; cos:city "Austin" ; cos:countryCode "US" .
+ex:nyc    a cos:Location ; rdfs:label "New York, NY" ; cos:city "New York" ; cos:countryCode "US" .
+ex:denver a cos:Location ; rdfs:label "Denver, CO" ; cos:city "Denver" ; cos:countryCode "US" .
+
+ex:ind-saas       a cos:Industry ; rdfs:label "B2B software" .
+ex:ind-healthtech a cos:Industry ; rdfs:label "Health technology" .
+ex:ind-fintech    a cos:Industry ; rdfs:label "Financial technology" .
+ex:ind-climate    a cos:Industry ; rdfs:label "Climate and energy" .
+ex:ind-consulting a cos:Industry ; rdfs:label "Management consulting" .
+ex:ind-logistics  a cos:Industry ; rdfs:label "Logistics" .
+ex:ind-gambling   a cos:Industry ; rdfs:label "Gambling" .
+
+ex:northwind a cos:Organization ; rdfs:label "Northwind Labs" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-saas ; cos:locatedIn ex:austin .
+ex:acme a cos:Organization ; rdfs:label "Acme Analytics" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-saas ; cos:locatedIn ex:denver .
+ex:brightpath a cos:Organization ; rdfs:label "Brightpath Consulting" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-consulting .
+ex:lumen a cos:Organization ; rdfs:label "Lumen Health" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-healthtech ; cos:locatedIn ex:austin .
+ex:globex a cos:Organization ; rdfs:label "Globex Payments" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-fintech ; cos:locatedIn ex:nyc .
+ex:helios a cos:Organization ; rdfs:label "Helios Energy" ;
+    cos:organizationType cos:OrganizationType_Startup ; cos:inIndustry ex:ind-climate ; cos:locatedIn ex:denver .
+ex:orbit a cos:Organization ; rdfs:label "Orbit Freight" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-logistics .
+ex:talentbridge a cos:Organization ; rdfs:label "TalentBridge Search" ;
+    cos:organizationType cos:OrganizationType_RecruitingFirm .
+ex:quill a cos:Organization ; rdfs:label "Quill Retail" ;
+    cos:organizationType cos:OrganizationType_Company .
+ex:meridian a cos:Organization ; rdfs:label "Meridian Care" ;
+    cos:organizationType cos:OrganizationType_Company ; cos:inIndustry ex:ind-healthtech ; cos:locatedIn ex:austin .
+ex:lakeshore a cos:Organization ; rdfs:label "Lakeshore University" ;
+    cos:organizationType cos:OrganizationType_EducationalInstitution .
+ex:productcouncil a cos:Organization ; rdfs:label "Product Practice Council" ;
+    cos:organizationType cos:OrganizationType_CertificationBody .
+
+
+#################################################################
+# People
+#################################################################
+
+ex:jordan a cos:Person ; rdfs:label "Jordan Rivera" ; cos:locatedIn ex:austin ;
+    cos:isCareerOwner true ;
+    cos:phone "+1 512 555 0147" ;
+    cos:headline "Senior product manager growing into product leadership" ;
+    cos:summary "Product manager with eight years in B2B software, most recently leading monetization at Northwind Labs." .
+ex:sam    a cos:Person ; rdfs:label "Sam Okafor" .
+ex:dana   a cos:Person ; rdfs:label "Dana Lee" .
+ex:riley  a cos:Person ; rdfs:label "Riley Park" ; cos:email "riley.park@talentbridge.example" .
+ex:morgan a cos:Person ; rdfs:label "Morgan Patel" .
+ex:casey  a cos:Person ; rdfs:label "Casey Nguyen" .
+ex:taylor a cos:Person ; rdfs:label "Taylor Brooks" .
+
+
+#################################################################
+# Skills
+#################################################################
+
+ex:sk-product-strategy a cos:Skill ; rdfs:label "Product strategy" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+ex:sk-roadmapping a cos:Skill ; rdfs:label "Roadmapping" ;
+    cos:skillCategory cos:SkillCategory_Technical ; cos:broaderSkill ex:sk-product-strategy .
+ex:sk-pricing a cos:Skill ; rdfs:label "Pricing and packaging" ;
+    cos:skillCategory cos:SkillCategory_Domain ; cos:broaderSkill ex:sk-product-strategy .
+ex:sk-experimentation a cos:Skill ; rdfs:label "Experimentation" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+ex:sk-ab-testing a cos:Skill ; rdfs:label "A/B testing" ; skos:altLabel "Split testing" ;
+    cos:skillCategory cos:SkillCategory_Technical ; cos:broaderSkill ex:sk-experimentation .
+ex:sk-sql a cos:Skill ; rdfs:label "SQL" ;
+    cos:skillCategory cos:SkillCategory_Tool .
+ex:sk-financial-modeling a cos:Skill ; rdfs:label "Financial modelling" ;
+    cos:skillCategory cos:SkillCategory_Technical .
+ex:sk-stakeholder-mgmt a cos:Skill ; rdfs:label "Stakeholder management" ;
+    cos:skillCategory cos:SkillCategory_Interpersonal .
+ex:sk-people-mgmt a cos:Skill ; rdfs:label "People management" ;
+    cos:skillCategory cos:SkillCategory_Leadership .
+ex:sk-coaching a cos:Skill ; rdfs:label "Coaching" ;
+    cos:skillCategory cos:SkillCategory_Leadership ; cos:broaderSkill ex:sk-people-mgmt .
+ex:sk-org-design a cos:Skill ; rdfs:label "Organization design" ;
+    cos:skillCategory cos:SkillCategory_Leadership ;
+    cos:relatedSkill ex:sk-people-mgmt .
+ex:sk-healthcare a cos:Skill ; rdfs:label "Healthcare domain knowledge" ;
+    cos:skillCategory cos:SkillCategory_Domain ;
+    cos:relatedSkill ex:sk-pricing .
+ex:sk-communication a cos:Skill ; rdfs:label "Communication" ;
+    cos:skillCategory cos:SkillCategory_Interpersonal .
+ex:sk-spanish a cos:Skill ; rdfs:label "Spanish" ;
+    cos:skillCategory cos:SkillCategory_Language .
+
+
+#################################################################
+# Roles — the product career lattice
+#################################################################
+
+ex:role-ba a cos:Role ; rdfs:label "Business Analyst" ;
+    cos:seniorityLevel cos:SeniorityLevel_Entry ; cos:jobFunction cos:JobFunction_Consulting ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor .
+
+ex:role-apm a cos:Role ; rdfs:label "Associate Product Manager" ;
+    cos:seniorityLevel cos:SeniorityLevel_Entry ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:progressesTo ex:role-pm .
+
+ex:role-pm a cos:Role ; rdfs:label "Product Manager" ;
+    cos:seniorityLevel cos:SeniorityLevel_Mid ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:progressesTo ex:role-spm .
+
+ex:role-spm a cos:Role ; rdfs:label "Senior Product Manager" ;
+    cos:seniorityLevel cos:SeniorityLevel_Senior ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor ;
+    cos:progressesTo ex:role-gpm , ex:role-ppm .
+
+ex:role-gpm a cos:Role ; rdfs:label "Group Product Manager" ;
+    cos:seniorityLevel cos:SeniorityLevel_Staff ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_Management ;
+    cos:progressesTo ex:role-dop ;
+    cos:hasSkillRequirement
+        ex:role-gpm-req-product-strategy ,
+        ex:role-gpm-req-stakeholder-mgmt ,
+        ex:role-gpm-req-people-mgmt ,
+        ex:role-gpm-req-financial-modeling ,
+        ex:role-gpm-req-experimentation .
+
+ex:role-gpm-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-gpm-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-gpm-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-gpm-req-financial-modeling a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-financial-modeling ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Preferred .
+ex:role-gpm-req-experimentation a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-experimentation ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Preferred .
+
+ex:role-ppm a cos:Role ; rdfs:label "Principal Product Manager" ;
+    cos:seniorityLevel cos:SeniorityLevel_Principal ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor .
+
+ex:role-dop a cos:Role ; rdfs:label "Director of Product" ;
+    cos:seniorityLevel cos:SeniorityLevel_Director ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_Management ;
+    cos:progressesTo ex:role-vpp ;
+    cos:hasSkillRequirement
+        ex:role-dop-req-product-strategy ,
+        ex:role-dop-req-stakeholder-mgmt ,
+        ex:role-dop-req-people-mgmt ,
+        ex:role-dop-req-financial-modeling ,
+        ex:role-dop-req-org-design .
+
+ex:role-dop-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Expert ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-dop-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Expert ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-dop-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-dop-req-financial-modeling a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-financial-modeling ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:role-dop-req-org-design a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-org-design ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Preferred .
+
+ex:role-vpp a cos:Role ; rdfs:label "VP of Product" ;
+    cos:seniorityLevel cos:SeniorityLevel_VicePresident ; cos:jobFunction cos:JobFunction_Product ;
+    cos:careerTrack cos:CareerTrack_Management .
+
+ex:role-recruiter a cos:Role ; rdfs:label "Executive Recruiter" ;
+    cos:seniorityLevel cos:SeniorityLevel_Senior ; cos:jobFunction cos:JobFunction_People ;
+    cos:careerTrack cos:CareerTrack_IndividualContributor .
+
+
+#################################################################
+# Jordan's work history
+#################################################################
+
+ex:pos-brightpath-ba a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:brightpath ; cos:inRole ex:role-ba ;
+    cos:jobTitle "Business Analyst" ;
+    cos:startDate "2018-07-01"^^xsd:date ; cos:startDatePrecision cos:DatePrecision_Month ;
+    cos:endDate "2020-05-31"^^xsd:date ; cos:endDatePrecision cos:DatePrecision_Month ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_OnSite ;
+    cos:leavingReason cos:ReasonForLeaving_NewRole ;
+    cos:leavingNote "Wanted to build product instead of advising on it." .
+
+# From an old CV that gives only the year it ended: no start date yet.
+ex:pos-quill-contract a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:quill ; cos:employerOfRecord ex:talentbridge ;
+    cos:jobTitle "Contract Product Analyst" ;
+    cos:endDate "2018-12-31"^^xsd:date ; cos:endDatePrecision cos:DatePrecision_Year ;
+    cos:employmentType cos:EmploymentType_Contract ;
+    cos:leavingReason cos:ReasonForLeaving_EndOfContract .
+
+ex:pos-acme-apm a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:acme ; cos:inRole ex:role-apm ;
+    cos:jobTitle "Associate Product Manager" ;
+    cos:startDate "2020-06-15"^^xsd:date ; cos:endDate "2021-12-31"^^xsd:date ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Remote ;
+    cos:reportsTo ex:taylor .
+
+ex:pos-acme-pm a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:acme ; cos:inRole ex:role-pm ;
+    cos:jobTitle "Product Manager, Dashboards" ;
+    cos:startDate "2022-01-01"^^xsd:date ; cos:endDate "2023-02-24"^^xsd:date ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Remote ;
+    cos:reportsTo ex:taylor ;
+    cos:usedSkill ex:sk-sql , ex:sk-stakeholder-mgmt ;
+    cos:leavingReason cos:ReasonForLeaving_NewRole .
+
+ex:pos-northwind-pm a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:northwind ; cos:inRole ex:role-pm ;
+    cos:jobTitle "Product Manager, Growth" ;
+    cos:startDate "2023-03-13"^^xsd:date ; cos:endDate "2024-12-31"^^xsd:date ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Hybrid ;
+    cos:locatedIn ex:austin ; cos:reportsTo ex:dana ;
+    cos:hasCompensation ex:pkg-northwind-2023 ;
+    cos:usedSkill ex:sk-experimentation , ex:sk-sql .
+
+ex:pos-northwind-spm a cos:Position ;
+    cos:heldBy ex:jordan ; cos:atOrganization ex:northwind ; cos:inRole ex:role-spm ;
+    cos:jobTitle "Senior Product Manager, Monetization" ;
+    cos:officialJobTitle "Product Manager III" ; cos:gradeLevel "P5" ;
+    cos:managerTitle "Director of Product" ;
+    cos:directReports 0 ; cos:teamSize 9 ;
+    cos:budgetOwned 400000.00 ; cos:currency "USD" ;
+    cos:scaleServed "Pricing for 12,000 business customers" ;
+    cos:responsibility "Own pricing and packaging for the self-serve and sales-led plans." ,
+                       "Lead a squad of six engineers, a designer and an analyst." ;
+    cos:usedSkill ex:sk-pricing , ex:sk-financial-modeling , ex:sk-stakeholder-mgmt ;
+    cos:hasMetric ex:metric-spm-nrr ;
+    cos:startDate "2025-01-01"^^xsd:date ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Hybrid ;
+    cos:locatedIn ex:austin ; cos:reportsTo ex:dana ;
+    cos:hasCompensation ex:pkg-northwind-2025 , ex:pkg-northwind-2026 .
+
+ex:pkg-northwind-2023 a cos:CompensationPackage ;
+    cos:currency "USD" ; cos:effectiveFrom "2023-03-13"^^xsd:date ;
+    cos:hasComponent
+        ex:pkg-northwind-2023-base ,
+        ex:pkg-northwind-2023-variable ,
+        ex:pkg-northwind-2023-equity .
+
+ex:pkg-northwind-2023-base a cos:BaseSalary ;
+    cos:amount 140000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2023-variable a cos:VariablePay ;
+    cos:amount 12000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2023-equity a cos:EquityGrant ;
+    cos:amount 25000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual ;
+    cos:grantValue 100000.00 ;
+    cos:vestingMonths 48 .
+
+ex:pkg-northwind-2025 a cos:CompensationPackage ;
+    cos:currency "USD" ; cos:effectiveFrom "2025-01-01"^^xsd:date ;
+    cos:hasComponent
+        ex:pkg-northwind-2025-base ,
+        ex:pkg-northwind-2025-variable ,
+        ex:pkg-northwind-2025-equity .
+
+ex:pkg-northwind-2025-base a cos:BaseSalary ;
+    cos:amount 165000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2025-variable a cos:VariablePay ;
+    cos:amount 20000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2025-equity a cos:EquityGrant ;
+    cos:amount 35000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual ;
+    cos:grantValue 140000.00 ;
+    cos:vestingMonths 48 .
+
+ex:pkg-northwind-2026 a cos:CompensationPackage ;
+    cos:currency "USD" ; cos:effectiveFrom "2026-03-01"^^xsd:date ;
+    cos:hasComponent
+        ex:pkg-northwind-2026-base ,
+        ex:pkg-northwind-2026-variable ,
+        ex:pkg-northwind-2026-equity .
+
+ex:pkg-northwind-2026-base a cos:BaseSalary ;
+    cos:amount 175000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2026-variable a cos:VariablePay ;
+    cos:amount 22000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-northwind-2026-equity a cos:EquityGrant ;
+    cos:amount 40000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual ;
+    cos:grantValue 160000.00 ;
+    cos:vestingMonths 48 .
+
+ex:ev-join-acme a cos:JobChange ; cos:eventFor ex:jordan ;
+    cos:occurredOn "2020-06-15"^^xsd:date ;
+    cos:fromPosition ex:pos-brightpath-ba ; cos:toPosition ex:pos-acme-apm ;
+    cos:description "Left consulting to build product instead of advising on it." .
+
+ex:ev-promo-acme a cos:Promotion ; cos:eventFor ex:jordan ;
+    cos:occurredOn "2022-01-01"^^xsd:date ;
+    cos:fromPosition ex:pos-acme-apm ; cos:toPosition ex:pos-acme-pm .
+
+ex:ev-join-northwind a cos:JobChange ; cos:eventFor ex:jordan ;
+    cos:occurredOn "2023-03-13"^^xsd:date ;
+    cos:fromPosition ex:pos-acme-pm ; cos:toPosition ex:pos-northwind-pm ;
+    cos:description "Moved for a growth remit and a hybrid team in Austin." .
+
+ex:ev-promo-northwind a cos:Promotion ; cos:eventFor ex:jordan ;
+    cos:occurredOn "2025-01-01"^^xsd:date ;
+    cos:fromPosition ex:pos-northwind-pm ; cos:toPosition ex:pos-northwind-spm .
+
+
+#################################################################
+# Where Jordan's contacts work
+#################################################################
+
+ex:pos-sam-lumen a cos:Position ;
+    cos:heldBy ex:sam ; cos:atOrganization ex:lumen ; cos:inRole ex:role-vpp ;
+    cos:startDate "2022-09-01"^^xsd:date .
+
+ex:pos-casey-lumen a cos:Position ;
+    cos:heldBy ex:casey ; cos:atOrganization ex:lumen ; cos:inRole ex:role-dop ;
+    cos:startDate "2023-01-09"^^xsd:date .
+
+ex:pos-dana-northwind a cos:Position ;
+    cos:heldBy ex:dana ; cos:atOrganization ex:northwind ; cos:inRole ex:role-dop ;
+    cos:startDate "2021-05-03"^^xsd:date .
+
+ex:pos-morgan-acme a cos:Position ;
+    cos:heldBy ex:morgan ; cos:atOrganization ex:acme ; cos:inRole ex:role-pm ;
+    cos:startDate "2020-01-13"^^xsd:date ; cos:endDate "2024-06-28"^^xsd:date .
+
+ex:pos-morgan-helios a cos:Position ;
+    cos:heldBy ex:morgan ; cos:atOrganization ex:helios ; cos:inRole ex:role-dop ;
+    cos:startDate "2024-07-08"^^xsd:date .
+
+ex:pos-taylor-acme a cos:Position ;
+    cos:heldBy ex:taylor ; cos:atOrganization ex:acme ; cos:inRole ex:role-dop ;
+    cos:startDate "2019-04-01"^^xsd:date .
+
+ex:pos-riley-talentbridge a cos:Position ;
+    cos:heldBy ex:riley ; cos:atOrganization ex:talentbridge ; cos:inRole ex:role-recruiter ;
+    cos:startDate "2021-02-01"^^xsd:date .
+
+
+#################################################################
+# Projects, achievements, artifacts
+#################################################################
+
+ex:proj-dashboards a cos:Project ; rdfs:label "Self-serve dashboards" ;
+    cos:contributor ex:jordan ; cos:duringPosition ex:pos-acme-pm ;
+    cos:startDate "2022-02-01"^^xsd:date ; cos:endDate "2022-10-14"^^xsd:date ;
+    cos:demonstratesSkill ex:sk-sql , ex:sk-stakeholder-mgmt .
+
+ex:proj-onboarding a cos:Project ; rdfs:label "Self-serve onboarding redesign" ;
+    cos:contributor ex:jordan ; cos:duringPosition ex:pos-northwind-pm ;
+    cos:startDate "2023-09-04"^^xsd:date ; cos:endDate "2024-05-31"^^xsd:date ;
+    cos:demonstratesSkill ex:sk-experimentation .
+
+ex:proj-pricing a cos:Project ; rdfs:label "Usage-based pricing migration" ;
+    cos:contributor ex:jordan ; cos:duringPosition ex:pos-northwind-spm ;
+    cos:startDate "2025-02-03"^^xsd:date ; cos:endDate "2025-11-28"^^xsd:date ;
+    cos:demonstratesSkill ex:sk-pricing , ex:sk-stakeholder-mgmt , ex:sk-financial-modeling .
+
+ex:ach-dashboards a cos:Achievement ; rdfs:label "Shipped self-serve dashboards" ;
+    cos:achievedBy ex:jordan ; cos:duringPosition ex:pos-acme-pm ; cos:withinProject ex:proj-dashboards ;
+    cos:occurredOn "2022-10-14"^^xsd:date ;
+    cos:impactStatement "Cut analyst ticket volume by 40% within a quarter of launch." ;
+    cos:demonstratesSkill ex:sk-sql , ex:sk-stakeholder-mgmt ;
+    cos:ownRole cos:ContributionRole_Contributor .
+
+ex:ach-onboarding a cos:Achievement ; rdfs:label "Lifted trial activation through self-serve onboarding" ;
+    cos:achievedBy ex:jordan ; cos:duringPosition ex:pos-northwind-pm ; cos:withinProject ex:proj-onboarding ;
+    cos:occurredOn "2024-05-31"^^xsd:date ;
+    cos:impactStatement "Raised trial-to-active conversion from 31% to 37% across 14 experiments." ;
+    cos:demonstratesSkill ex:sk-ab-testing ;
+    cos:ownRole cos:ContributionRole_Led ; cos:groupSize 5 ;
+    cos:hasMetric ex:metric-onboarding-conversion .
+
+ex:ach-pricing a cos:Achievement ; rdfs:label "Led the migration to usage-based pricing" ;
+    cos:achievedBy ex:jordan ; cos:duringPosition ex:pos-northwind-spm ; cos:withinProject ex:proj-pricing ;
+    cos:occurredOn "2025-11-28"^^xsd:date ;
+    cos:impactStatement "Added $2.4M ARR in two quarters with under 1% churn among migrated accounts." ;
+    cos:demonstratesSkill ex:sk-pricing , ex:sk-stakeholder-mgmt ;
+    cos:situation "Seat-based plans were losing expanding customers to usage-priced rivals." ;
+    cos:actionTaken "Designed usage tiers with finance, then migrated accounts in three waves so sales could handle objections; chose a grandfathering window over a hard cut-off." ;
+    cos:outcome "Migrated 4,100 accounts in two quarters. The first wave confused annual-contract customers and needed a second round of emails." ;
+    cos:ownRole cos:ContributionRole_Led ; cos:groupSize 7 ;
+    cos:ownWords "I ran the pricing switch end to end: tiers, the migration plan and the sales playbook." ;
+    cos:hasMetric ex:metric-pricing-arr ;
+    cos:confirmableBy ex:dana .
+
+ex:ach-mentoring a cos:Achievement ; rdfs:label "Started the associate PM mentoring programme" ;
+    cos:achievedBy ex:jordan ; cos:duringPosition ex:pos-northwind-spm ;
+    cos:occurredOn "2026-10-01"^^xsd:date ; cos:occurredOnPrecision cos:DatePrecision_Month ;
+    cos:impactStatement "Both mentees shipped their first independent launch within six months." ;
+    cos:demonstratesSkill ex:sk-coaching ;
+    cos:ownRole cos:ContributionRole_SoleOwner .
+
+ex:award-impact-2025 a cos:Award ; rdfs:label "Northwind Product Impact Award 2025" ;
+    cos:achievedBy ex:jordan ; cos:duringPosition ex:pos-northwind-spm ;
+    cos:occurredOn "2025-12-12"^^xsd:date ;
+    cos:impactStatement "Company-wide award for the pricing migration." ;
+    cos:demonstratesSkill ex:sk-product-strategy .
+
+ex:resume-leadership a cos:CareerDocument ; rdfs:label "Resume — product leadership" ;
+    cos:createdBy ex:jordan ; cos:artifactType cos:ArtifactType_Resume ; cos:version "2026-09 leadership" ;
+    cos:generatedOn "2026-09-30"^^xsd:date ; cos:documentFormat cos:DocumentFormat_Word ;
+    cos:checkStatus cos:CheckStatus_EditedUnchecked .
+
+ex:resume-ic a cos:CareerDocument ; rdfs:label "Resume — senior IC" ;
+    cos:createdBy ex:jordan ; cos:artifactType cos:ArtifactType_Resume ; cos:version "2026-06 senior IC" .
+
+ex:profile-online a cos:CareerDocument ; rdfs:label "Professional profile" ;
+    cos:createdBy ex:jordan ; cos:artifactType cos:ArtifactType_OnlineProfile ;
+    cos:url "https://profiles.example/jordan-rivera"^^xsd:anyURI .
+
+ex:talk-pricing a cos:WorkProduct ; rdfs:label "Talk: Pricing experiments that survived contact with sales" ;
+    cos:createdBy ex:jordan ; cos:artifactType cos:ArtifactType_Talk ;
+    cos:url "https://talks.example/pricing-experiments"^^xsd:anyURI ;
+    cos:demonstratesSkill ex:sk-pricing , ex:sk-experimentation .
+
+
+#################################################################
+# Skill proficiencies
+#################################################################
+
+ex:sp-product-strategy a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-product-strategy ; cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:assessmentSource cos:AssessmentSource_Manager ; cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ; cos:yearsOfExperience 6.0 ; cos:interestLevel 5 ;
+    cos:evidencedBy ex:ach-pricing , ex:award-impact-2025 , ex:fb-dana-strategy .
+
+ex:sp-stakeholder-mgmt a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ; cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:assessmentSource cos:AssessmentSource_Manager ; cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ; cos:yearsOfExperience 8.0 ; cos:interestLevel 4 ;
+    cos:evidencedBy ex:ach-pricing , ex:rec-taylor .
+
+ex:sp-experimentation a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-experimentation ; cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:assessmentSource cos:AssessmentSource_Self ; cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:lastUsedOn "2026-09-15"^^xsd:date ; cos:yearsOfExperience 5.0 ; cos:interestLevel 4 ;
+    cos:evidencedBy ex:ach-onboarding , ex:talk-pricing .
+
+ex:sp-pricing a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-pricing ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:assessmentSource cos:AssessmentSource_Self ; cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:lastUsedOn "2026-11-20"^^xsd:date ; cos:yearsOfExperience 2.0 ; cos:interestLevel 4 ;
+    cos:evidencedBy ex:ach-pricing .
+
+ex:sp-sql a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-sql ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:assessmentSource cos:AssessmentSource_Self ; cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:lastUsedOn "2025-03-14"^^xsd:date ; cos:yearsOfExperience 6.0 ; cos:interestLevel 2 ;
+    cos:evidencedBy ex:ach-dashboards .
+
+ex:sp-coaching a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-coaching ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:assessmentSource cos:AssessmentSource_Peer ; cos:assessedOn "2026-10-01"^^xsd:date ;
+    cos:lastUsedOn "2026-11-18"^^xsd:date ; cos:yearsOfExperience 1.0 ; cos:interestLevel 5 ;
+    cos:evidencedBy ex:ach-mentoring .
+
+ex:sp-people-mgmt a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-people-mgmt ; cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+    cos:assessmentSource cos:AssessmentSource_Manager ; cos:assessedOn "2026-01-20"^^xsd:date ;
+    cos:lastUsedOn "2026-11-18"^^xsd:date ; cos:yearsOfExperience 0.5 ; cos:interestLevel 5 .
+
+ex:sp-financial-modeling a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-financial-modeling ; cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+    cos:assessmentSource cos:AssessmentSource_Self ; cos:assessedOn "2026-06-30"^^xsd:date ;
+    cos:lastUsedOn "2025-11-28"^^xsd:date ; cos:yearsOfExperience 1.5 ; cos:interestLevel 3 .
+
+# Listed on the resume with no level; the level is still an open question.
+ex:sp-spanish a cos:SkillProficiency ; cos:proficiencyOf ex:jordan ;
+    cos:ofSkill ex:sk-spanish ;
+    cos:assessmentSource cos:AssessmentSource_Self ; cos:assessedOn "2026-11-20"^^xsd:date .
+
+
+#################################################################
+# Qualifications, credentials, learning
+#################################################################
+
+ex:q-bsc-econ a cos:AcademicDegree ; rdfs:label "BSc Economics" ;
+    cos:providedBy ex:lakeshore ; cos:fieldOfStudy "Economics" .
+
+ex:q-mba a cos:AcademicDegree ; rdfs:label "Master of Business Administration" ;
+    cos:providedBy ex:lakeshore ; cos:fieldOfStudy "Business administration" ;
+    cos:certifiesSkill ex:sk-financial-modeling .
+
+ex:q-cpo a cos:Certification ; rdfs:label "Certified Product Owner" ;
+    cos:providedBy ex:productcouncil ; cos:certifiesSkill ex:sk-roadmapping .
+
+ex:la-mba a cos:LearningActivity ; rdfs:label "Part-time MBA" ;
+    cos:undertakenBy ex:jordan ; cos:learningFormat cos:LearningFormat_DegreeProgram ;
+    cos:providedBy ex:lakeshore ; cos:towardQualification ex:q-mba ;
+    cos:startDate "2021-09-06"^^xsd:date ; cos:endDate "2023-06-16"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_Completed ;
+    cos:developsSkill ex:sk-financial-modeling , ex:sk-product-strategy .
+
+ex:cred-bsc a cos:Credential ; cos:awardedTo ex:jordan ; cos:ofQualification ex:q-bsc-econ ;
+    cos:issuedBy ex:lakeshore ; cos:issuedOn "2018-05-19"^^xsd:date ; cos:issuedOnPrecision cos:DatePrecision_Day .
+
+ex:cred-mba a cos:Credential ; cos:awardedTo ex:jordan ; cos:ofQualification ex:q-mba ;
+    cos:issuedBy ex:lakeshore ; cos:issuedOn "2023-06-16"^^xsd:date ; cos:earnedThrough ex:la-mba .
+
+ex:cred-cpo a cos:Credential ; cos:awardedTo ex:jordan ; cos:ofQualification ex:q-cpo ;
+    cos:issuedBy ex:productcouncil ; cos:issuedOn "2025-02-15"^^xsd:date ;
+    cos:expiresOn "2027-02-15"^^xsd:date ; cos:credentialId "CPO-482913" .
+
+ex:la-managing-people a cos:LearningActivity ; rdfs:label "Course: Managing People for First-Time Leaders" ;
+    cos:undertakenBy ex:jordan ; cos:learningFormat cos:LearningFormat_Course ;
+    cos:providedBy ex:lakeshore ;
+    cos:startDate "2026-09-14"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:effortHours 40.0 ; cos:cost 1800.00 ; cos:currency "USD" ;
+    cos:developsSkill ex:sk-people-mgmt , ex:sk-coaching ;
+    cos:advancesGoal ex:goal-people-mgmt .
+
+ex:la-mentoring-apms a cos:LearningActivity ; rdfs:label "Stretch: mentor two associate PMs" ;
+    cos:undertakenBy ex:jordan ; cos:learningFormat cos:LearningFormat_StretchAssignment ;
+    cos:startDate "2026-04-01"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ;
+    cos:developsSkill ex:sk-coaching , ex:sk-people-mgmt ;
+    cos:advancesGoal ex:goal-people-mgmt .
+
+ex:la-finance-book a cos:LearningActivity ; rdfs:label "Book: Financial Intelligence for Product Leaders" ;
+    cos:undertakenBy ex:jordan ; cos:learningFormat cos:LearningFormat_Book ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ;
+    cos:developsSkill ex:sk-financial-modeling ;
+    cos:advancesGoal ex:goal-financial-modeling .
+
+
+#################################################################
+# Direction: vision, goals, path, preferences
+#################################################################
+
+ex:vision a cos:CareerVision ; cos:visionOf ex:jordan ; cos:horizonYears 5 ;
+    cos:visionStatement "Lead a product organization that makes healthcare easier to reach." .
+
+ex:goal-gpm a cos:RoleGoal ; rdfs:label "Become a Group Product Manager" ;
+    cos:goalOf ex:jordan ; cos:supportsVision ex:vision ; cos:targetsRole ex:role-gpm ;
+    cos:dueDate "2027-12-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ; cos:priority cos:PriorityLevel_High ;
+    cos:progressPercent 40 ;
+    cos:successCriterion "Hold a group PM title with at least three direct reports." .
+
+ex:goal-people-mgmt a cos:SkillGoal ; rdfs:label "Reach competent people management" ;
+    cos:goalOf ex:jordan ; cos:subGoalOf ex:goal-gpm ;
+    cos:targetsSkill ex:sk-people-mgmt ; cos:targetLevel cos:ProficiencyLevel_Competent ;
+    cos:dueDate "2027-06-30"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ; cos:priority cos:PriorityLevel_High ;
+    cos:progressPercent 35 ;
+    cos:successCriterion "Manager rates people management as competent in the mid-2027 review." .
+
+ex:goal-financial-modeling a cos:SkillGoal ; rdfs:label "Build financial modelling to competent" ;
+    cos:goalOf ex:jordan ; cos:subGoalOf ex:goal-gpm ;
+    cos:targetsSkill ex:sk-financial-modeling ; cos:targetLevel cos:ProficiencyLevel_Competent ;
+    cos:dueDate "2027-03-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_Medium ;
+    cos:progressPercent 0 .
+
+ex:goal-compensation a cos:CompensationGoal ; rdfs:label "Reach 280k total compensation" ;
+    cos:goalOf ex:jordan ; cos:targetAmount 280000.00 ; cos:currency "USD" ;
+    cos:dueDate "2027-12-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ; cos:priority cos:PriorityLevel_Medium .
+
+ex:goal-dop a cos:RoleGoal ; rdfs:label "Become a Director of Product" ;
+    cos:goalOf ex:jordan ; cos:supportsVision ex:vision ; cos:targetsRole ex:role-dop ;
+    cos:dueDate "2030-12-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_Low .
+
+ex:goal-cpo-cert a cos:Goal ; rdfs:label "Earn the product owner certification" ;
+    cos:goalOf ex:jordan ;
+    cos:dueDate "2025-03-31"^^xsd:date ; cos:completedOn "2025-02-15"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_Completed ; cos:priority cos:PriorityLevel_Medium ;
+    cos:progressPercent 100 .
+
+ex:ms-course a cos:Milestone ; rdfs:label "Finish the managing-people course" ;
+    cos:milestoneOf ex:goal-people-mgmt ; cos:dueDate "2026-12-18"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress .
+
+ex:ms-first-report a cos:Milestone ; rdfs:label "Formally manage a first direct report" ;
+    cos:milestoneOf ex:goal-people-mgmt ; cos:dueDate "2027-03-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted .
+
+ex:ai-ask-dana a cos:ActionItem ; rdfs:label "Ask Dana about taking on a direct report in Q1" ;
+    cos:assignedTo ex:jordan ; cos:advancesGoal ex:goal-people-mgmt ; cos:regarding ex:dana ;
+    cos:dueDate "2026-11-13"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_High .
+
+ex:ai-thank-you a cos:ActionItem ; rdfs:label "Send thank-you notes after the Lumen panel" ;
+    cos:assignedTo ex:jordan ; cos:regarding ex:intv-lumen-3 ;
+    cos:dueDate "2026-11-20"^^xsd:date ; cos:completedOn "2026-11-19"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_Completed ; cos:priority cos:PriorityLevel_Medium .
+
+ex:ai-case-study a cos:ActionItem ; rdfs:label "Prepare the case study for the Lumen final round" ;
+    cos:assignedTo ex:jordan ; cos:advancesGoal ex:goal-gpm ; cos:regarding ex:intv-lumen-4 ;
+    cos:dueDate "2026-12-01"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_InProgress ; cos:priority cos:PriorityLevel_High .
+
+ex:ai-answer-globex a cos:ActionItem ; rdfs:label "Answer the Globex offer" ;
+    cos:assignedTo ex:jordan ; cos:regarding ex:offer-globex ;
+    cos:dueDate "2026-12-04"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_High .
+
+ex:ai-catch-up-taylor a cos:ActionItem ; rdfs:label "Catch up with Taylor" ;
+    cos:assignedTo ex:jordan ; cos:regarding ex:taylor ;
+    cos:dueDate "2026-10-30"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_Low .
+
+ex:ai-renew-cpo a cos:ActionItem ; rdfs:label "Renew the product owner certification" ;
+    cos:assignedTo ex:jordan ; cos:regarding ex:cred-cpo ;
+    cos:dueDate "2027-01-31"^^xsd:date ;
+    cos:progressStatus cos:ProgressStatus_NotStarted ; cos:priority cos:PriorityLevel_Medium .
+
+ex:path a cos:CareerPath ; rdfs:label "Product leadership path" ; cos:pathOf ex:jordan ;
+    cos:hasStep
+        ex:path-step-1 ,
+        ex:path-step-2 ,
+        ex:path-step-3 ,
+        ex:path-step-4 .
+
+ex:path-step-1 a cos:PathStep ;
+    cos:stepOrder 1 ;
+    cos:stepRole ex:role-spm .
+ex:path-step-2 a cos:PathStep ;
+    cos:stepOrder 2 ;
+    cos:stepRole ex:role-gpm .
+ex:path-step-3 a cos:PathStep ;
+    cos:stepOrder 3 ;
+    cos:stepRole ex:role-dop .
+ex:path-step-4 a cos:PathStep ;
+    cos:stepOrder 4 ;
+    cos:stepRole ex:role-vpp .
+
+ex:preferences a cos:PreferenceProfile ; cos:preferencesOf ex:jordan ;
+    cos:prioritizesValue cos:WorkValue_Impact , cos:WorkValue_Learning , cos:WorkValue_Autonomy ;
+    cos:prefersWorkArrangement cos:WorkArrangement_Hybrid , cos:WorkArrangement_Remote ;
+    cos:prefersEmploymentType cos:EmploymentType_FullTime ;
+    cos:prefersLocation ex:austin ;
+    cos:prefersIndustry ex:ind-healthtech , ex:ind-saas ; cos:avoidsIndustry ex:ind-gambling ;
+    cos:openToRelocation false ;
+    cos:minimumTotalCompensation 240000.00 ; cos:currency "USD" ;
+    cos:statedPayRange ex:pkg-stated-range ; cos:disclosesCurrentPay false .
+
+# What Jordan will say when a form or a recruiter asks; the floor above stays private.
+ex:pkg-stated-range a cos:CompensationPackage ; cos:currency "USD" ;
+    cos:hasComponent ex:pkg-stated-range-base .
+ex:pkg-stated-range-base a cos:BaseSalary ;
+    cos:minAmount 200000.00 ; cos:maxAmount 230000.00 ; cos:payPeriod cos:PayPeriod_Annual .
+
+
+#################################################################
+# Opportunities
+#################################################################
+
+ex:opp-lumen-gpm a cos:JobOpening ; rdfs:label "Group Product Manager, Patient Access" ;
+    cos:atOrganization ex:lumen ; cos:forRole ex:role-gpm ;
+    cos:jobTitle "Group Product Manager, Patient Access" ;
+    cos:postedOn "2026-09-28"^^xsd:date ; cos:isOpen true ; cos:interestLevel 5 ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Hybrid ;
+    cos:locatedIn ex:austin ;
+    cos:sourcedVia cos:OpportunitySource_Referral ; cos:referredBy ex:sam ; cos:contactPerson ex:casey ;
+    cos:hasCompensation ex:pkg-lumen-advertised ;
+    cos:hasSkillRequirement
+        ex:opp-lumen-gpm-req-product-strategy ,
+        ex:opp-lumen-gpm-req-stakeholder-mgmt ,
+        ex:opp-lumen-gpm-req-people-mgmt ,
+        ex:opp-lumen-gpm-req-healthcare .
+
+ex:opp-lumen-gpm-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required ;
+    cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Sets product strategy for a multi-squad area" .
+ex:opp-lumen-gpm-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required ;
+    cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Aligns clinical, operations and engineering leaders" .
+ex:opp-lumen-gpm-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Required ;
+    cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Manages and grows a team of product managers" .
+ex:opp-lumen-gpm-req-healthcare a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-healthcare ;
+    cos:atLevel cos:ProficiencyLevel_AdvancedBeginner ;
+    cos:importance cos:RequirementImportance_Preferred ;
+    cos:requirementTier cos:RequirementTier_Listed ;
+    cos:originalPhrase "Healthcare experience a plus" .
+
+ex:pkg-lumen-advertised a cos:CompensationPackage ; cos:currency "USD" ;
+    cos:hasComponent
+        ex:pkg-lumen-advertised-base ,
+        ex:pkg-lumen-advertised-benefit .
+
+ex:pkg-lumen-advertised-base a cos:BaseSalary ;
+    cos:minAmount 190000.00 ;
+    cos:maxAmount 225000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-lumen-advertised-benefit a cos:Benefit ;
+    cos:amount 5000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual ;
+    cos:description "Learning and conference budget." .
+
+ex:opp-globex-dop a cos:JobOpening ; rdfs:label "Director of Product, Payments Platform" ;
+    cos:atOrganization ex:globex ; cos:forRole ex:role-dop ;
+    cos:jobTitle "Director of Product, Payments Platform" ;
+    cos:postedOn "2026-08-20"^^xsd:date ; cos:isOpen true ; cos:interestLevel 3 ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_OnSite ;
+    cos:locatedIn ex:nyc ;
+    cos:sourcedVia cos:OpportunitySource_Recruiter ; cos:contactPerson ex:riley ;
+    cos:requiresQualification ex:q-mba ;
+    cos:hasSkillRequirement
+        ex:opp-globex-dop-req-product-strategy ,
+        ex:opp-globex-dop-req-stakeholder-mgmt ,
+        ex:opp-globex-dop-req-people-mgmt ,
+        ex:opp-globex-dop-req-financial-modeling .
+
+ex:opp-globex-dop-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Expert ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-globex-dop-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-globex-dop-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-globex-dop-req-financial-modeling a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-financial-modeling ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+
+ex:opp-helios-ppm a cos:JobOpening ; rdfs:label "Principal Product Manager, Grid Analytics" ;
+    cos:atOrganization ex:helios ; cos:forRole ex:role-ppm ;
+    cos:jobTitle "Principal Product Manager, Grid Analytics" ;
+    cos:postedOn "2026-11-10"^^xsd:date ; cos:closesOn "2026-12-15"^^xsd:date ;
+    cos:isOpen true ; cos:interestLevel 4 ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Remote ;
+    cos:sourcedVia cos:OpportunitySource_JobBoard ;
+    cos:url "https://jobs.example/helios/principal-pm-grid-analytics"^^xsd:anyURI ;
+    cos:hasSkillRequirement
+        ex:opp-helios-ppm-req-product-strategy ,
+        ex:opp-helios-ppm-req-experimentation ,
+        ex:opp-helios-ppm-req-stakeholder-mgmt ,
+        ex:opp-helios-ppm-req-sql .
+
+ex:opp-helios-ppm-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Expert ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-helios-ppm-req-experimentation a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-experimentation ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-helios-ppm-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-helios-ppm-req-sql a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-sql ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Preferred .
+
+ex:opp-northwind-gpm a cos:InternalOpening ; rdfs:label "Group Product Manager, Growth (internal)" ;
+    cos:atOrganization ex:northwind ; cos:forRole ex:role-gpm ;
+    cos:jobTitle "Group Product Manager, Growth" ;
+    cos:postedOn "2026-11-03"^^xsd:date ; cos:isOpen true ; cos:interestLevel 4 ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Hybrid ;
+    cos:locatedIn ex:austin ;
+    cos:sourcedVia cos:OpportunitySource_Internal ;
+    cos:hasSkillRequirement
+        ex:opp-northwind-gpm-req-product-strategy ,
+        ex:opp-northwind-gpm-req-experimentation ,
+        ex:opp-northwind-gpm-req-people-mgmt .
+
+ex:opp-northwind-gpm-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-northwind-gpm-req-experimentation a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-experimentation ;
+    cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required .
+ex:opp-northwind-gpm-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ;
+    cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Required .
+
+ex:opp-orbit-spm a cos:JobOpening ; rdfs:label "Senior Product Manager, Carrier Network" ;
+    cos:atOrganization ex:orbit ; cos:forRole ex:role-spm ;
+    cos:postedOn "2026-06-08"^^xsd:date ; cos:isOpen false ; cos:interestLevel 2 ;
+    cos:sourcedVia cos:OpportunitySource_JobBoard .
+
+
+#################################################################
+# Applications, interviews, offers
+#################################################################
+
+ex:app-lumen a cos:Application ; cos:submittedBy ex:jordan ; cos:forOpportunity ex:opp-lumen-gpm ;
+    cos:submittedOn "2026-10-06"^^xsd:date ;
+    cos:applicationStatus cos:ApplicationStatus_Interviewing ;
+    cos:referredBy ex:sam ; cos:usedDocument ex:resume-leadership .
+
+ex:intv-lumen-1 a cos:Interview ; cos:partOfApplication ex:app-lumen ; cos:roundNumber 1 ;
+    cos:interviewType cos:InterviewType_RecruiterScreen ;
+    cos:scheduledAt "2026-10-14T15:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed .
+
+ex:intv-lumen-2 a cos:Interview ; cos:partOfApplication ex:app-lumen ; cos:roundNumber 2 ;
+    cos:interviewType cos:InterviewType_HiringManager ; cos:interviewer ex:casey ;
+    cos:scheduledAt "2026-10-28T16:30:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed .
+
+ex:intv-lumen-3 a cos:Interview ; cos:partOfApplication ex:app-lumen ; cos:roundNumber 3 ;
+    cos:interviewType cos:InterviewType_Panel ; cos:interviewer ex:casey , ex:sam ;
+    cos:scheduledAt "2026-11-18T17:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed ;
+    cos:notes "Strong on strategy; thin answer on how I would structure three squads." .
+
+ex:intv-lumen-4 a cos:Interview ; cos:partOfApplication ex:app-lumen ; cos:roundNumber 4 ;
+    cos:interviewType cos:InterviewType_CaseStudy ;
+    cos:scheduledAt "2026-12-02T16:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Pending .
+
+ex:app-globex a cos:Application ; cos:submittedBy ex:jordan ; cos:forOpportunity ex:opp-globex-dop ;
+    cos:submittedOn "2026-09-02"^^xsd:date ;
+    cos:applicationStatus cos:ApplicationStatus_OfferReceived ;
+    cos:usedDocument ex:resume-leadership .
+
+ex:intv-globex-1 a cos:Interview ; cos:partOfApplication ex:app-globex ; cos:roundNumber 1 ;
+    cos:interviewType cos:InterviewType_RecruiterScreen ; cos:interviewer ex:riley ;
+    cos:scheduledAt "2026-09-10T14:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed .
+
+ex:intv-globex-2 a cos:Interview ; cos:partOfApplication ex:app-globex ; cos:roundNumber 2 ;
+    cos:interviewType cos:InterviewType_HiringManager ;
+    cos:scheduledAt "2026-09-29T18:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed .
+
+ex:intv-globex-3 a cos:Interview ; cos:partOfApplication ex:app-globex ; cos:roundNumber 3 ;
+    cos:interviewType cos:InterviewType_Executive ;
+    cos:scheduledAt "2026-11-05T15:00:00Z"^^xsd:dateTime ;
+    cos:interviewOutcome cos:InterviewOutcome_Passed .
+
+ex:offer-globex a cos:Offer ; rdfs:label "Globex — Director of Product" ;
+    cos:resultsFrom ex:app-globex ; cos:forRole ex:role-dop ;
+    cos:jobTitle "Director of Product, Payments Platform" ;
+    cos:offeredOn "2026-11-17"^^xsd:date ; cos:respondBy "2026-12-04"^^xsd:date ;
+    cos:proposedStartDate "2027-01-18"^^xsd:date ;
+    cos:offerStatus cos:OfferStatus_Negotiating ;
+    cos:hasCompensation ex:pkg-globex-offer .
+
+ex:pkg-globex-offer a cos:CompensationPackage ; cos:currency "USD" ;
+    cos:hasComponent
+        ex:pkg-globex-offer-base ,
+        ex:pkg-globex-offer-variable ,
+        ex:pkg-globex-offer-equity ,
+        ex:pkg-globex-offer-signing .
+
+ex:pkg-globex-offer-base a cos:BaseSalary ;
+    cos:amount 215000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-globex-offer-variable a cos:VariablePay ;
+    cos:amount 32000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual .
+ex:pkg-globex-offer-equity a cos:EquityGrant ;
+    cos:amount 60000.00 ;
+    cos:payPeriod cos:PayPeriod_Annual ;
+    cos:grantValue 240000.00 ;
+    cos:vestingMonths 48 .
+ex:pkg-globex-offer-signing a cos:SigningBonus ;
+    cos:amount 25000.00 ;
+    cos:payPeriod cos:PayPeriod_OneTime .
+
+ex:app-orbit a cos:Application ; cos:submittedBy ex:jordan ; cos:forOpportunity ex:opp-orbit-spm ;
+    cos:submittedOn "2026-06-15"^^xsd:date ; cos:closedOn "2026-08-05"^^xsd:date ;
+    cos:applicationStatus cos:ApplicationStatus_Rejected ;
+    cos:usedDocument ex:resume-ic ;
+    cos:outcomeNote "They wanted direct logistics experience." .
+
+# The closed loop from three years ago: opportunity -> application -> offer -> position
+ex:opp-northwind-pm-2023 a cos:JobOpening ; rdfs:label "Product Manager, Growth" ;
+    cos:atOrganization ex:northwind ; cos:forRole ex:role-pm ;
+    cos:postedOn "2022-12-05"^^xsd:date ; cos:isOpen false ;
+    cos:sourcedVia cos:OpportunitySource_CompanySite .
+
+ex:app-northwind-2023 a cos:Application ; cos:submittedBy ex:jordan ;
+    cos:forOpportunity ex:opp-northwind-pm-2023 ;
+    cos:submittedOn "2022-12-12"^^xsd:date ; cos:closedOn "2023-02-03"^^xsd:date ;
+    cos:applicationStatus cos:ApplicationStatus_Accepted .
+
+ex:offer-northwind-2023 a cos:Offer ; rdfs:label "Northwind — Product Manager" ;
+    cos:resultsFrom ex:app-northwind-2023 ; cos:forRole ex:role-pm ;
+    cos:offeredOn "2023-01-27"^^xsd:date ; cos:respondBy "2023-02-03"^^xsd:date ;
+    cos:offerStatus cos:OfferStatus_Accepted ;
+    cos:hasCompensation ex:pkg-northwind-2023 ;
+    cos:ledToPosition ex:pos-northwind-pm .
+
+ex:bench-gpm-austin a cos:SalaryBenchmark ; cos:forRole ex:role-gpm ; cos:locatedIn ex:austin ;
+    cos:percentile 50 ; cos:amount 205000.00 ; cos:currency "USD" ;
+    cos:asOfDate "2026-06-30"^^xsd:date ; cos:sourceName "Product Compensation Survey 2026" .
+
+ex:bench-dop-nyc a cos:SalaryBenchmark ; cos:forRole ex:role-dop ; cos:locatedIn ex:nyc ;
+    cos:percentile 50 ; cos:amount 240000.00 ; cos:currency "USD" ;
+    cos:asOfDate "2026-06-30"^^xsd:date ; cos:sourceName "Product Compensation Survey 2026" .
+
+
+#################################################################
+# Network: relationships and interactions
+#################################################################
+
+ex:rel-sam a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:sam ;
+    cos:relationshipType cos:RelationshipType_Mentor ;
+    cos:strength 5 ; cos:contactCadenceDays 45 ; cos:startDate "2021-03-01"^^xsd:date .
+
+ex:rel-dana a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:dana ;
+    cos:relationshipType cos:RelationshipType_Manager , cos:RelationshipType_Sponsor ;
+    cos:strength 4 ; cos:contactCadenceDays 14 ; cos:startDate "2023-03-13"^^xsd:date .
+
+ex:rel-riley a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:riley ;
+    cos:relationshipType cos:RelationshipType_Recruiter ;
+    cos:strength 2 ; cos:contactCadenceDays 120 ; cos:startDate "2026-08-22"^^xsd:date .
+
+ex:rel-morgan a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:morgan ;
+    cos:relationshipType cos:RelationshipType_Peer , cos:RelationshipType_Alumni ;
+    cos:strength 3 ; cos:contactCadenceDays 90 ; cos:startDate "2020-06-15"^^xsd:date .
+
+ex:rel-taylor a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:taylor ;
+    cos:relationshipType cos:RelationshipType_Manager , cos:RelationshipType_Reference ;
+    cos:strength 4 ; cos:contactCadenceDays 120 ; cos:startDate "2020-06-15"^^xsd:date .
+
+ex:rel-casey a cos:Relationship ; cos:relationshipOf ex:jordan ; cos:withPerson ex:casey ;
+    cos:relationshipType cos:RelationshipType_HiringManager ;
+    cos:strength 2 ; cos:startDate "2026-10-28"^^xsd:date .
+
+ex:int-morgan-event a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:morgan ;
+    cos:interactionType cos:InteractionType_Event ; cos:occurredOn "2026-04-18"^^xsd:date ;
+    cos:description "Ran into Morgan at a product meetup; Helios is hiring across product." .
+
+ex:int-taylor-email a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:taylor ;
+    cos:interactionType cos:InteractionType_Email ; cos:occurredOn "2026-05-02"^^xsd:date ;
+    cos:description "Taylor agreed to act as a reference for leadership roles." .
+
+ex:int-riley-outreach a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:riley ;
+    cos:interactionType cos:InteractionType_Email ; cos:occurredOn "2026-08-22"^^xsd:date ;
+    cos:regarding ex:opp-globex-dop ;
+    cos:description "Riley reached out about the Globex director role." .
+
+ex:int-sam-coffee a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:sam ;
+    cos:interactionType cos:InteractionType_CoffeeChat ; cos:occurredOn "2026-09-25"^^xsd:date ;
+    cos:regarding ex:opp-lumen-gpm ;
+    cos:description "Sam flagged the group PM opening on Casey's team and offered to refer me." .
+
+ex:int-sam-prep a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:sam ;
+    cos:interactionType cos:InteractionType_Call ; cos:occurredOn "2026-11-10"^^xsd:date ;
+    cos:regarding ex:app-lumen ;
+    cos:description "Panel prep: expect questions on team structure and prioritization trade-offs." .
+
+ex:int-dana-career a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:dana ;
+    cos:interactionType cos:InteractionType_Meeting ; cos:occurredOn "2026-11-12"^^xsd:date ;
+    cos:regarding ex:goal-gpm ;
+    cos:description "Career conversation: Dana supports a group PM move and mentioned the internal Growth opening." .
+
+ex:int-riley-offer a cos:Interaction ; cos:interactionOf ex:jordan ; cos:involves ex:riley ;
+    cos:interactionType cos:InteractionType_Call ; cos:occurredOn "2026-11-17"^^xsd:date ;
+    cos:regarding ex:offer-globex ;
+    cos:description "Riley walked through the Globex offer; base is negotiable, on-site is not." .
+
+
+#################################################################
+# Feedback, review, reflections
+#################################################################
+
+ex:review-2025 a cos:PerformanceReview ; cos:reviewOf ex:jordan ;
+    cos:duringPosition ex:pos-northwind-spm ; cos:reviewedBy ex:dana ;
+    cos:startDate "2025-01-01"^^xsd:date ; cos:endDate "2025-12-31"^^xsd:date ;
+    cos:ratingLabel "Exceeds expectations" ; cos:ratingScore 0.8 ;
+    cos:description "Delivered the pricing migration ahead of plan; ready for wider scope once delegation improves." .
+
+ex:fb-dana-strategy a cos:Feedback ; cos:feedbackFor ex:jordan ; cos:givenBy ex:dana ;
+    cos:feedbackType cos:FeedbackType_Strength ; cos:occurredOn "2026-01-20"^^xsd:date ;
+    cos:partOfReview ex:review-2025 ; cos:duringPosition ex:pos-northwind-spm ;
+    cos:regarding ex:sk-product-strategy ;
+    cos:description "Frames trade-offs so clearly that sales and finance aligned on pricing without escalation." .
+
+ex:fb-dana-delegation a cos:Feedback ; cos:feedbackFor ex:jordan ; cos:givenBy ex:dana ;
+    cos:feedbackType cos:FeedbackType_DevelopmentArea ; cos:occurredOn "2026-01-20"^^xsd:date ;
+    cos:partOfReview ex:review-2025 ; cos:duringPosition ex:pos-northwind-spm ;
+    cos:regarding ex:sk-people-mgmt ; cos:isConfidential true ;
+    cos:description "Takes work back when it wobbles instead of coaching the owner through it." .
+
+ex:fb-casey-orgdesign a cos:Feedback ; cos:feedbackFor ex:jordan ; cos:givenBy ex:casey ;
+    cos:feedbackType cos:FeedbackType_DevelopmentArea ; cos:occurredOn "2026-11-19"^^xsd:date ;
+    cos:regarding ex:sk-org-design ;
+    cos:description "Passed on via Sam: the panel wanted a more concrete view on structuring squads." .
+
+ex:rec-taylor a cos:Recommendation ; cos:feedbackFor ex:jordan ; cos:givenBy ex:taylor ;
+    cos:feedbackType cos:FeedbackType_Strength ; cos:occurredOn "2023-03-01"^^xsd:date ;
+    cos:duringPosition ex:pos-acme-pm ; cos:regarding ex:sk-stakeholder-mgmt ;
+    cos:description "Jordan earned the trust of our most sceptical analysts and turned them into the product's advocates." .
+
+ex:refl-october a cos:Reflection ; cos:reflectionBy ex:jordan ; cos:occurredOn "2026-10-30"^^xsd:date ;
+    cos:regarding ex:pos-northwind-spm ;
+    cos:satisfactionRating 3 ; cos:energyRating 4 ;
+    cos:description "Mentoring sessions are the best part of my week; roadmap negotiation is the worst." ;
+    cos:lessonLearned "The work that energizes me is growing people, which is the group PM job." .
+
+ex:refl-panel a cos:Reflection ; cos:reflectionBy ex:jordan ; cos:occurredOn "2026-11-19"^^xsd:date ;
+    cos:regarding ex:intv-lumen-3 ;
+    cos:description "Panel went well overall, but I improvised the team-structure answer." ;
+    cos:lessonLearned "Bring one worked example of an org design decision to every leadership interview." .
+
+
+#################################################################
+#################################################################
+# Added in 0.2
+#################################################################
+#################################################################
+
+
+#################################################################
+# Sources: what each record was read from
+#################################################################
+
+ex:src-resume-2026 a cos:Source ; cos:sourceType cos:SourceType_Resume ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-resume-leadership.docx" ;
+    cos:contentHash "e2b3af405ffd92e5913a68405acdeb9722c1fc7930370c4578833bc5e27f09c9" .
+ex:src-resume-ic a cos:Source ; cos:sourceType cos:SourceType_Resume ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-resume-senior-ic.docx" .
+ex:src-cv-2019 a cos:Source ; cos:sourceType cos:SourceType_Resume ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-cv-2019.pdf" .
+ex:src-linkedin-export a cos:Source ; cos:sourceType cos:SourceType_LinkedInExport ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-linkedin-export/Positions.csv" .
+ex:src-cpo-certificate a cos:Source ; cos:sourceType cos:SourceType_Certificate ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-cpo-certificate.pdf" ;
+    cos:url "https://verify.productcouncil.example/CPO-482913"^^xsd:anyURI .
+ex:src-diplomas a cos:Source ; cos:sourceType cos:SourceType_Certificate ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-lakeshore-diplomas.pdf" .
+ex:src-offer-northwind-2023 a cos:Source ; cos:sourceType cos:SourceType_OfferLetter ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-northwind-offer-2023.pdf" .
+ex:src-offer-globex a cos:Source ; cos:sourceType cos:SourceType_OfferLetter ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-globex-offer.pdf" .
+ex:src-pay-northwind a cos:Source ; cos:sourceType cos:SourceType_PayDocument ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-northwind-comp-statements.pdf" .
+ex:src-review-2025 a cos:Source ; cos:sourceType cos:SourceType_PerformanceReviewDocument ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-review-2025.pdf" .
+ex:src-email-riley a cos:Source ; cos:sourceType cos:SourceType_Correspondence ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-riley-emails.txt" .
+ex:src-site-talks a cos:Source ; cos:sourceType cos:SourceType_PersonalSite ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:url "https://talks.example/pricing-experiments"^^xsd:anyURI .
+ex:src-lumen-team-page a cos:Source ; cos:sourceType cos:SourceType_ThirdPartyPage ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:url "https://lumen.example/about/team"^^xsd:anyURI .
+ex:src-session-setup a cos:Source ; cos:sourceType cos:SourceType_Conversation ;
+    cos:retrievedOn "2026-11-20"^^xsd:date ; cos:savedCopy "sources/2026-11-20-session-career-home.md" .
+ex:src-session-evidence a cos:Source ; cos:sourceType cos:SourceType_Conversation ;
+    cos:retrievedOn "2026-11-21"^^xsd:date ; cos:savedCopy "sources/2026-11-21-session-achievements.md" .
+ex:src-session-search a cos:Source ; cos:sourceType cos:SourceType_Conversation ;
+    cos:retrievedOn "2026-11-24"^^xsd:date ; cos:savedCopy "sources/2026-11-24-session-search.md" .
+
+ex:src-posting-lumen a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-09-28"^^xsd:date ; cos:savedCopy "targets/lumen-gpm/posting-2026-09-28.html" .
+ex:src-posting-globex a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-08-22"^^xsd:date ; cos:savedCopy "targets/globex-dop/posting-2026-08-22.pdf" .
+ex:src-posting-helios a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-11-12"^^xsd:date ; cos:savedCopy "targets/helios-ppm/posting-2026-11-12.html" ;
+    cos:url "https://jobs.example/helios/principal-pm-grid-analytics"^^xsd:anyURI .
+ex:src-posting-northwind-gpm a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-11-12"^^xsd:date ; cos:savedCopy "targets/northwind-gpm/posting-2026-11-12.txt" .
+ex:src-posting-orbit a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-06-10"^^xsd:date ; cos:savedCopy "targets/orbit-spm/posting-2026-06-10.html" .
+ex:src-posting-northwind-2023 a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2022-12-06"^^xsd:date ; cos:savedCopy "targets/northwind-pm-2023/posting-2022-12-06.pdf" .
+# One Meridian opening, seen twice: on a job board and on the employer's own site.
+ex:src-posting-meridian-board a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-10-22"^^xsd:date ; cos:savedCopy "targets/meridian-gpm/posting-board-2026-10-22.html" ;
+    cos:url "https://jobs.example/talentbridge/MC-2291"^^xsd:anyURI .
+ex:src-posting-meridian-site a cos:Source ; cos:sourceType cos:SourceType_JobPosting ;
+    cos:retrievedOn "2026-11-24"^^xsd:date ; cos:savedCopy "targets/meridian-gpm/posting-site-2026-11-24.html" ;
+    cos:url "https://careers.meridian.example/jobs/MC-2291"^^xsd:anyURI .
+
+
+#################################################################
+# Direction and screening answers (Career Home, first run)
+#################################################################
+
+ex:transition a cos:TransitionProfile ; cos:transitionOf ex:jordan ;
+    cos:transitionType cos:TransitionType_StepUp , cos:TransitionType_NewIndustry ;
+    cos:movingFrom "Owning a roadmap alone and negotiating it with sales." ;
+    cos:movingToward "Leading a team of product managers, ideally in healthcare." ;
+    cos:incomeNeededBy "2027-06-30"^^xsd:date ;
+    cos:weeklySearchHours 6.0 ; cos:willingToStepDown false ; cos:retrainMonths 0 .
+
+ex:screening a cos:ScreeningProfile ; cos:screeningOf ex:jordan ;
+    cos:maxOnSiteDaysPerWeek 3 ; cos:maxTravelPercent 20 ;
+    cos:noticePeriodDays 14 ; cos:earliestStartDate "2027-01-04"^^xsd:date .
+
+ex:auth-us a cos:WorkAuthorization ; cos:authorizationOf ex:jordan ;
+    cos:authorizedCountry "US" ; cos:authorizedToWork true ;
+    cos:needsSponsorship false ; cos:needsFutureSponsorship false .
+
+ex:auth-gb a cos:WorkAuthorization ; cos:authorizationOf ex:jordan ;
+    cos:authorizedCountry "GB" ; cos:authorizedToWork true ;
+    cos:needsSponsorship false ; cos:validUntil "2028-03-31"^^xsd:date .
+
+ex:stmt-positioning-lumen a cos:ApprovedStatement ; cos:statementOf ex:jordan ;
+    cos:statementKind cos:StatementKind_Positioning ; cos:regarding ex:opp-lumen-gpm ;
+    cos:statementText "Senior product manager who leads monetization for 12,000 business customers and has coached two associate PMs to their first launches, ready to lead a product group in patient access." ;
+    cos:approvedOn "2026-11-24"^^xsd:date .
+
+ex:stmt-why-change a cos:ApprovedStatement ; cos:statementOf ex:jordan ;
+    cos:statementKind cos:StatementKind_WhyTheChange ; cos:regarding ex:goal-gpm ;
+    cos:statementText "The part of my job I do best and enjoy most is growing other product managers. A group role makes that the job." ;
+    cos:approvedOn "2026-11-24"^^xsd:date .
+
+ex:stmt-leaving-consulting a cos:ApprovedStatement ; cos:statementOf ex:jordan ;
+    cos:statementKind cos:StatementKind_SeparationWording ; cos:regarding ex:ev-join-acme ;
+    cos:statementText "I moved from consulting into product to build what I had been advising clients on." ;
+    cos:approvedOn "2026-11-20"^^xsd:date .
+
+
+#################################################################
+# Metrics behind the achievements
+#################################################################
+
+ex:metric-pricing-arr a cos:Metric ;
+    cos:measures "Annual recurring revenue added by the migration" ;
+    cos:baselineValue 0.00 ; cos:resultValue 2400000.00 ; cos:unit "USD" ;
+    cos:startDate "2025-06-01"^^xsd:date ; cos:endDate "2025-11-30"^^xsd:date ;
+    cos:originalPhrase "$2.4M ARR in two quarters" ; cos:isEstimate false ;
+    cos:disclosableForm "more than $2M in new annual recurring revenue" .
+
+ex:metric-onboarding-conversion a cos:Metric ;
+    cos:measures "Trial-to-active conversion" ;
+    cos:baselineValue 31.00 ; cos:resultValue 37.00 ; cos:unit "percent" ;
+    cos:startDate "2023-09-04"^^xsd:date ; cos:endDate "2024-05-31"^^xsd:date ;
+    cos:originalPhrase "from 31% to 37% across 14 experiments" ; cos:isEstimate false .
+
+ex:metric-spm-nrr a cos:Metric ;
+    cos:measures "Net revenue retention of the self-serve plans" ;
+    cos:baselineValue 104.00 ; cos:resultValue 109.00 ; cos:unit "percent" ;
+    cos:startDate "2025-01-01"^^xsd:date ; cos:endDate "2025-12-31"^^xsd:date ;
+    cos:originalPhrase "NRR went from about 104 to 109" ; cos:isEstimate true .
+
+
+#################################################################
+# A posting captured in detail: Meridian Care, via an agency
+#################################################################
+
+ex:opp-meridian-gpm a cos:JobOpening ; rdfs:label "Group Product Manager, Care Navigation" ;
+    cos:atOrganization ex:meridian ; cos:postedBy ex:talentbridge ; cos:forRole ex:role-gpm ;
+    cos:jobTitle "Group Product Manager, Care Navigation" ; cos:levelWording "Group PM (L6)" ;
+    cos:requisitionId "MC-2291" ;
+    cos:postedOn "2026-10-20"^^xsd:date ; cos:repostedOn "2026-11-17"^^xsd:date ;
+    cos:lastSeenOpenOn "2026-11-24"^^xsd:date ;
+    cos:isOpen true ; cos:interestLevel 4 ;
+    cos:employmentType cos:EmploymentType_FullTime ; cos:workArrangement cos:WorkArrangement_Hybrid ;
+    cos:locatedIn ex:austin ; cos:sourcedVia cos:OpportunitySource_Recruiter ;
+    cos:url "https://careers.meridian.example/jobs/MC-2291"^^xsd:anyURI ;
+    cos:managerTitle "VP of Product" ; cos:directReports 4 ; cos:teamSize 18 ;
+    cos:responsibility "Lead four product managers across the care navigation apps." ,
+                       "Own the roadmap for scheduling, referrals and benefits checks." ;
+    cos:hasSkillRequirement ex:opp-meridian-gpm-req-product-strategy , ex:opp-meridian-gpm-req-people-mgmt ,
+        ex:opp-meridian-gpm-req-stakeholder-mgmt , ex:opp-meridian-gpm-req-sql , ex:opp-meridian-gpm-req-communication ,
+        ex:opp-meridian-gpm-req-financial-modeling ;
+    cos:hasRequirement ex:opp-meridian-gpm-exp , ex:opp-meridian-gpm-qual ,
+        ex:opp-meridian-gpm-elig-sponsorship , ex:opp-meridian-gpm-elig-onsite ,
+        ex:opp-meridian-gpm-elig-travel , ex:opp-meridian-gpm-elig-location .
+
+ex:opp-meridian-gpm-req-product-strategy a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-product-strategy ; cos:atLevel cos:ProficiencyLevel_Proficient ;
+    cos:importance cos:RequirementImportance_Required ; cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Proven product strategy across several teams" .
+ex:opp-meridian-gpm-req-people-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-people-mgmt ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Required ; cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Manages at least three product managers" .
+# The posting says how much, not whether it is required.
+ex:opp-meridian-gpm-req-stakeholder-mgmt a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-stakeholder-mgmt ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Works closely with clinical leadership" .
+# 'Experience with SQL' names no level, so none is recorded.
+ex:opp-meridian-gpm-req-sql a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-sql ;
+    cos:importance cos:RequirementImportance_Required ; cos:requirementTier cos:RequirementTier_Listed ;
+    cos:originalPhrase "Experience with SQL" .
+ex:opp-meridian-gpm-req-communication a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-communication ;
+    cos:importance cos:RequirementImportance_Required ; cos:requirementTier cos:RequirementTier_Boilerplate ;
+    cos:originalPhrase "Excellent written and verbal communication skills" .
+
+ex:opp-meridian-gpm-req-financial-modeling a cos:SkillRequirement ;
+    cos:ofSkill ex:sk-financial-modeling ; cos:atLevel cos:ProficiencyLevel_Competent ;
+    cos:importance cos:RequirementImportance_Preferred ; cos:requirementTier cos:RequirementTier_Core ;
+    cos:originalPhrase "Builds the business case for each bet" .
+
+ex:opp-meridian-gpm-exp a cos:ExperienceRequirement ;
+    cos:minYears 7.0 ; cos:experienceIn "product management" ;
+    cos:importance cos:RequirementImportance_Required ; cos:requirementTier cos:RequirementTier_Listed ;
+    cos:originalPhrase "7+ years of product management experience" .
+ex:opp-meridian-gpm-qual a cos:QualificationRequirement ;
+    cos:requiredQualification ex:q-mba ;
+    cos:importance cos:RequirementImportance_Preferred ; cos:requirementTier cos:RequirementTier_Listed ;
+    cos:originalPhrase "MBA preferred" .
+ex:opp-meridian-gpm-elig-sponsorship a cos:EligibilityRequirement ;
+    cos:eligibilityKind cos:EligibilityKind_Sponsorship ; cos:sponsorshipAvailable false ;
+    cos:requirementTier cos:RequirementTier_Gate ;
+    cos:originalPhrase "We are unable to sponsor work visas for this role." .
+ex:opp-meridian-gpm-elig-onsite a cos:EligibilityRequirement ;
+    cos:eligibilityKind cos:EligibilityKind_OnSiteDays ; cos:onSiteDaysPerWeek 4 ;
+    cos:requirementTier cos:RequirementTier_Gate ;
+    cos:originalPhrase "In our Austin office four days a week." .
+ex:opp-meridian-gpm-elig-travel a cos:EligibilityRequirement ;
+    cos:eligibilityKind cos:EligibilityKind_Travel ; cos:travelPercent 10 ;
+    cos:requirementTier cos:RequirementTier_Gate ;
+    cos:originalPhrase "Up to 10% travel." .
+ex:opp-meridian-gpm-elig-location a cos:EligibilityRequirement ;
+    cos:eligibilityKind cos:EligibilityKind_Location ; cos:locatedIn ex:austin ;
+    cos:requirementTier cos:RequirementTier_Gate ;
+    cos:originalPhrase "Must live within commuting distance of Austin." .
+
+
+#################################################################
+# Gap assessment: Jordan against the Lumen group PM opening
+#################################################################
+
+ex:gap-lumen-2026-11-24 a cos:GapAssessment ; cos:assessmentOf ex:jordan ;
+    cos:assessesTarget ex:opp-lumen-gpm ; cos:occurredOn "2026-11-24"^^xsd:date ;
+    cos:graphRevision "journal/0042" ;
+    cos:levelComparison cos:LevelComparison_StepUp ;
+    cos:routeRecommendation cos:RouteRecommendation_ApplyWhileClosing ;
+    cos:recommendationReason "Strategy and stakeholder work are met with evidence at the level asked." ,
+        "People management is one level short; the mentoring programme is the evidence to lead with." ;
+    cos:hasGapItem ex:gap-lumen-item-strategy , ex:gap-lumen-item-stakeholders ,
+        ex:gap-lumen-item-people , ex:gap-lumen-item-healthcare .
+
+ex:gap-lumen-item-strategy a cos:GapItem ;
+    cos:forRequirement ex:opp-lumen-gpm-req-product-strategy ; cos:gapResult cos:GapResult_Met ;
+    cos:levelWasAsked true ; cos:levelWasHeld true ; cos:supportingAchievement ex:ach-pricing .
+ex:gap-lumen-item-stakeholders a cos:GapItem ;
+    cos:forRequirement ex:opp-lumen-gpm-req-stakeholder-mgmt ; cos:gapResult cos:GapResult_Met ;
+    cos:levelWasAsked true ; cos:levelWasHeld true ; cos:supportingAchievement ex:ach-pricing .
+ex:gap-lumen-item-people a cos:GapItem ;
+    cos:forRequirement ex:opp-lumen-gpm-req-people-mgmt ; cos:gapResult cos:GapResult_BelowLevel ;
+    cos:levelWasAsked true ; cos:levelWasHeld true ; cos:supportingAchievement ex:ach-mentoring ;
+    cos:gapResponse cos:GapResponse_AddressInStory .
+ex:gap-lumen-item-healthcare a cos:GapItem ;
+    cos:forRequirement ex:opp-lumen-gpm-req-healthcare ; cos:gapResult cos:GapResult_PossiblyTransferable ;
+    cos:levelWasAsked true ; cos:levelWasHeld false ;
+    cos:judgedBy cos:AssessmentSource_Assistant ; cos:bridgeStatus cos:BridgeStatus_Proposed ;
+    cos:bridgeStatement "Pricing work against billing rules may carry over to payer rules in healthcare; no example is captured yet, and it does not replace clinical knowledge." ;
+    cos:gapResponse cos:GapResponse_Accept .
+
+
+#################################################################
+# A tailored resume and the records each line rests on
+#################################################################
+
+ex:resume-lumen a cos:CareerDocument ; rdfs:label "Resume — Lumen group PM" ;
+    cos:createdBy ex:jordan ; cos:artifactType cos:ArtifactType_Resume ; cos:version "2026-11 Lumen" ;
+    cos:tailoredFor ex:opp-lumen-gpm ; cos:generatedOn "2026-11-24"^^xsd:date ;
+    cos:documentFormat cos:DocumentFormat_PlainText , cos:DocumentFormat_Word , cos:DocumentFormat_PDF ;
+    cos:checkStatus cos:CheckStatus_Checked ;
+    cos:hasLine ex:resume-lumen-line-1 , ex:resume-lumen-line-2 , ex:resume-lumen-line-3 .
+
+ex:resume-lumen-line-1 a cos:ResumeLine ; cos:lineOrder 1 ;
+    cos:lineText "Senior product manager who leads monetization for 12,000 business customers, ready to lead a product group in patient access." ;
+    cos:restsOn ex:stmt-positioning-lumen , ex:pos-northwind-spm ; cos:isReframed false .
+ex:resume-lumen-line-2 a cos:ResumeLine ; cos:lineOrder 2 ;
+    cos:lineText "Led the move to usage-based pricing: $2.4M in new ARR in two quarters, under 1% churn." ;
+    cos:restsOn ex:ach-pricing , ex:metric-pricing-arr ; cos:isReframed false .
+# Worded toward people management; Jordan confirmed it before the resume was marked ready.
+ex:resume-lumen-line-3 a cos:ResumeLine ; cos:lineOrder 3 ;
+    cos:lineText "Coached two associate PMs to their first independent launches within six months." ;
+    cos:restsOn ex:ach-mentoring ; cos:isReframed true .
+
+
+#################################################################
+# Open questions
+#################################################################
+
+# LinkedIn rounds dates to the month, and had the wrong one.
+ex:claim-linkedin-acme-apm-startDate a cos:Claim ;
+    cos:claimAbout ex:pos-acme-apm ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2020-07-01"^^xsd:date ; cos:derivedFrom ex:src-linkedin-export ;
+    cos:quotedText "Jul 2020" ; cos:locator "Positions.csv, Acme Analytics, Started On" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Rejected .
+
+ex:q-acme-start a cos:OpenQuestion ; cos:questionOf ex:jordan ; cos:occurredOn "2026-11-20"^^xsd:date ;
+    cos:questionText "Your resume says you joined Acme on 15 June 2020; LinkedIn says July 2020. Which is right?" ;
+    cos:aboutClaim ex:claim-pos-acme-apm-startDate , ex:claim-linkedin-acme-apm-startDate ;
+    cos:affects ex:pos-acme-apm , ex:resume-lumen ;
+    cos:questionStatus cos:QuestionStatus_Answered ;
+    cos:answerText "15 June 2020. My LinkedIn is wrong; I will fix it." .
+
+ex:q-quill-start a cos:OpenQuestion ; cos:questionOf ex:jordan ; cos:occurredOn "2026-11-20"^^xsd:date ;
+    cos:questionText "When did the Quill Retail contract start? Your 2019 CV gives only the year it ended." ;
+    cos:aboutClaim ex:claim-pos-quill-contract-endDate ;
+    cos:affects ex:pos-quill-contract ;
+    cos:questionStatus cos:QuestionStatus_Open .
+
+ex:q-spanish-level a cos:OpenQuestion ; cos:questionOf ex:jordan ; cos:occurredOn "2026-11-21"^^xsd:date ;
+    cos:questionText "Your resume lists Spanish. How well do you speak it?" ;
+    cos:affects ex:sp-spanish ;
+    cos:questionStatus cos:QuestionStatus_Skipped .
+
+
+#################################################################
+# Provenance: the source of every record, and a claim for every
+# value of Jordan's records that an employer can check
+#################################################################
+
+# Which source each record was read from
+ex:ach-dashboards           cos:derivedFrom ex:src-resume-2026 , ex:src-session-evidence .
+ex:ach-mentoring            cos:derivedFrom ex:src-resume-2026 , ex:src-session-evidence .
+ex:ach-onboarding           cos:derivedFrom ex:src-resume-2026 , ex:src-session-evidence .
+ex:ach-pricing              cos:derivedFrom ex:src-resume-2026 , ex:src-session-evidence .
+ex:ai-answer-globex         cos:derivedFrom ex:src-session-setup .
+ex:ai-ask-dana              cos:derivedFrom ex:src-session-setup .
+ex:ai-case-study            cos:derivedFrom ex:src-session-setup .
+ex:ai-catch-up-taylor       cos:derivedFrom ex:src-session-setup .
+ex:ai-renew-cpo             cos:derivedFrom ex:src-session-setup .
+ex:ai-thank-you             cos:derivedFrom ex:src-session-setup .
+ex:app-globex               cos:derivedFrom ex:src-email-riley .
+ex:app-lumen                cos:derivedFrom ex:src-session-search .
+ex:app-northwind-2023       cos:derivedFrom ex:src-posting-northwind-2023 , ex:src-offer-northwind-2023 .
+ex:app-orbit                cos:derivedFrom ex:src-session-search .
+ex:auth-gb                  cos:derivedFrom ex:src-session-setup .
+ex:auth-us                  cos:derivedFrom ex:src-session-setup .
+ex:award-impact-2025        cos:derivedFrom ex:src-resume-2026 .
+ex:cred-bsc                 cos:derivedFrom ex:src-diplomas , ex:src-resume-2026 .
+ex:cred-cpo                 cos:derivedFrom ex:src-cpo-certificate .
+ex:cred-mba                 cos:derivedFrom ex:src-diplomas , ex:src-resume-2026 .
+ex:ev-join-acme             cos:derivedFrom ex:src-resume-2026 .
+ex:ev-join-northwind        cos:derivedFrom ex:src-resume-2026 .
+ex:ev-promo-acme            cos:derivedFrom ex:src-resume-2026 .
+ex:ev-promo-northwind       cos:derivedFrom ex:src-resume-2026 .
+ex:fb-casey-orgdesign       cos:derivedFrom ex:src-session-search .
+ex:fb-dana-delegation       cos:derivedFrom ex:src-review-2025 .
+ex:fb-dana-strategy         cos:derivedFrom ex:src-review-2025 .
+ex:gap-lumen-2026-11-24     cos:derivedFrom ex:src-session-search .
+ex:goal-compensation        cos:derivedFrom ex:src-session-setup .
+ex:goal-cpo-cert            cos:derivedFrom ex:src-session-setup .
+ex:goal-dop                 cos:derivedFrom ex:src-session-setup .
+ex:goal-financial-modeling  cos:derivedFrom ex:src-session-setup .
+ex:goal-gpm                 cos:derivedFrom ex:src-session-setup .
+ex:goal-people-mgmt         cos:derivedFrom ex:src-session-setup .
+ex:int-dana-career          cos:derivedFrom ex:src-session-search .
+ex:int-morgan-event         cos:derivedFrom ex:src-session-search .
+ex:int-riley-offer          cos:derivedFrom ex:src-email-riley .
+ex:int-riley-outreach       cos:derivedFrom ex:src-email-riley .
+ex:int-sam-coffee           cos:derivedFrom ex:src-session-search .
+ex:int-sam-prep             cos:derivedFrom ex:src-session-search .
+ex:int-taylor-email         cos:derivedFrom ex:src-session-search .
+ex:intv-globex-1            cos:derivedFrom ex:src-email-riley .
+ex:intv-globex-2            cos:derivedFrom ex:src-email-riley .
+ex:intv-globex-3            cos:derivedFrom ex:src-email-riley .
+ex:intv-lumen-1             cos:derivedFrom ex:src-session-search .
+ex:intv-lumen-2             cos:derivedFrom ex:src-session-search .
+ex:intv-lumen-3             cos:derivedFrom ex:src-session-search .
+ex:intv-lumen-4             cos:derivedFrom ex:src-session-search .
+ex:la-finance-book          cos:derivedFrom ex:src-session-evidence .
+ex:la-managing-people       cos:derivedFrom ex:src-session-evidence .
+ex:la-mba                   cos:derivedFrom ex:src-resume-2026 .
+ex:la-mentoring-apms        cos:derivedFrom ex:src-session-evidence .
+ex:ms-course                cos:derivedFrom ex:src-session-setup .
+ex:ms-first-report          cos:derivedFrom ex:src-session-setup .
+ex:offer-globex             cos:derivedFrom ex:src-offer-globex .
+ex:offer-northwind-2023     cos:derivedFrom ex:src-posting-northwind-2023 , ex:src-offer-northwind-2023 .
+ex:opp-globex-dop           cos:derivedFrom ex:src-posting-globex .
+ex:opp-helios-ppm           cos:derivedFrom ex:src-posting-helios .
+ex:opp-lumen-gpm            cos:derivedFrom ex:src-posting-lumen .
+ex:opp-meridian-gpm         cos:derivedFrom ex:src-posting-meridian-board , ex:src-posting-meridian-site .
+ex:opp-northwind-gpm        cos:derivedFrom ex:src-posting-northwind-gpm .
+ex:opp-northwind-pm-2023    cos:derivedFrom ex:src-posting-northwind-2023 , ex:src-offer-northwind-2023 .
+ex:opp-orbit-spm            cos:derivedFrom ex:src-posting-orbit .
+ex:path                     cos:derivedFrom ex:src-session-setup .
+ex:pkg-globex-offer         cos:derivedFrom ex:src-offer-globex .
+ex:pkg-lumen-advertised     cos:derivedFrom ex:src-posting-lumen .
+ex:pkg-northwind-2023       cos:derivedFrom ex:src-pay-northwind .
+ex:pkg-northwind-2025       cos:derivedFrom ex:src-pay-northwind .
+ex:pkg-northwind-2026       cos:derivedFrom ex:src-pay-northwind .
+ex:pkg-stated-range         cos:derivedFrom ex:src-session-setup .
+ex:pos-acme-apm             cos:derivedFrom ex:src-resume-2026 , ex:src-linkedin-export .
+ex:pos-acme-pm              cos:derivedFrom ex:src-resume-2026 , ex:src-linkedin-export .
+ex:pos-brightpath-ba        cos:derivedFrom ex:src-resume-2026 , ex:src-linkedin-export .
+ex:pos-casey-lumen          cos:derivedFrom ex:src-lumen-team-page .
+ex:pos-dana-northwind       cos:derivedFrom ex:src-session-search .
+ex:pos-morgan-acme          cos:derivedFrom ex:src-session-search .
+ex:pos-morgan-helios        cos:derivedFrom ex:src-session-search .
+ex:pos-northwind-pm         cos:derivedFrom ex:src-resume-2026 , ex:src-linkedin-export .
+ex:pos-northwind-spm        cos:derivedFrom ex:src-resume-2026 , ex:src-linkedin-export , ex:src-pay-northwind .
+ex:pos-quill-contract       cos:derivedFrom ex:src-cv-2019 .
+ex:pos-riley-talentbridge   cos:derivedFrom ex:src-session-search .
+ex:pos-sam-lumen            cos:derivedFrom ex:src-lumen-team-page .
+ex:pos-taylor-acme          cos:derivedFrom ex:src-session-search .
+ex:preferences              cos:derivedFrom ex:src-session-setup .
+ex:profile-online           cos:derivedFrom ex:src-site-talks .
+ex:proj-dashboards          cos:derivedFrom ex:src-resume-2026 .
+ex:proj-onboarding          cos:derivedFrom ex:src-resume-2026 .
+ex:proj-pricing             cos:derivedFrom ex:src-resume-2026 .
+ex:q-acme-start             cos:derivedFrom ex:src-session-setup .
+ex:q-quill-start            cos:derivedFrom ex:src-session-setup .
+ex:q-spanish-level          cos:derivedFrom ex:src-session-setup .
+ex:rec-taylor               cos:derivedFrom ex:src-linkedin-export .
+ex:refl-october             cos:derivedFrom ex:src-session-search .
+ex:refl-panel               cos:derivedFrom ex:src-session-search .
+ex:rel-casey                cos:derivedFrom ex:src-session-search .
+ex:rel-dana                 cos:derivedFrom ex:src-session-search .
+ex:rel-morgan               cos:derivedFrom ex:src-session-search .
+ex:rel-riley                cos:derivedFrom ex:src-email-riley .
+ex:rel-sam                  cos:derivedFrom ex:src-session-search .
+ex:rel-taylor               cos:derivedFrom ex:src-session-search .
+ex:resume-ic                cos:derivedFrom ex:src-resume-ic .
+ex:resume-leadership        cos:derivedFrom ex:src-resume-2026 .
+ex:resume-lumen             cos:derivedFrom ex:src-session-search .
+ex:review-2025              cos:derivedFrom ex:src-review-2025 .
+ex:screening                cos:derivedFrom ex:src-session-setup .
+ex:sp-coaching              cos:derivedFrom ex:src-session-evidence .
+ex:sp-experimentation       cos:derivedFrom ex:src-session-evidence .
+ex:sp-financial-modeling    cos:derivedFrom ex:src-session-evidence .
+ex:sp-people-mgmt           cos:derivedFrom ex:src-review-2025 , ex:src-session-evidence .
+ex:sp-pricing               cos:derivedFrom ex:src-session-evidence .
+ex:sp-product-strategy      cos:derivedFrom ex:src-review-2025 , ex:src-session-evidence .
+ex:sp-spanish               cos:derivedFrom ex:src-resume-2026 .
+ex:sp-sql                   cos:derivedFrom ex:src-session-evidence .
+ex:sp-stakeholder-mgmt      cos:derivedFrom ex:src-review-2025 , ex:src-session-evidence .
+ex:stmt-leaving-consulting  cos:derivedFrom ex:src-session-setup .
+ex:stmt-positioning-lumen   cos:derivedFrom ex:src-session-search .
+ex:stmt-why-change          cos:derivedFrom ex:src-session-search .
+ex:talk-pricing             cos:derivedFrom ex:src-site-talks .
+ex:transition               cos:derivedFrom ex:src-session-setup .
+ex:vision                   cos:derivedFrom ex:src-session-setup .
+
+# Claims. Each repeats the record's value with the words it was read from;
+# a value the person rejected lives only in its claim (see ex:claim-linkedin-acme-apm-startDate).
+
+ex:claim-cred-bsc-issuedOn a cos:Claim ; cos:claimAbout ex:cred-bsc ; cos:claimProperty cos:issuedOn ;
+    cos:claimedValue "2018-05-19"^^xsd:date ; cos:derivedFrom ex:src-diplomas ;
+    cos:quotedText "19 May 2018" ; cos:locator "Education, BSc Economics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-cred-bsc-ofQualification a cos:Claim ; cos:claimAbout ex:cred-bsc ; cos:claimProperty cos:ofQualification ;
+    cos:claimedResource ex:q-bsc-econ ; cos:derivedFrom ex:src-diplomas ;
+    cos:quotedText "BSc Economics" ; cos:locator "Education, BSc Economics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-cred-cpo-issuedOn a cos:Claim ; cos:claimAbout ex:cred-cpo ; cos:claimProperty cos:issuedOn ;
+    cos:claimedValue "2025-02-15"^^xsd:date ; cos:derivedFrom ex:src-cpo-certificate ;
+    cos:quotedText "15 Feb 2025" ; cos:locator "Education, Certified Product Owner" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-cred-cpo-ofQualification a cos:Claim ; cos:claimAbout ex:cred-cpo ; cos:claimProperty cos:ofQualification ;
+    cos:claimedResource ex:q-cpo ; cos:derivedFrom ex:src-cpo-certificate ;
+    cos:quotedText "Certified Product Owner" ; cos:locator "Education, Certified Product Owner" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-cred-mba-issuedOn a cos:Claim ; cos:claimAbout ex:cred-mba ; cos:claimProperty cos:issuedOn ;
+    cos:claimedValue "2023-06-16"^^xsd:date ; cos:derivedFrom ex:src-diplomas ;
+    cos:quotedText "16 Jun 2023" ; cos:locator "Education, Master of Business Administration" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-cred-mba-ofQualification a cos:Claim ; cos:claimAbout ex:cred-mba ; cos:claimProperty cos:ofQualification ;
+    cos:claimedResource ex:q-mba ; cos:derivedFrom ex:src-diplomas ;
+    cos:quotedText "Master of Business Administration" ; cos:locator "Education, Master of Business Administration" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-onboarding-conversion-startDate a cos:Claim ; cos:claimAbout ex:metric-onboarding-conversion ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2023-09-04"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "4 Sep 2023" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-onboarding-conversion-endDate a cos:Claim ; cos:claimAbout ex:metric-onboarding-conversion ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2024-05-31"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "31 May 2024" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-onboarding-conversion-baselineValue a cos:Claim ; cos:claimAbout ex:metric-onboarding-conversion ; cos:claimProperty cos:baselineValue ;
+    cos:claimedValue "31.00"^^xsd:decimal ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "from 31% to 37% across 14 experiments" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-metric-onboarding-conversion-resultValue a cos:Claim ; cos:claimAbout ex:metric-onboarding-conversion ; cos:claimProperty cos:resultValue ;
+    cos:claimedValue "37.00"^^xsd:decimal ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "from 31% to 37% across 14 experiments" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-metric-pricing-arr-startDate a cos:Claim ; cos:claimAbout ex:metric-pricing-arr ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2025-06-01"^^xsd:date ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "1 Jun 2025" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-pricing-arr-endDate a cos:Claim ; cos:claimAbout ex:metric-pricing-arr ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2025-11-30"^^xsd:date ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "30 Nov 2025" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-pricing-arr-baselineValue a cos:Claim ; cos:claimAbout ex:metric-pricing-arr ; cos:claimProperty cos:baselineValue ;
+    cos:claimedValue "0.00"^^xsd:decimal ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "$2.4M ARR in two quarters" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-metric-pricing-arr-resultValue a cos:Claim ; cos:claimAbout ex:metric-pricing-arr ; cos:claimProperty cos:resultValue ;
+    cos:claimedValue "2400000.00"^^xsd:decimal ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "$2.4M ARR in two quarters" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-spm-nrr-startDate a cos:Claim ; cos:claimAbout ex:metric-spm-nrr ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2025-01-01"^^xsd:date ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "1 Jan 2025" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-spm-nrr-endDate a cos:Claim ; cos:claimAbout ex:metric-spm-nrr ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2025-12-31"^^xsd:date ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "31 Dec 2025" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-metric-spm-nrr-baselineValue a cos:Claim ; cos:claimAbout ex:metric-spm-nrr ; cos:claimProperty cos:baselineValue ;
+    cos:claimedValue "104.00"^^xsd:decimal ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "NRR went from about 104 to 109" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-metric-spm-nrr-resultValue a cos:Claim ; cos:claimAbout ex:metric-spm-nrr ; cos:claimProperty cos:resultValue ;
+    cos:claimedValue "109.00"^^xsd:decimal ; cos:derivedFrom ex:src-session-evidence ;
+    cos:quotedText "NRR went from about 104 to 109" ; cos:locator "Achievements" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-pos-acme-apm-startDate a cos:Claim ; cos:claimAbout ex:pos-acme-apm ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2020-06-15"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "15 Jun 2020" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-apm-endDate a cos:Claim ; cos:claimAbout ex:pos-acme-apm ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2021-12-31"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "31 Dec 2021" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-apm-jobTitle a cos:Claim ; cos:claimAbout ex:pos-acme-apm ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Associate Product Manager" ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Associate Product Manager" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-apm-atOrganization a cos:Claim ; cos:claimAbout ex:pos-acme-apm ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:acme ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Acme Analytics" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-pm-startDate a cos:Claim ; cos:claimAbout ex:pos-acme-pm ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2022-01-01"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "1 Jan 2022" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-pm-endDate a cos:Claim ; cos:claimAbout ex:pos-acme-pm ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2023-02-24"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "24 Feb 2023" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-pm-jobTitle a cos:Claim ; cos:claimAbout ex:pos-acme-pm ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Product Manager, Dashboards" ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Product Manager, Dashboards" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-acme-pm-atOrganization a cos:Claim ; cos:claimAbout ex:pos-acme-pm ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:acme ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Acme Analytics" ; cos:locator "Experience, Acme Analytics" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-brightpath-ba-startDate a cos:Claim ; cos:claimAbout ex:pos-brightpath-ba ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2018-07-01"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Jul 2018" ; cos:locator "Experience, Brightpath Consulting" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-brightpath-ba-endDate a cos:Claim ; cos:claimAbout ex:pos-brightpath-ba ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2020-05-31"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "May 2020" ; cos:locator "Experience, Brightpath Consulting" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-brightpath-ba-jobTitle a cos:Claim ; cos:claimAbout ex:pos-brightpath-ba ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Business Analyst" ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Business Analyst" ; cos:locator "Experience, Brightpath Consulting" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-brightpath-ba-atOrganization a cos:Claim ; cos:claimAbout ex:pos-brightpath-ba ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:brightpath ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Brightpath Consulting" ; cos:locator "Experience, Brightpath Consulting" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-pm-startDate a cos:Claim ; cos:claimAbout ex:pos-northwind-pm ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2023-03-13"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "13 Mar 2023" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-pm-endDate a cos:Claim ; cos:claimAbout ex:pos-northwind-pm ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2024-12-31"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "31 Dec 2024" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-pm-jobTitle a cos:Claim ; cos:claimAbout ex:pos-northwind-pm ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Product Manager, Growth" ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Product Manager, Growth" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-pm-atOrganization a cos:Claim ; cos:claimAbout ex:pos-northwind-pm ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:northwind ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Northwind Labs" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-spm-startDate a cos:Claim ; cos:claimAbout ex:pos-northwind-spm ; cos:claimProperty cos:startDate ;
+    cos:claimedValue "2025-01-01"^^xsd:date ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "1 Jan 2025" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-spm-jobTitle a cos:Claim ; cos:claimAbout ex:pos-northwind-spm ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Senior Product Manager, Monetization" ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Senior Product Manager, Monetization" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-northwind-spm-officialJobTitle a cos:Claim ; cos:claimAbout ex:pos-northwind-spm ; cos:claimProperty cos:officialJobTitle ;
+    cos:claimedValue "Product Manager III" ; cos:derivedFrom ex:src-pay-northwind ;
+    cos:quotedText "Product Manager III" ; cos:locator "Compensation statement, title" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-pos-northwind-spm-atOrganization a cos:Claim ; cos:claimAbout ex:pos-northwind-spm ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:northwind ; cos:derivedFrom ex:src-resume-2026 ;
+    cos:quotedText "Northwind Labs" ; cos:locator "Experience, Northwind Labs" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Confirmed ; cos:confirmedOn "2026-11-24"^^xsd:date .
+ex:claim-pos-quill-contract-endDate a cos:Claim ; cos:claimAbout ex:pos-quill-contract ; cos:claimProperty cos:endDate ;
+    cos:claimedValue "2018-12-31"^^xsd:date ; cos:derivedFrom ex:src-cv-2019 ;
+    cos:quotedText "2018" ; cos:locator "Experience, Quill Retail" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-pos-quill-contract-jobTitle a cos:Claim ; cos:claimAbout ex:pos-quill-contract ; cos:claimProperty cos:jobTitle ;
+    cos:claimedValue "Contract Product Analyst" ; cos:derivedFrom ex:src-cv-2019 ;
+    cos:quotedText "Contract Product Analyst" ; cos:locator "Experience, Quill Retail" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-pos-quill-contract-atOrganization a cos:Claim ; cos:claimAbout ex:pos-quill-contract ; cos:claimProperty cos:atOrganization ;
+    cos:claimedResource ex:quill ; cos:derivedFrom ex:src-cv-2019 ;
+    cos:quotedText "Quill Retail" ; cos:locator "Experience, Quill Retail" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .
+ex:claim-pos-quill-contract-employerOfRecord a cos:Claim ; cos:claimAbout ex:pos-quill-contract ; cos:claimProperty cos:employerOfRecord ;
+    cos:claimedResource ex:talentbridge ; cos:derivedFrom ex:src-cv-2019 ;
+    cos:quotedText "TalentBridge Search" ; cos:locator "Experience, Quill Retail" ;
+    cos:claimOrigin cos:ClaimOrigin_OwnDocument ; cos:reviewState cos:ReviewState_Unreviewed .

@@ -1,0 +1,3 @@
+t2-field-changer   pass=True turns=129 $4.387503799999999 802s
+t3-returner        pass=True turns=118 $3.772834000000002 708s
+Results: /Users/kumar/Claude Workspace/CareerOS/plugin/careeros/tests/trials/results/20261125-234414  (session folders in /var/folders/w6/nk3rtrbd677fr_b51cb7r4fh0000gn/T/careeros-trials-me3qw1rf)

@@ -1,0 +1,28 @@
+{
+ "person": "Grace Kim",
+ "files": [
+  "resume.txt"
+ ],
+ "positions": [
+  {
+   "org": "Meadow Foods",
+   "title": "Regional Sales Manager",
+   "start": "2022-05",
+   "end": null
+  },
+  {
+   "org": "Meadow Foods",
+   "title": "Sales Representative",
+   "start": "2018-03",
+   "end": "2022-04"
+  }
+ ],
+ "orgs": 1,
+ "questions_affect": [],
+ "questions_mention": [],
+ "credentials": [],
+ "official_title": {},
+ "employer_of_record": {},
+ "min_skills": 0,
+ "idempotent": false
+}
