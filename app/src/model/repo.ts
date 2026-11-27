@@ -56,6 +56,12 @@ export function createRepo(store: Runtime['store']): Repo {
     async removeSource(sourceId) {
       for (const r of await records.all()) if (r.prov.sourceId === sourceId) await records.remove(r.id)
       await sources.remove(sourceId)
+      // The LinkedIn text kept for edits goes with the source it was read from.
+      const snap = await store.get<{ sourceId?: string }>('meta', 'linkedin')
+      if (snap && snap.sourceId === sourceId) {
+        await store.remove('meta', 'linkedin')
+        await store.remove('meta', 'linkedinEdits')
+      }
     },
     async latestFit(targetId) {
       const mine = (await fitReads.all()).filter((f) => f.targetId === targetId)

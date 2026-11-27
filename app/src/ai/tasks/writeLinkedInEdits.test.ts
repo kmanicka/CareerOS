@@ -197,4 +197,24 @@ describe('writeLinkedInEdits check', () => {
     const out = run({ edits: [{ field: 'headline', proposed: 'Senior Product Manager at Globex', restsOn: ['rec_pos_senior'] }] })
     expect(out.dropped).toBe(1)
   })
+  it.each([
+    ['about', 'I led pricing work. Director of product.', 'rec_ach_pricing'],
+    ['about', 'Founder.', 'rec_ach_pricing'],
+    ['about', 'Chief of staff.', 'rec_ach_pricing'],
+    ['about', 'Head of growth.', 'rec_ach_pricing'],
+    ['about', 'Vice president.', 'rec_ach_pricing'],
+    ['about', 'I am a director of pricing work.', 'rec_ach_pricing'],
+    ['position:rec_pos_senior', '• Led the migration to usage-based pricing\n• Director of pricing\n• Founder', 'rec_ach_pricing'],
+    ['headline', 'Senior Product Manager | founder', 'rec_pos_senior'],
+    ['headline', 'Senior Product Manager | Director', 'rec_pos_senior']
+  ])('drops an unsupported title: %s %s', (field, proposed, on) => {
+    gone(one({ field, proposed, restsOn: [on] }))
+  })
+  it('keeps a title the position record has', () => {
+    expect(one({ field: 'headline', proposed: 'Senior Product Manager at Northwind Labs', restsOn: ['rec_pos_senior'] }).edits).toHaveLength(1)
+  })
+  it('keeps the words managed and management', () => {
+    expect(one({ field: 'about', proposed: 'Managed the pricing roadmap.' }).edits).toHaveLength(1)
+    expect(one({ field: 'about', proposed: 'Management of pricing launches.' }).edits).toHaveLength(1)
+  })
 })

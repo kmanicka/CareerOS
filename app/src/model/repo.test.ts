@@ -82,6 +82,20 @@ describe('repo operations', () => {
     expect((await repo.records.all()).map((r) => r.id)).toEqual(['k2'])
   })
 
+  it('removeSource also removes the LinkedIn snapshot and edits when they came from that source, and only then', async () => {
+    const repo = mk()
+    await repo.sources.put(src('s1'))
+    await repo.sources.put(src('s2'))
+    await repo.meta.put('linkedin', { sourceId: 's1', headline: 'h' })
+    await repo.meta.put('linkedinEdits', { edits: [] })
+    await repo.removeSource('s2')
+    expect(await repo.meta.get('linkedin')).not.toBeNull()
+    expect(await repo.meta.get('linkedinEdits')).not.toBeNull()
+    await repo.removeSource('s1')
+    expect(await repo.meta.get('linkedin')).toBeNull()
+    expect(await repo.meta.get('linkedinEdits')).toBeNull()
+  })
+
   it('latestFit returns the newest for that target', async () => {
     const repo = mk()
     await repo.fitReads.put(fit('f1', 't1', '2026-01-01T00:00:00.000Z'))

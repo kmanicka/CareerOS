@@ -1,6 +1,6 @@
 {
   "lines": [
-    { "section": "summary", "text": "Product manager who moved customers to usage-based pricing and raised self-serve conversion.", "restsOn": ["rec_ach_pricing", "rec_ach_conv"] },
+    { "section": "summary", "text": "Product manager who moved customers to usage-based pricing and raised self-serve conversion.", "restsOn": ["rec_ach_pricing", "rec_ach_conv", "rec_pos_senior"] },
     { "section": "experience", "positionId": "rec_pos_senior", "text": "Led the migration to usage-based pricing and added $2.4M ARR in two quarters.", "restsOn": ["rec_ach_pricing"] },
     { "section": "experience", "positionId": "rec_pos_growth", "text": "Raised trial-to-active conversion from 31% to 37% across 14 experiments in the self-serve onboarding redesign.", "restsOn": ["rec_ach_conv"] },
     { "section": "experience", "positionId": "rec_pos_dash", "text": "Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.", "restsOn": ["rec_ach_dash"] },

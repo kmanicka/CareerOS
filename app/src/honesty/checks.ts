@@ -165,6 +165,20 @@ export function numberWordsIn(text: string): string[] {
   return [...plain(text).matchAll(NUMBER_WORDS)].map((m) => m[1].toLowerCase())
 }
 
+// Titles and seniority. Each is checked wherever it stands in a line, in any case, against the wording of the records the line rests on:
+// being an ordinary word, or a skill's name, never makes one safe. A plural counts as the same word; "managed" and "management" are not role words.
+const ROLE_WORDS = new Set(['director', 'founder', 'cofounder', 'chief', 'president', 'principal', 'manager', 'executive', 'officer'])
+const roleForm = (w: string) => (w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
+function rolesIn(words: string[]): string[] {
+  const out: string[] = []
+  words.forEach((w, i) => {
+    const f = roleForm(w)
+    if (ROLE_WORDS.has(f)) out.push(f)
+    else if (w === 'head' && words[i + 1] === 'of') out.push('head of')
+  })
+  return out
+}
+
 export type LineContext = {
   /** Names of the person's skills that are not rejected: a skill may be named in any line. */
   skills?: string[]
@@ -201,6 +215,10 @@ export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, R
   ])
   const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
   if (unknown) return { ok: false, problem: 'term-not-in-records', term: unknown }
+  const owned = [...recs, ...(context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? [r] : [] })]
+  const ownRoles = new Set(owned.flatMap((r) => rolesIn(wordsOf(recordText(r)))))
+  const role = rolesIn(wordsOf(line.text)).find((w) => !ownRoles.has(w))
+  if (role) return { ok: false, problem: 'term-not-in-records', term: role }
   return { ok: true, needsConfirm: recs.some((r) => r.prov.review === 'unreviewed') }
 }
 

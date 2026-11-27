@@ -265,7 +265,7 @@ describe('writeResume check: made-up facts without digits', () => {
   it('keeps what the records and skills hold', () => {
     expect(only([exp('Led B2B pricing at Northwind Labs.')]).lines).toHaveLength(0) // B2B is nowhere
     expect(only([exp('Led pricing at Northwind Labs and moved plans in March.')]).lines).toHaveLength(1)
-    expect(only([{ section: 'summary', text: 'Product manager in Austin, TX with SQL.', restsOn: ['rec_person'] }]).lines).toHaveLength(1)
+    expect(only([{ section: 'summary', text: 'Product manager in Austin, TX with SQL.', restsOn: ['rec_person', 'rec_pos_senior'] }]).lines).toHaveLength(1)
   })
   it('drops a line that writes the posting\'s wording onto an achievement that does not have it', () => {
     // The Acme job asks for payments software; the achievement says only pricing.

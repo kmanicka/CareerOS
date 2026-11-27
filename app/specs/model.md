@@ -18,12 +18,14 @@ Plain-words behaviour for the cases the tests cover.
 ## Removing a source
 - Given two sources, each with records, when one source is removed, then it and its records go, and the other source and its records stay.
 
+- Given a LinkedIn snapshot (meta `linkedin`) and written edits (meta `linkedinEdits`), when the source named by the snapshot's sourceId is removed, then both go; when a different source is removed, both stay.
+
 ## Latest fit
 - Given several fit reads for one target, when the latest is asked for, then the one with the newest createdAt is returned; reads for other targets are ignored.
 - Given none, then null.
 
 ## Wipe
-- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null.
+- Given data in every collection and a direction, when wiped, then every collection is empty and direction is null; the LinkedIn snapshot and edits are removed too.
 
 ## Backup
 - Given data in every collection, when exported and imported into an empty repo, then all data is equal, and the file says app careeros, schema 1, and an ISO exportedAt.
@@ -33,3 +35,4 @@ Plain-words behaviour for the cases the tests cover.
 - Given text that is not JSON, then the result is bad-json and nothing changes.
 - Given a CareerOS file whose contents do not fit the model, then the result is bad-json and nothing changes.
 - Given unknown extra fields, they are dropped, not an error.
+- Given a LinkedIn snapshot and written edits, when exported and imported, then both are restored (they are optional top-level fields `linkedin` and `linkedinEdits`, validated on import; schema stays 1). A backup without them restores as before and leaves none. A snapshot or edits that do not fit the model make the result bad-json and nothing changes.

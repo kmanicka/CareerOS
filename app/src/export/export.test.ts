@@ -12,7 +12,7 @@ const L = (id: string, section: ResumeLine['section'], text: string, restsOn: st
   ({ id, section, text, restsOn, needsConfirm: false, ...(positionId ? { positionId } : {}) })
 
 const LINES: ResumeLine[] = [
-  L('l1', 'summary', 'Product manager who moved customers to usage-based pricing.', ['rec_ach_pricing']),
+  L('l1', 'summary', 'Product manager who moved customers to usage-based pricing.', ['rec_ach_pricing', 'rec_pos_senior']),
   L('l2', 'experience', 'Led the migration to usage-based pricing and added $2.4M ARR in two quarters.', ['rec_ach_pricing'], 'rec_pos_senior'),
   L('l3', 'experience', 'Raised trial-to-active conversion from 31% to 37% across 14 experiments.', ['rec_ach_conv'], 'rec_pos_growth'),
   L('l4', 'experience', 'Shipped self-serve dashboards and cut analyst ticket volume by 40%.', ['rec_ach_dash'], 'rec_pos_dash'),

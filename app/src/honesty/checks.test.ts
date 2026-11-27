@@ -382,8 +382,8 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
 
   const OPENERS = [
     'Oversaw', 'Rebuilt', 'Rose', 'Became', 'Was', 'Left', 'Twice', 'Per', 'Via', 'Into', 'Upon', 'Under', 'Beyond', 'Several', 'Multiple',
-    'Various', 'Top', 'New', 'Strong', 'Deep', 'Sole', 'Single', 'Full', 'Early', 'Highly', 'Proven', 'Accountable', 'Strategic', 'Principal',
-    'Staff', 'Director', 'Manager', 'Founder', 'Owner', 'Consultant', 'Specialist', 'Associate', 'Engineer', 'Analyst', 'Intern', 'Expert',
+    'Various', 'Top', 'New', 'Strong', 'Deep', 'Sole', 'Single', 'Full', 'Early', 'Highly', 'Proven', 'Accountable', 'Strategic',
+    'Staff', 'Owner', 'Consultant', 'Specialist', 'Associate', 'Engineer', 'Analyst', 'Intern', 'Expert',
     'Focus', 'Responsibility', 'Responsibilities', 'Duties', 'Tasks', 'Ownership', 'Leadership', 'Management', 'Oversight', 'Delivery',
     'Development', 'Creation', 'Rollout', 'Migration', 'Implementation',
     'Co-led', 'Co-founded', 'Cross-functional', 'Cross-sold', 'Full-stack', 'Early-stage', 'Hands-on', 'Data-driven', 'Self-served',
@@ -402,5 +402,50 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
   })
   it('still checks capitalised words elsewhere in a sentence', () => {
     expect(run('Led pricing with Managed Services')).toMatchObject({ term: 'Managed' })
+  })
+})
+
+describe('role words', () => {
+  const rec = (id: string, over: Record<string, unknown>) => ({ id, prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 't', ...over }) as never
+  const ach = rec('a', { kind: 'achievement', text: 'Led pricing work', numbers: [] })
+  const pos = rec('p', { kind: 'position', organization: 'Northwind Labs', title: 'Senior Product Manager' })
+  const founder = rec('f', { kind: 'position', organization: 'Northwind Labs', title: 'Founder' })
+  const skill = rec('k', { kind: 'skill', name: 'Director' })
+  const person = rec('n', { kind: 'person', name: 'Jordan Rivera', headline: 'Head of Growth' })
+  const map = (...rs: never[]) => new Map(rs.map((r: any) => [r.id, r]))
+  const ctx = (extra: string[] = []) => ({ skills: ['Director'], personName: 'Jordan Rivera', extraIds: extra })
+  const bad = (text: string, on = ['a'], extra: string[] = []) => {
+    const r = checkLine({ text, restsOn: on }, map(ach, pos, founder, skill, person), ctx(extra))
+    expect(r.ok, text).toBe(false)
+    if (!r.ok) expect(r.problem).toBe('term-not-in-records')
+    return r
+  }
+  const good = (text: string, on = ['a'], extra: string[] = []) =>
+    expect(checkLine({ text, restsOn: on }, map(ach, pos, founder, skill, person), ctx(extra)).ok, text).toBe(true)
+
+  it.each([
+    'I led pricing work. Director of product.', 'Founder.', 'Chief of staff.', 'Head of growth.', 'Vice president.',
+    'I am a director of pricing work.', 'Led pricing work as co-founder.', 'Led pricing work as cofounder', 'Led pricing work as principal', 'Executive sponsor of pricing work',
+    'Led pricing work as chief officer', 'Directors of pricing work'
+  ])('refuses %s when no record has the title', (t) => { bad(t) })
+  it('names the role word', () => {
+    const r = bad('Founder.')
+    expect(!r.ok && r.term).toBe('founder')
+  })
+  it('is not satisfied by a skill or the person name', () => { bad('Led pricing work as a director') })
+  it('is satisfied by the title in a record the line rests on, in any case', () => {
+    good('Senior Product Manager at Northwind Labs', ['p'])
+    good('senior product manager', ['p'])
+    good('Founder', ['f'])
+    good('Led pricing work as a manager', ['a'], ['p'])
+    good('Head of Growth', ['n'])
+  })
+  it('does not count managed, managing, management or other words', () => {
+    good('Managed the pricing roadmap.')
+    good('Management of pricing launches.')
+  })
+  it('needs "head of" together', () => {
+    good('Led pricing work to head off risk')
+    bad('Head of pricing work')
   })
 })

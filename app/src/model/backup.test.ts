@@ -84,4 +84,33 @@ describe('backup', () => {
     expect(await importBackup(b, JSON.stringify(o))).toEqual({ ok: true })
     expect(await b.sources.all()).toEqual(await a.sources.all())
   })
+
+  it('round-trips the LinkedIn snapshot and edits', async () => {
+    const a = await seeded()
+    const snap = { headline: 'h', about: 'a', positions: [{ recordId: 'p1', title: 't', organization: 'o', description: 'd' }], takenAt: T, sourceId: 's1' }
+    const edits = { edits: [{ field: 'headline', proposed: 'x', restsOn: ['p1'] }], createdAt: T, takenAt: T }
+    await a.meta.put('linkedin', snap)
+    await a.meta.put('linkedinEdits', edits)
+    const json = await exportBackup(a)
+    expect(JSON.parse(json)).toMatchObject({ linkedin: snap, linkedinEdits: edits })
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, json)).toEqual({ ok: true })
+    expect(await b.meta.get('linkedin')).toEqual(snap)
+    expect(await b.meta.get('linkedinEdits')).toEqual(edits)
+  })
+  it('restores an older backup without them, and the wipe clears what was there', async () => {
+    const a = await seeded()
+    const old = JSON.parse(await exportBackup(a))
+    expect(old.linkedin).toBeUndefined()
+    const b = createRepo(localRuntime().store)
+    await b.meta.put('linkedin', { headline: 'old' })
+    expect(await importBackup(b, JSON.stringify(old))).toEqual({ ok: true })
+    expect(await b.meta.get('linkedin')).toBeNull()
+  })
+  it('refuses a backup whose LinkedIn snapshot does not fit', async () => {
+    const a = await seeded()
+    const bad = { ...JSON.parse(await exportBackup(a)), linkedin: { headline: 5 } }
+    const b = createRepo(localRuntime().store)
+    expect(await importBackup(b, JSON.stringify(bad))).toEqual({ ok: false, reason: 'bad-json' })
+  })
 })

@@ -234,6 +234,15 @@ describe('the resume panel', () => {
       expect(line).toMatchObject({ section: 'experience', positionId: 'rec_pos_growth', restsOn: ['rec_ach_conv'] })
       expect((await repo.resumes.all())).toHaveLength(1) // in place, not a new version
     })
+    it('refuses a title the profile lacks, naming it in lower case', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      const row = lineItem(/Raised trial-to-active/)
+      await edit(row, 'Raised trial-to-active conversion from 31% to 37% as director.')
+      expect(await within(row).findByText('"director" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+      expect((await latest(repo)).lines.some((l) => /director/.test(l.text))).toBe(false)
+    })
     it('does not save a number the profile lacks, says so in words, and keeps the editor open', async () => {
       const { mount, repo } = await setup()
       mount()

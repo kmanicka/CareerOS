@@ -3,6 +3,8 @@ import { BackupSchema } from './schemas'
 import { SCHEMA_VERSION } from './types'
 
 export async function exportBackup(repo: Repo): Promise<string> {
+  const snap = await repo.meta.get('linkedin')
+  const edits = await repo.meta.get('linkedinEdits')
   return JSON.stringify({
     app: 'careeros',
     schema: SCHEMA_VERSION,
@@ -12,7 +14,9 @@ export async function exportBackup(repo: Repo): Promise<string> {
     targets: await repo.targets.all(),
     fitReads: await repo.fitReads.all(),
     resumes: await repo.resumes.all(),
-    direction: await repo.direction()
+    direction: await repo.direction(),
+    ...(snap ? { linkedin: snap } : {}),
+    ...(edits ? { linkedinEdits: edits } : {})
   })
 }
 
@@ -41,5 +45,7 @@ export async function importBackup(
   for (const x of d.fitReads) await repo.fitReads.put(x)
   for (const x of d.resumes) await repo.resumes.put(x)
   if (d.direction) await repo.setDirection(d.direction)
+  if (d.linkedin) await repo.meta.put('linkedin', d.linkedin)
+  if (d.linkedinEdits) await repo.meta.put('linkedinEdits', d.linkedinEdits)
   return { ok: true }
 }

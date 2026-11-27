@@ -50,6 +50,16 @@ export const ResumeDocSchema = z.object({ id: str, targetId: str, lines: z.array
 
 export const DirectionSchema = z.object({ wants: str, limits: str, skipped: z.boolean() })
 
+export const LinkedInSnapshotSchema = z.object({
+  headline: str, about: str,
+  positions: z.array(z.object({ recordId: str.optional(), title: str, organization: str, description: str })),
+  takenAt: str, sourceId: str
+})
+export const LinkedInEditsSchema = z.object({
+  edits: z.array(z.object({ field: str, proposed: str, restsOn: z.array(str) })),
+  createdAt: str, takenAt: str
+})
+
 export const BackupSchema = z.object({
   app: z.literal('careeros'),
   schema: z.literal(1),
@@ -59,5 +69,7 @@ export const BackupSchema = z.object({
   targets: z.array(TargetSchema),
   fitReads: z.array(FitReadSchema),
   resumes: z.array(ResumeDocSchema),
-  direction: DirectionSchema.nullable()
+  direction: DirectionSchema.nullable(),
+  linkedin: LinkedInSnapshotSchema.optional(),
+  linkedinEdits: LinkedInEditsSchema.optional()
 })
