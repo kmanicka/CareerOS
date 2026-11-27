@@ -8,7 +8,7 @@ CareerOS is free and open source. It is for professionals in a career transition
 
 ## Three promises
 
-1. **It never invents a fact.** Every line about you comes from your own words, and you confirm it first.
+1. **It never invents a fact.** Every fact shows the words it came from, and nothing is treated as confirmed until you say so.
 2. **It tells you when to skip a job.** You get a plain answer and the reason, not a flattering number.
 3. **Your data stays in your Claude account.** There is no CareerOS server and no tracking.
 
@@ -25,7 +25,7 @@ Use the Claude desktop app if you want CareerOS to read job links and your Linke
 
 ## What it does
 
-- **Builds your profile** from a resume file (PDF, Word or text), pasted text, links, or a read-only import of your own LinkedIn profile. Each fact is shown with the exact words it came from. It waits for you to confirm or reject it.
+- **Builds your profile** from a resume file (PDF, Word or text), pasted text, links, or a read-only import of your own LinkedIn profile. Each fact is shown with the exact words it came from. You can confirm or reject each one.
 - **Reads a job** from a link or pasted text, then gives a fit read in words: Apply, Apply with a referral, or Skip this one. It gives the reason and at most three gaps. It never gives a score.
 - **Keeps a ranked list** of your jobs. Each has one of four tiers, a reason, one next step and a status.
 - **Writes a tailored resume.** Code checks every line against your profile before you can download it as Word or PDF.

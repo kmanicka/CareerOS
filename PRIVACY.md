@@ -4,7 +4,7 @@ CareerOS is built to keep what you tell it in your own hands. This note says wha
 
 ## What is stored, and where
 
-Everything you add is stored in your own Claude account, in the private storage of your CareerOS page. That means your profile, the jobs you add, your resumes and your notes. The CareerOS page is private to you.
+Everything you add is stored in your own Claude account, in storage that belongs to the CareerOS page. That means your profile, the jobs you add, your resumes and your notes.
 
 The people who made CareerOS do not receive any of it. There is no CareerOS server and no CareerOS account.
 
@@ -31,11 +31,11 @@ CareerOS checks every resume line in code against your profile. These checks are
 ## Export and delete
 
 - **Export:** open Settings in CareerOS and choose "Export backup". It saves one file with everything you added. "Restore backup" puts it back.
-- **Delete:** in Settings, type DELETE and choose "Delete everything". This removes all your data from the CareerOS page.
+- **Delete:** in Settings, type DELETE and choose "Delete everything". This removes all your data. If it says not everything was deleted, press it again.
 
 ## Remove CareerOS
 
-Export a backup first if you want to keep your data. Then delete everything as above, delete the CareerOS page in your Claude account, and remove the plugin from Claude. Deleting the page deletes the data stored in it.
+Export a backup first if you want to keep your data. Then use Settings, Delete everything, as above. After that you can remove the CareerOS page from your Claude account and remove the plugin from Claude.
 
 ## Feedback sent through GitHub
 

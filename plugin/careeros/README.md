@@ -25,9 +25,9 @@ You get the same link and your data is still there. You can also ask "is CareerO
 
 ## Where your data lives
 
-Everything you put into CareerOS is stored in your own Claude account, in the private storage of your CareerOS page. It is not sent to the people who made CareerOS. Claude will not read it back or summarise it in chat unless you ask.
+Everything you put into CareerOS is stored in your own Claude account, in storage that belongs to the CareerOS page. It is not sent to the people who made CareerOS. Claude will not read it back or summarise it in chat unless you ask.
 
-Before you ever delete the CareerOS page, export a backup from Settings in CareerOS. Deleting the page deletes your data.
+To remove your data, open Settings in CareerOS and choose Delete everything. If it says not everything was deleted, press it again. After that you can remove the CareerOS page from your Claude account. Export a backup first if you want to keep your data.
 
 ## Get help
 
