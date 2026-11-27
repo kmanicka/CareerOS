@@ -34,7 +34,7 @@ features/<name>/
   <name>.ts         pure logic, unit-tested without React
   copy.ts           every user-facing string the feature shows
   <name>.css        styles, using only tokens from ui/tokens.css (npm run lint checks for raw colours)
-  <name>.test.tsx   behaviour tests through the screen
+  <name>.test.tsx   behaviour tests through the screen; over 400 lines, split by behaviour (<name>.<behaviour>.test.tsx)
 ```
 
 A store's state extends `AsyncSlice` from `state/async.ts` and starts from `asyncSlice(set)`, and its actions run through `withLoad`, `runSave` or `runClaude`, which set `busy`, `saveError`, `loadError` and `notice` the same way in every store. The store passes in its own words (`SAVE_FAILED`, `aiNotice`), so `state/` holds no copy.
@@ -75,7 +75,7 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 | Copy below `features/` (Claude errors, page length, domain labels) | stays in its own layer, listed at the top of `features/messages.ts`; `npm run lint` (`scripts/check-copy.mjs`) fails on inline copy of 4 or more words in a feature component |
 | Size and count limits | `ai/size.ts` (prompt and source sizes), `runtime/limits.ts` (store limits) |
 | Domain helpers used by more than one feature | `domain/` |
-| Test data and builders | `src/test/` (`builders.ts`, `fixtures/`). Never imported by production code. |
+| Test data and builders | `src/test/`: `builders.ts` (`aRecord`, `aTarget`, `aSource`, `fakeRuntime`, `seededRepo`), `render.tsx` (`renderWithStore`), `fixtures/`, and `screens/` for the setup that several test files of one screen share. Never imported by production code. |
 | Component gallery | `ui/Gallery.tsx`, loaded only in development |
 | Design tokens | `ui/tokens.css` |
 | Component styles | next to the component in `ui/` (for example `Drawer.css`), imported by it; `ui/base.css` holds the reset and layout helpers |
@@ -85,4 +85,4 @@ The checks that keep a resume true live in `honesty/`. `checkLine` in `honesty/c
 
 - `npm run dev` runs the app with the local runtime and seed data.
 - `npm run build:artifact` builds the release: `release/app.js`, `release/app.css`, `release/release.html`, and the personal page `plugin/careeros/app/careeros.html`. These are committed because the plugin and release publishing read them. Never edit them by hand.
-- CI (CircleCI) runs the checks, type check, build and lint, plus unit tests. Branches run only the tests their change affects. `main` runs all of them.
+- CI (CircleCI) runs the checks, type check, build and lint, plus unit tests. Branches run only the tests their change affects. `main` runs all of them. A third job, `e2e`, runs `npm run e2e` on every branch in the Playwright Docker image that matches `@playwright/test`; `e2e:release` stays out of CI because it needs the network.
