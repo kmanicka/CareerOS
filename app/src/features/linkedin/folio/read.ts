@@ -23,9 +23,10 @@ import {
 import { pageBody } from '../../../ingest/pageText'
 import { TextIndex, pageUrl, parseTree, subtree, type TreeNode } from './tree'
 import { emptyProfile, type FolioProfile, type ListSection } from './types'
+import { LIST_TIMED_OUT, PROFILE_NOT_OPENED, READING_SECTION, SIGN_IN_MESSAGE, STOPPED } from '../copy'
+import { READING_LINKEDIN } from '../../messages'
 
 export const BASE = 'https://www.linkedin.com'
-export const SIGN_IN_MESSAGE = "Sign in to LinkedIn in the Claude app's browser, then try again."
 
 export class SignInError extends Error {
   constructor() {
@@ -42,7 +43,7 @@ export class ReadError extends Error {
 }
 export class Stopped extends Error {
   constructor() {
-    super('Stopped.')
+    super(STOPPED)
     this.name = 'Stopped'
   }
 }
@@ -57,12 +58,6 @@ export interface ReadOptions {
 
 const WALL_URL = /\/(login|authwall|checkpoint|uas\/login|signup)/
 const SECTIONS: ListSection[] = ['experience', 'education', 'skills', 'certifications']
-const LABEL: Record<ListSection, string> = {
-  experience: 'Reading experience…',
-  education: 'Reading education…',
-  skills: 'Reading skills…',
-  certifications: 'Reading licenses and certifications…'
-}
 const SKILL_LINK = /\/details\/skills\/edit\/forms\/(\d+)/
 
 export function humanPause(signal?: AbortSignal): Promise<void> {
@@ -108,12 +103,12 @@ export async function readProfile(
 
   const warnings: string[] = []
   const url = `${BASE}/in/${encodeURIComponent(vanity)}/`
-  say('Reading your LinkedIn profile…')
+  say(READING_LINKEDIN)
   const page = await paced(() => rt.browser.readPage(url))
   if (isSignInWall(page.text)) throw new SignInError()
   const body = pageBody(page.text)
   if (!/\nContact info\n/i.test(body)) {
-    throw new ReadError("Couldn't open that LinkedIn profile. Check the link, then try again.")
+    throw new ReadError(PROFILE_NOT_OPENED)
   }
   const profile = emptyProfile(vanity, url)
   const top = parseTop(body)
@@ -123,7 +118,7 @@ export async function readProfile(
 
   for (const section of SECTIONS) {
     if (opts.signal?.aborted) throw new Stopped()
-    say(LABEL[section])
+    say(READING_SECTION[section])
     try {
       const items = await readSection(rt, vanity, section, paced)
       ;(profile as unknown as Record<string, unknown>)[section] = items
@@ -156,7 +151,7 @@ async function readSection(
     if (!/\/details\//.test(pageUrl(text)) && pageUrl(text)) return [] // sent elsewhere: nothing in this section
     if (/^(nothing to see for now|.{0,60} hasn.t added .{0,40})$/im.test(pageBody(text).slice(0, 1500))) return []
     if (attempt === 1) {
-      if (needsText) throw new Error("LinkedIn didn't show this list in time.")
+      if (needsText) throw new Error(LIST_TIMED_OUT)
       return []
     }
   }

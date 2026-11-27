@@ -11,16 +11,10 @@ import type { Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import type { FolioProfile } from './folio/types'
+import { NEED_LINKEDIN, NEED_TARGET } from './copy'
 
 // The person's current LinkedIn text, and the edits written for it. Nothing here reads or writes LinkedIn:
 // the snapshot is filled when an import finishes (or by pasting), and the edits are text for the person to copy.
-
-export const NEED_LINKEDIN = 'Import your LinkedIn profile first, or paste your current headline and About here.'
-export const NEED_TARGET = "Add a job you're aiming for first."
-export const CHANGED = 'Your LinkedIn text has changed since these were written.'
-export const FOOTNOTE = 'Applying these to LinkedIn for you is coming in an update.'
-export const GONE = 'Your profile no longer supports this. Write the edits again before using it.'
-export const COPY_FAILED = "Copy didn't work. Select the text and copy it yourself."
 
 export interface SnapshotPosition {
   recordId?: Id
