@@ -3,7 +3,9 @@ version: 2.1
 jobs:
   app:
     docker:
-      - image: cimg/node:24.22
+      # Node 25 or later: pdfjs-dist 6 reads PDFs with Uint8Array.prototype.toHex, which Node 24 lacks,
+      # so the PDF tests fail there. Browsers the app runs in have it.
+      - image: cimg/node:25.9
     resource_class: medium
     steps:
       - checkout
