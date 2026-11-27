@@ -8,7 +8,7 @@ import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
-import { TIER_HEADINGS } from './targetLogic'
+import { ADD_A_JOB, ADD_JOB, CLOSE, INTRO, JOBS, NO_JOBS, NO_JOBS_HINT, TIER_HEADINGS } from './copy'
 import { createTargetsStore } from './targetsStore'
 import './targets.css'
 import { SaveError } from '../SaveError'
@@ -37,22 +37,19 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   return (
     <main className="page targets">
       <div className="targets-head">
-        <h1>Jobs</h1>
+        <h1>{JOBS}</h1>
         {!open && (
           <Button ref={opener} variant="primary" aria-expanded={false} onClick={() => setAdding(true)}>
-            <Plus size={16} aria-hidden /> Add job
+            <Plus size={16} aria-hidden /> {ADD_JOB}
           </Button>
         )}
       </div>
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
-      <p className="lede">
-        Add the jobs you are aiming for, by link or by pasting the posting. Claude reads what each posting asks for. You
-        decide how much time each job gets, and what to do next.
-      </p>
+      <p className="lede">{INTRO}</p>
 
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {open && (
-        <section className="add-job" aria-label="Add a job">
+        <section className="add-job" aria-label={ADD_A_JOB}>
           <AddTarget
             busy={s.busy}
             reading={s.reading}
@@ -73,18 +70,14 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                   s.cancelDetails()
                 }}
               >
-                Close
+                {CLOSE}
               </Button>
             </div>
           )}
         </section>
       )}
 
-      {s.loaded && s.targets.length === 0 && (
-        <Empty title="No jobs yet">
-          Add a link or paste a posting above. Each job gets a tier, a reason, one next step and a status.
-        </Empty>
-      )}
+      {s.loaded && s.targets.length === 0 && <Empty title={NO_JOBS}>{NO_JOBS_HINT}</Empty>}
       {([1, 2, 3, 4] as const).map((tier) => {
         const rows = s.targets.filter((t) => t.tier === tier)
         return (

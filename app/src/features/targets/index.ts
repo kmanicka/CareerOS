@@ -6,8 +6,8 @@ export {
   normalizeUrl,
   removeTarget,
   sortTargets,
-  DUPLICATE,
   NeedsDetails,
   TargetError
 } from './targetLogic'
+export { DUPLICATE } from './copy'
 export { AddTarget } from './AddTarget'

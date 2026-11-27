@@ -9,8 +9,8 @@ import type { Source, Status, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { BROWSER_UNAVAILABLE, LINK_FAILED, POSTING_TOO_SHORT } from '../messages'
 import { LINK_NEEDS_APP, checkLink } from '../links'
+import { DUPLICATE, FIRST_STEP, PASTED_POSTING } from './copy'
 
-export const DUPLICATE = 'You already have this job'
 export const STATUSES: Status[] = [
   'To apply',
   'Applied',
@@ -21,12 +21,6 @@ export const STATUSES: Status[] = [
   'Withdrawn',
   'Skipped'
 ]
-export const TIER_HEADINGS: Record<Target['tier'], string> = {
-  1: '1 · Apply this week',
-  2: '2 · Next 2 weeks',
-  3: '3 · Opportunistic',
-  4: '4 · Deprioritize'
-}
 
 /** A reason to refuse the input, in words to show the person. Nothing was saved. */
 export class TargetError extends Error {}
@@ -81,7 +75,7 @@ export interface TargetInput {
  */
 export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Promise<Target> {
   let url: string | undefined
-  let host = 'Pasted posting'
+  let host = PASTED_POSTING
   if (input.url !== undefined) {
     const link = checkLink(input.url)
     if (!link.ok) throw new TargetError(link.text)
@@ -148,7 +142,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     tier: 3,
     tierSetBy: 'app',
     reason: '',
-    nextStep: 'Read the fit',
+    nextStep: FIRST_STEP,
     status: 'To apply',
     addedAt: source.addedAt
   }

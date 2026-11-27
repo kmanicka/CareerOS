@@ -2,15 +2,34 @@ import { useEffect, useState } from 'react'
 import { titleOf } from '../../domain/targets'
 import type { ReqTier, Target } from '../../model/types'
 import { Banner, Button, Entry, Field, Select, Tag } from '../../ui'
-import { STATUSES, TIER_HEADINGS, type TargetEdit } from './targetLogic'
+import { STATUSES, type TargetEdit } from './targetLogic'
+import {
+  CONTACT,
+  CONTACT_HINT,
+  KEEP,
+  KNOCKOUTS,
+  NEXT_STEP,
+  OPEN_POSTING,
+  POSTED_LONG_AGO,
+  REASON,
+  REMOVE,
+  REMOVE_ASK,
+  REQUIREMENTS,
+  STATUS,
+  TIER,
+  TIER_HEADINGS,
+  TIER_LABEL,
+  YES_REMOVE,
+  editJob,
+  keep,
+  nextStep,
+  openPosting,
+  posted,
+  removeJob,
+  yesRemove
+} from './copy'
 
 const DAY = 86_400_000
-const TIER_LABEL: Record<ReqTier, string> = {
-  gate: 'Must have',
-  core: 'Core',
-  listed: 'Listed',
-  boilerplate: 'Boilerplate'
-}
 const TIER_ORDER: ReqTier[] = ['gate', 'core', 'listed', 'boilerplate']
 const HEADINGS = ([1, 2, 3, 4] as const).map((t) => TIER_HEADINGS[t])
 
@@ -56,14 +75,14 @@ export function TargetRow({
     <Entry
       title={title}
       href={`#/targets/${encodeURIComponent(t.id)}`}
-      toggleLabel={`Edit ${title}`}
+      toggleLabel={editJob(title)}
       tags={<Tag>{t.status}</Tag>}
       meta={[
         t.reason ? <span key="r">{t.reason}</span> : null,
-        <span key="n">Next step: {t.nextStep}</span>,
+        <span key="n">{nextStep(t.nextStep)}</span>,
         old ? (
           <span key="p" className="dim">
-            Posted over 3 weeks ago
+            {POSTED_LONG_AGO}
           </span>
         ) : null
       ]}
@@ -71,7 +90,7 @@ export function TargetRow({
       <fieldset className="row-fields" disabled={saving}>
         <div className="grid">
           <Select
-            label="Tier"
+            label={TIER}
             value={TIER_HEADINGS[t.tier]}
             options={HEADINGS}
             onChange={(v) => {
@@ -80,7 +99,7 @@ export function TargetRow({
             }}
           />
           <Select
-            label="Status"
+            label={STATUS}
             value={t.status}
             options={STATUSES}
             onChange={(v) => {
@@ -88,21 +107,21 @@ export function TargetRow({
             }}
           />
           <div className="span2" onBlur={() => commit('reason')}>
-            <Field label="Reason" value={draft.reason} onChange={(v) => setDraft((d) => ({ ...d, reason: v }))} />
+            <Field label={REASON} value={draft.reason} onChange={(v) => setDraft((d) => ({ ...d, reason: v }))} />
           </div>
           <div className="span2" onBlur={() => commit('nextStep')}>
             <Field
-              label="Next step"
+              label={NEXT_STEP}
               value={draft.nextStep}
               onChange={(v) => setDraft((d) => ({ ...d, nextStep: v }))}
             />
           </div>
           <div className="span2" onBlur={() => commit('contact')}>
             <Field
-              label="Contact"
+              label={CONTACT}
               value={draft.contact}
               onChange={(v) => setDraft((d) => ({ ...d, contact: v }))}
-              hint="Someone you know there, or the recruiter."
+              hint={CONTACT_HINT}
             />
           </div>
         </div>
@@ -111,13 +130,13 @@ export function TargetRow({
           <div className="entry-meta">
             {t.location && <span>{t.location}</span>}
             {t.pay && <span>{t.pay}</span>}
-            {t.postedOn && <span>Posted {t.postedOn}</span>}
+            {t.postedOn && <span>{posted(t.postedOn)}</span>}
           </div>
         )}
 
         {t.knockouts.length > 0 && (
           <div className="stack-tight">
-            <div className="flabel">Questions the application may ask</div>
+            <div className="flabel">{KNOCKOUTS}</div>
             <ul className="plain-list">
               {t.knockouts.map((k, i) => (
                 <li key={i}>{k}</li>
@@ -127,7 +146,7 @@ export function TargetRow({
         )}
         {requirements.length > 0 && (
           <div className="stack-tight">
-            <div className="flabel">What the posting asks for</div>
+            <div className="flabel">{REQUIREMENTS}</div>
             <ul className="plain-list">
               {requirements.map((r) => (
                 <li key={r.id}>
@@ -140,26 +159,26 @@ export function TargetRow({
 
         {asking ? (
           <Banner>
-            Remove this job? Its fit read and resume go too.
+            {REMOVE_ASK}
             <div className="row-start">
-              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={`Yes, remove ${title}`}>
-                Yes, remove
+              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={yesRemove(title)}>
+                {YES_REMOVE}
               </Button>
-              <Button disabled={saving} onClick={() => setAsking(false)} aria-label={`Keep ${title}`}>
-                Keep it
+              <Button disabled={saving} onClick={() => setAsking(false)} aria-label={keep(title)}>
+                {KEEP}
               </Button>
             </div>
           </Banner>
         ) : (
           <div className="row-start">
             {t.url && /^https:\/\//i.test(t.url) && (
-              <Button variant="ghost" onClick={() => onOpen(t.url!)} aria-label={`Open the posting for ${title}`}>
-                Open the posting
+              <Button variant="ghost" onClick={() => onOpen(t.url!)} aria-label={openPosting(title)}>
+                {OPEN_POSTING}
               </Button>
             )}
             <span className="spacer" />
-            <Button variant="danger" disabled={saving} onClick={() => setAsking(true)} aria-label={`Remove ${title}`}>
-              Remove
+            <Button variant="danger" disabled={saving} onClick={() => setAsking(true)} aria-label={removeJob(title)}>
+              {REMOVE}
             </Button>
           </div>
         )}
