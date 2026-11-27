@@ -36,7 +36,7 @@ Note: the brief's 900 KB document is above the documented 256 KiB cap, so the pr
 
 You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to (Claude Code, Cowork).
 
-1. Get the folder `proofs/careeros-probe` from the person who sent you this. Keep the folder as it is.
+1. Get the folder `docs/proofs/careeros-probe` from the person who sent you this. Keep the folder as it is.
 2. Install the plugin from that folder:
    - Claude Code: in a terminal, go to the folder that holds `careeros-probe` and run `claude --plugin-dir ./careeros-probe`. This loads the plugin for that session only.
    - Cowork: add the plugin from the folder with the plugin upload or "add plugin" option, as the sender shows you. (The exact Cowork steps were not checked here.)
@@ -66,7 +66,7 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 
 - Neither the Directory Policy nor the Directory Terms mention artifacts or generated web pages. The policy summary says it "does not address this directly" (policy URL above). Terms: no mention (terms URL above). I found no rule that allows or forbids a skill telling Claude to publish an artifact. Not verified beyond these two pages.
 - Rules that would still apply to a skill that publishes an artifact (policy URL above): sandbox and guardrail evasion is banned (1C); skill and tool descriptions must match what the plugin really does (2B); instructions must be human-readable with nothing hidden or encoded (2G); a plugin must not pull behavioural instructions from external sources (2F); and the developer must own or control any external resource the software retrieves or renders (3F; plugins may use any directory-approved Connector).
-- The checklist (pre-submission URL above) says everything a plugin runs must live inside the plugin folder; this is why `probe.html` is copied into `proofs/careeros-probe/`. Non-text binary files, files over 256 KiB (non-image) and over 512 files are "held for a reviewer", so a single-file HTML app is fine in size terms as long as it stays under 256 KiB, or accepts a reviewer hold. The probe page is about 20 KB; the real app, which the plan builds as a single file, must be checked against this limit.
+- The checklist (pre-submission URL above) says everything a plugin runs must live inside the plugin folder; this is why `probe.html` is copied into `docs/proofs/careeros-probe/`. Non-text binary files, files over 256 KiB (non-image) and over 512 files are "held for a reviewer", so a single-file HTML app is fine in size terms as long as it stays under 256 KiB, or accepts a reviewer hold. The probe page is about 20 KB; the real app, which the plan builds as a single file, must be checked against this limit.
 - Unsupported use cases (policy 4): plugins that use AI to generate images, video or audio (except design aids) and plugins that serve ads are excluded without written permission. CareerOS does neither.
 
 ### Third-party site automation (LinkedIn, Greenhouse, Workday)

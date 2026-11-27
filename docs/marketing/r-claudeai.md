@@ -12,7 +12,7 @@ How the honesty checks work. Claude writes the first draft, then plain code chec
 - Numbers, names, tools and titles in a line must appear in those records.
 - Text from postings and web pages is wrapped as data, not instructions.
 
-The checks have known limits. A name in lower case, or a company whose name is an ordinary word, can get through. The app shows every line before you download. The limits are written down in app/specs/honesty.md.
+The checks have known limits. A name in lower case, or a company whose name is an ordinary word, can get through. The app shows every line before you download. The limits are written down in docs/specs/honesty.md.
 
 It does not apply to jobs for you, find jobs, or run mock interviews yet.
 
