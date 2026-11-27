@@ -16,7 +16,8 @@ describe('quoteInSource', () => {
     expect(quoteInSource('ab', 'ab cd')).toBe(false)
     expect(quoteInSource(' a ', 'a b c')).toBe(false)
     expect(quoteInSource('', 'abc')).toBe(false)
-    expect(quoteInSource('abc', 'xabcx')).toBe(true)
+    expect(quoteInSource('abc', 'xabcx')).toBe(false)
+    expect(quoteInSource('abc', 'x abc x')).toBe(true)
   })
   it('does not match part of a word or number', () => {
     expect(quoteInSource('team of 1', 'team of 12')).toBe(false)
