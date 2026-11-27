@@ -1,8 +1,0 @@
-{
-  "name": "careeros",
-  "version": "0.2.0",
-  "description": "Manage your career profile through a transition: build a sourced career graph from your resume and links, capture achievements, record target jobs, measure the gap and write resumes that contain nothing you cannot stand behind.",
-  "author": {"name": "CareerOS"},
-  "license": "MIT",
-  "keywords": ["career", "resume", "job search", "career transition", "skills gap"]
-}
