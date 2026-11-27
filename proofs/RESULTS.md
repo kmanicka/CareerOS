@@ -113,3 +113,15 @@ What this means for the app:
 - Reading links and LinkedIn cannot work in the installed window. The app must say so there and point to opening it inside Claude.
 
 Still to run: browser reads inside the Claude desktop app (LinkedIn profile, LinkedIn job, Greenhouse job, Workday job); a second account (paid and free); publish from Cowork.
+
+## Run 2: owner account, inside the Claude desktop app (2026-11-27)
+
+Same machine and app version, page opened inside Claude (not the installed window).
+
+| Capability | Result |
+|---|---|
+| sample, user, db, downloads | work, same figures as run 1 (100 writes in 20.5 s) |
+| desktop | only `install` is exposed here; state `installed`. The full desktop API exists only in the installed window |
+| browser read | works. `host:claude_browser` connected; google.com: navigate 910 ms, `get_page_text` 327 ms, no sign-in wall |
+
+Still to run: browser reads of a LinkedIn profile, a LinkedIn job, a Greenhouse job and a Workday job; a second account (paid and free); publish from Cowork.
