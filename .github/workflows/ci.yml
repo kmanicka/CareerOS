@@ -13,8 +13,7 @@ jobs:
       - run: npm ci
         working-directory: app
       # Before building: the committed bundle must match the SHA-256 its build recorded.
-      # --allow-placeholder: the release artifact's URL is filled in after it is published (docs/RELEASING.md).
-      - run: node plugin/check.mjs --allow-placeholder
+      - run: node plugin/check.mjs
       - run: npm run typecheck
         working-directory: app
       - run: npm test
@@ -31,5 +30,4 @@ jobs:
       - name: A bundle built on Linux must match a fresh build
         run: |
           if git show HEAD:release/app.js.sha256 | grep -q "built-on linux"; then git diff --exit-code release/app.js.sha256; else echo "release/app.js was built on another system; its SHA-256 was checked before the build"; fi
-      # --allow-placeholder: as above.
-      - run: node plugin/check.mjs --allow-placeholder
+      - run: node plugin/check.mjs

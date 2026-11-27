@@ -17,7 +17,7 @@ Publish only when the person asks to open, set up or update CareerOS. If they on
 - **Release artifact:** the app itself (`app.js` and `app.css`) is published once by the makers of CareerOS in a release artifact that anyone with the link can open. Its URL is called `RELEASE_URL` below and is this one:
 
 <!-- release:start -->
-Release: https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT
+Release: https://claude.ai/artifact/9aFnj3BDiNiX5o4WrH1m4M
 <!-- release:end -->
 
 - **Icon:** `briefcase`
