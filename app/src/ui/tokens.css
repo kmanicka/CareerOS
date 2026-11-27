@@ -1,0 +1,77 @@
+:root {
+  --paper: #f2f3f1;
+  --sheet: #ffffff;
+  --sunk: #ebedea;
+  --ink: #1b2421;
+  --graphite: #5d6763;
+  --faint: #8d9692;
+  --rule: #e1e4e1;
+  --rule-strong: #cfd4d0;
+  --pine: #1f6f5c;
+  --pine-hover: #185b4b;
+  --pine-wash: #e3f0eb;
+  --on-pine: #ffffff;
+  --marker: #f6e7a8;
+  --marker-ink: #7a5d0c;
+  --marker-bar: #e0bf3e;
+  --redline: #b5432f;
+  --redline-wash: #f8e4df;
+  --shadow: 0 1px 2px rgba(27, 36, 33, 0.06), 0 8px 24px rgba(27, 36, 33, 0.08);
+  --shadow-lg: 0 24px 64px rgba(27, 36, 33, 0.18);
+
+  --ui: 'Schibsted Grotesk Variable', 'Schibsted Grotesk', -apple-system, system-ui, sans-serif;
+  --serif: 'Newsreader Variable', 'Newsreader', 'Iowan Old Style', Georgia, serif;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #151918;
+    --sheet: #1c2120;
+    --sunk: #232927;
+    --ink: #e6ebe8;
+    --graphite: #a0aaa5;
+    --faint: #77817c;
+    --rule: #2c3331;
+    --rule-strong: #3a4340;
+    --pine: #5cb79c;
+    --pine-hover: #74c8ae;
+    --pine-wash: #1e3530;
+    --on-pine: #0c1a16;
+    --marker: #4a4120;
+    --marker-ink: #f1dc8a;
+    --marker-bar: #c9a73a;
+    --redline: #ef8a76;
+    --redline-wash: #3e2621;
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme='dark'] {
+  --paper: #151918;
+  --sheet: #1c2120;
+  --sunk: #232927;
+  --ink: #e6ebe8;
+  --graphite: #a0aaa5;
+  --faint: #77817c;
+  --rule: #2c3331;
+  --rule-strong: #3a4340;
+  --pine: #5cb79c;
+  --pine-hover: #74c8ae;
+  --pine-wash: #1e3530;
+  --on-pine: #0c1a16;
+  --marker: #4a4120;
+  --marker-ink: #f1dc8a;
+  --marker-bar: #c9a73a;
+  --redline: #ef8a76;
+  --redline-wash: #3e2621;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.5);
+  color-scheme: dark;
+}
