@@ -9,7 +9,17 @@ import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddSource, RecordEditor, createProfileStore } from '../profile'
 import { AddTarget, createTargetsStore } from '../targets'
-import { STEPS, firstUndone, readProgress, resumeDone, skipSetup } from './steps'
+import { firstUndone, readProgress, resumeDone, skipSetup } from './steps'
+import {
+  ADD_BY_HAND,
+  CONTINUE,
+  LIMITS_LABEL,
+  SET_UP_LATER,
+  SKIP_FOR_NOW,
+  STEPS,
+  TAKES_TEN_MINUTES,
+  WANTS_LABEL
+} from './copy'
 import './firstrun.css'
 
 function DirectionStep({ repo, onDone }: { repo: Repo; onDone: () => void }) {
@@ -36,15 +46,15 @@ function DirectionStep({ repo, onDone }: { repo: Repo; onDone: () => void }) {
         if (wants.trim() || limits.trim()) void save(false)
       }}
     >
-      <Field label="What kind of role do you want next?" value={wants} onChange={setWants} />
-      <Field label="Anything you won't accept? (pay, location, hours)" value={limits} onChange={setLimits} />
+      <Field label={WANTS_LABEL} value={wants} onChange={setWants} />
+      <Field label={LIMITS_LABEL} value={limits} onChange={setLimits} />
       {error && <Banner tone="error">{SAVE_FAILED}</Banner>}
       <div className="row-start">
         <Button type="submit" variant="primary" disabled={wants.trim() === '' && limits.trim() === ''}>
-          Continue
+          {CONTINUE}
         </Button>
         <Button variant="ghost" onClick={() => void save(true)}>
-          Skip for now
+          {SKIP_FOR_NOW}
         </Button>
       </div>
     </form>
@@ -92,8 +102,8 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
       />
       {s.summary && s.dropped > 0 && <Banner>{s.summary}</Banner>}
       {s.handOpen ? (
-        <section aria-label="Add by hand" className="stack">
-          <h2 className="type-serif">Add by hand</h2>
+        <section aria-label={ADD_BY_HAND} className="stack">
+          <h2 className="type-serif">{ADD_BY_HAND}</h2>
           <RecordEditor
             kinds={['position', 'skill', 'education', 'credential', 'person', 'achievement', 'link']}
             positions={positions}
@@ -103,12 +113,12 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
         </section>
       ) : (
         <div className="row-start">
-          <Button onClick={() => s.setHandOpen(true)}>Add by hand</Button>
+          <Button onClick={() => s.setHandOpen(true)}>{ADD_BY_HAND}</Button>
         </div>
       )}
       <div className="row-start">
         <Button variant="primary" disabled={!done || s.busy} onClick={onDone}>
-          Continue
+          {CONTINUE}
         </Button>
       </div>
     </div>
@@ -200,7 +210,7 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
   return (
     <main className="page firstrun">
       <Stepper steps={STEPS} current={step} />
-      <p className="hint firstrun-note">This takes about ten minutes. You can stop and come back.</p>
+      <p className="hint firstrun-note">{TAKES_TEN_MINUTES}</p>
       <h1 ref={heading} tabIndex={-1}>
         {STEPS[step]}
       </h1>
@@ -211,7 +221,7 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
       {step === 2 && <JobStep key="job" repo={repo} rt={rt} onAdded={finish} />}
       <p className="firstrun-skip">
         <button type="button" className="quiet-link" onClick={() => void skip()}>
-          Set up later
+          {SET_UP_LATER}
         </button>
       </p>
     </main>
