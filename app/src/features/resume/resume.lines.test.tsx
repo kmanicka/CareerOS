@@ -137,6 +137,14 @@ describe('the resume panel', () => {
       await waitFor(() => expect(screen.queryByText('SQL')).toBeNull())
       expect((await latest(repo)).lines.some((l) => l.text === 'SQL')).toBe(false)
     })
+    it('puts a removed line back from the Undo toast (#53)', async () => {
+      const { mount, repo } = await setup()
+      mount()
+      await write()
+      fireEvent.click(within(lineItem('SQL')).getByRole('button', { name: /^Remove:/ }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+      await waitFor(async () => expect((await latest(repo)).lines.some((l) => l.text === 'SQL')).toBe(true))
+    })
     it('moves a line up and down within its section, and no further', async () => {
       const { mount, repo } = await setup()
       mount()

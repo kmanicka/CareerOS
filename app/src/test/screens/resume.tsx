@@ -1,5 +1,6 @@
 // Shared setup for the resume tests: the job screen for Jordan and the Acme job, with Claude's resume answer.
 // Only tests import this file.
+import { ToastHost } from '../../ui'
 import { fireEvent, render, screen } from '@testing-library/react'
 import answer from '../../../fixtures/ai/writeResume.acme.json'
 import type { WriteAnswer } from '../../ai/tasks/writeResume'
@@ -27,7 +28,13 @@ export async function setup(o: Opts = {}) {
     records: o.records ?? RESUME_RECORDS,
     fitReads: o.fit !== false ? [FIT] : []
   })
-  const mount = () => render(<TargetScreen repo={repo} rt={rt} targetId={TARGET.id} />)
+  const mount = () =>
+    render(
+      <>
+        <TargetScreen repo={repo} rt={rt} targetId={TARGET.id} />
+        <ToastHost />
+      </>
+    )
   return { rt, repo, prompts: rt.prompts, mount }
 }
 /** The newest resume version. */

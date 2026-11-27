@@ -43,3 +43,7 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 - A fact the checks leave out is counted in the read's summary as before, and listed: "Show what was left out" opens the list, each fact in a few words (its title and employer, name, school, label or text) with "Add by hand", which opens the form on an achievement in those words.
 - A date the draft gate removes (its year isn't in the quote, "present" isn't next to a start date, or it isn't on its title's line) counts as a detail left out, like an email or degree.
 - Profile opened at `#/profile?add=<words>` opens "Add by hand" on an achievement in those words.
+
+## Undo and the Rejected list (#53)
+- After "Confirm", "Confirm all", "Confirm <n> from this source" or "Reject", a message says what was done ("Confirmed 4 facts", "Rejected SQL") with "Undo", which puts each record back to the review it had. The message stays ten seconds, and waits while the pointer or keyboard focus is on it.
+- Rejected records are listed under "Rejected (<n>)", closed until opened, each with "Bring back", which makes it unreviewed again. Rejected records are used nowhere until brought back.

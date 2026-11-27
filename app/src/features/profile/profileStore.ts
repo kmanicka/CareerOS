@@ -73,6 +73,8 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   cancelImport(): void
   confirm(ids: Id[]): Promise<boolean>
   reject(id: Id): Promise<boolean>
+  /** Puts records back to the review they had (undo, or bringing back a rejected record). */
+  restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
   setHandOpen(open: boolean): void
 }
@@ -281,6 +283,10 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           for (const id of ids) await repo.setReview(id, 'confirmed')
         }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
+      restore: (prev) =>
+        write(async () => {
+          for (const p of prev) await repo.setReview(p.id, p.review)
+        }),
       save: (kind, values, id) =>
         write(async () => {
           const fields = fieldsOf(kind, values)

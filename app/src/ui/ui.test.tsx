@@ -182,6 +182,25 @@ describe('Toast', () => {
     })
     expect(screen.getByRole('status').textContent).toContain('Saved')
   })
+  it('runs an action such as Undo and closes', () => {
+    let undone = 0
+    function WithAction() {
+      const toast = useToast()
+      return <button onClick={() => toast.show('Removed', { label: 'Undo', run: () => undone++ })}>Remove</button>
+    }
+    render(
+      <>
+        <ToastHost />
+        <WithAction />
+      </>
+    )
+    act(() => {
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(undone).toBe(1)
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+  })
 })
 
 describe('Field, Empty, Banner, Stepper', () => {

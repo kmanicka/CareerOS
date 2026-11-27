@@ -1,7 +1,9 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 import './Toast.css'
 
-type Item = { id: number; message: string }
+/** A button on a toast, such as Undo. */
+type ToastAction = { label: string; run: () => void }
+type Item = { id: number; message: string; action?: ToastAction; ms: number }
 let items: Item[] = []
 let seq = 0
 const listeners = new Set<() => void>()
@@ -12,8 +14,9 @@ const subscribe = (l: () => void) => {
 }
 const snapshot = () => items
 
-function show(message: string) {
-  items = [...items, { id: ++seq, message }]
+/** Shows a message for four seconds, or ten when it has an action. It waits while the pointer or focus is on it. */
+function show(message: string, action?: ToastAction) {
+  items = [...items, { id: ++seq, message, ...(action ? { action } : {}), ms: action ? 10000 : 4000 }]
   emit()
 }
 function dismiss(id: number) {
@@ -26,15 +29,54 @@ export function useToast() {
 }
 
 function ToastItem({ item }: { item: Item }) {
+  const held = useRef(false)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const start = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => {
+      if (!held.current) dismiss(item.id)
+    }, item.ms)
+  }
   useEffect(() => {
-    const t = setTimeout(() => dismiss(item.id), 4000)
-    return () => clearTimeout(t)
-  }, [item.id])
-  return <div className="toast">{item.message}</div>
+    start()
+    return () => clearTimeout(timer.current)
+  }, [item.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const hold = () => {
+    held.current = true
+    clearTimeout(timer.current)
+  }
+  const release = () => {
+    held.current = false
+    start()
+  }
+  return (
+    <div className="toast" onMouseEnter={hold} onMouseLeave={release} onFocus={hold} onBlur={release}>
+      <span>{item.message}</span>
+      {item.action && (
+        <button
+          type="button"
+          className="toast-action"
+          onClick={() => {
+            item.action?.run()
+            dismiss(item.id)
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
+    </div>
+  )
 }
 
 export function ToastHost() {
   const list = useSyncExternalStore(subscribe, snapshot)
+  // Messages belong to the host that shows them: when it goes, so do they.
+  useEffect(
+    () => () => {
+      items = []
+    },
+    []
+  )
   return (
     <div className="toast-host" role="status" aria-live="polite">
       {list.map((i) => (

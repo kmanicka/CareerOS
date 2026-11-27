@@ -28,6 +28,8 @@ export interface ResumeState extends AsyncSlice {
   edit(lineId: Id, text: string): Promise<string | null>
   remove(lineId: Id): Promise<void>
   move(lineId: Id, dir: 'up' | 'down'): Promise<void>
+  /** Puts the shown version's lines back as they were (undo). */
+  restore(lines: ResumeDoc['lines']): Promise<void>
   confirm(recordId: Id): Promise<void>
 }
 
@@ -89,6 +91,9 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       },
       move: async (lineId, dir) => {
         await change((d) => moveLine(d, lineId, dir))
+      },
+      restore: async (lines) => {
+        await change((d) => ({ ...d, lines }))
       },
       confirm: async (recordId) => {
         await run(() => repo.setReview(recordId, 'confirmed'))

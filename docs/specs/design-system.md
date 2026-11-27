@@ -60,3 +60,5 @@ Fonts load from the Google Fonts stylesheet (added by the artifact build; `index
 - Copy that sells. Copy is plain words, written the way a careful colleague would say it.
 - Setting markup from strings (`dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `insertAdjacentHTML`).
 - Layout helpers `.row-start`, `.row-end`, `.stack-tight` and `.head-block` are defined once in `base.css` for every screen. Borders use `--rule`. `.btn` is never underlined, also on a link. A field's hint is tied to its input with `aria-describedby`.
+
+- Toast: a message for four seconds, or ten with an action button such as Undo; it waits while hovered or focused. Messages go when their host unmounts. Entry: an optional `aside` shows under the row whether or not the body is open.

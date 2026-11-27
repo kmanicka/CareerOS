@@ -51,3 +51,5 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - If a character cannot be written in the PDF's standard font, no PDF is made. When the character is in the name the screen says "PDF can't show some characters in your name. Download Word instead."; anywhere else it says "PDF can't show some characters in this resume. Download Word instead."
 - Only the latest five versions for each job are kept; older ones are removed when a new one is saved.
 - Both files carry exactly the checked lines and the headings from the profile, in the order shown.
+
+- After "Remove" or "Move up" / "Move down" on a line, a message ("Line removed", "Line moved") offers "Undo", which puts the version's lines back as they were.

@@ -12,7 +12,7 @@ import {
 import type { Repo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Redline, Tag } from '../../ui'
+import { Banner, Button, Redline, Tag, useToast } from '../../ui'
 import { DownloadDrawer } from './DownloadDrawer'
 import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
@@ -40,11 +40,21 @@ import {
   LEFT_REASONS,
   addToProfileLabel,
   leftOutTitle,
+  LINE_MOVED,
+  LINE_REMOVED,
+  UNDO,
   unconfirmedCount
 } from './copy'
 
 function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSection['section']; lines: ArrLine[] }) {
   const s = useStore(store)
+  const toast = useToast()
+  /** Changes the lines, then offers to put them back as they were. */
+  const withUndo = async (message: string, fn: () => Promise<void>) => {
+    const before = s.doc?.lines
+    await fn()
+    if (before && !store.getState().saveError) toast.show(message, { label: UNDO, run: () => void s.restore(before) })
+  }
   return (
     <ul className="plain-list rlines">
       {lines.map((item, i) => (
@@ -57,8 +67,8 @@ function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSect
           last={i === lines.length - 1}
           busy={s.busy}
           onEdit={(text) => s.edit(item.line.id, text)}
-          onRemove={() => void s.remove(item.line.id)}
-          onMove={(dir) => void s.move(item.line.id, dir)}
+          onRemove={() => void withUndo(LINE_REMOVED, () => s.remove(item.line.id))}
+          onMove={(dir) => void withUndo(LINE_MOVED, () => s.move(item.line.id, dir))}
           onConfirm={(id) => void s.confirm(id)}
         />
       ))}

@@ -35,6 +35,9 @@ export const LEFT_REASONS = {
   repeat: () => 'It repeated another line.'
 } as const
 export const ADD_TO_PROFILE = 'Add this to your profile'
+export const UNDO = 'Undo'
+export const LINE_REMOVED = 'Line removed'
+export const LINE_MOVED = 'Line moved'
 export const addToProfileLabel = (line: string) => `Add this to your profile: ${line}`
 export const CONFIRM_BEFORE_SENDING = 'Confirm before sending'
 export const HEADER_UNCONFIRMED = "Your name and contact details aren't confirmed yet."

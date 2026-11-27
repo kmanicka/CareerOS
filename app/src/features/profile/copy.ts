@@ -73,6 +73,14 @@ export const confirmAllFromSource = (n: number) => `Confirm ${n} from this sourc
 export const rewordedOneByOne = (n: number) =>
   `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
 export const ADD_BY_HAND = 'Add by hand'
+export const UNDO = 'Undo'
+export const confirmedToast = (n: number, who?: string) =>
+  n === 1 && who ? `Confirmed ${who}` : `Confirmed ${n} ${n === 1 ? 'fact' : 'facts'}`
+export const rejectedToast = (who: string) => `Rejected ${who}`
+export const rejectedList = (n: number) => `Rejected (${n})`
+export const REJECTED_HINT = 'Facts you rejected are not used anywhere. Bring one back if you rejected it by mistake.'
+export const BRING_BACK = 'Bring back'
+export const bringBackLabel = (who: string) => `Bring back ${who}`
 export const addByHandLabel = (words: string) => `Add by hand: ${words}`
 export const SHOW_LEFT_OUT = 'Show what was left out'
 export const NOTHING_YET = 'Nothing here yet'
