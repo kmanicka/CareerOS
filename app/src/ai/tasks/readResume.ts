@@ -15,7 +15,12 @@ type Draft<R> = R extends Rec
   : never
 export type DraftRec = Draft<Rec>
 /** `fields` counts single details removed from records that were kept. */
-export interface Digest { added: number; dropped: number; skipped: number; fields: number }
+export interface Digest {
+  added: number
+  dropped: number
+  skipped: number
+  fields: number
+}
 
 const DATE = /^(\d{4}(-(0[1-9]|1[0-2]))?)$/
 const DATE_FIELDS = ['start', 'end', 'issued'] as const
@@ -24,18 +29,27 @@ const DATE_FIELDS = ['start', 'end', 'issued'] as const
 const draftOptions = RecSchema.options.map((option) => {
   const o = option as unknown as z.ZodObject<z.ZodRawShape>
   const quoted = o.omit({ id: true, updatedAt: true }).extend({ prov: z.object({ quote: z.string() }) })
-  return (option.shape.kind.value === 'achievement'
+  return option.shape.kind.value === 'achievement'
     ? quoted.omit({ positionId: true }).extend({ positionRef: z.number().int().min(0).optional() })
-    : quoted)
+    : quoted
 }) as unknown as [z.ZodObject<z.ZodRawShape>, ...z.ZodObject<z.ZodRawShape>[]]
 
 // Models often write null for "not there". Treat it as absent.
 export const dropNulls = (v: unknown): unknown =>
-  Array.isArray(v) ? v.map(dropNulls)
-    : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter(([, x]) => x !== null).map(([k, x]) => [k, dropNulls(x)]))
+  Array.isArray(v)
+    ? v.map(dropNulls)
+    : v && typeof v === 'object'
+      ? Object.fromEntries(
+          Object.entries(v)
+            .filter(([, x]) => x !== null)
+            .map(([k, x]) => [k, dropNulls(x)])
+        )
       : v
 
-export const AnswerSchema = z.preprocess(dropNulls, z.object({ records: z.array(z.discriminatedUnion('kind', draftOptions)) }))
+export const AnswerSchema = z.preprocess(
+  dropNulls,
+  z.object({ records: z.array(z.discriminatedUnion('kind', draftOptions)) })
+)
 
 const RULES = [
   'Read the resume below and list what it states, as records. Extract only what is written; add nothing.',
@@ -45,10 +59,10 @@ const RULES = [
   '- position: organization, title, start, end, location. Write dates as YYYY or YYYY-MM. Write end as "present" for a role that is current. Never guess a month or a year that is not written.',
   '- education: school, degree, field, end (YYYY or YYYY-MM).',
   '- credential: name, issuer, issued (YYYY or YYYY-MM).',
-  '- skill: name only. Use the resume\'s own words. Never add a skill level.',
+  "- skill: name only. Use the resume's own words. Never add a skill level.",
   '- link: label, url, only for links written in the resume. The url must be written in the resume.',
   '- achievement: text, numbers, positionRef. "text" is the bullet as written. "numbers" lists each figure exactly as the resume writes it (for example "$2.4M", "37%"); keep the person\'s numbers verbatim and never round or add one. "positionRef" is the place, counting from 0, of its position in the records list.',
-  'Every field you fill must be written in its own quote: the name, organization, title, school, degree, issuer, the bullet with its figures and names, and the month and year of each date. For a role listed under an employer named above it, quote from the employer\'s name through the role\'s dates. A record whose quote does not hold its fields is left out.',
+  "Every field you fill must be written in its own quote: the name, organization, title, school, degree, issuer, the bullet with its figures and names, and the month and year of each date. For a role listed under an employer named above it, quote from the employer's name through the role's dates. A record whose quote does not hold its fields is left out.",
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"SQL","prov":{"quote":"SQL"}}]}. No other text.'
 ].join('\n')
 
@@ -61,8 +75,18 @@ export const readResume: Task<{ source: Source }, { records: DraftRec[] }> = {
 }
 
 const MONTH_NAMES = [
-  ['january', 'jan'], ['february', 'feb'], ['march', 'mar'], ['april', 'apr'], ['may'], ['june', 'jun'],
-  ['july', 'jul'], ['august', 'aug'], ['september', 'sept', 'sep'], ['october', 'oct'], ['november', 'nov'], ['december', 'dec']
+  ['january', 'jan'],
+  ['february', 'feb'],
+  ['march', 'mar'],
+  ['april', 'apr'],
+  ['may'],
+  ['june', 'jun'],
+  ['july', 'jul'],
+  ['august', 'aug'],
+  ['september', 'sept', 'sep'],
+  ['october', 'oct'],
+  ['november', 'nov'],
+  ['december', 'dec']
 ]
 const PRESENT = /(?<![\p{L}\p{N}])(?:present|current|currently|now|to date)(?![\p{L}\p{N}])/iu
 
@@ -71,9 +95,11 @@ function monthNamed(quote: string, year: string, mm: string): boolean {
   const m = +mm
   const names = MONTH_NAMES[m - 1].join('|')
   const num = `0?${m}`
-  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})\\.?,?\\s*'?${year}(?!\\d)`, 'iu').test(quote) ||
+  return (
+    new RegExp(`(?<![\\p{L}\\p{N}])(?:${names})\\.?,?\\s*'?${year}(?!\\d)`, 'iu').test(quote) ||
     new RegExp(`(?<!\\d)${num}\\s*[/.-]\\s*${year}(?!\\d)`).test(quote) ||
     new RegExp(`(?<!\\d)${year}\\s*[/.-]\\s*${num}(?!\\d)`).test(quote)
+  )
 }
 
 /**
@@ -114,8 +140,16 @@ export function cleanDrafts(out: { records: DraftRec[] }): { records: DraftRec[]
 const URLS = /https?:\/\/[^\s"'<>)\]]+/gi
 /** A url as compared: lower case, no trailing punctuation or slash, no "www.". */
 export const plainUrl = (u: string) =>
-  u.trim().toLowerCase().replace(/[.,;:!?]+$/, '').replace(/^(https?:\/\/)www\./, '$1').replace(/\/+$/, '')
-const bareUrl = (u: string) => plainUrl(u).replace(/^https?:\/\//, '').replace(/^www\./, '')
+  u
+    .trim()
+    .toLowerCase()
+    .replace(/[.,;:!?]+$/, '')
+    .replace(/^(https?:\/\/)www\./, '$1')
+    .replace(/\/+$/, '')
+const bareUrl = (u: string) =>
+  plainUrl(u)
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
 
 /** True when a url is written in the text (with or without https:// and www.), or is the url of the page the text came from. */
 export function urlWritten(url: string, text: string, pageUrl?: string): boolean {
@@ -158,7 +192,11 @@ const KEY_FIELDS: Record<Rec['kind'], { need: string[]; may: string[] }> = {
  * A failing key field drops the draft; a failing optional field (degree, issuer, email, phone) is removed from it and its
  * name is added to `removed`. Returns the cleaned draft, or null when it must be dropped.
  */
-export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>, removed: string[] = []): DraftRec | null {
+export function gateDraft(
+  draft: DraftRec,
+  source: Pick<Source, 'text' | 'url'>,
+  removed: string[] = []
+): DraftRec | null {
   const rec = { ...draft } as Record<string, unknown>
   const quote = draft.prov.quote
   const str = (k: string) => (typeof rec[k] === 'string' ? (rec[k] as string) : undefined)
@@ -170,14 +208,26 @@ export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>,
   for (const k of may) {
     const v = str(k)
     if (v === undefined) continue
-    if (v.trim() === '') { delete rec[k]; continue }
-    if (!fieldIn(v, quote)) { delete rec[k]; removed.push(k) }
+    if (v.trim() === '') {
+      delete rec[k]
+      continue
+    }
+    if (!fieldIn(v, quote)) {
+      delete rec[k]
+      removed.push(k)
+    }
   }
   for (const k of ['email', 'phone']) {
     const v = str(k)
     if (v === undefined) continue
-    if (v.trim() === '') { delete rec[k]; continue }
-    if (!(k === 'phone' ? phoneWritten(v, source.text) : fieldIn(v, source.text))) { delete rec[k]; removed.push(k) }
+    if (v.trim() === '') {
+      delete rec[k]
+      continue
+    }
+    if (!(k === 'phone' ? phoneWritten(v, source.text) : fieldIn(v, source.text))) {
+      delete rec[k]
+      removed.push(k)
+    }
   }
   if (draft.kind === 'link' && !urlWritten(draft.url, source.text, source.url)) return null
   if (draft.kind === 'achievement') {
@@ -185,7 +235,8 @@ export function gateDraft(draft: DraftRec, source: Pick<Source, 'text' | 'url'>,
     const words = new Set(wordsOf(quote))
     if (!numbersIn(draft.text).every((n) => have.has(n))) return null
     if (!properTerms(draft.text).every((t) => words.has(t.toLowerCase()))) return null
-    const numberOk = (n: string) => fieldIn(n, quote) || (numbersIn(n).length > 0 && numbersIn(n).every((x) => have.has(x)))
+    const numberOk = (n: string) =>
+      fieldIn(n, quote) || (numbersIn(n).length > 0 && numbersIn(n).every((x) => have.has(x)))
     if (!draft.numbers.every(numberOk)) return null
   }
   cleanDates(rec, quote)
@@ -248,8 +299,10 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
   for (const item of sourced.kept) {
     const removed: string[] = []
     const draft = gateDraft(item.draft, source, removed)
-    if (draft) { kept.push({ ...item, draft }); fields += removed.length }
-    else dropped++
+    if (draft) {
+      kept.push({ ...item, draft })
+      fields += removed.length
+    } else dropped++
   }
 
   const existing = await repo.records.all()
@@ -259,7 +312,9 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     state.set(k, (state.get(k) ?? true) && r.prov.review === 'rejected')
   }
   const idOf = new Map<string, string>() // key -> id of a record that is already saved
-  for (const r of existing) if (r.prov.review !== 'rejected') idOf.set(keyOf(r as unknown as { kind: Rec['kind'] } & Record<string, unknown>), r.id)
+  for (const r of existing)
+    if (r.prov.review !== 'rejected')
+      idOf.set(keyOf(r as unknown as { kind: Rec['kind'] } & Record<string, unknown>), r.id)
   let hasPerson = existing.some((r) => r.kind === 'person' && r.prov.review !== 'rejected')
 
   const placed = new Map<number, { id: string; rejected: boolean }>() // answer index -> saved position
@@ -267,7 +322,10 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
   const saved: Rec[] = []
   let skipped = 0
 
-  const ordered = [...kept.filter((i) => i.draft.kind !== 'achievement'), ...kept.filter((i) => i.draft.kind === 'achievement')]
+  const ordered = [
+    ...kept.filter((i) => i.draft.kind !== 'achievement'),
+    ...kept.filter((i) => i.draft.kind === 'achievement')
+  ]
   for (const { draft, index } of ordered) {
     const key = keyOf(draft as unknown as { kind: Rec['kind'] } & Record<string, unknown>)
     const seen = state.has(key)
@@ -279,7 +337,12 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     }
     const { positionRef, ...rest } = draft as DraftRec & { positionRef?: number }
     const id = newId('rec')
-    const rec = { ...rest, id, updatedAt: now, prov: { sourceId: source.id, quote: draft.prov.quote.trim(), review: 'unreviewed' as const } } as unknown as Rec
+    const rec = {
+      ...rest,
+      id,
+      updatedAt: now,
+      prov: { sourceId: source.id, quote: draft.prov.quote.trim(), review: 'unreviewed' as const }
+    } as unknown as Rec
     if (draft.kind === 'achievement') {
       const p = positionRef === undefined ? undefined : placed.get(positionRef)
       if (p?.rejected) {

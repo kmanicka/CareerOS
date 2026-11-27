@@ -48,18 +48,40 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
         else set({ saveError: SAVE_FAILED })
         return false
       } finally {
-        try { await refresh() } catch { /* the banner already says it did not work */ }
+        try {
+          await refresh()
+        } catch {
+          /* the banner already says it did not work */
+        }
         set({ busy: false })
       }
     }
 
     return {
-      loaded: false, loadError: false, target: null, fit: null, records: [], changed: false, busy: false, notice: null, saveError: null,
+      loaded: false,
+      loadError: false,
+      target: null,
+      fit: null,
+      records: [],
+      changed: false,
+      busy: false,
+      notice: null,
+      saveError: null,
       async load() {
-        try { await refresh() } catch { set({ loadError: true }) }
+        try {
+          await refresh()
+        } catch {
+          set({ loadError: true })
+        }
       },
-      read: () => write(async () => { await runFit(repo, rt, targetId) }),
-      pastePosting: (text) => write(async () => { await readPastedPosting(repo, rt, targetId, text) }),
+      read: () =>
+        write(async () => {
+          await runFit(repo, rt, targetId)
+        }),
+      pastePosting: (text) =>
+        write(async () => {
+          await readPastedPosting(repo, rt, targetId, text)
+        }),
       dismissSaveError: () => set({ saveError: null })
     }
   })

@@ -4,7 +4,16 @@ import { AddLink } from '../links/AddLink'
 import type { Notice } from './profileStore'
 
 export function AddSource({
-  busy, notice, progress, onFile, onText, onLink, onPage, onCancel, links = true, browser = null
+  busy,
+  notice,
+  progress,
+  onFile,
+  onText,
+  onLink,
+  onPage,
+  onCancel,
+  links = true,
+  browser = null
 }: {
   /** Show the link and pasted-page fields (first run shows only the resume ones). */
   links?: boolean
@@ -24,7 +33,9 @@ export function AddSource({
   return (
     <div className="stack add-source">
       <div className="row-start">
-        <Button variant="primary" disabled={busy} onClick={() => input.current?.click()}>Add a resume file</Button>
+        <Button variant="primary" disabled={busy} onClick={() => input.current?.click()}>
+          Add a resume file
+        </Button>
         <span className="hint">PDF, Word (.docx) or text</span>
         <input
           ref={input}
@@ -48,10 +59,30 @@ export function AddSource({
         hint="Or paste its text here. Nothing is used until you confirm it."
       />
       <div className="row-start">
-        <Button disabled={busy || text.trim() === ''} onClick={async () => { if (await onText(text)) setText('') }}>Read pasted text</Button>
-        {busy && !progress && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
+        <Button
+          disabled={busy || text.trim() === ''}
+          onClick={async () => {
+            if (await onText(text)) setText('')
+          }}
+        >
+          Read pasted text
+        </Button>
+        {busy && !progress && (
+          <span className="hint" role="status">
+            Claude is reading. This can take a minute.
+          </span>
+        )}
       </div>
-      {links && <AddLink busy={busy} progress={progress} onLink={onLink} onPage={onPage} onCancel={onCancel} browser={browser} />}
+      {links && (
+        <AddLink
+          busy={busy}
+          progress={progress}
+          onLink={onLink}
+          onPage={onPage}
+          onCancel={onCancel}
+          browser={browser}
+        />
+      )}
       {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
     </div>
   )

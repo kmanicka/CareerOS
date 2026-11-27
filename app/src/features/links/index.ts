@@ -4,7 +4,15 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { MAX_CHARS, MIN_CHARS, PAGE_TOO_LONG, PAGE_TOO_SHORT, PageTextError, checkPageLength, readPageText } from '../../ingest/pageText'
+import {
+  MAX_CHARS,
+  MIN_CHARS,
+  PAGE_TOO_LONG,
+  PAGE_TOO_SHORT,
+  PageTextError,
+  checkPageLength,
+  readPageText
+} from '../../ingest/pageText'
 import { parseLinkedInUrl } from '../linkedin/importProfile'
 import { BROWSER_UNAVAILABLE } from '../messages'
 

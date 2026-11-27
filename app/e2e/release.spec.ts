@@ -10,9 +10,13 @@ const h1 = (page: Page, name: string) => page.getByRole('heading', { level: 1, n
 function watch(page: Page) {
   const errors: string[] = []
   const cdn: string[] = []
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
   page.on('pageerror', (e) => errors.push(String(e)))
-  page.on('response', (r) => { if (r.url().startsWith('https://cdn.jsdelivr.net/') && r.ok()) cdn.push(r.url()) })
+  page.on('response', (r) => {
+    if (r.url().startsWith('https://cdn.jsdelivr.net/') && r.ok()) cdn.push(r.url())
+  })
   return { errors, cdn }
 }
 
@@ -24,7 +28,9 @@ test('the release boots to the first-run screen with no console errors', async (
   expect(seen.errors).toEqual([])
 })
 
-test('the release reads a PDF and a Word file and makes Word and PDF files through the CDN libraries', async ({ page }) => {
+test('the release reads a PDF and a Word file and makes Word and PDF files through the CDN libraries', async ({
+  page
+}) => {
   const seen = watch(page)
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
@@ -43,9 +49,15 @@ test('the release reads a PDF and a Word file and makes Word and PDF files throu
   await page.getByRole('button', { name: 'Write resume' }).click()
   await expect(page.locator('.rlines > *').nth(4)).toBeVisible()
   await page.getByRole('button', { name: 'Download', exact: true }).click()
-  const [word] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Word' }).click()])
+  const [word] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download Word' }).click()
+  ])
   expect(word.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
-  const [pdf] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download PDF' }).click()])
+  const [pdf] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download PDF' }).click()
+  ])
   expect(pdf.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.pdf')
   const bytes = async (d: typeof word) => readFileSync(await d.path())
   expect((await bytes(word)).subarray(0, 2).toString('latin1')).toBe('PK') // a Word file is a zip
@@ -57,7 +69,10 @@ test('the release reads a PDF and a Word file and makes Word and PDF files throu
   await expect(page.getByText(/from resume\.docx/)).toBeVisible()
 
   for (const lib of ['pdfjs-dist@', 'pdf.worker.min.mjs', 'mammoth@', 'docx@', 'pdf-lib@']) {
-    expect(seen.cdn.some((u) => u.includes(lib)), `no successful jsDelivr load of ${lib}`).toBe(true)
+    expect(
+      seen.cdn.some((u) => u.includes(lib)),
+      `no successful jsDelivr load of ${lib}`
+    ).toBe(true)
   }
   expect(seen.errors).toEqual([])
 })
@@ -68,7 +83,11 @@ test('with jsDelivr blocked, reading a PDF says so plainly', async ({ page }) =>
   await page.goto('/')
   await page.getByRole('button', { name: 'Skip for now' }).click()
   await page.getByLabel('Resume file').setInputFiles(fixturePath('jordan/resume.pdf'))
-  await expect(page.getByText("CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead.")).toBeVisible()
+  await expect(
+    page.getByText(
+      "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
+    )
+  ).toBeVisible()
   await expect(h1(page, 'Add your resume')).toBeVisible()
 })
 
@@ -88,10 +107,14 @@ test('in a working copy the late paragraph is gone once the app starts', async (
   await expect(page.getByText('This is taking longer than it should.', { exact: false })).toHaveCount(0)
 })
 
-test('with no Claude host the release says it cannot reach the saved data, and never runs on memory alone', async ({ page }) => {
+test('with no Claude host the release says it cannot reach the saved data, and never runs on memory alone', async ({
+  page
+}) => {
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/?nohost')
-  await expect(page.getByText("CareerOS can't reach your saved data here. Open it in the Claude app and try again.")).toBeVisible()
+  await expect(
+    page.getByText("CareerOS can't reach your saved data here. Open it in the Claude app and try again.")
+  ).toBeVisible()
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 

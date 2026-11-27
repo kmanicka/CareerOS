@@ -35,7 +35,7 @@ describe('issueUrl', () => {
     expect(t('  hello \n\n  world\t!  ')).toBe('hello world !')
     expect(t('x'.repeat(60))).toBe('x'.repeat(60))
     expect(t('x'.repeat(61))).toBe('x'.repeat(60) + '…')
-    expect(t(`${'a '.repeat(100)}`)).toBe(('a '.repeat(30)).trim() + '…')
+    expect(t(`${'a '.repeat(100)}`)).toBe('a '.repeat(30).trim() + '…')
   })
 
   it('cuts a 10,000 character note and stays under 8,000 characters', () => {
@@ -44,7 +44,9 @@ describe('issueUrl', () => {
     expect(r.url.length).toBeLessThan(MAX_URL)
     const body = parse(r.url).searchParams.get('body')!
     expect(body.startsWith('Kind: Something went wrong\n\nword word')).toBe(true)
-    expect(body.split('\n\n---\n')[0].replace('Kind: Something went wrong\n\n', '').length).toBeLessThanOrEqual(MAX_NOTE)
+    expect(body.split('\n\n---\n')[0].replace('Kind: Something went wrong\n\n', '').length).toBeLessThanOrEqual(
+      MAX_NOTE
+    )
   })
 
   it('shortens multi-byte text until the encoded address fits', () => {

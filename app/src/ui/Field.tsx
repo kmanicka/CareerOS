@@ -18,7 +18,19 @@ export function Counter({ n, max }: { n: number; max: number }) {
   )
 }
 
-export function LabelRow({ id, label, modified, onRevert, extra }: { id?: string; label: string; modified?: boolean; onRevert?: () => void; extra?: ReactNode }) {
+export function LabelRow({
+  id,
+  label,
+  modified,
+  onRevert,
+  extra
+}: {
+  id?: string
+  label: string
+  modified?: boolean
+  onRevert?: () => void
+  extra?: ReactNode
+}) {
   return (
     <div className="label-row">
       {id ? <label htmlFor={id}>{label}</label> : <span className="flabel">{label}</span>}
@@ -34,17 +46,45 @@ export function LabelRow({ id, label, modified, onRevert, extra }: { id?: string
   )
 }
 
-export const fieldClass = (modified?: boolean, className?: string) => ['field', modified ? 'marked' : '', className || ''].filter(Boolean).join(' ')
+export const fieldClass = (modified?: boolean, className?: string) =>
+  ['field', modified ? 'marked' : '', className || ''].filter(Boolean).join(' ')
 
 export function Field({
-  label, value, onChange, modified, onRevert, placeholder, className, hint, max, type = 'text'
+  label,
+  value,
+  onChange,
+  modified,
+  onRevert,
+  placeholder,
+  className,
+  hint,
+  max,
+  type = 'text'
 }: Base & { value: string; onChange: (v: string) => void; placeholder?: string; max?: number; type?: string }) {
   const id = useId()
   return (
     <div className={fieldClass(modified, className)}>
-      <LabelRow id={id} label={label} modified={modified} onRevert={onRevert} extra={max ? <Counter n={value.length} max={max} /> : null} />
-      <input id={id} type={type} className="input" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} aria-describedby={hint ? `${id}-hint` : undefined} />
-      {hint && <div className="hint" id={`${id}-hint`}>{hint}</div>}
+      <LabelRow
+        id={id}
+        label={label}
+        modified={modified}
+        onRevert={onRevert}
+        extra={max ? <Counter n={value.length} max={max} /> : null}
+      />
+      <input
+        id={id}
+        type={type}
+        className="input"
+        value={value}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+      />
+      {hint && (
+        <div className="hint" id={`${id}-hint`}>
+          {hint}
+        </div>
+      )}
     </div>
   )
 }

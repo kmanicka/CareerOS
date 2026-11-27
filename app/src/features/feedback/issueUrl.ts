@@ -1,9 +1,18 @@
 export type FeedbackKind = 'idea' | 'problem' | 'praise'
 export type FeedbackWhere = 'artifact' | 'installed' | 'local'
-export interface IssueInput { kind: FeedbackKind; text: string; version: string; where: FeedbackWhere }
+export interface IssueInput {
+  kind: FeedbackKind
+  text: string
+  version: string
+  where: FeedbackWhere
+}
 
 /** The kind in words. It is also the first line of the issue, because GitHub drops the labels for most people. */
-export const KIND_LABELS: Record<FeedbackKind, string> = { idea: 'An idea', problem: 'Something went wrong', praise: 'Something worked well' }
+export const KIND_LABELS: Record<FeedbackKind, string> = {
+  idea: 'An idea',
+  problem: 'Something went wrong',
+  praise: 'Something worked well'
+}
 
 export const ISSUE_BASE = 'https://github.com/kmanicka/CareerOS/issues/new'
 export const MAX_NOTE = 4000
@@ -21,7 +30,10 @@ function make(input: IssueInput, note: string): string {
   const u = new URL(ISSUE_BASE)
   u.searchParams.set('labels', input.kind)
   u.searchParams.set('title', title)
-  u.searchParams.set('body', `Kind: ${KIND_LABELS[input.kind]}\n\n${note}\n\n---\nCareerOS ${input.version} · ${input.where}`)
+  u.searchParams.set(
+    'body',
+    `Kind: ${KIND_LABELS[input.kind]}\n\n${note}\n\n---\nCareerOS ${input.version} · ${input.where}`
+  )
   return u.href
 }
 

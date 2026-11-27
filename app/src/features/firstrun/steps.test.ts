@@ -3,7 +3,13 @@ import type { Rec, Source, Target } from '../../model/types'
 import { firstUndone, isFirstRun, stepsDone, type Progress } from './steps'
 
 const src = (kind: Source['kind']): Source => ({ id: `s_${kind}`, kind, name: 'n', text: 't', addedAt: 'x' })
-const rec = (review: Rec['prov']['review']): Rec => ({ id: 'r', kind: 'skill', name: 'SQL', updatedAt: 'x', prov: { sourceId: 's', quote: 'SQL', review } })
+const rec = (review: Rec['prov']['review']): Rec => ({
+  id: 'r',
+  kind: 'skill',
+  name: 'SQL',
+  updatedAt: 'x',
+  prov: { sourceId: 's', quote: 'SQL', review }
+})
 const tgt = { id: 't' } as Target
 const base: Progress = { direction: null, sources: [], records: [], targets: [] }
 

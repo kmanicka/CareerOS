@@ -27,7 +27,10 @@ test('a new person goes from nothing to a tailored resume download', async ({ pa
   expect(await page.locator('.rlines > *').count()).toBeGreaterThanOrEqual(5)
 
   await page.getByRole('button', { name: 'Download', exact: true }).click()
-  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download Word' }).click()])
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download Word' }).click()
+  ])
   expect(download.suggestedFilename()).toBe('Jordan-Rivera-Acme-resume.docx')
 })
 

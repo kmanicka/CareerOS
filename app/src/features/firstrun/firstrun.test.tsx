@@ -12,7 +12,9 @@ import { TargetScreen } from '../fit'
 import { FirstRun } from './index'
 
 afterEach(cleanup)
-beforeEach(() => { location.hash = '#/start' })
+beforeEach(() => {
+  location.hash = '#/start'
+})
 
 const fx = (n: string) => readFileSync(join(__dirname, '../../../fixtures', n), 'utf8')
 const RESUME = fx('jordan/resume.txt')
@@ -29,7 +31,10 @@ function open(ai: LocalSeed['ai'] = GOOD, seed?: (repo: Repo) => Promise<void>) 
   return (seed ? seed(repo) : Promise.resolve()).then(async () => {
     const view = mount()
     // The flow reads the data before it knows which step to show.
-    await waitFor(() => { if (location.hash !== '#/start') return; screen.getByRole('heading', { level: 1 }) })
+    await waitFor(() => {
+      if (location.hash !== '#/start') return
+      screen.getByRole('heading', { level: 1 })
+    })
     return { rt, repo, added, ...view }
   })
 }
@@ -45,7 +50,11 @@ describe('first run', () => {
     await open()
     expect((await h1()).textContent).toBe('What are you looking for?')
     const steps = within(screen.getByRole('list', { name: 'Progress' })).getAllByRole('listitem')
-    expect(steps.map((s) => s.textContent?.replace(/^\d/, ''))).toEqual(['What are you looking for?', 'Add your resume', 'Add one job'])
+    expect(steps.map((s) => s.textContent?.replace(/^\d/, ''))).toEqual([
+      'What are you looking for?',
+      'Add your resume',
+      'Add one job'
+    ])
     expect(steps[0].getAttribute('aria-current')).toBe('step')
     expect(screen.getByText('This takes about ten minutes. You can stop and come back.')).toBeTruthy()
     expect(screen.getByLabelText('What kind of role do you want next?')).toBeTruthy()
@@ -56,8 +65,12 @@ describe('first run', () => {
 
   it('Continue saves what was written and moves to step two', async () => {
     const { repo } = await open()
-    fireEvent.change(screen.getByLabelText('What kind of role do you want next?'), { target: { value: 'Product lead' } })
-    fireEvent.change(screen.getByLabelText("Anything you won't accept? (pay, location, hours)"), { target: { value: 'No travel' } })
+    fireEvent.change(screen.getByLabelText('What kind of role do you want next?'), {
+      target: { value: 'Product lead' }
+    })
+    fireEvent.change(screen.getByLabelText("Anything you won't accept? (pay, location, hours)"), {
+      target: { value: 'No travel' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     await waitFor(async () => expect((await h1()).textContent).toBe('Add your resume'))
     expect(await repo.direction()).toEqual({ wants: 'Product lead', limits: 'No travel', skipped: false })
@@ -72,8 +85,26 @@ describe('first run', () => {
 
   it.each([
     ['direction only', async (r: Repo) => r.setDirection(D), 'Add your resume'],
-    ['direction and a resume source', async (r: Repo) => { await r.setDirection(D); await r.sources.put({ id: 's', kind: 'resume', name: 'r', text: 't', addedAt: 'x' }) }, 'Add one job'],
-    ['a record but no direction', async (r: Repo) => r.records.put({ id: 'k', kind: 'skill', name: 'SQL', updatedAt: 'x', prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' } }), 'What are you looking for?']
+    [
+      'direction and a resume source',
+      async (r: Repo) => {
+        await r.setDirection(D)
+        await r.sources.put({ id: 's', kind: 'resume', name: 'r', text: 't', addedAt: 'x' })
+      },
+      'Add one job'
+    ],
+    [
+      'a record but no direction',
+      async (r: Repo) =>
+        r.records.put({
+          id: 'k',
+          kind: 'skill',
+          name: 'SQL',
+          updatedAt: 'x',
+          prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' }
+        }),
+      'What are you looking for?'
+    ]
   ])('resumes at the first step not done: %s', async (_n, seed, heading) => {
     await open(GOOD, seed)
     expect((await h1()).textContent).toBe(heading)
@@ -82,8 +113,27 @@ describe('first run', () => {
   it('goes to Today when every step is already done', async () => {
     await open(GOOD, async (r) => {
       await r.setDirection(D)
-      await r.records.put({ id: 'k', kind: 'skill', name: 'SQL', updatedAt: 'x', prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' } })
-      await r.targets.put({ id: 't', sourceId: 's', company: 'A', role: 'B', requirements: [], knockouts: [], tier: 3, tierSetBy: 'app', reason: '', nextStep: 'n', status: 'To apply', addedAt: 'x' })
+      await r.records.put({
+        id: 'k',
+        kind: 'skill',
+        name: 'SQL',
+        updatedAt: 'x',
+        prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' }
+      })
+      await r.targets.put({
+        id: 't',
+        sourceId: 's',
+        company: 'A',
+        role: 'B',
+        requirements: [],
+        knockouts: [],
+        tier: 3,
+        tierSetBy: 'app',
+        reason: '',
+        nextStep: 'n',
+        status: 'To apply',
+        addedAt: 'x'
+      })
     })
     await waitFor(() => expect(location.hash).toBe('#/today'))
   })
@@ -141,7 +191,9 @@ describe('first run', () => {
       paste('Paste your resume', RESUME, 'Read pasted text')
       expect(await screen.findByText(aiMessage('unavailable'))).toBeTruthy()
       // Claude could not read it, so the person adds a fact by hand.
-      const kinds = Array.from((await screen.findByLabelText('Kind')).querySelectorAll('option')).map((o) => o.textContent)
+      const kinds = Array.from((await screen.findByLabelText('Kind')).querySelectorAll('option')).map(
+        (o) => o.textContent
+      )
       expect(kinds).toEqual(expect.arrayContaining(['Achievement', 'Link']))
       fireEvent.change(await screen.findByLabelText('Kind'), { target: { value: 'Skill' } })
       fireEvent.change(await screen.findByLabelText('Name'), { target: { value: 'Product strategy' } })
@@ -155,7 +207,13 @@ describe('first run', () => {
     it('step three shows the notice and takes company and role by hand', async () => {
       const { repo, added } = await open(DOWN, async (r) => {
         await r.setDirection(D)
-        await r.records.put({ id: 'k', kind: 'skill', name: 'SQL', updatedAt: 'x', prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' } })
+        await r.records.put({
+          id: 'k',
+          kind: 'skill',
+          name: 'SQL',
+          updatedAt: 'x',
+          prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' }
+        })
       })
       expect((await h1()).textContent).toBe('Add one job')
       paste('Paste the job posting', POSTING, 'Read pasted posting')
@@ -176,16 +234,43 @@ describe('landing on the job after step three', () => {
       calls.fit++
       const ids = [...prompt.matchAll(/^\[(req_[^\]]+)\]/gm)].map((m) => m[1])
       const rec = /^\[(rec_[^\]]+)\] skill: SQL$/m.exec(prompt)![1]
-      return { items: ids.map((requirementId) => ({ requirementId, result: 'met', recordIds: [rec], note: 'SQL is on your skills list.' })), gaps: [], verdict: 'apply', reason: 'You have the background for this.', nextStep: 'Tailor your resume and apply' }
+      return {
+        items: ids.map((requirementId) => ({
+          requirementId,
+          result: 'met',
+          recordIds: [rec],
+          note: 'SQL is on your skills list.'
+        })),
+        gaps: [],
+        verdict: 'apply',
+        reason: 'You have the background for this.',
+        nextStep: 'Tailor your resume and apply'
+      }
     }
   })
   async function seeded(calls: { fit: number }) {
     const rt = localRuntime({ ai: answers(calls) })
     const repo = createRepo(rt.store)
-    await repo.records.put({ id: 'rec_sql', kind: 'skill', name: 'SQL', updatedAt: 'x', prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' } })
+    await repo.records.put({
+      id: 'rec_sql',
+      kind: 'skill',
+      name: 'SQL',
+      updatedAt: 'x',
+      prov: { sourceId: 's', quote: 'SQL', review: 'confirmed' }
+    })
     await repo.targets.put({
-      id: 'tgt_1', sourceId: 's2', company: 'Acme', role: 'Product lead', requirements: [{ id: 'req_1', text: 'Comfort with SQL', tier: 'core', quote: 'SQL' }], knockouts: [],
-      tier: 3, tierSetBy: 'app', reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: 'x'
+      id: 'tgt_1',
+      sourceId: 's2',
+      company: 'Acme',
+      role: 'Product lead',
+      requirements: [{ id: 'req_1', text: 'Comfort with SQL', tier: 'core', quote: 'SQL' }],
+      knockouts: [],
+      tier: 3,
+      tierSetBy: 'app',
+      reason: '',
+      nextStep: 'Read the fit',
+      status: 'To apply',
+      addedAt: 'x'
     })
     return { rt, repo }
   }

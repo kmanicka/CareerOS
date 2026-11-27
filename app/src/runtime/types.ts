@@ -2,7 +2,10 @@ export type Tier = 'quick' | 'default' | 'complex'
 export type AiErrorCode = 'unavailable' | 'declined' | 'rate-limited' | 'too-long' | 'failed' | 'cancelled'
 
 export class AiError extends Error {
-  constructor(public code: AiErrorCode, message?: string) {
+  constructor(
+    public code: AiErrorCode,
+    message?: string
+  ) {
     super(message ?? code)
     this.name = 'AiError'
   }

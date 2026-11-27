@@ -12,6 +12,10 @@ export function Button({ variant, size, className = '', type = 'button', ...rest
   return <button type={type} className={cls} {...rest} />
 }
 
-export function IconButton({ className = '', type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { 'aria-label': string }) {
+export function IconButton({
+  className = '',
+  type = 'button',
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { 'aria-label': string }) {
   return <button type={type} className={`icon-btn ${className}`.trim()} {...rest} />
 }

@@ -2,31 +2,55 @@ import type { Rec } from '../../model/types'
 
 export type Kind = Rec['kind']
 export type Values = Record<string, string>
-export interface FieldDef { key: string; label: string; required?: boolean; date?: 'start' | 'end'; long?: boolean }
+export interface FieldDef {
+  key: string
+  label: string
+  required?: boolean
+  date?: 'start' | 'end'
+  long?: boolean
+}
 
 export const KIND_LABEL: Record<Kind, string> = {
-  person: 'Person', position: 'Position', education: 'Education', credential: 'Credential',
-  skill: 'Skill', link: 'Link', achievement: 'Achievement'
+  person: 'Person',
+  position: 'Position',
+  education: 'Education',
+  credential: 'Credential',
+  skill: 'Skill',
+  link: 'Link',
+  achievement: 'Achievement'
 }
 
 export const FIELDS: Record<Kind, FieldDef[]> = {
   person: [
-    { key: 'name', label: 'Name', required: true }, { key: 'headline', label: 'Headline' },
-    { key: 'email', label: 'Email' }, { key: 'phone', label: 'Phone' }, { key: 'location', label: 'Location' }
+    { key: 'name', label: 'Name', required: true },
+    { key: 'headline', label: 'Headline' },
+    { key: 'email', label: 'Email' },
+    { key: 'phone', label: 'Phone' },
+    { key: 'location', label: 'Location' }
   ],
   position: [
-    { key: 'organization', label: 'Organization', required: true }, { key: 'title', label: 'Title', required: true },
-    { key: 'start', label: 'Start', date: 'start' }, { key: 'end', label: 'End', date: 'end' }, { key: 'location', label: 'Location' }
+    { key: 'organization', label: 'Organization', required: true },
+    { key: 'title', label: 'Title', required: true },
+    { key: 'start', label: 'Start', date: 'start' },
+    { key: 'end', label: 'End', date: 'end' },
+    { key: 'location', label: 'Location' }
   ],
   education: [
-    { key: 'school', label: 'School', required: true }, { key: 'degree', label: 'Degree' },
-    { key: 'field', label: 'Field of study' }, { key: 'end', label: 'End', date: 'end' }
+    { key: 'school', label: 'School', required: true },
+    { key: 'degree', label: 'Degree' },
+    { key: 'field', label: 'Field of study' },
+    { key: 'end', label: 'End', date: 'end' }
   ],
   credential: [
-    { key: 'name', label: 'Name', required: true }, { key: 'issuer', label: 'Issuer' }, { key: 'issued', label: 'Issued', date: 'start' }
+    { key: 'name', label: 'Name', required: true },
+    { key: 'issuer', label: 'Issuer' },
+    { key: 'issued', label: 'Issued', date: 'start' }
   ],
   skill: [{ key: 'name', label: 'Name', required: true }],
-  link: [{ key: 'label', label: 'Label', required: true }, { key: 'url', label: 'URL', required: true }],
+  link: [
+    { key: 'label', label: 'Label', required: true },
+    { key: 'url', label: 'URL', required: true }
+  ],
   achievement: [{ key: 'text', label: 'Achievement', required: true, long: true }]
 }
 
@@ -71,23 +95,37 @@ export const range = (start?: string, end?: string): string =>
 
 export function titleOf(rec: Rec): string {
   switch (rec.kind) {
-    case 'person': case 'skill': case 'credential': return rec.name
-    case 'position': return rec.title
-    case 'education': return rec.school
-    case 'link': return rec.label
-    case 'achievement': return rec.text
+    case 'person':
+    case 'skill':
+    case 'credential':
+      return rec.name
+    case 'position':
+      return rec.title
+    case 'education':
+      return rec.school
+    case 'link':
+      return rec.label
+    case 'achievement':
+      return rec.text
   }
 }
 
 export function metaOf(rec: Rec): string[] {
   const ok = (xs: (string | undefined)[]) => xs.filter((x): x is string => !!x)
   switch (rec.kind) {
-    case 'person': return ok([rec.headline, rec.email, rec.phone, rec.location])
-    case 'position': return ok([rec.organization, range(rec.start, rec.end), rec.location])
-    case 'education': return ok([rec.degree, rec.field, showDate(rec.end)])
-    case 'credential': return ok([rec.issuer, showDate(rec.issued)])
-    case 'link': return ok([rec.url])
-    case 'skill': case 'achievement': return []
+    case 'person':
+      return ok([rec.headline, rec.email, rec.phone, rec.location])
+    case 'position':
+      return ok([rec.organization, range(rec.start, rec.end), rec.location])
+    case 'education':
+      return ok([rec.degree, rec.field, showDate(rec.end)])
+    case 'credential':
+      return ok([rec.issuer, showDate(rec.issued)])
+    case 'link':
+      return ok([rec.url])
+    case 'skill':
+    case 'achievement':
+      return []
   }
 }
 

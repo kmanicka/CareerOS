@@ -6,7 +6,14 @@ export function EntryList({ children }: { children: ReactNode }) {
 }
 
 export function Entry({
-  title, meta, tags, marked, defaultOpen = false, href, toggleLabel, children
+  title,
+  meta,
+  tags,
+  marked,
+  defaultOpen = false,
+  href,
+  toggleLabel,
+  children
 }: {
   title: string
   /** When set, the title is a link to this address and a separate chevron button opens the body. */
@@ -39,13 +46,21 @@ export function Entry({
       <div className={cls}>
         <div className="entry-row linked">
           <div className="entry-main">
-            <a className="entry-title" href={href}>{title || 'Untitled'}</a>
+            <a className="entry-title" href={href}>
+              {title || 'Untitled'}
+            </a>
             {meta && <div className="entry-meta">{meta}</div>}
           </div>
           <div className="entry-side">
             {tags}
             {expandable && (
-              <button type="button" className="entry-toggle" aria-expanded={open} aria-label={toggleLabel ?? `Details for ${title}`} onClick={() => setOpen((o) => !o)}>
+              <button
+                type="button"
+                className="entry-toggle"
+                aria-expanded={open}
+                aria-label={toggleLabel ?? `Details for ${title}`}
+                onClick={() => setOpen((o) => !o)}
+              >
                 <ChevronRight size={16} className="chev" aria-hidden />
               </button>
             )}

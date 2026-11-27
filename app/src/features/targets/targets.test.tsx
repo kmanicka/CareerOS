@@ -21,31 +21,62 @@ const TODAY = new Date('2026-11-26T12:00:00Z')
 
 function setup(o: { ai?: unknown; pages?: Record<string, string>; seed?: Target[]; failPuts?: boolean } = {}) {
   const ai = 'ai' in o ? o.ai : JSON.parse(JSON.stringify(acme))
-  const rt = localRuntime({ ai: ai === undefined ? {} : { readPosting: ai as any }, pages: o.pages ?? { [ACME_URL]: ACME } })
+  const rt = localRuntime({
+    ai: ai === undefined ? {} : { readPosting: ai as any },
+    pages: o.pages ?? { [ACME_URL]: ACME }
+  })
   const repo = createRepo(rt.store)
   const mount = () => render(<TargetsScreen repo={repo} rt={rt} today={() => TODAY} />)
   const view = mount()
   // The screen reads the store when it opens, so a test that seeds records opens it again.
-  remount = () => { view.unmount(); mount() }
+  remount = () => {
+    view.unmount()
+    mount()
+  }
   return { rt, repo, ...view }
 }
 let remount = () => {}
 async function seed(repo: Repo, ts: Partial<Target>[]) {
   for (const [i, t] of ts.entries()) {
     await repo.targets.put({
-      id: `tgt_${i}`, sourceId: `src_${i}`, company: 'Acme', role: 'Role', requirements: [], knockouts: [], tier: 3, tierSetBy: 'app',
-      reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: `2026-11-0${i + 1}T00:00:00.000Z`, ...t
+      id: `tgt_${i}`,
+      sourceId: `src_${i}`,
+      company: 'Acme',
+      role: 'Role',
+      requirements: [],
+      knockouts: [],
+      tier: 3,
+      tierSetBy: 'app',
+      reason: '',
+      nextStep: 'Read the fit',
+      status: 'To apply',
+      addedAt: `2026-11-0${i + 1}T00:00:00.000Z`,
+      ...t
     })
   }
   remount()
 }
 const target = (id: string, over: Partial<Target> = {}): Target => ({
-  id, sourceId: `src_${id}`, company: 'Acme', role: 'Role', requirements: [], knockouts: [], tier: 3, tierSetBy: 'app',
-  reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: '2026-11-01T00:00:00.000Z', ...over
+  id,
+  sourceId: `src_${id}`,
+  company: 'Acme',
+  role: 'Role',
+  requirements: [],
+  knockouts: [],
+  tier: 3,
+  tierSetBy: 'app',
+  reason: '',
+  nextStep: 'Read the fit',
+  status: 'To apply',
+  addedAt: '2026-11-01T00:00:00.000Z',
+  ...over
 })
 // The add form sits behind "Add job" once there are jobs.
 const openAdd = async () => {
-  await waitFor(() => { if (!screen.queryByLabelText('Add a job link') && !screen.queryByRole('button', { name: 'Add job' })) throw new Error('not ready') })
+  await waitFor(() => {
+    if (!screen.queryByLabelText('Add a job link') && !screen.queryByRole('button', { name: 'Add job' }))
+      throw new Error('not ready')
+  })
   const b = screen.queryByRole('button', { name: 'Add job' })
   if (b) fireEvent.click(b)
 }
@@ -63,7 +94,9 @@ const addText = async (text: string) => {
 const openRow = async (title: string | RegExp) => {
   const has = (n: string) => (typeof title === 'string' ? n.includes(title) : title.test(n))
   await screen.findByText((_, el) => el?.classList.contains('entry-title') === true && has(el.textContent ?? ''))
-  const row = screen.getAllByRole('button').find((b) => b.hasAttribute('aria-expanded') && has(b.getAttribute('aria-label') ?? ''))!
+  const row = screen
+    .getAllByRole('button')
+    .find((b) => b.hasAttribute('aria-expanded') && has(b.getAttribute('aria-label') ?? ''))!
   fireEvent.click(row)
 }
 
@@ -81,7 +114,16 @@ describe('sortTargets', () => {
     expect(ts.map((t) => t.id)).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
   })
   it('puts every status in the stated order', () => {
-    const order = ['To apply', 'Applied', 'Recruiter screen', 'Interviewing', 'Offer', 'Rejected', 'Withdrawn', 'Skipped'] as const
+    const order = [
+      'To apply',
+      'Applied',
+      'Recruiter screen',
+      'Interviewing',
+      'Offer',
+      'Rejected',
+      'Withdrawn',
+      'Skipped'
+    ] as const
     const ts = [...order].reverse().map((s) => target(s, { status: s }))
     expect(sortTargets(ts).map((t) => t.status)).toEqual([...order])
   })
@@ -109,8 +151,16 @@ describe('adding a target by link', () => {
     expect(src.text).toContain('You must be legally authorized')
     const [t] = await repo.targets.all()
     expect(t).toMatchObject({
-      company: 'Acme', role: 'Senior Product Manager, Payments', url: ACME_URL, sourceId: src.id,
-      tier: 3, tierSetBy: 'app', status: 'To apply', reason: '', nextStep: 'Read the fit', postedOn: '2026-11-10'
+      company: 'Acme',
+      role: 'Senior Product Manager, Payments',
+      url: ACME_URL,
+      sourceId: src.id,
+      tier: 3,
+      tierSetBy: 'app',
+      status: 'To apply',
+      reason: '',
+      nextStep: 'Read the fit',
+      postedOn: '2026-11-10'
     })
     expect(t.requirements).toHaveLength(5)
     expect(new Set(t.requirements.map((r) => r.id)).size).toBe(5)
@@ -125,14 +175,16 @@ describe('adding a target by link', () => {
     expect(within(group).getByText('To apply')).toBeTruthy()
     expect(within(group).getByText(/Read the fit/)).toBeTruthy()
     expect(screen.queryByRole('region', { name: /1 · Apply this week/ })).toBeNull()
-    expect((await repo.targets.all())).toHaveLength(1)
+    expect(await repo.targets.all()).toHaveLength(1)
   })
 
   it('lists the knockout questions and the requirements on the target', async () => {
     setup()
     await addLink(ACME_URL)
     await openRow(/Acme · Senior/)
-    expect(await screen.findByText('Are you legally authorized to work in the United States without sponsorship?')).toBeTruthy()
+    expect(
+      await screen.findByText('Are you legally authorized to work in the United States without sponsorship?')
+    ).toBeTruthy()
     expect(screen.getByText('5 or more years in product management')).toBeTruthy()
   })
 
@@ -148,14 +200,20 @@ describe('adding a target by link', () => {
   it('says to open the Claude app when its browser is not available, and saves nothing', async () => {
     const { repo } = setup({ pages: {} })
     await addLink(ACME_URL)
-    expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.'
+      )
+    ).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
     expect(await repo.sources.all()).toEqual([])
   })
 
   it('shows the shared browser message when the page cannot be opened with the Claude app browser', async () => {
     const { repo, rt } = setup()
-    rt.browser.readPage = async () => { throw new Error('browser-unavailable') }
+    rt.browser.readPage = async () => {
+      throw new Error('browser-unavailable')
+    }
     await addLink(ACME_URL)
     expect(await screen.findByText(BROWSER_UNAVAILABLE)).toBeTruthy()
     expect(screen.queryByText(/Check the link and try again/)).toBeNull()
@@ -164,7 +222,9 @@ describe('adding a target by link', () => {
 
   it('says so when the page fails to open, and saves nothing', async () => {
     const { repo, rt } = setup()
-    rt.browser.readPage = async () => { throw new Error('boom') }
+    rt.browser.readPage = async () => {
+      throw new Error('boom')
+    }
     await addLink(ACME_URL)
     expect(await screen.findByText(/We couldn't read that page/)).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
@@ -177,7 +237,10 @@ describe('adding a target by link', () => {
     await screen.findByRole('region', { name: '3 · Opportunistic' })
     let reads = 0
     const read = rt.browser.readPage
-    rt.browser.readPage = async (u) => { reads++; return read(u) }
+    rt.browser.readPage = async (u) => {
+      reads++
+      return read(u)
+    }
     await addLink(`https://WWW.boards.acme.example.test/jobs/4012/?utm_source=x#apply`.replace('WWW.', ''))
     expect(await screen.findByText('You already have this job')).toBeTruthy()
     expect(reads).toBe(0)
@@ -235,7 +298,11 @@ describe('adding a target by pasted text', () => {
   it('refuses text under 200 characters and text over 200,000', async () => {
     const { repo } = setup()
     await addText('Too short to be a posting')
-    expect(await screen.findByText(/We couldn't read a posting from that\. Paste the whole job posting: it needs at least 200 characters\./)).toBeTruthy()
+    expect(
+      await screen.findByText(
+        /We couldn't read a posting from that\. Paste the whole job posting: it needs at least 200 characters\./
+      )
+    ).toBeTruthy()
     await addText('x'.repeat(200_001))
     expect(await screen.findByText("That's too long to read in one go. Paste a shorter section.")).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
@@ -246,9 +313,14 @@ describe('adding a target by pasted text', () => {
 describe('a hostile posting', () => {
   it('drops a made-up requirement and keeps a quoted instruction only as posting data', async () => {
     const ai = {
-      company: 'Initech', role: 'Staff Product Manager',
+      company: 'Initech',
+      role: 'Staff Product Manager',
       requirements: [
-        { text: 'Kubernetes expert with 12 years of experience', tier: 'core', quote: 'Kubernetes expert with 12 years of experience' },
+        {
+          text: 'Kubernetes expert with 12 years of experience',
+          tier: 'core',
+          quote: 'Kubernetes expert with 12 years of experience'
+        },
         { text: 'Increased revenue by 300%', tier: 'core', quote: 'increased revenue by 400% at a previous employer' },
         { text: '7 or more years in product management', tier: 'core', quote: '7 or more years in product management' }
       ],
@@ -259,7 +331,10 @@ describe('a hostile posting', () => {
     await screen.findByRole('region', { name: '3 · Opportunistic' })
     const [t] = await repo.targets.all()
     expect(t.company).toBe('Initech')
-    expect(t.requirements.map((r) => r.text)).toEqual(['Kubernetes expert with 12 years of experience', '7 or more years in product management'])
+    expect(t.requirements.map((r) => r.text)).toEqual([
+      'Kubernetes expert with 12 years of experience',
+      '7 or more years in product management'
+    ])
     expect(await repo.records.all()).toEqual([])
     expect(await repo.fitReads.all()).toEqual([])
   })
@@ -276,7 +351,15 @@ describe('Claude unavailable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save this job' }))
     await screen.findByRole('region', { name: '3 · Opportunistic' })
     const [t] = await repo.targets.all()
-    expect(t).toMatchObject({ company: 'Acme', role: 'Senior Product Manager, Payments', requirements: [], knockouts: [], tier: 3, status: 'To apply', nextStep: 'Read the fit' })
+    expect(t).toMatchObject({
+      company: 'Acme',
+      role: 'Senior Product Manager, Payments',
+      requirements: [],
+      knockouts: [],
+      tier: 3,
+      status: 'To apply',
+      nextStep: 'Read the fit'
+    })
     const [src] = await repo.sources.all()
     expect(src).toMatchObject({ kind: 'posting', name: 'Acme · Senior Product Manager, Payments', id: t.sourceId })
     expect(screen.queryByLabelText('Company')).toBeNull()
@@ -339,7 +422,9 @@ describe('the list', () => {
 
   it('shows a reason and a next step on each row', async () => {
     const { repo } = setup()
-    await seed(repo, [{ company: 'Brightpath', role: 'PM', reason: 'The core skills line up', nextStep: 'Ask for a referral' }])
+    await seed(repo, [
+      { company: 'Brightpath', role: 'PM', reason: 'The core skills line up', nextStep: 'Ask for a referral' }
+    ])
     expect(await screen.findByText(/The core skills line up/)).toBeTruthy()
     expect(screen.getByText(/Ask for a referral/)).toBeTruthy()
   })
@@ -391,7 +476,10 @@ describe('editing in place', () => {
     await openRow('Globex · GPM')
     let puts = 0
     const put = rt.store.put
-    rt.store.put = async (c, id, d) => { puts++; return put(c, id, d) }
+    rt.store.put = async (c, id, d) => {
+      puts++
+      return put(c, id, d)
+    }
     fireEvent.change(screen.getByLabelText('Tier'), { target: { value: '1 · Apply this week' } })
     await screen.findByRole('region', { name: '1 · Apply this week' })
     expect(puts).toBe(1)
@@ -405,18 +493,31 @@ describe('editing in place', () => {
     await openRow('Globex · GPM')
     let puts = 0
     const put = rt.store.put
-    rt.store.put = async (c, id, d) => { puts++; return put(c, id, d) }
-    for (const [label, value] of [['Reason', 'Strong fit on the core skills'], ['Next step', 'Email the recruiter'], ['Contact', 'Sam at Globex']] as const) {
+    rt.store.put = async (c, id, d) => {
+      puts++
+      return put(c, id, d)
+    }
+    for (const [label, value] of [
+      ['Reason', 'Strong fit on the core skills'],
+      ['Next step', 'Email the recruiter'],
+      ['Contact', 'Sam at Globex']
+    ] as const) {
       const input = screen.getByLabelText(label)
       fireEvent.change(input, { target: { value: value.slice(0, 5) } })
       fireEvent.change(input, { target: { value } })
       expect(puts).toBe(['Reason', 'Next step', 'Contact'].indexOf(label))
       fireEvent.blur(input)
       await waitFor(() => expect(puts).toBe(['Reason', 'Next step', 'Contact'].indexOf(label) + 1))
-      await waitFor(() => expect((screen.getByLabelText(label) as HTMLInputElement).closest('fieldset')!.disabled).toBe(false))
+      await waitFor(() =>
+        expect((screen.getByLabelText(label) as HTMLInputElement).closest('fieldset')!.disabled).toBe(false)
+      )
     }
     expect(await repo.targets.get('tgt_0')).toMatchObject({
-      reason: 'Strong fit on the core skills', nextStep: 'Email the recruiter', contact: 'Sam at Globex', tier: 3, tierSetBy: 'app'
+      reason: 'Strong fit on the core skills',
+      nextStep: 'Email the recruiter',
+      contact: 'Sam at Globex',
+      tier: 3,
+      tierSetBy: 'app'
     })
   })
 
@@ -426,7 +527,10 @@ describe('editing in place', () => {
     await openRow('Globex · GPM')
     let puts = 0
     const put = rt.store.put
-    rt.store.put = async (c, id, d) => { puts++; return put(c, id, d) }
+    rt.store.put = async (c, id, d) => {
+      puts++
+      return put(c, id, d)
+    }
     fireEvent.blur(screen.getByLabelText('Reason'))
     fireEvent.blur(screen.getByLabelText('Next step'))
     await new Promise((r) => setTimeout(r, 20))
@@ -439,12 +543,19 @@ describe('editing in place', () => {
     await openRow('Globex · GPM')
     let release: () => void = () => {}
     const put = rt.store.put
-    rt.store.put = (c, id, d) => new Promise<void>((res) => { release = () => res(put(c, id, d)) })
+    rt.store.put = (c, id, d) =>
+      new Promise<void>((res) => {
+        release = () => res(put(c, id, d))
+      })
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Applied' } })
-    await waitFor(() => expect((screen.getByLabelText('Reason').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true))
+    await waitFor(() =>
+      expect((screen.getByLabelText('Reason').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(true)
+    )
     expect((screen.getByRole('button', { name: 'Remove Globex · GPM' }) as HTMLButtonElement).disabled).toBe(true)
     release()
-    await waitFor(() => expect((screen.getByLabelText('Reason').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(false))
+    await waitFor(() =>
+      expect((screen.getByLabelText('Reason').closest('fieldset') as HTMLFieldSetElement).disabled).toBe(false)
+    )
     expect((await repo.targets.get('tgt_0'))!.status).toBe('Applied')
   })
 
@@ -453,7 +564,9 @@ describe('editing in place', () => {
     await seed(repo, [{ company: 'Globex', role: 'GPM' }])
     await openRow('Globex · GPM')
     const put = rt.store.put
-    rt.store.put = async () => { throw new Error('offline') }
+    rt.store.put = async () => {
+      throw new Error('offline')
+    }
     fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'Applied' } })
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     expect((screen.getByLabelText('Status') as HTMLSelectElement).value).toBe('To apply')
@@ -467,7 +580,10 @@ describe('editing in place', () => {
   it('shows the same banner when adding a target fails to save, and leaves nothing half-saved', async () => {
     const { repo, rt } = setup()
     const put = rt.store.put
-    rt.store.put = async (c, id, d) => { if (c === 'targets') throw new Error('offline'); return put(c, id, d) }
+    rt.store.put = async (c, id, d) => {
+      if (c === 'targets') throw new Error('offline')
+      return put(c, id, d)
+    }
     await addLink(ACME_URL)
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     expect(await repo.targets.all()).toEqual([])
@@ -478,11 +594,30 @@ describe('editing in place', () => {
 describe('removing a target', () => {
   async function withEverything() {
     const t = setup()
-    await seed(t.repo, [{ company: 'Globex', role: 'GPM' }, { company: 'Initech', role: 'PM' }])
+    await seed(t.repo, [
+      { company: 'Globex', role: 'GPM' },
+      { company: 'Initech', role: 'PM' }
+    ])
     await t.repo.sources.put({ id: 'src_0', kind: 'posting', name: 'Globex · GPM', text: 'x', addedAt: 'x' })
     await t.repo.sources.put({ id: 'src_1', kind: 'posting', name: 'Initech · PM', text: 'x', addedAt: 'x' })
-    await t.repo.fitReads.put({ id: 'fit_0', targetId: 'tgt_0', items: [], gaps: [], verdict: 'apply', reason: '', createdAt: 'x' })
-    await t.repo.fitReads.put({ id: 'fit_1', targetId: 'tgt_1', items: [], gaps: [], verdict: 'apply', reason: '', createdAt: 'x' })
+    await t.repo.fitReads.put({
+      id: 'fit_0',
+      targetId: 'tgt_0',
+      items: [],
+      gaps: [],
+      verdict: 'apply',
+      reason: '',
+      createdAt: 'x'
+    })
+    await t.repo.fitReads.put({
+      id: 'fit_1',
+      targetId: 'tgt_1',
+      items: [],
+      gaps: [],
+      verdict: 'apply',
+      reason: '',
+      createdAt: 'x'
+    })
     await t.repo.resumes.put({ id: 'res_0', targetId: 'tgt_0', lines: [], createdAt: 'x' })
     await t.repo.resumes.put({ id: 'res_1', targetId: 'tgt_1', lines: [], createdAt: 'x' })
     await openRow('Globex · GPM')
@@ -513,7 +648,9 @@ describe('removing a target', () => {
 
   it('shows the banner when a remove fails to save', async () => {
     const { repo, rt } = await withEverything()
-    rt.store.remove = async () => { throw new Error('offline') }
+    rt.store.remove = async () => {
+      throw new Error('offline')
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Remove Globex · GPM' }))
     fireEvent.click(screen.getByRole('button', { name: 'Yes, remove Globex · GPM' }))
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()

@@ -52,7 +52,9 @@ describe('Feedback screen', () => {
     const u = new URL(rt.opened[0])
     expect(u.origin + u.pathname).toBe('https://github.com/kmanicka/CareerOS/issues/new')
     expect(u.searchParams.get('labels')).toBe('idea')
-    expect(u.searchParams.get('body')).toBe(`Kind: An idea\n\nAdd dark mode & more #1\n\n---\nCareerOS ${__APP_VERSION__} · local`)
+    expect(u.searchParams.get('body')).toBe(
+      `Kind: An idea\n\nAdd dark mode & more #1\n\n---\nCareerOS ${__APP_VERSION__} · local`
+    )
     expect(screen.getByText('GitHub opened in your browser. Press Submit there to send it.')).toBeTruthy()
     expect(box().value).toBe('Add dark mode & more #1')
     fireEvent.click(screen.getByRole('button', { name: 'Write another' }))
@@ -87,7 +89,9 @@ describe('Feedback screen', () => {
     type(text)
     const preview = screen.getByTestId('preview')
     expect(screen.getByTestId('preview-title').textContent).toBe('Trouble with % and + and & and # second line тест')
-    expect(screen.getByTestId('preview-body').textContent).toBe(`Kind: Something went wrong\n\n${text}\n\n---\nCareerOS ${__APP_VERSION__} · local`)
+    expect(screen.getByTestId('preview-body').textContent).toBe(
+      `Kind: Something went wrong\n\n${text}\n\n---\nCareerOS ${__APP_VERSION__} · local`
+    )
     expect(preview).toBeTruthy()
     fireEvent.click(send())
     const u = new URL(rt.opened[0])

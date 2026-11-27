@@ -6,7 +6,21 @@ import { fileURLToPath } from 'node:url'
 
 const SRC = resolve(dirname(fileURLToPath(import.meta.url)), '../src')
 // Higher layers may import lower ones. Files directly in src/ (App, Shell, router…) are the top.
-const RANK = { app: 9, features: 8, ui: 7, ai: 6, honesty: 6, export: 6, ingest: 6, domain: 5, routing: 5, state: 4, model: 3, runtime: 2, libs: 1 }
+const RANK = {
+  app: 9,
+  features: 8,
+  ui: 7,
+  ai: 6,
+  honesty: 6,
+  export: 6,
+  ingest: 6,
+  domain: 5,
+  routing: 5,
+  state: 4,
+  model: 3,
+  runtime: 2,
+  libs: 1
+}
 
 const files = []
 ;(function walk(d) {
@@ -26,7 +40,8 @@ function where(file) {
     if (name === 'router' || name === 'nav') return { layer: 'routing' }
     return { layer: name.startsWith('libs') ? 'libs' : 'app' }
   }
-  if (parts[0] === 'features') return { layer: 'features', feature: parts.length > 2 ? parts[1] : null, rest: parts.slice(2).join('/') }
+  if (parts[0] === 'features')
+    return { layer: 'features', feature: parts.length > 2 ? parts[1] : null, rest: parts.slice(2).join('/') }
   return { layer: parts[0] }
 }
 
@@ -40,15 +55,23 @@ for (const file of files) {
     if (!target.startsWith(SRC)) continue
     const to = where(target)
     const at = `${relative(SRC, file)} → ${m[1]}`
-    if (to.layer === 'test') { problems.push(`${at}: production code imports test code`); continue }
-    if (from.layer === 'ui' && to.layer !== 'ui' && to.layer !== 'libs') { problems.push(`${at}: ui/ may import only ui/`); continue }
+    if (to.layer === 'test') {
+      problems.push(`${at}: production code imports test code`)
+      continue
+    }
+    if (from.layer === 'ui' && to.layer !== 'ui' && to.layer !== 'libs') {
+      problems.push(`${at}: ui/ may import only ui/`)
+      continue
+    }
     if (from.layer === 'features' && to.layer === 'features' && to.feature && from.feature !== to.feature) {
       const viaIndex = to.rest === '' || to.rest === 'index' || to.rest === 'index.ts'
       if (!viaIndex) problems.push(`${at}: another feature's files; import its index.ts or move the code down`)
       continue
     }
-    const a = RANK[from.layer], b = RANK[to.layer]
-    if (a !== undefined && b !== undefined && b > a) problems.push(`${at}: ${from.layer} may not import ${to.layer} (a higher layer)`)
+    const a = RANK[from.layer],
+      b = RANK[to.layer]
+    if (a !== undefined && b !== undefined && b > a)
+      problems.push(`${at}: ${from.layer} may not import ${to.layer} (a higher layer)`)
   }
 }
 

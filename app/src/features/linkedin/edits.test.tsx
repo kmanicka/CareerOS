@@ -9,27 +9,58 @@ import { NO_PROFILE } from '../fit/fit'
 import { RESUME_RECORDS, TARGET } from '../resume/resumeFixtures'
 import { ProfileScreen } from '../profile'
 import { EditsPanel } from './EditsPanel'
-import { CHANGED, COPY_FAILED, FOOTNOTE, GONE, NEED_LINKEDIN, NEED_TARGET, snapshotFrom, type Snapshot, type StoredEdits } from './edits'
+import {
+  CHANGED,
+  COPY_FAILED,
+  FOOTNOTE,
+  GONE,
+  NEED_LINKEDIN,
+  NEED_TARGET,
+  snapshotFrom,
+  type Snapshot,
+  type StoredEdits
+} from './edits'
 import { PROFILE_URL, linkedInRuntime } from './linkedinFixtures'
 
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
 
 const SAVE_FAILED = "That didn't save. Check your connection and try again."
-const fresh = () => JSON.parse(JSON.stringify(answer)) as { edits: { field: string; proposed: string; restsOn: string[] }[] }
+const fresh = () =>
+  JSON.parse(JSON.stringify(answer)) as { edits: { field: string; proposed: string; restsOn: string[] }[] }
 const T1: Target = { ...TARGET, tier: 1 }
 const T2: Target = { ...TARGET, id: 'tgt_init', company: 'Initech', role: 'Product Lead, Billing', tier: 2 }
 const SNAP: Snapshot = {
   headline: 'Senior Product Manager, Monetization at Northwind Labs',
-  about: 'Senior product manager with eight years in B2B software.\n\nI grow teams through coaching and ship pricing changes that move revenue.',
+  about:
+    'Senior product manager with eight years in B2B software.\n\nI grow teams through coaching and ship pricing changes that move revenue.',
   positions: [
-    { recordId: 'rec_pos_senior', title: 'Senior Product Manager, Monetization', organization: 'Northwind Labs', description: 'Own pricing and packaging for the self-serve and sales-led plans. Led the move to usage-based pricing for 4,100 accounts.' },
-    { recordId: 'rec_pos_dash', title: 'Product Manager, Dashboards', organization: 'Acme Analytics', description: 'Built dashboards for analysts.' }
+    {
+      recordId: 'rec_pos_senior',
+      title: 'Senior Product Manager, Monetization',
+      organization: 'Northwind Labs',
+      description:
+        'Own pricing and packaging for the self-serve and sales-led plans. Led the move to usage-based pricing for 4,100 accounts.'
+    },
+    {
+      recordId: 'rec_pos_dash',
+      title: 'Product Manager, Dashboards',
+      organization: 'Acme Analytics',
+      description: 'Built dashboards for analysts.'
+    }
   ],
   takenAt: '2026-11-10T00:00:00.000Z',
   sourceId: 'src_li'
 }
 
-interface Opts { reply?: unknown; records?: Rec[]; targets?: Target[]; snapshot?: Snapshot | null }
+interface Opts {
+  reply?: unknown
+  records?: Rec[]
+  targets?: Target[]
+  snapshot?: Snapshot | null
+}
 async function setup(o: Opts = {}) {
   const prompts: string[] = []
   const rt = localRuntime({
@@ -65,7 +96,8 @@ beforeEach(() => {
 
 describe('the snapshot of the current LinkedIn text', () => {
   const profile = {
-    vanity: 'x', url: PROFILE_URL,
+    vanity: 'x',
+    url: PROFILE_URL,
     intro: { firstName: 'Jordan', lastName: 'Rivera', headline: ' Senior PM ', location: '' },
     about: 'About me',
     experience: [
@@ -77,13 +109,23 @@ describe('the snapshot of the current LinkedIn text', () => {
   } as never
   it('keeps the headline, About and each description, and matches positions by organisation and title, ignoring case and spaces', () => {
     const snap = snapshotFrom(profile, RESUME_RECORDS, 'src_li', '2026-11-10T00:00:00.000Z')
-    expect(snap).toMatchObject({ headline: 'Senior PM', about: 'About me', takenAt: '2026-11-10T00:00:00.000Z', sourceId: 'src_li' })
+    expect(snap).toMatchObject({
+      headline: 'Senior PM',
+      about: 'About me',
+      takenAt: '2026-11-10T00:00:00.000Z',
+      sourceId: 'src_li'
+    })
     expect(snap.positions.map((p) => [p.recordId, p.description])).toEqual([
-      ['rec_pos_senior', 'Own pricing.'], ['rec_pos_growth', 'Raised conversion.'], [undefined, 'A second stint.'], [undefined, 'Flew.']
+      ['rec_pos_senior', 'Own pricing.'],
+      ['rec_pos_growth', 'Raised conversion.'],
+      [undefined, 'A second stint.'],
+      [undefined, 'Flew.']
     ])
   })
   it('does not match a position record that is rejected', () => {
-    const records = RESUME_RECORDS.map((r) => (r.id === 'rec_pos_senior' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r))
+    const records = RESUME_RECORDS.map((r) =>
+      r.id === 'rec_pos_senior' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r
+    )
     expect(snapshotFrom(profile, records, 'src_li').positions[0].recordId).toBeUndefined()
   })
 })
@@ -105,7 +147,10 @@ describe('a LinkedIn import saves the snapshot', () => {
     const senior = snap.positions.find((p) => p.title === 'Senior Product Manager, Monetization')!
     expect(senior.description).toContain('usage-based pricing for 4,100 accounts')
     expect(senior.organization).toBe('Northwind Labs')
-    expect(recs.find((r) => r.id === senior.recordId)).toMatchObject({ kind: 'position', title: 'Senior Product Manager, Monetization' })
+    expect(recs.find((r) => r.id === senior.recordId)).toMatchObject({
+      kind: 'position',
+      title: 'Senior Product Manager, Monetization'
+    })
     expect(snap.positions.every((p) => p.recordId && recs.some((r) => r.id === p.recordId))).toBe(true)
     expect(Date.parse(snap.takenAt)).not.toBeNaN()
   })
@@ -119,7 +164,9 @@ describe('a LinkedIn import saves the snapshot', () => {
     fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: PROFILE_URL } })
     fireEvent.click(screen.getByRole('button', { name: 'Read link' }))
     await screen.findByText(/Added 11 records/)
-    await waitFor(() => expect(within(screen.getByRole('region', { name: 'LinkedIn' })).queryByText(NEED_LINKEDIN)).toBeNull())
+    await waitFor(() =>
+      expect(within(screen.getByRole('region', { name: 'LinkedIn' })).queryByText(NEED_LINKEDIN)).toBeNull()
+    )
     expect(within(screen.getByRole('region', { name: 'LinkedIn' })).getByText(NEED_TARGET)).toBeTruthy()
   })
 })
@@ -142,12 +189,18 @@ describe('with no LinkedIn text yet', () => {
     fireEvent.change(screen.getByLabelText('Your current About'), { target: { value: 'I build products.' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save your LinkedIn text' }))
     await screen.findByRole('button', { name: 'Write edits for my target jobs' })
-    expect(await repo.meta.get('linkedin')).toMatchObject({ headline: 'Product manager', about: 'I build products.', positions: [] })
+    expect(await repo.meta.get('linkedin')).toMatchObject({
+      headline: 'Product manager',
+      about: 'I build products.',
+      positions: []
+    })
     expect(screen.queryByText(NEED_LINKEDIN)).toBeNull()
   })
   it('shows the save banner when the paste does not save', async () => {
     const { mount, repo } = await setup({ snapshot: null })
-    repo.meta.put = async () => { throw new Error('disk full') }
+    repo.meta.put = async () => {
+      throw new Error('disk full')
+    }
     mount()
     fireEvent.change(await screen.findByLabelText('Your current headline'), { target: { value: 'Product manager' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save your LinkedIn text' }))
@@ -213,7 +266,11 @@ describe('the list of edits', () => {
     expect(text('ins')).toContain('Pricing')
     expect(text('ins')).toContain('packaging')
     expect(within(row('About')).getByRole('button', { name: 'Copy: About' })).toBeTruthy()
-    expect(within(row('Senior Product Manager, Monetization at Northwind Labs')).getByRole('button', { name: 'Copy: Senior Product Manager, Monetization at Northwind Labs' })).toBeTruthy()
+    expect(
+      within(row('Senior Product Manager, Monetization at Northwind Labs')).getByRole('button', {
+        name: 'Copy: Senior Product Manager, Monetization at Northwind Labs'
+      })
+    ).toBeTruthy()
   })
   it('says what each edit rests on, with review state, on request', async () => {
     const { mount } = await setup()
@@ -270,33 +327,52 @@ describe('the list of edits', () => {
   it('"Write again" replaces the saved edits', async () => {
     let n = 0
     const { mount, repo } = await setup({
-      reply: () => { n++; return n === 1 ? fresh() : { edits: [{ field: 'headline', proposed: 'Senior Product Manager | SQL', restsOn: ['rec_pos_senior'] }] } }
+      reply: () => {
+        n++
+        return n === 1
+          ? fresh()
+          : { edits: [{ field: 'headline', proposed: 'Senior Product Manager | SQL', restsOn: ['rec_pos_senior'] }] }
+      }
     })
     mount()
     await write()
     fireEvent.click(screen.getByRole('button', { name: 'Write again' }))
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'About' })).toBeNull())
-    expect((await stored(repo)).edits).toEqual([{ field: 'headline', proposed: 'Senior Product Manager | SQL', restsOn: ['rec_pos_senior'] }])
+    expect((await stored(repo)).edits).toEqual([
+      { field: 'headline', proposed: 'Senior Product Manager | SQL', restsOn: ['rec_pos_senior'] }
+    ])
     expect(screen.getAllByRole('listitem').filter((li) => li.classList.contains('li-edit'))).toHaveLength(1)
   })
   it('shows only what passes the check, and says how many Claude suggested that the profile does not support', async () => {
     const a = fresh()
-    a.edits.push({ field: 'position:rec_pos_dash', proposed: 'Shipped dashboards in Tableau and cut tickets by 40%.', restsOn: ['rec_ach_dash'] })
+    a.edits.push({
+      field: 'position:rec_pos_dash',
+      proposed: 'Shipped dashboards in Tableau and cut tickets by 40%.',
+      restsOn: ['rec_ach_dash']
+    })
     a.edits[1].proposed = 'I added $9M ARR in two quarters.'
     const { mount, repo } = await setup({ reply: a })
     mount()
     await write()
     expect(screen.queryByRole('heading', { name: 'About' })).toBeNull()
     expect((await stored(repo)).edits).toHaveLength(2)
-    expect(screen.getByText(/2 edits Claude suggested were left out because your profile doesn't support them/)).toBeTruthy()
+    expect(
+      screen.getByText(/2 edits Claude suggested were left out because your profile doesn't support them/)
+    ).toBeTruthy()
   })
   it('says so when nothing passed', async () => {
-    const { mount, repo } = await setup({ reply: { edits: [{ field: 'headline', proposed: 'Senior Product Manager at Globex', restsOn: ['rec_pos_senior'] }] } })
+    const { mount, repo } = await setup({
+      reply: {
+        edits: [{ field: 'headline', proposed: 'Senior Product Manager at Globex', restsOn: ['rec_pos_senior'] }]
+      }
+    })
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Write edits for my target jobs' }))
-    expect(await screen.findByText(/1 edit Claude suggested was left out because your profile doesn't support it/)).toBeTruthy()
+    expect(
+      await screen.findByText(/1 edit Claude suggested was left out because your profile doesn't support it/)
+    ).toBeTruthy()
     expect(screen.queryByRole('list', { name: 'LinkedIn edits' })).toBeNull()
-    expect(((await repo.meta.get<StoredEdits>('linkedinEdits'))!).edits).toEqual([])
+    expect((await repo.meta.get<StoredEdits>('linkedinEdits'))!.edits).toEqual([])
   })
 })
 
@@ -306,10 +382,14 @@ describe('Copy', () => {
     mount()
     await write()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    await act_(async () => { fireEvent.click(within(row('Headline')).getByRole('button', { name: 'Copy: Headline' })) })
+    await act_(async () => {
+      fireEvent.click(within(row('Headline')).getByRole('button', { name: 'Copy: Headline' }))
+    })
     expect(clipboard.writeText).toHaveBeenCalledWith('Senior Product Manager | Pricing and packaging | SQL')
     expect(within(row('Headline')).getByRole('button', { name: 'Copied: Headline' }).textContent).toBe('Copied')
-    await act_(async () => { vi.advanceTimersByTime(3000) })
+    await act_(async () => {
+      vi.advanceTimersByTime(3000)
+    })
     expect(within(row('Headline')).getByRole('button', { name: 'Copy: Headline' }).textContent).toBe('Copy')
   })
   it('copies exactly the proposed text of each edit', async () => {
@@ -358,7 +438,10 @@ describe('when the LinkedIn text changes', () => {
   it('does not save edits written for a snapshot that changed while Claude was writing', async () => {
     const holder: { repo?: Repo } = {}
     const { mount, repo } = await setup({
-      reply: async () => { await holder.repo!.meta.put('linkedin', { ...SNAP, about: 'Changed.', takenAt: '2026-11-21T00:00:00.000Z' }); return fresh() }
+      reply: async () => {
+        await holder.repo!.meta.put('linkedin', { ...SNAP, about: 'Changed.', takenAt: '2026-11-21T00:00:00.000Z' })
+        return fresh()
+      }
     })
     holder.repo = repo
     mount()
@@ -371,7 +454,10 @@ describe('when the LinkedIn text changes', () => {
   it('checks against the records as they are now, not as they were when Claude was asked', async () => {
     const holder: { repo?: Repo } = {}
     const { mount, repo } = await setup({
-      reply: async () => { await holder.repo!.setReview('rec_ach_pricing', 'rejected'); return fresh() }
+      reply: async () => {
+        await holder.repo!.setReview('rec_ach_pricing', 'rejected')
+        return fresh()
+      }
     })
     holder.repo = repo
     mount()
@@ -393,7 +479,9 @@ describe('edits that stop being supported', () => {
     expect(within(row('About')).getByText(GONE)).toBeTruthy()
     expect((within(row('About')).getByRole('button', { name: 'Copy: About' }) as HTMLButtonElement).disabled).toBe(true)
     expect(within(row('Headline')).queryByText(GONE)).toBeNull()
-    expect((within(row('Headline')).getByRole('button', { name: 'Copy: Headline' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(
+      (within(row('Headline')).getByRole('button', { name: 'Copy: Headline' }) as HTMLButtonElement).disabled
+    ).toBe(false)
     fireEvent.click(within(row('About')).getByRole('button', { name: 'Copy: About' }))
     expect(clipboard.writeText).not.toHaveBeenCalled()
   })
@@ -406,25 +494,39 @@ describe('when something goes wrong', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Write edits for my target jobs' }))
     expect(await screen.findByText(aiMessage('unavailable'))).toBeTruthy()
     expect(await repo.meta.get('linkedinEdits')).toBeNull()
-    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(
+      false
+    )
   })
   it('shows the save banner when the edits do not save, and the button works again', async () => {
     const { mount, repo } = await setup()
     const put = repo.meta.put
-    repo.meta.put = async (id, doc) => { if (id === 'linkedinEdits') throw new Error('disk full'); return put(id, doc) }
+    repo.meta.put = async (id, doc) => {
+      if (id === 'linkedinEdits') throw new Error('disk full')
+      return put(id, doc)
+    }
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Write edits for my target jobs' }))
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(false)
+    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(
+      false
+    )
     expect(screen.queryByRole('list', { name: 'LinkedIn edits' })).toBeNull()
   })
   it('shows a status line while Claude writes, and disables the button', async () => {
     let release: (v: unknown) => void = () => {}
-    const { mount } = await setup({ reply: () => new Promise((r) => { release = r }) })
+    const { mount } = await setup({
+      reply: () =>
+        new Promise((r) => {
+          release = r
+        })
+    })
     mount()
     fireEvent.click(await screen.findByRole('button', { name: 'Write edits for my target jobs' }))
     expect(await screen.findByRole('status')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(true)
+    expect((screen.getByRole('button', { name: 'Write edits for my target jobs' }) as HTMLButtonElement).disabled).toBe(
+      true
+    )
     release(fresh())
     await screen.findByRole('list', { name: 'LinkedIn edits' })
   })

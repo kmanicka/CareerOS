@@ -10,7 +10,12 @@ import { addSourceAndRead, readResume } from './readResume'
 
 const text = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
 const source = (over: Partial<Source> = {}): Source => ({
-  id: 'src_1', kind: 'resume', name: 'resume.txt', text, addedAt: '2026-11-26T00:00:00.000Z', ...over
+  id: 'src_1',
+  kind: 'resume',
+  name: 'resume.txt',
+  text,
+  addedAt: '2026-11-26T00:00:00.000Z',
+  ...over
 })
 const answer = (mutate?: (records: any[]) => any[]) => {
   const records = JSON.parse(JSON.stringify(fixture.records))
@@ -68,10 +73,18 @@ describe('addSourceAndRead', () => {
   })
 
   it('drops a record whose quote is not in the source and counts it', async () => {
-    const { rt, repo } = setup(answer((r) => [...r, {
-      kind: 'position', organization: 'Globex', title: 'VP of Everything', start: '2019',
-      prov: { quote: 'VP of Everything at Globex 2019' }
-    }]))
+    const { rt, repo } = setup(
+      answer((r) => [
+        ...r,
+        {
+          kind: 'position',
+          organization: 'Globex',
+          title: 'VP of Everything',
+          start: '2019',
+          prov: { quote: 'VP of Everything at Globex 2019' }
+        }
+      ])
+    )
     const res = await addSourceAndRead(repo, rt, source())
     expect(res).toEqual({ added: fixture.records.length, dropped: 1, skipped: 0, fields: 0 })
     const recs = await repo.records.all()
@@ -86,11 +99,20 @@ describe('addSourceAndRead', () => {
     const usage = recs.find((r) => r.kind === 'achievement' && r.text.includes('usage-based'))! as Achievement
     expect(usage.positionId).toBe(senior.id)
 
-    const { rt: rt2, repo: repo2 } = setup(answer((r) => r.map((x) => (x.kind === 'position' && x.title.startsWith('Senior')
-      ? { ...x, prov: { quote: 'Senior Product Director at Northwind' } } : x))))
+    const { rt: rt2, repo: repo2 } = setup(
+      answer((r) =>
+        r.map((x) =>
+          x.kind === 'position' && x.title.startsWith('Senior')
+            ? { ...x, prov: { quote: 'Senior Product Director at Northwind' } }
+            : x
+        )
+      )
+    )
     const res = await addSourceAndRead(repo2, rt2, source())
     expect(res.dropped).toBe(1)
-    const usage2 = (await repo2.records.all()).find((r) => r.kind === 'achievement' && r.text.includes('usage-based')) as Achievement
+    const usage2 = (await repo2.records.all()).find(
+      (r) => r.kind === 'achievement' && r.text.includes('usage-based')
+    ) as Achievement
     expect(usage2).toBeTruthy()
     expect(usage2.positionId).toBeUndefined()
   })
@@ -105,8 +127,18 @@ describe('addSourceAndRead', () => {
 
   it('does not propose again what the person rejected (same kind and key, ignoring case and edge spaces)', async () => {
     const { rt, repo } = setup()
-    await repo.records.put(existing({ id: 'r1', kind: 'skill', name: '  sql ', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } }))
-    await repo.records.put(existing({ id: 'r2', kind: 'education', school: 'LAKESHORE university', degree: ' bsc', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } }))
+    await repo.records.put(
+      existing({ id: 'r1', kind: 'skill', name: '  sql ', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } })
+    )
+    await repo.records.put(
+      existing({
+        id: 'r2',
+        kind: 'education',
+        school: 'LAKESHORE university',
+        degree: ' bsc',
+        prov: { sourceId: 'o', quote: 'q', review: 'rejected' }
+      })
+    )
     const res = await addSourceAndRead(repo, rt, source())
     expect(res).toEqual({ added: fixture.records.length - 2, dropped: 0, skipped: 2, fields: 0 })
     const recs = await repo.records.all()
@@ -124,8 +156,25 @@ describe('addSourceAndRead', () => {
 
   it('attaches a new achievement to an existing position and skips one under a rejected position', async () => {
     const { rt, repo } = setup()
-    await repo.records.put(existing({ id: 'pos_old', kind: 'position', organization: 'northwind labs', title: 'senior product manager, monetization', start: '2025-01' }))
-    await repo.records.put(existing({ id: 'pos_no', kind: 'position', organization: 'Acme Analytics', title: 'Product Manager, Dashboards', start: '2022-01', prov: { sourceId: 'o', quote: 'q', review: 'rejected' } }))
+    await repo.records.put(
+      existing({
+        id: 'pos_old',
+        kind: 'position',
+        organization: 'northwind labs',
+        title: 'senior product manager, monetization',
+        start: '2025-01'
+      })
+    )
+    await repo.records.put(
+      existing({
+        id: 'pos_no',
+        kind: 'position',
+        organization: 'Acme Analytics',
+        title: 'Product Manager, Dashboards',
+        start: '2022-01',
+        prov: { sourceId: 'o', quote: 'q', review: 'rejected' }
+      })
+    )
     const res = await addSourceAndRead(repo, rt, source())
     // 2 positions skipped + 1 achievement under the rejected one skipped
     expect(res.skipped).toBe(3)
@@ -136,11 +185,16 @@ describe('addSourceAndRead', () => {
   })
 
   it('leaves out a date that is not YYYY or YYYY-MM, or whose year is not in the quote', async () => {
-    const { rt, repo } = setup(answer((r) => r.map((x) => {
-      if (x.kind === 'position' && x.title === 'Business Analyst') return { ...x, start: 'July 2018', end: '2021-05' }
-      if (x.kind === 'position' && x.title.startsWith('Senior')) return { ...x, end: 'present' }
-      return x
-    })))
+    const { rt, repo } = setup(
+      answer((r) =>
+        r.map((x) => {
+          if (x.kind === 'position' && x.title === 'Business Analyst')
+            return { ...x, start: 'July 2018', end: '2021-05' }
+          if (x.kind === 'position' && x.title.startsWith('Senior')) return { ...x, end: 'present' }
+          return x
+        })
+      )
+    )
     await addSourceAndRead(repo, rt, source())
     const recs = await repo.records.all()
     const ba = recs.find((r) => r.kind === 'position' && r.title === 'Business Analyst') as Position
@@ -152,10 +206,17 @@ describe('addSourceAndRead', () => {
   })
 
   it('leaves out a number that is not in the achievement quote', async () => {
-    const { rt, repo } = setup(answer((r) => r.map((x) => (x.kind === 'achievement' && x.text.includes('usage-based')
-      ? { ...x, numbers: ['$2.4M', '99%', '1%'] } : x))))
+    const { rt, repo } = setup(
+      answer((r) =>
+        r.map((x) =>
+          x.kind === 'achievement' && x.text.includes('usage-based') ? { ...x, numbers: ['$2.4M', '99%', '1%'] } : x
+        )
+      )
+    )
     await addSourceAndRead(repo, rt, source())
-    const a = (await repo.records.all()).find((r) => r.kind === 'achievement' && r.text.includes('usage-based')) as Achievement
+    const a = (await repo.records.all()).find(
+      (r) => r.kind === 'achievement' && r.text.includes('usage-based')
+    ) as Achievement
     expect(a.numbers).toEqual(['$2.4M', '1%'])
   })
 

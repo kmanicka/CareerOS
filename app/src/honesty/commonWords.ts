@@ -120,5 +120,7 @@ outperform plot accessibility governance savings churn bookings throughput laten
 `
 
 export const COMMON: ReadonlySet<string> = new Set(
-  GROUPS.split(/\s+/).map((w) => w.trim().toLowerCase()).filter(Boolean)
+  GROUPS.split(/\s+/)
+    .map((w) => w.trim().toLowerCase())
+    .filter(Boolean)
 )

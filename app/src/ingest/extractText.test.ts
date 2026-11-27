@@ -65,7 +65,10 @@ describe('extractText', () => {
   it('returns unsupported for images, old Word files and unknown types', async () => {
     const png = new File([new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10])], 'photo.png', { type: 'image/png' })
     expect(await extractText(png)).toEqual({ ok: false, reason: 'unsupported' })
-    expect(await extractText(new File(['x'], 'old.doc', { type: 'application/msword' }))).toEqual({ ok: false, reason: 'unsupported' })
+    expect(await extractText(new File(['x'], 'old.doc', { type: 'application/msword' }))).toEqual({
+      ok: false,
+      reason: 'unsupported'
+    })
     expect(await extractText(new File(['x'], 'data.bin'))).toEqual({ ok: false, reason: 'unsupported' })
   })
 

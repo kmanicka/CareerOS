@@ -6,16 +6,35 @@ import { linkedInDrafts, toSourceText } from './toSource'
 
 const twoJobs = (): FolioProfile => ({
   ...emptyProfile('jordan-rivera-demo', 'https://www.linkedin.com/in/jordan-rivera-demo/'),
-  intro: { firstName: 'Jordan', lastName: 'Rivera', headline: 'Senior Product Manager, Monetization', location: 'Austin, Texas, United States' },
+  intro: {
+    firstName: 'Jordan',
+    lastName: 'Rivera',
+    headline: 'Senior Product Manager, Monetization',
+    location: 'Austin, Texas, United States'
+  },
   about: 'Senior product manager with eight years in B2B software.',
   experience: [
     {
-      title: 'Senior Product Manager, Monetization', company: 'Northwind Labs', employmentType: 'Full-time', location: 'Austin, Texas, United States', locationType: 'Hybrid',
-      start: { month: 1, year: 2025 }, end: {}, current: true, description: 'Own pricing and packaging.'
+      title: 'Senior Product Manager, Monetization',
+      company: 'Northwind Labs',
+      employmentType: 'Full-time',
+      location: 'Austin, Texas, United States',
+      locationType: 'Hybrid',
+      start: { month: 1, year: 2025 },
+      end: {},
+      current: true,
+      description: 'Own pricing and packaging.'
     },
     {
-      title: 'Product Manager, Dashboards', company: 'Acme Analytics', employmentType: '', location: 'Denver, Colorado, United States', locationType: '',
-      start: { month: 1, year: 2022 }, end: { month: 2, year: 2023 }, current: false, description: ''
+      title: 'Product Manager, Dashboards',
+      company: 'Acme Analytics',
+      employmentType: '',
+      location: 'Denver, Colorado, United States',
+      locationType: '',
+      start: { month: 1, year: 2022 },
+      end: { month: 2, year: 2023 },
+      current: false,
+      description: ''
     }
   ],
   skills: [{ name: 'Product strategy' }, { name: 'SQL' }, { name: 'Go' }]
@@ -25,9 +44,25 @@ describe('toSourceText and linkedInDrafts', () => {
   it('maps a two-position profile to one person, two positions and one skill per skill', () => {
     const drafts = linkedInDrafts(twoJobs())
     expect(drafts.map((d) => d.kind)).toEqual(['person', 'position', 'position', 'skill', 'skill', 'skill'])
-    expect(drafts[0]).toMatchObject({ kind: 'person', name: 'Jordan Rivera', headline: 'Senior Product Manager, Monetization', location: 'Austin, Texas, United States' })
-    expect(drafts[1]).toMatchObject({ kind: 'position', organization: 'Northwind Labs', title: 'Senior Product Manager, Monetization', start: '2025-01', end: 'present' })
-    expect(drafts[2]).toMatchObject({ kind: 'position', organization: 'Acme Analytics', start: '2022-01', end: '2023-02' })
+    expect(drafts[0]).toMatchObject({
+      kind: 'person',
+      name: 'Jordan Rivera',
+      headline: 'Senior Product Manager, Monetization',
+      location: 'Austin, Texas, United States'
+    })
+    expect(drafts[1]).toMatchObject({
+      kind: 'position',
+      organization: 'Northwind Labs',
+      title: 'Senior Product Manager, Monetization',
+      start: '2025-01',
+      end: 'present'
+    })
+    expect(drafts[2]).toMatchObject({
+      kind: 'position',
+      organization: 'Acme Analytics',
+      start: '2022-01',
+      end: '2023-02'
+    })
   })
 
   it('gives every draft a quote that is in the source text', () => {
@@ -53,16 +88,40 @@ describe('toSourceText and linkedInDrafts', () => {
   it('maps education and certificates, and leaves entries without a name out', () => {
     const p = twoJobs()
     p.education = [
-      { school: 'Lakeshore University', degree: 'Master of Business Administration', fieldOfStudy: 'Business Administration', start: { year: 2021 }, end: { year: 2023 }, grade: '', description: '' },
+      {
+        school: 'Lakeshore University',
+        degree: 'Master of Business Administration',
+        fieldOfStudy: 'Business Administration',
+        start: { year: 2021 },
+        end: { year: 2023 },
+        grade: '',
+        description: ''
+      },
       { school: '', degree: 'x', fieldOfStudy: '', start: {}, end: {}, grade: '', description: '' }
     ]
     p.certifications = [
-      { name: 'Certified Product Owner', issuer: 'Product Practice Council', issued: { month: 1, year: 2025 }, expires: {}, credentialId: 'CPO-482913', credentialUrl: '' },
+      {
+        name: 'Certified Product Owner',
+        issuer: 'Product Practice Council',
+        issued: { month: 1, year: 2025 },
+        expires: {},
+        credentialId: 'CPO-482913',
+        credentialUrl: ''
+      },
       { name: '', issuer: 'Nobody', issued: {}, expires: {}, credentialId: '', credentialUrl: '' }
     ]
     const drafts = linkedInDrafts(p)
-    expect(drafts.find((d) => d.kind === 'education')).toMatchObject({ school: 'Lakeshore University', degree: 'Master of Business Administration', field: 'Business Administration', end: '2023' })
-    expect(drafts.find((d) => d.kind === 'credential')).toMatchObject({ name: 'Certified Product Owner', issuer: 'Product Practice Council', issued: '2025-01' })
+    expect(drafts.find((d) => d.kind === 'education')).toMatchObject({
+      school: 'Lakeshore University',
+      degree: 'Master of Business Administration',
+      field: 'Business Administration',
+      end: '2023'
+    })
+    expect(drafts.find((d) => d.kind === 'credential')).toMatchObject({
+      name: 'Certified Product Owner',
+      issuer: 'Product Practice Council',
+      issued: '2025-01'
+    })
     expect(drafts.filter((d) => d.kind === 'education' || d.kind === 'credential')).toHaveLength(2)
     const text = toSourceText(p)
     for (const d of drafts) expect(quoteInSource(d.prov.quote, text)).toBe(true)

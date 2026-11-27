@@ -11,14 +11,26 @@ function fakeDb() {
     collection(path: string) {
       return {
         doc(id: string) {
-          if (!/^[A-Za-z0-9_\-.~:@+]+$/.test(id) || id === '.' || id === '..' || new TextEncoder().encode(id).length > 200) {
+          if (
+            !/^[A-Za-z0-9_\-.~:@+]+$/.test(id) ||
+            id === '.' ||
+            id === '..' ||
+            new TextEncoder().encode(id).length > 200
+          ) {
             throw new TypeError(`bad segment: ${id}`)
           }
           const full = `${path}/${id}`
           return {
-            async set(d: unknown) { paths.push(full); docs.set(full, d) },
-            async get() { return { exists: docs.has(full), data: () => docs.get(full) } },
-            async delete() { docs.delete(full) }
+            async set(d: unknown) {
+              paths.push(full)
+              docs.set(full, d)
+            },
+            async get() {
+              return { exists: docs.has(full), data: () => docs.get(full) }
+            },
+            async delete() {
+              docs.delete(full)
+            }
           }
         },
         async get() {
@@ -37,13 +49,19 @@ test('artifact adapter maps a null sample to unavailable and not_granted to decl
 
   const sample = {
     limits: async () => ({ maxPromptBytes: 1000 }),
-    json: async () => { throw { code: 'not_granted', message: 'no' } }
+    json: async () => {
+      throw { code: 'not_granted', message: 'no' }
+    }
   }
   const rt = await artifactRuntime(fake({ sample }))
   await expect(rt.ai.json('t', 'p')).rejects.toMatchObject({ code: 'declined' })
-  sample.json = async () => { throw { code: 'rate_limited', message: 'slow' } }
+  sample.json = async () => {
+    throw { code: 'rate_limited', message: 'slow' }
+  }
   await expect(rt.ai.json('t', 'p')).rejects.toMatchObject({ code: 'rate-limited' })
-  sample.json = async () => { throw new Error('boom') }
+  sample.json = async () => {
+    throw new Error('boom')
+  }
   await expect(rt.ai.json('t', 'p')).rejects.toMatchObject({ code: 'failed' })
 })
 
@@ -51,7 +69,10 @@ test('artifact adapter passes tier and returns sample json', async () => {
   const calls: unknown[][] = []
   const sample = {
     limits: async () => ({ maxPromptBytes: 1000 }),
-    json: async (...a: unknown[]) => { calls.push(a); return { ok: 1 } }
+    json: async (...a: unknown[]) => {
+      calls.push(a)
+      return { ok: 1 }
+    }
   }
   const rt = await artifactRuntime(fake({ sample }))
   expect(await rt.ai.json('t', 'hello', { tier: 'quick' })).toEqual({ ok: 1 })
@@ -61,7 +82,13 @@ test('artifact adapter passes tier and returns sample json', async () => {
 
 test('artifact adapter rejects too-long before calling sample', async () => {
   let called = false
-  const sample = { limits: async () => ({ maxPromptBytes: 100 }), json: async () => { called = true; return {} } }
+  const sample = {
+    limits: async () => ({ maxPromptBytes: 100 }),
+    json: async () => {
+      called = true
+      return {}
+    }
+  }
   const rt = await artifactRuntime(fake({ sample }))
   await expect(rt.ai.json('t', 'x'.repeat(200))).rejects.toMatchObject({ code: 'too-long' })
   expect(called).toBe(false)
@@ -116,13 +143,24 @@ test('artifact files.save and install.state map absence and errors', async () =>
   const none = await artifactRuntime(fake({}))
   expect(await none.files.save('a.txt', 'x')).toBe(false)
   expect(await none.install.state()).toBe('unavailable')
-  const rt = await artifactRuntime(fake({
-    downloads: { save: async () => { throw { code: 'declined' } } },
-    desktop: { install: { state: async () => 'weird', request: async () => 'installed' } }
-  }))
+  const rt = await artifactRuntime(
+    fake({
+      downloads: {
+        save: async () => {
+          throw { code: 'declined' }
+        }
+      },
+      desktop: { install: { state: async () => 'weird', request: async () => 'installed' } }
+    })
+  )
   expect(await rt.files.save('a.txt', 'x')).toBe(false)
   expect(await rt.install.state()).toBe('unavailable')
-  const ok = await artifactRuntime(fake({ downloads: { save: async () => ({ status: 'saved' }) }, desktop: { install: { state: async () => 'available' } } }))
+  const ok = await artifactRuntime(
+    fake({
+      downloads: { save: async () => ({ status: 'saved' }) },
+      desktop: { install: { state: async () => 'available' } }
+    })
+  )
   expect(await ok.files.save('a.txt', 'x')).toBe(true)
   expect(await ok.install.state()).toBe('available')
 })
@@ -130,7 +168,19 @@ test('artifact files.save and install.state map absence and errors', async () =>
 test('doc ids are always valid, distinct segments', async () => {
   const { db, paths } = fakeDb()
   const rt = await artifactRuntime(fake({ db, user: { id: async () => 'u1' } }))
-  const ids = ['Acme (UK)', "it's", '.', '..', 'a/', 'a~2F', '', '!*', 'é', 'x'.repeat(250) + 'A'.repeat(50), 'x'.repeat(250) + 'B'.repeat(50)]
+  const ids = [
+    'Acme (UK)',
+    "it's",
+    '.',
+    '..',
+    'a/',
+    'a~2F',
+    '',
+    '!*',
+    'é',
+    'x'.repeat(250) + 'A'.repeat(50),
+    'x'.repeat(250) + 'B'.repeat(50)
+  ]
   for (const id of ids) await rt.store.put('t', id, { id })
   expect(new Set(paths).size).toBe(ids.length)
   for (const id of ids) expect(await rt.store.get('t', id)).toEqual({ id })

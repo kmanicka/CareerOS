@@ -1,6 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
-import { EDITABLE, arrange, layout, needConfirming, pageText, type ArrLine, type ArrSection } from '../../export/resumeModel'
+import {
+  EDITABLE,
+  arrange,
+  layout,
+  needConfirming,
+  pageText,
+  type ArrLine,
+  type ArrSection
+} from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
 import type { Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
@@ -12,7 +20,8 @@ import './resume.css'
 
 export const NEED_FIT_FIRST = 'Read the fit first.'
 /** One count at the top of the resume, in place of a tag on every line. */
-export const unconfirmedCount = (n: number) => `${n} ${n === 1 ? "line rests on a fact you haven't" : "lines rest on facts you haven't"} confirmed`
+export const unconfirmedCount = (n: number) =>
+  `${n} ${n === 1 ? "line rests on a fact you haven't" : "lines rest on facts you haven't"} confirmed`
 
 function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSection['section']; lines: ArrLine[] }) {
   const s = useStore(store)
@@ -53,7 +62,9 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
   const s = useStore(store)
   const [compare, setCompare] = useState(false)
   const [download, setDownload] = useState(false)
-  useEffect(() => { void s.load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    void s.load()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const { doc, previous, records } = s
   const arranged = useMemo(() => (doc ? arrange(doc, records) : null), [doc, records])
@@ -68,33 +79,54 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
       {s.saveError && (
         <div className="head-block row-start">
           <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>Dismiss</Button>
+          <Button variant="ghost" onClick={s.dismissSaveError}>
+            Dismiss
+          </Button>
         </div>
       )}
       {s.notice && <Banner tone="error">{s.notice}</Banner>}
 
       {!doc || !arranged || !page ? (
         <div className="stack-tight">
-          <p className="hint">Claude writes lines for this job from your profile only. You check each one before it goes anywhere.</p>
+          <p className="hint">
+            Claude writes lines for this job from your profile only. You check each one before it goes anywhere.
+          </p>
           <div className="row-start">
-            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>Write resume</Button>
-            {s.busy && <span className="hint" role="status">Claude is writing. This can take a minute.</span>}
+            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>
+              Write resume
+            </Button>
+            {s.busy && (
+              <span className="hint" role="status">
+                Claude is writing. This can take a minute.
+              </span>
+            )}
           </div>
         </div>
       ) : (
         <>
           <div className="row-start">
-            <Button variant="primary" disabled={s.busy} onClick={() => setDownload(true)}>Download</Button>
-            <Button disabled={s.busy} onClick={() => void s.build()}>Write it again</Button>
+            <Button variant="primary" disabled={s.busy} onClick={() => setDownload(true)}>
+              Download
+            </Button>
+            <Button disabled={s.busy} onClick={() => void s.build()}>
+              Write it again
+            </Button>
             {previous && (
-              <Button variant="ghost" aria-expanded={compare} onClick={() => setCompare((c) => !c)}>Compare with the previous version</Button>
+              <Button variant="ghost" aria-expanded={compare} onClick={() => setCompare((c) => !c)}>
+                Compare with the previous version
+              </Button>
             )}
-            {s.busy && <span className="hint" role="status">Claude is writing. This can take a minute.</span>}
+            {s.busy && (
+              <span className="hint" role="status">
+                Claude is writing. This can take a minute.
+              </span>
+            )}
           </div>
           {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
           {s.dropped !== null && s.dropped > 0 && (
             <p className="hint">
-              {s.dropped} {s.dropped === 1 ? 'line' : 'lines'} Claude suggested {s.dropped === 1 ? 'was' : 'were'} left out because your profile doesn't support {s.dropped === 1 ? 'it' : 'them'}.
+              {s.dropped} {s.dropped === 1 ? 'line' : 'lines'} Claude suggested {s.dropped === 1 ? 'was' : 'were'} left
+              out because your profile doesn't support {s.dropped === 1 ? 'it' : 'them'}.
             </p>
           )}
           {compare && previous && <Redline before={before} after={pageText(page)} />}
@@ -102,7 +134,12 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
           <div className="resume-doc">
             <p className="resume-name">{arranged.name}</p>
             {arranged.contact && <p className="resume-contact">{arranged.contact}</p>}
-            {arranged.headerNeedsConfirm && <p><Tag tone="marker">Confirm before sending</Tag> <span className="hint">Your name and contact details aren't confirmed yet.</span></p>}
+            {arranged.headerNeedsConfirm && (
+              <p>
+                <Tag tone="marker">Confirm before sending</Tag>{' '}
+                <span className="hint">Your name and contact details aren't confirmed yet.</span>
+              </p>
+            )}
             {arranged.sections.map((sec) => (
               <section key={sec.section} aria-label={sec.title} className="stack-tight">
                 <h3>{sec.title}</h3>
@@ -129,7 +166,13 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
         </>
       )}
       {download && doc && page && (
-        <DownloadDrawer page={page} company={target.company} needConfirm={toConfirm} rt={rt} onClose={() => setDownload(false)} />
+        <DownloadDrawer
+          page={page}
+          company={target.company}
+          needConfirm={toConfirm}
+          rt={rt}
+          onClose={() => setDownload(false)}
+        />
       )}
     </section>
   )

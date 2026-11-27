@@ -10,20 +10,64 @@ async function seeded(): Promise<Repo> {
   const repo = createRepo(localRuntime().store)
   await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera, Acme', addedAt: T })
   const recs: Rec[] = [
-    { id: 'p1', kind: 'person', name: 'Jordan Rivera', updatedAt: T, prov: { sourceId: 's1', quote: 'Jordan Rivera', review: 'confirmed' } },
-    { id: 'a1', kind: 'achievement', positionId: 'x', text: 'Cut costs 20%', numbers: ['20%'], updatedAt: T, prov: { sourceId: 's1', quote: '20%', review: 'unreviewed' } }
+    {
+      id: 'p1',
+      kind: 'person',
+      name: 'Jordan Rivera',
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: 'Jordan Rivera', review: 'confirmed' }
+    },
+    {
+      id: 'a1',
+      kind: 'achievement',
+      positionId: 'x',
+      text: 'Cut costs 20%',
+      numbers: ['20%'],
+      updatedAt: T,
+      prov: { sourceId: 's1', quote: '20%', review: 'unreviewed' }
+    }
   ]
   for (const r of recs) await repo.records.put(r)
-  await repo.targets.put({ id: 't1', sourceId: 's1', company: 'Initech', role: 'Lead', requirements: [], knockouts: ['visa'], tier: 1, tierSetBy: 'person', reason: 'r', nextStep: 'n', status: 'Applied', addedAt: T })
-  await repo.fitReads.put({ id: 'f1', targetId: 't1', items: [], gaps: ['r1'], verdict: 'skip', reason: 'x', createdAt: T })
-  await repo.resumes.put({ id: 'u1', targetId: 't1', createdAt: T, lines: [{ id: 'l1', section: 'summary', text: 'hi', restsOn: [], needsConfirm: true }] })
+  await repo.targets.put({
+    id: 't1',
+    sourceId: 's1',
+    company: 'Initech',
+    role: 'Lead',
+    requirements: [],
+    knockouts: ['visa'],
+    tier: 1,
+    tierSetBy: 'person',
+    reason: 'r',
+    nextStep: 'n',
+    status: 'Applied',
+    addedAt: T
+  })
+  await repo.fitReads.put({
+    id: 'f1',
+    targetId: 't1',
+    items: [],
+    gaps: ['r1'],
+    verdict: 'skip',
+    reason: 'x',
+    createdAt: T
+  })
+  await repo.resumes.put({
+    id: 'u1',
+    targetId: 't1',
+    createdAt: T,
+    lines: [{ id: 'l1', section: 'summary', text: 'hi', restsOn: [], needsConfirm: true }]
+  })
   await repo.setDirection({ wants: 'a', limits: 'b', skipped: false })
   return repo
 }
 
 const dump = async (r: Repo) => ({
-  s: await r.sources.all(), k: await r.records.all(), t: await r.targets.all(),
-  f: await r.fitReads.all(), u: await r.resumes.all(), d: await r.direction()
+  s: await r.sources.all(),
+  k: await r.records.all(),
+  t: await r.targets.all(),
+  f: await r.fitReads.all(),
+  u: await r.resumes.all(),
+  d: await r.direction()
 })
 
 describe('backup', () => {
@@ -70,7 +114,17 @@ describe('backup', () => {
   it('rejects a careeros file that does not fit the model and changes nothing', async () => {
     const repo = await seeded()
     const before = await dump(repo)
-    const bad = JSON.stringify({ app: 'careeros', schema: 1, exportedAt: T, sources: [{ id: 1 }], records: [], targets: [], fitReads: [], resumes: [], direction: null })
+    const bad = JSON.stringify({
+      app: 'careeros',
+      schema: 1,
+      exportedAt: T,
+      sources: [{ id: 1 }],
+      records: [],
+      targets: [],
+      fitReads: [],
+      resumes: [],
+      direction: null
+    })
     expect(await importBackup(repo, bad)).toEqual({ ok: false, reason: 'bad-json' })
     expect(await dump(repo)).toEqual(before)
   })
@@ -87,7 +141,13 @@ describe('backup', () => {
 
   it('round-trips the LinkedIn snapshot and edits', async () => {
     const a = await seeded()
-    const snap = { headline: 'h', about: 'a', positions: [{ recordId: 'p1', title: 't', organization: 'o', description: 'd' }], takenAt: T, sourceId: 's1' }
+    const snap = {
+      headline: 'h',
+      about: 'a',
+      positions: [{ recordId: 'p1', title: 't', organization: 'o', description: 'd' }],
+      takenAt: T,
+      sourceId: 's1'
+    }
     const edits = { edits: [{ field: 'headline', proposed: 'x', restsOn: ['p1'] }], createdAt: T, takenAt: T }
     await a.meta.put('linkedin', snap)
     await a.meta.put('linkedinEdits', edits)
@@ -130,7 +190,9 @@ describe('backup', () => {
 
   it('reports nothing for a file it refuses', async () => {
     const seen: number[] = []
-    expect(await importBackup(createRepo(localRuntime().store), '{"app":"x"}', (d) => seen.push(d))).toMatchObject({ ok: false })
+    expect(await importBackup(createRepo(localRuntime().store), '{"app":"x"}', (d) => seen.push(d))).toMatchObject({
+      ok: false
+    })
     expect(seen).toEqual([])
   })
 

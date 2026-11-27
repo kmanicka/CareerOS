@@ -8,7 +8,18 @@ import type { MonthYear } from './types'
 import { TextIndex, type TreeNode, subtree } from './tree'
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
-const EMP = ['full-time', 'part-time', 'self-employed', 'freelance', 'contract', 'internship', 'apprenticeship', 'seasonal', 'permanent', 'temporary']
+const EMP = [
+  'full-time',
+  'part-time',
+  'self-employed',
+  'freelance',
+  'contract',
+  'internship',
+  'apprenticeship',
+  'seasonal',
+  'permanent',
+  'temporary'
+]
 const LOCTYPES = ['on-site', 'hybrid', 'remote']
 
 export function parseMonthYear(s: string): MonthYear | null {
@@ -58,7 +69,16 @@ export interface RoleFields {
 }
 
 export function parseRole(texts: string[], company = ''): RoleFields {
-  const r: RoleFields = { title: texts[0] || '', company, employmentType: '', location: '', locationType: '', start: {}, end: {}, current: false }
+  const r: RoleFields = {
+    title: texts[0] || '',
+    company,
+    employmentType: '',
+    location: '',
+    locationType: '',
+    start: {},
+    end: {},
+    current: false
+  }
   let seenDates = false
   for (let i = 1; i < texts.length; i++) {
     const t = texts[i]
@@ -97,7 +117,14 @@ export function groupInfo(head: string[]) {
 }
 
 export function parseEducation(texts: string[]) {
-  const e = { school: texts[0] || '', degree: '', fieldOfStudy: '', start: {} as MonthYear, end: {} as MonthYear, grade: '' }
+  const e = {
+    school: texts[0] || '',
+    degree: '',
+    fieldOfStudy: '',
+    start: {} as MonthYear,
+    end: {} as MonthYear,
+    grade: ''
+  }
   let gotDegree = false
   for (let i = 1; i < texts.length; i++) {
     const t = texts[i]
@@ -138,8 +165,12 @@ export function parseCertification(texts: string[]) {
 // ───────────────────────────── profile page
 
 export function parseTop(body: string) {
-  const lines = body.split('\n').map((s) => s.trim()).filter(Boolean)
-  const skip = /^(·|\(|\d+(st|nd|rd|th)$|· ?\d|he\/him|she\/her|they\/them|contact info$|\d[\d,]*\+? (followers|connections)$)/i
+  const lines = body
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+  const skip =
+    /^(·|\(|\d+(st|nd|rd|th)$|· ?\d|he\/him|she\/her|they\/them|contact info$|\d[\d,]*\+? (followers|connections)$)/i
   const name = lines[0] || ''
   const headline = lines.slice(1).find((l) => !skip.test(l)) || ''
   let location = ''
@@ -153,7 +184,18 @@ export function parseTop(body: string) {
   return { name, headline, location }
 }
 
-const NEXT_SECTIONS = ['Top skills', 'Featured', 'Activity', 'Experience', 'Education', 'Skills', 'Licenses & certifications', 'Interests', 'Recommendations', 'Languages']
+const NEXT_SECTIONS = [
+  'Top skills',
+  'Featured',
+  'Activity',
+  'Experience',
+  'Education',
+  'Skills',
+  'Licenses & certifications',
+  'Interests',
+  'Recommendations',
+  'Languages'
+]
 
 // The page footer also has an "About" link, followed by these.
 const FOOTER = /^(accessibility|talent solutions|community guidelines|careers|privacy & terms)$/i
@@ -163,7 +205,12 @@ export function parseAbout(body: string): string {
   let m: RegExpExecArray | null
   let start = -1
   while ((m = re.exec(body))) {
-    const next = body.slice(m.index + m[0].length).split('\n').map((l) => l.trim()).find(Boolean) || ''
+    const next =
+      body
+        .slice(m.index + m[0].length)
+        .split('\n')
+        .map((l) => l.trim())
+        .find(Boolean) || ''
     if (!FOOTER.test(next)) {
       start = m.index + m[0].length
       break
@@ -193,7 +240,8 @@ export function tidy(s: string): string {
 
 /** Entries of a details page: nodes between separators, after the header. */
 export function entriesOf(nodes: TreeNode[]): TreeNode[][] {
-  const region = nodes.find((n) => n.role === 'region' && /^primary content$/i.test(n.name)) || nodes.find((n) => n.role === 'main')
+  const region =
+    nodes.find((n) => n.role === 'region' && /^primary content$/i.test(n.name)) || nodes.find((n) => n.role === 'main')
   let content = region ? subtree(nodes, region) : nodes
   // Drop the header: back button, section title and the "Add …" control.
   const add = content.findIndex((n) => (n.role === 'link' || n.role === 'button') && /^add /i.test(n.name))
@@ -201,7 +249,9 @@ export function entriesOf(nodes: TreeNode[]): TreeNode[][] {
   const headerEnd = Math.max(add, back)
   if (headerEnd >= 0) content = content.slice(headerEnd + 1)
   // Stop before the "people also viewed" aside and the footer.
-  const stop = content.findIndex((n) => /^(who your viewers also viewed|people also viewed|profile language)$/i.test(n.name))
+  const stop = content.findIndex((n) =>
+    /^(who your viewers also viewed|people also viewed|profile language)$/i.test(n.name)
+  )
   if (stop >= 0) content = content.slice(0, stop)
   const top = Math.min(...content.map((n) => n.depth))
   const out: TreeNode[][] = []
@@ -238,19 +288,31 @@ export function readPart(all: TreeNode[], part: TreeNode[], opts: { skipLink?: T
   const editUrl = editLink?.href || ''
   const remoteId = editUrl.match(FORM_ID)?.[1] || ''
   // The block that holds the entry's short lines: a link around them (yours)…
-  const head = part.find((n) => n.role === 'link' && n !== opts.skipLink && hasText(all, n) && !/skill-associations|\/safety\/go|\/redir\//.test(n.href || ''))
+  const head = part.find(
+    (n) =>
+      n.role === 'link' &&
+      n !== opts.skipLink &&
+      hasText(all, n) &&
+      !/skill-associations|\/safety\/go|\/redir\//.test(n.href || '')
+  )
   let lines: string[]
   let after: number
   if (head) {
-    lines = subtree(all, head).filter(isText).map((n) => n.name)
+    lines = subtree(all, head)
+      .filter(isText)
+      .map((n) => n.name)
     after = head.end
   } else {
     // …or plain text before the first link (certifications).
-    const firstLink = part.find((n) => n.role === 'link' && (/^(show credential|edit )/i.test(n.name) || /skill-associations/.test(n.href || '')))
+    const firstLink = part.find(
+      (n) => n.role === 'link' && (/^(show credential|edit )/i.test(n.name) || /skill-associations/.test(n.href || ''))
+    )
     lines = part.filter((n) => isText(n) && n.inLink < 0 && (!firstLink || n.i < firstLink.i)).map((n) => n.name)
     // Notes such as "Certifications from connected apps…" can precede the
     // first entry. The edit link names the entry, so start there.
-    const label = part.find((n) => n.role === 'link' && /^edit license or certification /i.test(n.name))?.name.replace(/^edit license or certification /i, '')
+    const label = part
+      .find((n) => n.role === 'link' && /^edit license or certification /i.test(n.name))
+      ?.name.replace(/^edit license or certification /i, '')
     const at = label ? lines.indexOf(label) : -1
     if (at > 0) lines = lines.slice(at)
     else lines = lines.filter((l) => !/sync automatically|can.t be edited on linkedin/i.test(l))
@@ -258,7 +320,9 @@ export function readPart(all: TreeNode[], part: TreeNode[], opts: { skipLink?: T
   }
   const rest = part.filter((n) => n.i >= after)
   const desc = head ? rest.find((n) => isText(n) && n.inLink < 0) : undefined
-  const afterDesc = desc ? all.slice(desc.end).find((n) => !!n.name && n.role !== 'img' && n.role !== 'image') : undefined
+  const afterDesc = desc
+    ? all.slice(desc.end).find((n) => !!n.name && n.role !== 'img' && n.role !== 'image')
+    : undefined
   const cred = part.find((n) => n.role === 'link' && /^show credential/i.test(n.name))
   let credentialUrl = cred?.href || ''
   try {
@@ -271,7 +335,12 @@ export function readPart(all: TreeNode[], part: TreeNode[], opts: { skipLink?: T
 }
 
 /** Full text of a description from the page text, ending where the next item starts. */
-export function fullText(index: TextIndex, desc: TreeNode | undefined, after: TreeNode | undefined, cursor: { at: number }): string {
+export function fullText(
+  index: TextIndex,
+  desc: TreeNode | undefined,
+  after: TreeNode | undefined,
+  cursor: { at: number }
+): string {
   if (!desc) return ''
   const start = index.find(desc.name, cursor.at)
   if (start < 0) return desc.name

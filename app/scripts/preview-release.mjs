@@ -12,7 +12,9 @@ import { fileURLToPath } from 'node:url'
 const repo = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const release = process.env.RELEASE_DIR ?? join(repo, 'release')
 // A --out build has its own careeros.html; the normal build keeps the personal page only in the plugin.
-const pagePath = existsSync(join(release, 'careeros.html')) ? join(release, 'careeros.html') : join(repo, 'plugin/careeros/app/careeros.html')
+const pagePath = existsSync(join(release, 'careeros.html'))
+  ? join(release, 'careeros.html')
+  : join(repo, 'plugin/careeros/app/careeros.html')
 const port = Number(process.env.PORT ?? 5199)
 const TYPES = { 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8' }
 

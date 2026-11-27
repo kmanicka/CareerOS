@@ -10,7 +10,11 @@ async function buttonsApart(page: Page) {
   const rows = await page.locator('.row-start, .row-end').all()
   let pairs = 0
   for (const row of rows) {
-    const boxes = (await Promise.all((await row.locator(':scope > .btn, :scope > button, :scope > span.hint').all()).map((b) => b.boundingBox())))
+    const boxes = (
+      await Promise.all(
+        (await row.locator(':scope > .btn, :scope > button, :scope > span.hint').all()).map((b) => b.boundingBox())
+      )
+    )
       .filter((b): b is NonNullable<typeof b> => !!b && b.width > 0)
       .sort((a, b) => a.x - b.x)
     for (let i = 1; i < boxes.length; i++) {
@@ -50,7 +54,10 @@ test('Settings lays its buttons out apart', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible()
   expect(await buttonsApart(page)).toBeGreaterThanOrEqual(0)
   const exp = await page.getByRole('button', { name: 'Export backup' }).boundingBox()
-  const res = await page.getByRole('button', { name: /Restore/ }).first().boundingBox()
+  const res = await page
+    .getByRole('button', { name: /Restore/ })
+    .first()
+    .boundingBox()
   expect(exp && res).toBeTruthy()
   if (exp && res && Math.abs(exp.y - res.y) < 4) expect(res.x - (exp.x + exp.width)).toBeGreaterThanOrEqual(4)
   await expect(page).toHaveScreenshot('settings.png', { maxDiffPixelRatio: 0.02, fullPage: true })

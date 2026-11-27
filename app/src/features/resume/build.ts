@@ -13,7 +13,10 @@ export const NEED_FIT = 'Read the fit first.'
 
 /** Why a resume was not built, in words to show the person. Nothing was saved. */
 export class ResumeError extends Error {
-  constructor(public code: 'no-fit', message: string) {
+  constructor(
+    public code: 'no-fit',
+    message: string
+  ) {
     super(message)
   }
 }
@@ -21,7 +24,11 @@ export class ResumeError extends Error {
 /**
  * Asks Claude for lines aimed at one job, keeps only those the records support, and saves the result as a new version. Earlier versions stay.
  */
-export async function buildResume(repo: Repo, rt: Runtime, targetId: string): Promise<{ doc: ResumeDoc; dropped: number }> {
+export async function buildResume(
+  repo: Repo,
+  rt: Runtime,
+  targetId: string
+): Promise<{ doc: ResumeDoc; dropped: number }> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
   const fit = await repo.latestFit(targetId)

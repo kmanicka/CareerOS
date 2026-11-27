@@ -8,8 +8,19 @@ import { TodayScreen } from './index'
 afterEach(cleanup)
 const T = '2026-11-01T00:00:00.000Z'
 const target = (id: string, over: Partial<Target> = {}): Target => ({
-  id, sourceId: `src_${id}`, company: 'Acme', role: 'Product lead', requirements: [{ id: 'r', text: 'SQL', tier: 'core', quote: 'SQL' }], knockouts: [],
-  tier: 3, tierSetBy: 'app', reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: T, ...over
+  id,
+  sourceId: `src_${id}`,
+  company: 'Acme',
+  role: 'Product lead',
+  requirements: [{ id: 'r', text: 'SQL', tier: 'core', quote: 'SQL' }],
+  knockouts: [],
+  tier: 3,
+  tierSetBy: 'app',
+  reason: '',
+  nextStep: 'Read the fit',
+  status: 'To apply',
+  addedAt: T,
+  ...over
 })
 const open = async (ts: Target[]) => {
   const repo = createRepo(localRuntime().store)
@@ -20,8 +31,19 @@ const open = async (ts: Target[]) => {
 
 it('has the heading Today and lists each action as a link to where it happens', async () => {
   const repo = await open([target('a'), target('b', { tier: 1, nextStep: 'Send the note', company: 'Globex' })])
-  await repo.records.put({ id: 'k1', kind: 'skill', name: 'SQL', updatedAt: T, prov: { sourceId: 's', quote: 'SQL', review: 'unreviewed' } })
-  await repo.resumes.put({ id: 'u', targetId: 'b', createdAt: T, lines: [{ id: 'l', section: 'skills', text: 'SQL', restsOn: ['k1'], needsConfirm: false }] })
+  await repo.records.put({
+    id: 'k1',
+    kind: 'skill',
+    name: 'SQL',
+    updatedAt: T,
+    prov: { sourceId: 's', quote: 'SQL', review: 'unreviewed' }
+  })
+  await repo.resumes.put({
+    id: 'u',
+    targetId: 'b',
+    createdAt: T,
+    lines: [{ id: 'l', section: 'skills', text: 'SQL', restsOn: ['k1'], needsConfirm: false }]
+  })
   await repo.fitReads.put({ id: 'f', targetId: 'b', items: [], gaps: [], verdict: 'apply', reason: 'x', createdAt: T })
   cleanup()
   render(<TodayScreen repo={repo} />)
@@ -29,7 +51,9 @@ it('has the heading Today and lists each action as a link to where it happens', 
   const facts = await screen.findByRole('link', { name: 'Confirm 1 fact your resume for Globex relies on' })
   expect(facts.getAttribute('href')).toBe('#/profile')
   expect(screen.getByRole('link', { name: 'Send the note · Globex' }).getAttribute('href')).toBe('#/targets/b')
-  expect(screen.getByRole('link', { name: 'Read the fit for Product lead at Acme' }).getAttribute('href')).toBe('#/targets/a')
+  expect(screen.getByRole('link', { name: 'Read the fit for Product lead at Acme' }).getAttribute('href')).toBe(
+    '#/targets/a'
+  )
   expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3)
 })
 

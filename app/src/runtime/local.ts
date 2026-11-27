@@ -75,11 +75,13 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
     browser: {
       available: async () => Object.keys(pages).length + Object.keys(trees).length > 0,
       async readPage(url) {
-        if (!Object.prototype.hasOwnProperty.call(pages, url)) throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
+        if (!Object.prototype.hasOwnProperty.call(pages, url))
+          throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
         return { url, text: pages[url] }
       },
       async readTree(url) {
-        if (!Object.prototype.hasOwnProperty.call(trees, url)) throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
+        if (!Object.prototype.hasOwnProperty.call(trees, url))
+          throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
         return trees[url]
       }
     },

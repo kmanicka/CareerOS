@@ -7,7 +7,11 @@ import { readPosting } from './readPosting'
 
 const posting = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const source = (text = posting): Source => ({
-  id: 'src_1', kind: 'posting', name: 'Pasted posting', text, addedAt: '2026-11-26T00:00:00.000Z'
+  id: 'src_1',
+  kind: 'posting',
+  name: 'Pasted posting',
+  text,
+  addedAt: '2026-11-26T00:00:00.000Z'
 })
 const answer = (over: Record<string, unknown> = {}) => ({ ...JSON.parse(JSON.stringify(fixture)), ...over })
 const run = (a: unknown, text = posting) => readPosting.check!(readPosting.schema.parse(a), { source: source(text) })
@@ -53,7 +57,9 @@ describe('readPosting task', () => {
   })
 
   it('keeps a knockout only when a kept gate requirement matches it', () => {
-    const a = answer({ knockouts: ['Are you legally authorized to work in the United States?', 'Do you hold a Kubernetes certification?'] })
+    const a = answer({
+      knockouts: ['Are you legally authorized to work in the United States?', 'Do you hold a Kubernetes certification?']
+    })
     expect(run(a).knockouts).toEqual(['Are you legally authorized to work in the United States?'])
   })
 

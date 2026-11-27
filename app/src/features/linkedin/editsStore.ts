@@ -5,7 +5,16 @@ import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { FitError } from '../fit/fit'
 import { SAVE_FAILED } from '../messages'
-import { EditsError, buildEdits, pastedSnapshot, readEdits, readSnapshot, saveSnapshot, type Snapshot, type StoredEdits } from './edits'
+import {
+  EditsError,
+  buildEdits,
+  pastedSnapshot,
+  readEdits,
+  readSnapshot,
+  saveSnapshot,
+  type Snapshot,
+  type StoredEdits
+} from './edits'
 
 export interface EditsState {
   loaded: boolean
@@ -33,7 +42,12 @@ export type EditsStore = ReturnType<typeof createEditsStore>
 export function createEditsStore(repo: Repo, rt: Runtime) {
   return createStore<EditsState>()((set) => {
     const refresh = async () => {
-      const [snapshot, edits, targets, records] = await Promise.all([readSnapshot(repo), readEdits(repo), repo.targets.all(), repo.records.all()])
+      const [snapshot, edits, targets, records] = await Promise.all([
+        readSnapshot(repo),
+        readEdits(repo),
+        repo.targets.all(),
+        repo.records.all()
+      ])
       set({ snapshot, edits, targets, records, loaded: true })
     }
 
@@ -50,24 +64,40 @@ export function createEditsStore(repo: Repo, rt: Runtime) {
         else set({ saveError: SAVE_FAILED })
         return false
       } finally {
-        try { await refresh() } catch { /* the banner already says it did not work */ }
+        try {
+          await refresh()
+        } catch {
+          /* the banner already says it did not work */
+        }
         set({ busy: false })
       }
     }
 
     return {
-      loaded: false, snapshot: null, edits: null, targets: [], records: [], dropped: null, stale: false,
-      busy: false, notice: null, saveError: null,
+      loaded: false,
+      snapshot: null,
+      edits: null,
+      targets: [],
+      records: [],
+      dropped: null,
+      stale: false,
+      busy: false,
+      notice: null,
+      saveError: null,
       load: refresh,
-      write: () => run(async () => {
-        const r = await buildEdits(repo, rt)
-        set({ dropped: r.stale ? null : r.dropped, stale: r.stale })
-      }),
-      savePasted: (headline, about) => run(async () => {
-        await saveSnapshot(repo, pastedSnapshot(headline, about))
-        set({ stale: false, dropped: null })
-      }),
-      confirm: async (recordId) => { await run(() => repo.setReview(recordId, 'confirmed')) },
+      write: () =>
+        run(async () => {
+          const r = await buildEdits(repo, rt)
+          set({ dropped: r.stale ? null : r.dropped, stale: r.stale })
+        }),
+      savePasted: (headline, about) =>
+        run(async () => {
+          await saveSnapshot(repo, pastedSnapshot(headline, about))
+          set({ stale: false, dropped: null })
+        }),
+      confirm: async (recordId) => {
+        await run(() => repo.setReview(recordId, 'confirmed'))
+      },
       dismissSaveError: () => set({ saveError: null })
     }
   })

@@ -9,7 +9,17 @@
  * scrolling, which needs the browser's click tool.
  */
 import type { Runtime } from '../../../runtime/types'
-import { entriesOf, fullText, groupInfo, parseAbout, parseCertification, parseEducation, parseRole, parseTop, readPart } from './parse'
+import {
+  entriesOf,
+  fullText,
+  groupInfo,
+  parseAbout,
+  parseCertification,
+  parseEducation,
+  parseRole,
+  parseTop,
+  readPart
+} from './parse'
 import { TextIndex, pageBody, pageUrl, parseTree, subtree, type TreeNode } from './tree'
 import { emptyProfile, type FolioProfile, type ListSection } from './types'
 
@@ -126,7 +136,12 @@ export async function readProfile(
 
 type Paced = <T>(fn: () => Promise<T>) => Promise<T>
 
-async function readSection(rt: Runtime, vanity: string, section: ListSection, paced: Paced): Promise<Record<string, unknown>[]> {
+async function readSection(
+  rt: Runtime,
+  vanity: string,
+  section: ListSection,
+  paced: Paced
+): Promise<Record<string, unknown>[]> {
   const url = `${BASE}/in/${encodeURIComponent(vanity)}/details/${section}/`
   // Descriptions are long and the tree cuts them short, so those two sections also read the page text.
   const needsText = section === 'experience' || section === 'education'
@@ -167,7 +182,10 @@ export function parseSection(nodes: TreeNode[], index: TextIndex, section: ListS
       const id = n.href?.match(SKILL_LINK)?.[1]
       if (!id || n.role !== 'link') continue
       // "Edit Rapid Prototyping skill", or the line before the link's list of uses.
-      let name = n.name.match(/^edit (.+?)(?: skill)?$/i)?.[1] || subtree(nodes, n).find((x) => x.role === 'generic' && x.name)?.name || ''
+      let name =
+        n.name.match(/^edit (.+?)(?: skill)?$/i)?.[1] ||
+        subtree(nodes, n).find((x) => x.role === 'generic' && x.name)?.name ||
+        ''
       if (!name) {
         for (let k = n.i - 1; k >= 0 && !name; k--) {
           const x = nodes[k]
@@ -187,7 +205,10 @@ export function parseSection(nodes: TreeNode[], index: TextIndex, section: ListS
       const list = entry.find((n) => n.role === 'list')
       const roles = list ? entry.filter((n) => n.role === 'listitem' && n.i > list.i && n.i < list.end) : []
       if (roles.length) {
-        const header = readPart(nodes, entry.filter((n) => n.i < list!.i))
+        const header = readPart(
+          nodes,
+          entry.filter((n) => n.i < list!.i)
+        )
         const g = groupInfo(header.lines)
         for (const li of roles) {
           const p = readPart(nodes, subtree(nodes, li))
@@ -195,18 +216,38 @@ export function parseSection(nodes: TreeNode[], index: TextIndex, section: ListS
           if (!r.employmentType) r.employmentType = g.type
           if (!r.location && g.location) r.location = g.location
           if (!r.locationType && g.locationType) r.locationType = g.locationType
-          out.push({ ...r, description: fullText(index, p.desc, p.after, cursor), editUrl: p.editUrl, remoteId: p.remoteId })
+          out.push({
+            ...r,
+            description: fullText(index, p.desc, p.after, cursor),
+            editUrl: p.editUrl,
+            remoteId: p.remoteId
+          })
         }
       } else {
         const p = readPart(nodes, entry)
-        out.push({ ...parseRole(p.lines), description: fullText(index, p.desc, p.after, cursor), editUrl: p.editUrl, remoteId: p.remoteId })
+        out.push({
+          ...parseRole(p.lines),
+          description: fullText(index, p.desc, p.after, cursor),
+          editUrl: p.editUrl,
+          remoteId: p.remoteId
+        })
       }
     } else if (section === 'education') {
       const p = readPart(nodes, entry)
-      out.push({ ...parseEducation(p.lines), description: fullText(index, p.desc, p.after, cursor), editUrl: p.editUrl, remoteId: p.remoteId })
+      out.push({
+        ...parseEducation(p.lines),
+        description: fullText(index, p.desc, p.after, cursor),
+        editUrl: p.editUrl,
+        remoteId: p.remoteId
+      })
     } else {
       const p = readPart(nodes, entry)
-      out.push({ ...parseCertification(p.lines), credentialUrl: p.credentialUrl, editUrl: p.editUrl, remoteId: p.remoteId })
+      out.push({
+        ...parseCertification(p.lines),
+        credentialUrl: p.credentialUrl,
+        editUrl: p.editUrl,
+        remoteId: p.remoteId
+      })
     }
   }
   return out

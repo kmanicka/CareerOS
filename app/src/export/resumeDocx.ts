@@ -14,16 +14,26 @@ export async function toDocx(page: ResumePage): Promise<Blob> {
   const clean = (s: string) => s.replace(/\s+/g, ' ').trim()
   const para = (text: string, after = 80) => new Paragraph({ spacing: { after }, children: [new TextRun(clean(text))] })
 
-  const children: InstanceType<typeof Paragraph>[] = [new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(clean(page.name))] })]
+  const children: InstanceType<typeof Paragraph>[] = [
+    new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun(clean(page.name))] })
+  ]
   if (page.contact) children.push(para(page.contact, 160))
   for (const s of page.sections) {
     children.push(new Paragraph({ heading: HeadingLevel.HEADING_2, children: [new TextRun(s.title)] }))
     for (const g of s.groups) {
-      if (g.heading) children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(clean(g.heading))] }))
+      if (g.heading)
+        children.push(new Paragraph({ heading: HeadingLevel.HEADING_3, children: [new TextRun(clean(g.heading))] }))
       if (s.style === 'inline') {
         if (g.lines.length > 0) children.push(para(g.lines.join(', ')))
       } else if (s.style === 'bullets') {
-        for (const l of g.lines) children.push(new Paragraph({ numbering: { reference: BULLETS, level: 0 }, spacing: { after: 40 }, children: [new TextRun(clean(l))] }))
+        for (const l of g.lines)
+          children.push(
+            new Paragraph({
+              numbering: { reference: BULLETS, level: 0 },
+              spacing: { after: 40 },
+              children: [new TextRun(clean(l))]
+            })
+          )
       } else {
         for (const l of g.lines) children.push(para(l))
       }
@@ -31,7 +41,11 @@ export async function toDocx(page: ResumePage): Promise<Blob> {
   }
 
   const heading = (id: string, name: string, size: number, before: number, after: number) => ({
-    id, name, basedOn: 'Normal', next: 'Normal', quickFormat: true,
+    id,
+    name,
+    basedOn: 'Normal',
+    next: 'Normal',
+    quickFormat: true,
     run: { font: FONT, size, bold: true, color: '000000' },
     paragraph: { spacing: { before, after }, keepNext: true }
   })
@@ -47,15 +61,32 @@ export async function toDocx(page: ResumePage): Promise<Blob> {
       ]
     },
     numbering: {
-      config: [{
-        reference: BULLETS,
-        levels: [{ level: 0, format: LevelFormat.BULLET, text: '•', alignment: AlignmentType.LEFT, style: { paragraph: { indent: { left: 360, hanging: 260 } } } }]
-      }]
+      config: [
+        {
+          reference: BULLETS,
+          levels: [
+            {
+              level: 0,
+              format: LevelFormat.BULLET,
+              text: '•',
+              alignment: AlignmentType.LEFT,
+              style: { paragraph: { indent: { left: 360, hanging: 260 } } }
+            }
+          ]
+        }
+      ]
     },
-    sections: [{
-      properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN } } },
-      children
-    }]
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { width: 12240, height: 15840 },
+            margin: { top: MARGIN, right: MARGIN, bottom: MARGIN, left: MARGIN }
+          }
+        },
+        children
+      }
+    ]
   })
   return Packer.toBlob(doc)
 }
