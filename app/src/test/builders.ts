@@ -79,6 +79,8 @@ export type Reply = unknown
 export type FakeRuntime = LocalRuntime & {
   /** Every prompt sent to Claude, in order, whatever the task. */
   prompts: string[]
+  /** The prompts sent for each task given an answer, in order. */
+  asked: Record<string, string[]>
 }
 
 /**
@@ -87,16 +89,19 @@ export type FakeRuntime = LocalRuntime & {
  */
 export function fakeRuntime(o: Omit<LocalSeed, 'ai'> & { ai?: Record<string, Reply> } = {}): FakeRuntime {
   const prompts: string[] = []
+  const asked: Record<string, string[]> = {}
   const ai: NonNullable<LocalSeed['ai']> = {}
   for (const [task, reply] of Object.entries(o.ai ?? {})) {
+    asked[task] = []
     ai[task] = (p: string) => {
       prompts.push(p)
+      asked[task].push(p)
       const r = typeof reply === 'function' ? (reply as (p: string) => unknown)(p) : reply
       if (r instanceof AiError) throw r
       return r
     }
   }
-  return Object.assign(localRuntime({ ...o, ai }), { prompts })
+  return Object.assign(localRuntime({ ...o, ai }), { prompts, asked })
 }
 
 /** What a test puts in the store before the screen opens. */
