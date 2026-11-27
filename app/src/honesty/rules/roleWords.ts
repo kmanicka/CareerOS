@@ -48,15 +48,8 @@ export function roleSpellings(words: string[]): string[] {
 }
 
 /** Every title or seniority word in a line is one that the records it rests on, or its extra records (its position), have. */
-export const rolesRule: LineRule = ({ line, recs, byId, context }) => {
-  const owned = [
-    ...recs,
-    ...(context?.extraIds ?? []).flatMap((id) => {
-      const r = byId.get(id)
-      return r ? [r] : []
-    })
-  ]
-  const ownRoles = new Set(owned.flatMap((r) => rolesIn(wordsOf(recordText(r)))))
+export const rolesRule: LineRule = (line, recs, extra) => {
+  const ownRoles = new Set([...recs, ...extra].flatMap((r) => rolesIn(wordsOf(recordText(r)))))
   const role = rolesIn(wordsOf(line.text)).find((w) => !ownRoles.has(w))
-  if (role) return { ok: false, problem: 'term-not-in-records', term: role }
+  if (role) return { problem: 'term-not-in-records', term: role }
 }

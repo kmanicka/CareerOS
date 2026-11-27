@@ -10,8 +10,8 @@ export function numberWordsIn(text: string): string[] {
 }
 
 /** Every spelled-out number or multiplier in a line is a word of the records it rests on. */
-export const numberWordsRule: LineRule = ({ line, recs }) => {
+export const numberWordsRule: LineRule = (line, recs) => {
   const words = new Set(recs.flatMap((r) => wordsOf(recordText(r))))
   const spelled = numberWordsIn(line.text).find((w) => !words.has(w))
-  if (spelled) return { ok: false, problem: 'number-not-in-records', term: spelled }
+  if (spelled) return { problem: 'number-not-in-records', term: spelled }
 }

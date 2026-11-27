@@ -115,18 +115,14 @@ function hasRun(words: string[], run: string[]): boolean {
  * Every proper term in a line (see properTerms) is a word of the records it rests on, of its extra records (its position),
  * or of a skill or the person's name that stands whole in the line. Other spellings of a role count as the same word.
  */
-export const termsRule: LineRule = ({ line, recs, byId, context }) => {
+export const termsRule: LineRule = (line, recs, extra, context) => {
   const words = new Set(recs.flatMap((r) => wordsOf(recordText(r))))
-  const extra = (context?.extraIds ?? []).flatMap((id) => {
-    const r = byId.get(id)
-    return r ? wordsOf(recordText(r)) : []
-  })
   // A skill or the person's name lends its words only when the whole phrase stands in the line as a run of words.
   const lineWords = wordsOf(line.text)
   const phrases = [...(context?.skills ?? []), context?.personName ?? '']
     .map(wordsOf)
     .filter((p) => p.length > 0 && hasRun(lineWords, p))
-  const known = new Set(roleSpellings([...words, ...extra, ...phrases.flat()]))
+  const known = new Set(roleSpellings([...words, ...extra.flatMap((r) => wordsOf(recordText(r))), ...phrases.flat()]))
   const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
-  if (unknown) return { ok: false, problem: 'term-not-in-records', term: unknown }
+  if (unknown) return { problem: 'term-not-in-records', term: unknown }
 }

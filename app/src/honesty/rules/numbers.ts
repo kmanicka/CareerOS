@@ -44,10 +44,10 @@ function recordYears(r: Rec): string[] {
 }
 
 /** Every figure in a line is in the records it rests on; a year 1950-2099 may also be one of their dates. */
-export const numbersRule: LineRule = ({ line, recs }) => {
-  if (hasForeignDigit(line.text)) return { ok: false, problem: 'number-not-in-records' }
+export const numbersRule: LineRule = (line, recs) => {
+  if (hasForeignDigit(line.text)) return { problem: 'number-not-in-records' }
   const have = new Set(recs.flatMap((r) => numbersIn(recordText(r))))
   const years = new Set(recs.flatMap(recordYears))
   const supported = (n: string) => have.has(n) || (/^\d{4}$/.test(n) && +n >= 1950 && +n <= 2099 && years.has(n))
-  if (!numbersIn(line.text).every(supported)) return { ok: false, problem: 'number-not-in-records' }
+  if (!numbersIn(line.text).every(supported)) return { problem: 'number-not-in-records' }
 }

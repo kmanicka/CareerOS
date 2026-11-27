@@ -63,13 +63,16 @@ export function checkLine(
   byId: Map<Id, Rec>,
   context?: LineContext
 ): LineResult {
-  const recs = line.restsOn.flatMap((id) => {
-    const r = byId.get(id)
-    return r ? [r] : []
-  })
+  const found = (ids: Id[]) =>
+    ids.flatMap((id) => {
+      const r = byId.get(id)
+      return r ? [r] : []
+    })
+  const recs = found(line.restsOn)
+  const extra = found(context?.extraIds ?? [])
   for (const rule of LINE_RULES) {
-    const problem = rule({ line, recs, byId, context })
-    if (problem) return problem
+    const problem = rule(line, recs, extra, context)
+    if (problem) return { ok: false, ...problem }
   }
   return { ok: true, needsConfirm: recs.some((r) => r.prov.review === 'unreviewed') }
 }
