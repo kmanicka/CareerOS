@@ -1,0 +1,13 @@
+.settings-section {
+  margin-top: 32px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+}
+.settings-section > h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.settings-section p {
+  margin: 0;
+}

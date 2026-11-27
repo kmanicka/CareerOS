@@ -314,7 +314,9 @@ describe('getting there', () => {
   })
   it('opens at #/targets/<id> from the app, and its back link goes to the list', async () => {
     location.hash = '#/targets/tgt_unknown'
-    render(<App />)
+    const { repo, rt } = await setup()
+    await repo.sources.put({ id: 'src_any', kind: 'typed', name: 'Typed by you', text: 'x', addedAt: '2026-11-01T00:00:00.000Z' }) // not a first run
+    render(<App boot={() => Promise.resolve(rt)} />)
     expect(await screen.findByText(NOT_FOUND)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to jobs' }).getAttribute('href')).toBe('#/targets')
   })

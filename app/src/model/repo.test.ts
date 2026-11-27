@@ -122,4 +122,20 @@ describe('repo operations', () => {
     for (const c of [repo.sources, repo.records, repo.targets, repo.fitReads, repo.resumes]) expect(await c.all()).toEqual([])
     expect(await repo.direction()).toBeNull()
   })
+
+  it('wipe reports progress as done of total, ending at the total, and clears the setup marker', async () => {
+    const repo = mk()
+    await repo.sources.put(src('s1'))
+    await repo.records.put(skill('k1', 's1'))
+    await repo.meta.put('setup', { id: 'setup', dismissed: true })
+    const seen: [number, number][] = []
+    await repo.wipe((done, total) => seen.push([done, total]))
+    expect(seen.length).toBeGreaterThan(2)
+    const total = seen[0][1]
+    expect(seen[0][0]).toBe(0)
+    expect(seen.every(([, t]) => t === total)).toBe(true)
+    expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
+    expect(seen[seen.length - 1]).toEqual([total, total])
+    expect(await repo.meta.get('setup')).toBeNull()
+  })
 })

@@ -1,6 +1,6 @@
 import { artifactRuntime } from './artifact'
-import { localRuntime } from './local'
-import type { Runtime } from './types'
+import { localRuntime, type LocalSeed } from './local'
+import { AiError, type AiErrorCode, type Runtime } from './types'
 
 export * from './types'
 export { localRuntime } from './local'
@@ -8,11 +8,27 @@ export { artifactRuntime } from './artifact'
 
 let memo: Promise<Runtime> | null = null
 
-/** Artifact adapter when the host provides window.claude, else the local stand-in. */
+/**
+ * A seed set before the app starts (`window.__CAREEROS_SEED__`, used by the browser tests). An AI answer of
+ * `{ "__error": "unavailable" }` stands for `new AiError('unavailable')`. Only the local runtime reads it.
+ */
+function localSeed(): LocalSeed {
+  const raw = (globalThis as { __CAREEROS_SEED__?: LocalSeed }).__CAREEROS_SEED__
+  if (!raw || typeof raw !== 'object') return { download: true }
+  const ai = raw.ai && Object.fromEntries(Object.entries(raw.ai).map(([task, v]) => {
+    const code = v && typeof v === 'object' ? (v as { __error?: unknown }).__error : undefined
+    return [task, typeof code === 'string' ? new AiError(code as AiErrorCode) : v]
+  }))
+  return { ...raw, ...(ai ? { ai } : {}), download: true }
+}
+
+/** Artifact adapter when the host provides window.claude, else the local stand-in. A failed start is not remembered. */
 export function getRuntime(): Promise<Runtime> {
   if (!memo) {
     const claude = (globalThis as { claude?: { use(name: string): Promise<any> } }).claude
-    memo = claude && typeof claude.use === 'function' ? artifactRuntime(claude) : Promise.resolve(localRuntime())
+    const made = claude && typeof claude.use === 'function' ? artifactRuntime(claude) : Promise.resolve(localRuntime(localSeed()))
+    memo = made
+    made.catch(() => { if (memo === made) memo = null })
   }
   return memo
 }

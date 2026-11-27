@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
@@ -12,12 +12,21 @@ import './fit.css'
 
 const Back = () => <a className="back-link" href="#/targets">Back to jobs</a>
 
-/** One job: the posting's requirements and the honest read of whether to apply. */
-export function TargetScreen({ repo, rt, targetId }: { repo: Repo; rt: Runtime; targetId: string }) {
+/**
+ * One job: the posting's requirements and the honest read of whether to apply.
+ * `firstRun` is for the person who has just added their first job: the fit is read by itself, once, and the resume button says "Build resume".
+ */
+export function TargetScreen({ repo, rt, targetId, firstRun = false }: { repo: Repo; rt: Runtime; targetId: string; firstRun?: boolean }) {
   const [store] = useState(() => createFitStore(repo, rt, targetId))
   const s = useStore(store)
   const [text, setText] = useState('')
   useEffect(() => { void s.load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const started = useRef(false)
+  useEffect(() => {
+    if (!firstRun || !s.loaded || started.current) return
+    started.current = true
+    if (s.target && s.target.requirements.length > 0 && s.records.length > 0 && !s.fit) void s.read()
+  }, [firstRun, s.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!s.loaded) return <main className="page fit" />
   const t = s.target
@@ -60,7 +69,7 @@ export function TargetScreen({ repo, rt, targetId }: { repo: Repo; rt: Runtime; 
     body = (
       <div className="stack">
         <FitPanel target={t} fit={s.fit} records={s.records} changed={s.changed} busy={s.busy} onAgain={() => void s.read()} />
-        <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} />
+        <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} {...(firstRun ? { buildLabel: 'Build resume' } : {})} />
       </div>
     )
   }

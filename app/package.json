@@ -10,9 +10,11 @@
     "test:build": "node --test scripts/build-artifact.test.mjs",
     "typecheck": "tsc --noEmit",
     "build:artifact": "node scripts/build-artifact.mjs",
-    "fixtures": "node scripts/make-fixtures.mjs"
+    "fixtures": "node scripts/make-fixtures.mjs",
+    "e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.11",
     "@types/react": "^19.3.3",

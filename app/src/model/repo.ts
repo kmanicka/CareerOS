@@ -21,9 +21,12 @@ export interface Repo {
   setReview(recordId: Id, review: Review): Promise<void>
   removeSource(sourceId: Id): Promise<void> // also removes records that came from it
   latestFit(targetId: Id): Promise<FitRead | null>
-  wipe(): Promise<void>
+  /** Removes everything. `onProgress(done, total)` is called first with 0, then after each removal. */
+  wipe(onProgress?: (done: number, total: number) => void): Promise<void>
 }
 
+// The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup']
 const COLLECTIONS = ['sources', 'records', 'targets', 'fitReads', 'resumes', 'meta'] as const
 
 export function createRepo(store: Runtime['store']): Repo {
@@ -68,16 +71,23 @@ export function createRepo(store: Runtime['store']): Repo {
       if (mine.length === 0) return null
       return mine.reduce((a, b) => (b.createdAt > a.createdAt ? b : a))
     },
-    async wipe() {
+    async wipe(onProgress) {
+      const docs: [string, Id][] = []
       for (const name of COLLECTIONS) {
-        for (const d of await store.list<{ id?: Id }>(name)) {
-          if (name === 'meta') continue
-          if (d.id) await store.remove(name, d.id)
-        }
+        if (name === 'meta') continue
+        for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
       }
-      await store.remove('meta', 'direction')
-      await store.remove('meta', 'linkedin')
-      await store.remove('meta', 'linkedinEdits')
+      const total = docs.length + META_KEYS.length
+      let done = 0
+      onProgress?.(0, total)
+      for (const [name, id] of docs) {
+        await store.remove(name, id)
+        onProgress?.(++done, total)
+      }
+      for (const id of META_KEYS) {
+        await store.remove('meta', id)
+        onProgress?.(++done, total)
+      }
     }
   }
 }

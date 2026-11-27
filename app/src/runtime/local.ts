@@ -5,11 +5,25 @@ export interface LocalSeed {
   pages?: Record<string, string>
   /** Accessibility-tree text per url, as `read_page` returns it. */
   trees?: Record<string, string>
+  /** Also offer saved files as browser downloads. Set by the app itself; tests read `saved` instead. */
+  download?: boolean
 }
 
 export type LocalRuntime = Runtime & {
   saved: { filename: string; data: Blob | string }[]
   opened: string[]
+}
+
+/** The file offered as a browser download, as the page would do it. */
+function offer(filename: string, data: Blob | string) {
+  const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
 const clone = <T>(x: T): T => (x === undefined ? x : JSON.parse(JSON.stringify(x)))
@@ -70,6 +84,7 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
     files: {
       async save(filename, data) {
         saved.push({ filename, data })
+        if (seed.download) offer(filename, data)
         return true
       }
     },

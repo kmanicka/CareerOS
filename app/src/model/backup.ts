@@ -22,7 +22,8 @@ export async function exportBackup(repo: Repo): Promise<string> {
 
 export async function importBackup(
   repo: Repo,
-  json: string
+  json: string,
+  onProgress?: (done: number, total: number) => void
 ): Promise<{ ok: true } | { ok: false; reason: 'not-careeros' | 'newer-schema' | 'bad-json' }> {
   let raw: unknown
   try {
@@ -38,14 +39,25 @@ export async function importBackup(
   const parsed = BackupSchema.safeParse(raw)
   if (!parsed.success) return { ok: false, reason: 'bad-json' }
   const d = parsed.data
-  await repo.wipe()
-  for (const x of d.sources) await repo.sources.put(x)
-  for (const x of d.records) await repo.records.put(x)
-  for (const x of d.targets) await repo.targets.put(x)
-  for (const x of d.fitReads) await repo.fitReads.put(x)
-  for (const x of d.resumes) await repo.resumes.put(x)
-  if (d.direction) await repo.setDirection(d.direction)
-  if (d.linkedin) await repo.meta.put('linkedin', d.linkedin)
-  if (d.linkedinEdits) await repo.meta.put('linkedinEdits', d.linkedinEdits)
+  const extra = [d.direction, d.linkedin, d.linkedinEdits].filter(Boolean).length
+  const writes = d.sources.length + d.records.length + d.targets.length + d.fitReads.length + d.resumes.length + extra
+  let wiped = 0
+  await repo.wipe((done, total) => {
+    wiped = total
+    onProgress?.(done, total + writes)
+  })
+  let written = 0
+  const step = async (put: Promise<void>) => {
+    await put
+    onProgress?.(wiped + ++written, wiped + writes)
+  }
+  for (const x of d.sources) await step(repo.sources.put(x))
+  for (const x of d.records) await step(repo.records.put(x))
+  for (const x of d.targets) await step(repo.targets.put(x))
+  for (const x of d.fitReads) await step(repo.fitReads.put(x))
+  for (const x of d.resumes) await step(repo.resumes.put(x))
+  if (d.direction) await step(repo.setDirection(d.direction))
+  if (d.linkedin) await step(repo.meta.put('linkedin', d.linkedin))
+  if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
   return { ok: true }
 }

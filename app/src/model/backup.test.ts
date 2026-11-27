@@ -113,4 +113,24 @@ describe('backup', () => {
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, JSON.stringify(bad))).toEqual({ ok: false, reason: 'bad-json' })
   })
+
+  it('reports progress through the wipe and every write, ending at the total', async () => {
+    const a = await seeded()
+    const json = await exportBackup(a)
+    const b = createRepo(localRuntime().store)
+    await b.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
+    const seen: [number, number][] = []
+    expect(await importBackup(b, json, (done, total) => seen.push([done, total]))).toEqual({ ok: true })
+    const total = seen[0][1]
+    expect(seen.every(([, t]) => t === total)).toBe(true)
+    expect(seen[seen.length - 1]).toEqual([total, total])
+    expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((x, y) => x - y))
+    expect(total).toBeGreaterThanOrEqual(6) // the six documents of the seeded backup, plus the wipe
+  })
+
+  it('reports nothing for a file it refuses', async () => {
+    const seen: number[] = []
+    expect(await importBackup(createRepo(localRuntime().store), '{"app":"x"}', (d) => seen.push(d))).toMatchObject({ ok: false })
+    expect(seen).toEqual([])
+  })
 })

@@ -10,8 +10,19 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "types": ["node", "vite/client"]
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "types": [
+      "node",
+      "vite/client"
+    ]
   },
-  "include": ["src/**/*", "*.config.ts"]
+  "include": [
+    "src/**/*",
+    "e2e/**/*",
+    "*.config.ts"
+  ]
 }

@@ -46,7 +46,7 @@ export function ResumeNeedsFit() {
 }
 
 /** The tailored resume for one job: write it, check what it rests on, edit, compare versions, download. */
-export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; target: Target }) {
+export function ResumePanel({ repo, rt, target, buildLabel = 'Write a resume for this job' }: { repo: Repo; rt: Runtime; target: Target; buildLabel?: string }) {
   const [store] = useState(() => createResumeStore(repo, rt, target.id))
   const s = useStore(store)
   const [compare, setCompare] = useState(false)
@@ -74,7 +74,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
         <div className="stack-tight">
           <p className="hint">Claude writes lines for this job from your profile only. You check each one before it goes anywhere.</p>
           <div className="row-start">
-            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>Write a resume for this job</Button>
+            <Button variant="primary" disabled={s.busy} onClick={() => void s.build()}>{buildLabel}</Button>
             {s.busy && <span className="hint" role="status">Claude is writing. This can take a minute.</span>}
           </div>
         </div>
