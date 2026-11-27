@@ -50,7 +50,7 @@ describe('readLink task', () => {
       { kind: 'link', label: 'y', url: 'http://plain.example.test', prov: { quote: 'http://plain.example.test' } },
       { kind: 'link', label: 'z', url: 'https://ok.example.test', prov: { quote: 'https://ok.example.test' } }
     ]))
-    expect(readLink.check!(parsed, { source: source() }).records.map((r) => (r as { url: string }).url)).toEqual(['https://ok.example.test'])
+    expect(readLink.check!(parsed, { source: source({ text: page + '\nhttps://ok.example.test' }) }).records.map((r) => (r as { url: string }).url)).toEqual(['https://ok.example.test'])
   })
 
   it('does not let an achievement point at a position that is gone', () => {
@@ -61,6 +61,35 @@ describe('readLink task', () => {
     const out = readLink.check!(parsed, { source: source() }).records
     expect(out).toHaveLength(1)
     expect(out[0]).not.toHaveProperty('positionRef')
+  })
+})
+
+describe('a link record must belong to the page', () => {
+  const page2 = 'Jordan Rivera builds small tools. GitHub. See also https://docs.example.test/guide for notes.'
+  const run = (url: string, over: Partial<Source> = {}) => {
+    const parsed = readLink.schema.parse({ records: [{ kind: 'link', label: 'GitHub', url, prov: { quote: 'GitHub' } }] })
+    return readLink.check!(parsed, { source: source({ url: 'https://github.example.test/jordan', text: page2, ...over }) }).records
+  }
+  it('drops an off-site url whose words are not on the page', () => {
+    expect(run('https://evil.example')).toEqual([])
+    expect(run('https://github.example.test.evil.example/x')).toEqual([])
+    expect(run('not a url')).toEqual([])
+  })
+  it('keeps a url on the same host as the page that was read, with or without www', () => {
+    expect(run('https://github.example.test/jordan/roadmap-tool')).toHaveLength(1)
+    expect(run('https://www.github.example.test/x')).toHaveLength(1)
+  })
+  it('keeps an off-site url that is written in the page text', () => {
+    expect(run('https://docs.example.test/guide')).toHaveLength(1)
+    expect(run('HTTPS://www.docs.example.test/guide/')).toHaveLength(1)
+  })
+  it('has no host rule for pasted text, which has no page url', () => {
+    expect(run('https://github.example.test/jordan', { url: undefined })).toEqual([])
+  })
+  it('saves a same-host link as unreviewed', async () => {
+    const { rt, repo } = setup({ records: [{ kind: 'link', label: 'GitHub', url: 'https://github.example.test/jordan/roadmap-tool', prov: { quote: 'GitHub' } }] })
+    await addSourceAndRead(repo, rt, source({ url: 'https://github.example.test/jordan', text: page2 }), readLink)
+    expect(await repo.records.all()).toMatchObject([{ kind: 'link', prov: { review: 'unreviewed' } }])
   })
 })
 

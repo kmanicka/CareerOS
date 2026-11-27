@@ -19,15 +19,34 @@ const RULES = [
 const WANTED = new Set<DraftRec['kind']>(['link', 'credential', 'skill', 'achievement'])
 const https = (u: unknown) => typeof u === 'string' && /^https:\/\//i.test(u.trim())
 
+const bare = (h: string) => h.toLowerCase().replace(/^www\./, '')
+const plain = (u: string) => u.trim().toLowerCase().replace(/^(https?:\/\/)www\./, '$1').replace(/\/+$/, '')
+
+/** A link belongs to the page when its url is written in the page text, or it is on the same host as the page. */
+function onPage(url: string, source: Source): boolean {
+  let host: string
+  try {
+    host = new URL(url.trim()).hostname
+  } catch {
+    return false
+  }
+  if (plain(source.text).includes(plain(url))) return true
+  try {
+    return !!source.url && bare(new URL(source.url).hostname) === bare(host)
+  } catch {
+    return false
+  }
+}
+
 export const readLink: Task<{ source: Source }, { records: DraftRec[] }> = {
   name: 'readLink',
   tier: 'default',
   prompt: ({ source }) => `${RULES}\n\n${asData('web page', source.text)}`,
   schema: AnswerSchema as unknown as z.ZodType<{ records: DraftRec[] }>,
-  // A page is not a resume: people, positions and education are discarded, as are links that are not https.
-  check(out) {
+  // A page is not a resume: people, positions and education are discarded, as are links that are not https or that do not belong to the page.
+  check(out, { source }) {
     const records = out.records
-      .filter((d) => WANTED.has(d.kind) && (d.kind !== 'link' || https(d.url)))
+      .filter((d) => WANTED.has(d.kind) && (d.kind !== 'link' || (https(d.url) && onPage(d.url, source))))
       // Positions are gone, so an achievement can not point at one.
       .map((d) => {
         const { positionRef: _ignored, ...rest } = d as DraftRec & { positionRef?: number }
