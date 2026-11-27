@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { Repo } from './model/repo'
 import type { Runtime } from './runtime/types'
-import { Gallery } from './ui/Gallery'
 import { FeedbackScreen } from './features/feedback'
 import { FirstRun } from './features/firstrun'
 import { TargetScreen } from './features/fit'
@@ -16,6 +15,9 @@ import { listFull, onListFull } from './runtime/limits'
 import { Banner } from './ui'
 import { TOO_MANY_ITEMS } from './features/messages'
 import './shell.css'
+
+// The component gallery is for building the app. It loads on demand in development, and the release leaves it out.
+const Gallery = __RELEASE__ ? null : lazy(() => import('./ui/Gallery').then((m) => ({ default: m.Gallery })))
 
 const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings']
 const initials = (name: string) =>
@@ -101,7 +103,11 @@ export function Shell({
       case 'start':
         return <FirstRun repo={repo} rt={rt} onAdded={setAutoRead} />
       case 'gallery':
-        return __RELEASE__ ? null : <Gallery />
+        return Gallery ? (
+          <Suspense fallback={null}>
+            <Gallery />
+          </Suspense>
+        ) : null
       case 'settings':
         return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
       case 'feedback':
