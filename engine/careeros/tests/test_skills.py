@@ -1,6 +1,6 @@
 """Step 3 script tests: the helpers behind the six skills, on the Jordan Rivera sample.
 
-    python3 plugin/careeros/tests/test_skills.py
+    python3 engine/careeros/tests/test_skills.py
 
 Includes the fact-check mutation suite: copies of a good resume draft, each
 with one planted fault. Reports detection per fault class and the false-fail

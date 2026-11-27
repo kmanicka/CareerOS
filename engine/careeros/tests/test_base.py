@@ -1,6 +1,6 @@
 """Step 2 tests: the shared base. Run with the system Python; the libraries are vendored.
 
-    python3 plugin/careeros/tests/test_base.py
+    python3 engine/careeros/tests/test_base.py
 
 Done when: malformed changes are rejected with the files untouched, an
 interrupted write leaves a valid graph, undo and restore work, and a quick
