@@ -78,8 +78,8 @@ npm run package:plugin                  # writes plugin/dist/careeros.plugin
 ```
 
 - The plugin is in [plugin/careeros](plugin/careeros).
-- The behaviour specs are in [app/specs](app/specs). [honesty.md](app/specs/honesty.md) lists the checks and their known limits.
-- The design document is [docs/superpowers/specs/2026-11-26-careeros-app-design.md](docs/superpowers/specs/2026-11-26-careeros-app-design.md).
+- The behaviour specs are in [docs/specs](docs/specs). [honesty.md](docs/specs/honesty.md) lists the checks and their known limits.
+- The design document is [docs/history/2026-11-26-careeros-app-design.md](docs/history/2026-11-26-careeros-app-design.md).
 - The career ontology and the earlier Python plugin the app grew from are kept at the [`legacy-engine-v0.1`](https://github.com/kmanicka/CareerOS/tree/legacy-engine-v0.1) tag.
 
 ## License

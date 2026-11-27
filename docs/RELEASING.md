@@ -13,8 +13,8 @@ Manual check, done by a person after each release:
 5. Raise the version (see "Publishing a release"), publish the new release, and update the plugin.
 6. Say "update CareerOS". Confirm the link is the same and the data from step 4 is still there.
 7. Say "is CareerOS up to date?" and confirm it answers from the version number.
-8. Repeat steps 2 to 4 on a second Claude account, following `proofs/SECOND-ACCOUNT.md`.
-9. Record the results in `proofs/RESULTS.md`.
+8. Repeat steps 2 to 4 on a second Claude account, following `docs/proofs/SECOND-ACCOUNT.md`.
+9. Record the results in `docs/proofs/RESULTS.md`.
 
 ## Publishing a release
 

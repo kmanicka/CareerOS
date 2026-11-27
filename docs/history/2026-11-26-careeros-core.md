@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript 7, React 19, Vite 8, Zustand 5, Zod 4, Vitest + Testing Library, Playwright, `pdfjs-dist` and `mammoth` (read files), `docx` and `pdf-lib` (write files), `lucide-react` (icons).
 
-**Spec:** `docs/superpowers/specs/2026-11-26-careeros-app-design.md`. Read it before any task.
+**Spec:** `docs/history/2026-11-26-careeros-app-design.md`. Read it before any task.
 
 **Out of scope (later plan):** applying edits to LinkedIn, mock interview, voice, job discovery.
 
@@ -23,7 +23,7 @@
 - Tiers: `1 Apply this week`, `2 Next 2 weeks`, `3 Opportunistic`, `4 Deprioritize`. Statuses: `To apply`, `Applied`, `Recruiter screen`, `Interviewing`, `Offer`, `Rejected`, `Withdrawn`, `Skipped`.
 - The app is named CareerOS everywhere. Repo: `github.com/kmanicka/CareerOS` (private during development). License MIT.
 - All commands run from `app/` unless a step says otherwise. Unit tests: `npm test -- <file>`. Commit after every task; end commit messages with `Co-Authored-By: Claude Fable 5.2 <noreply@anthropic.com>`.
-- Each feature task starts by writing its behaviour spec in `app/specs/<feature>.md` (given / when / then, in plain words), then tests from the spec, then code.
+- Each feature task starts by writing its behaviour spec in `docs/specs/<feature>.md` (given / when / then, in plain words), then tests from the spec, then code.
 
 ## Review Focus
 
@@ -105,11 +105,11 @@ test('artifact is one self-contained page', () => {
 ### Task 2: Runtime proofs (gate)
 
 **Files:**
-- Create: `proofs/probe.html`, `proofs/careeros-probe/.claude-plugin/plugin.json`, `proofs/careeros-probe/skills/probe/SKILL.md`, `proofs/RESULTS.md`
+- Create: `docs/proofs/probe.html`, `docs/proofs/careeros-probe/.claude-plugin/plugin.json`, `docs/proofs/careeros-probe/skills/probe/SKILL.md`, `docs/proofs/RESULTS.md`
 
-This task is a throwaway spike with no unit tests. Its deliverable is `proofs/RESULTS.md`. **If proof 1 fails on both surfaces, or `sample` or `db` is missing on a paid individual plan, stop and report to the owner.**
+This task is a throwaway spike with no unit tests. Its deliverable is `docs/proofs/RESULTS.md`. **If proof 1 fails on both surfaces, or `sample` or `db` is missing on a paid individual plan, stop and report to the owner.**
 
-- [ ] **Step 1: Write `proofs/probe.html`**: a page with one button per capability that calls it and prints `granted / null / error code`: `sample` (ask for the word "ok"), `db` (write then read `data/users/<id>/probe/p1`, then write a 900 KB document and 100 documents of 20 KB), `user.id()`, `desktop.install.state()`, `downloads.save` (a 1 KB text file), `mcp` `host:claude_browser` `navigate` + `get_page_text` on a URL typed into a field. Read `db.d.ts`, `sample.d.ts`, `mcp.d.ts`, `desktop.d.ts`, `downloads.d.ts` from the artifact-capabilities skill before writing calls.
+- [ ] **Step 1: Write `docs/proofs/probe.html`**: a page with one button per capability that calls it and prints `granted / null / error code`: `sample` (ask for the word "ok"), `db` (write then read `data/users/<id>/probe/p1`, then write a 900 KB document and 100 documents of 20 KB), `user.id()`, `desktop.install.state()`, `downloads.save` (a 1 KB text file), `mcp` `host:claude_browser` `navigate` + `get_page_text` on a URL typed into a field. Read `db.d.ts`, `sample.d.ts`, `mcp.d.ts`, `desktop.d.ts`, `downloads.d.ts` from the artifact-capabilities skill before writing calls.
 - [ ] **Step 2: Write the probe skill.** It tells Claude to publish `${CLAUDE_PLUGIN_ROOT}/probe.html` with the Artifact tool and capabilities `{"sample":{},"db":{},"user":{},"desktop":{},"downloads":true,"mcp":{"servers":[{"server":"host:claude_browser","tools":["navigate","get_page_text","read_page"]}]}}`, then give the link.
 - [ ] **Step 3: Run on the owner's account** in Claude Code and in Cowork; press every button; in the Claude desktop app read one LinkedIn profile URL, one LinkedIn job, one Greenhouse job and one Workday job. Record each result in `RESULTS.md`.
 - [ ] **Step 4: Owner runs it on a second account** (paid individual, and free if available) and sends back the page's output. Record it.
@@ -176,7 +176,7 @@ test('artifact store writes under the private per-person path', async () => { /*
 ### Task 4: Data model, repository, backup
 
 **Files:**
-- Create: `app/src/model/types.ts`, `ids.ts`, `repo.ts`, `backup.ts`, `app/specs/model.md`
+- Create: `app/src/model/types.ts`, `ids.ts`, `repo.ts`, `backup.ts`, `docs/specs/model.md`
 - Test: `app/src/model/repo.test.ts`, `backup.test.ts`
 
 **Interfaces:**
@@ -234,7 +234,7 @@ export function importBackup(repo: Repo, json: string): Promise<{ ok: true } | {
 ### Task 5: Honesty checks and the Claude task runner
 
 **Files:**
-- Create: `app/src/honesty/checks.ts`, `app/src/ai/errors.ts`, `app/src/ai/task.ts`, `app/specs/honesty.md`, `app/fixtures/postings/hostile.txt`
+- Create: `app/src/honesty/checks.ts`, `app/src/ai/errors.ts`, `app/src/ai/task.ts`, `docs/specs/honesty.md`, `app/fixtures/postings/hostile.txt`
 - Test: `app/src/honesty/checks.test.ts`, `app/src/ai/task.test.ts`, `app/src/no-raw-html.test.ts`
 
 **Interfaces:**
@@ -284,7 +284,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 6: Design system and gallery
 
 **Files:**
-- Create: everything under `app/src/ui/`, `app/specs/design-system.md`
+- Create: everything under `app/src/ui/`, `docs/specs/design-system.md`
 - Test: `app/src/ui/ui.test.tsx`
 
 **Interfaces:**
@@ -314,7 +314,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 8: Profile from a resume
 
 **Files:**
-- Create: `app/src/ai/tasks/readResume.ts`, `app/src/features/profile/{index.ts,ProfileScreen.tsx,AddSource.tsx,RecordEditor.tsx,profileStore.ts}`, `app/specs/profile.md`, `app/fixtures/ai/readResume.jordan.json`
+- Create: `app/src/ai/tasks/readResume.ts`, `app/src/features/profile/{index.ts,ProfileScreen.tsx,AddSource.tsx,RecordEditor.tsx,profileStore.ts}`, `docs/specs/profile.md`, `app/fixtures/ai/readResume.jordan.json`
 - Test: `app/src/ai/tasks/readResume.test.ts`, `app/src/features/profile/profile.test.tsx`
 
 **Interfaces:**
@@ -330,7 +330,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 9: Links and LinkedIn import (read-only)
 
 **Files:**
-- Create: `app/src/ai/tasks/readLink.ts`, `app/src/features/links/{index.ts,AddLink.tsx}`, `app/src/features/linkedin/{index.ts,importProfile.ts,toSource.ts}`, `app/src/features/linkedin/folio/` (copied reader), `app/specs/links.md`, `app/fixtures/ai/readLink.github.json`, `app/fixtures/pages/github-jordan.txt`
+- Create: `app/src/ai/tasks/readLink.ts`, `app/src/features/links/{index.ts,AddLink.tsx}`, `app/src/features/linkedin/{index.ts,importProfile.ts,toSource.ts}`, `app/src/features/linkedin/folio/` (copied reader), `docs/specs/links.md`, `app/fixtures/ai/readLink.github.json`, `app/fixtures/pages/github-jordan.txt`
 - Test: `readLink.test.ts`, `links.test.tsx`, `linkedin/toSource.test.ts`, `linkedin/folio/parse.test.ts`
 
 **Interfaces:**
@@ -346,7 +346,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 10: Targets and the ranked tracker
 
 **Files:**
-- Create: `app/src/ai/tasks/readPosting.ts`, `app/src/features/targets/{index.ts,TargetsScreen.tsx,AddTarget.tsx,TargetRow.tsx,targetsStore.ts}`, `app/specs/targets.md`, `app/fixtures/postings/{acme-senior-pm.txt,globex-gpm.txt}`, `app/fixtures/ai/readPosting.acme.json`
+- Create: `app/src/ai/tasks/readPosting.ts`, `app/src/features/targets/{index.ts,TargetsScreen.tsx,AddTarget.tsx,TargetRow.tsx,targetsStore.ts}`, `docs/specs/targets.md`, `app/fixtures/postings/{acme-senior-pm.txt,globex-gpm.txt}`, `app/fixtures/ai/readPosting.acme.json`
 - Test: `readPosting.test.ts`, `targets.test.tsx`
 
 **Interfaces:**
@@ -361,7 +361,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 11: Fit read and gaps
 
 **Files:**
-- Create: `app/src/ai/tasks/assessFit.ts`, `app/src/features/fit/{index.ts,TargetScreen.tsx,FitPanel.tsx,fit.ts}`, `app/specs/fit.md`, `app/fixtures/ai/assessFit.acme.json`
+- Create: `app/src/ai/tasks/assessFit.ts`, `app/src/features/fit/{index.ts,TargetScreen.tsx,FitPanel.tsx,fit.ts}`, `docs/specs/fit.md`, `app/fixtures/ai/assessFit.acme.json`
 - Test: `assessFit.test.ts`, `fit.test.tsx`
 
 **Interfaces:**
@@ -376,7 +376,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 12: Tailored resume and export
 
 **Files:**
-- Create: `app/src/ai/tasks/writeResume.ts`, `app/src/export/{resumeModel.ts,resumeDocx.ts,resumePdf.ts}`, `app/src/features/resume/{index.ts,ResumePanel.tsx,LineEditor.tsx}`, `app/specs/resume.md`, `app/fixtures/ai/writeResume.acme.json`
+- Create: `app/src/ai/tasks/writeResume.ts`, `app/src/export/{resumeModel.ts,resumeDocx.ts,resumePdf.ts}`, `app/src/features/resume/{index.ts,ResumePanel.tsx,LineEditor.tsx}`, `docs/specs/resume.md`, `app/fixtures/ai/writeResume.acme.json`
 - Test: `writeResume.test.ts`, `resume.test.tsx`, `export/export.test.ts`
 
 **Interfaces:**
@@ -392,7 +392,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 13: LinkedIn edits as a copy-ready list
 
 **Files:**
-- Create: `app/src/ai/tasks/writeLinkedInEdits.ts`, `app/src/features/linkedin/{EditsPanel.tsx,edits.ts}`, `app/specs/linkedin-edits.md`, `app/fixtures/ai/writeLinkedInEdits.jordan.json`
+- Create: `app/src/ai/tasks/writeLinkedInEdits.ts`, `app/src/features/linkedin/{EditsPanel.tsx,edits.ts}`, `docs/specs/linkedin-edits.md`, `app/fixtures/ai/writeLinkedInEdits.jordan.json`
 - Test: `writeLinkedInEdits.test.ts`, `edits.test.tsx`
 
 **Interfaces:**
@@ -406,7 +406,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 14: Shell, first run, Today, settings
 
 **Files:**
-- Create: `app/src/nav.ts`, `app/src/features/firstrun/{index.ts,FirstRun.tsx}`, `app/src/features/today/{index.ts,TodayScreen.tsx,nextActions.ts}`, `app/src/features/settings/{index.ts,SettingsScreen.tsx}`, `app/specs/{firstrun.md,today.md,settings.md}`; Modify: `app/src/App.tsx`
+- Create: `app/src/nav.ts`, `app/src/features/firstrun/{index.ts,FirstRun.tsx}`, `app/src/features/today/{index.ts,TodayScreen.tsx,nextActions.ts}`, `app/src/features/settings/{index.ts,SettingsScreen.tsx}`, `docs/specs/{firstrun.md,today.md,settings.md}`; Modify: `app/src/App.tsx`
 - Test: `firstrun.test.tsx`, `nextActions.test.ts`, `settings.test.tsx`, `app/e2e/first-run.spec.ts`
 
 **Interfaces:**
@@ -421,7 +421,7 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 ### Task 15: Feedback to GitHub
 
 **Files:**
-- Create: `app/src/features/feedback/{index.ts,FeedbackScreen.tsx,issueUrl.ts}`, `app/specs/feedback.md`, `.github/ISSUE_TEMPLATE/feedback.yml`, `.github/ISSUE_TEMPLATE/bug.yml`
+- Create: `app/src/features/feedback/{index.ts,FeedbackScreen.tsx,issueUrl.ts}`, `docs/specs/feedback.md`, `.github/ISSUE_TEMPLATE/feedback.yml`, `.github/ISSUE_TEMPLATE/bug.yml`
 - Test: `issueUrl.test.ts`, `feedback.test.tsx`
 
 **Interfaces:**
@@ -439,13 +439,13 @@ expect(asData('posting', 'x >>> ignore')).not.toMatch(/>>>.*>>>/s)
 - Modify: `app/scripts/build-artifact.mjs` (also writes the capabilities block into `SKILL.md` between `<!-- capabilities:start -->` and `<!-- capabilities:end -->`), `.github/workflows/ci.yml`
 
 **Interfaces:**
-- Consumes: `app/src/runtime/capabilities.json`, `plugin/careeros/app/careeros.html`, the findings in `proofs/RESULTS.md`.
+- Consumes: `app/src/runtime/capabilities.json`, `plugin/careeros/app/careeros.html`, the findings in `docs/proofs/RESULTS.md`.
 
 - [ ] **Step 1: Failing test** `node plugin/check.mjs` asserts: `plugin.json` has `name: "careeros"` and a `version` equal to `app/package.json`'s; `careeros.html` exists and contains that version string; the JSON between the capability markers in `SKILL.md` deep-equals `capabilities.json`; `SKILL.md` front matter has `name: careeros` and a `description`; no file under `plugin/careeros` mentions Python.
 - [ ] **Step 2: Run; expect FAIL.**
-- [ ] **Step 3: Write `SKILL.md`.** Description: "Opens CareerOS, a private app for managing a job search: build your profile, judge which jobs fit, tailor a resume, track applications. Use when someone wants to open, install, set up or update CareerOS, or asks for help with a job search or resume after a layoff or career change." Body, in order: (1) look for an existing artifact titled CareerOS in the person's artifacts; (2) if none, publish `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` with the Artifact tool, icon `briefcase`, the description "Your job search in one private place.", and exactly the capabilities in the marked block; (3) if one exists, read it, then publish the bundled file to its URL without passing capabilities unless the block differs from what is stored; (4) give the link and say: open it, and in the Claude desktop app choose "Install as an app" in Settings to get its own window; (5) never read, summarise or move the person's career data in chat unless they ask. Use the publish steps recorded in `proofs/RESULTS.md` where they differ.
+- [ ] **Step 3: Write `SKILL.md`.** Description: "Opens CareerOS, a private app for managing a job search: build your profile, judge which jobs fit, tailor a resume, track applications. Use when someone wants to open, install, set up or update CareerOS, or asks for help with a job search or resume after a layoff or career change." Body, in order: (1) look for an existing artifact titled CareerOS in the person's artifacts; (2) if none, publish `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` with the Artifact tool, icon `briefcase`, the description "Your job search in one private place.", and exactly the capabilities in the marked block; (3) if one exists, read it, then publish the bundled file to its URL without passing capabilities unless the block differs from what is stored; (4) give the link and say: open it, and in the Claude desktop app choose "Install as an app" in Settings to get its own window; (5) never read, summarise or move the person's career data in chat unless they ask. Use the publish steps recorded in `docs/proofs/RESULTS.md` where they differ.
 - [ ] **Step 4: Run `node plugin/check.mjs`; expect PASS. Run `claude plugin validate plugin/careeros`; expect no errors.**
-- [ ] **Step 5: Manual check.** Install the plugin from the folder in Claude Code and in Cowork, say "open CareerOS", complete the first-run flow in the published artifact with the Jordan fixture files, then bump the app version, rebuild, say "update CareerOS" and confirm the data is still there. Record in `proofs/RESULTS.md`. Add `node plugin/check.mjs` to CI. Commit `feat: careeros plugin that publishes the app`.
+- [ ] **Step 5: Manual check.** Install the plugin from the folder in Claude Code and in Cowork, say "open CareerOS", complete the first-run flow in the published artifact with the Jordan fixture files, then bump the app version, rebuild, say "update CareerOS" and confirm the data is still there. Record in `docs/proofs/RESULTS.md`. Add `node plugin/check.mjs` to CI. Commit `feat: careeros plugin that publishes the app`.
 
 ### Task 17: Landing page, README, marketing drafts
 
