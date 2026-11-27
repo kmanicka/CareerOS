@@ -91,3 +91,25 @@ Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a m
 ## Raw results
 
 (Paste each account's "Copy results" text here, under a heading such as `### Owner, Claude Code`.)
+
+## Run 1: owner account, installed app window (2026-11-27)
+
+Claude desktop 6.28899.6, macOS, page installed as an app.
+
+| Capability | Result |
+|---|---|
+| sample | works. Reply in 861 ms. `maxPromptBytes` 262,144; tiers default, complex, quick, inherit; up to 16 tools |
+| user | works. Owner, can write data |
+| db | works. Largest document 261,130 bytes; 262,154 bytes rejected (`invalid_argument`). 100 documents of 20 KB written in 18.0 s (about 180 ms per write); reading 107 documents took 355 ms; 107 deletes took 19.5 s |
+| desktop | works. `install.state()` is `installed`; full desktop API present |
+| downloads | works. `saved` |
+| browser read | not available in the installed window: `server_not_connected`, "This surface doesn't show Claude's browser yet." Expected; must be re-run inside the Claude desktop app |
+
+What this means for the app:
+
+- Writes cost about 180 ms each and are sequential, so anything that writes many documents (backup restore, a large import, "Delete everything") needs a progress state. Reads are fast.
+- One document holds up to about 255 KB, so a 200,000-character source fits in one document unless it is mostly multi-byte text.
+- A prompt is capped at 262,144 bytes including instructions, so the 200,000-character source cap is close to the limit for multi-byte text; the too-long check must count bytes.
+- Reading links and LinkedIn cannot work in the installed window. The app must say so there and point to opening it inside Claude.
+
+Still to run: browser reads inside the Claude desktop app (LinkedIn profile, LinkedIn job, Greenhouse job, Workday job); a second account (paid and free); publish from Cowork.
