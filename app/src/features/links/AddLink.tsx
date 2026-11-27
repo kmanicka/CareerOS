@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Button, Field, TextArea } from '../../ui'
 import { BROWSER_UNAVAILABLE } from '../messages'
+import { ADD_A_LINK, CANCEL, LINK_HINT, PASTE_PAGE, PASTE_PAGE_HINT, READ_LINK, READ_PASTED_PAGE } from './copy'
 
 /** Add a link: one URL field, plus a paste box for when a page cannot be opened. */
 export function AddLink({
@@ -24,15 +25,11 @@ export function AddLink({
   return (
     <div className="stack add-link">
       <Field
-        label="Add a link"
+        label={ADD_A_LINK}
         value={url}
         onChange={setUrl}
         placeholder="https://"
-        hint={
-          browser === false
-            ? BROWSER_UNAVAILABLE
-            : "A page of yours, such as GitHub, a blog, a certificate or your LinkedIn profile. Claude reads it in the Claude app's browser. Nothing is written to any site."
-        }
+        hint={browser === false ? BROWSER_UNAVAILABLE : LINK_HINT}
       />
       <div className="row-start">
         <Button
@@ -41,11 +38,11 @@ export function AddLink({
             if (await onLink(url)) setUrl('')
           }}
         >
-          Read link
+          {READ_LINK}
         </Button>
         {busy && progress && (
           <Button variant="ghost" onClick={onCancel}>
-            Cancel
+            {CANCEL}
           </Button>
         )}
         {busy && progress && (
@@ -54,13 +51,7 @@ export function AddLink({
           </span>
         )}
       </div>
-      <TextArea
-        label="Paste the page text"
-        minRows={3}
-        value={page}
-        onChange={setPage}
-        hint="If a page can't be opened, copy its text and paste it here."
-      />
+      <TextArea label={PASTE_PAGE} minRows={3} value={page} onChange={setPage} hint={PASTE_PAGE_HINT} />
       <div className="row-start">
         <Button
           disabled={busy || page.trim() === ''}
@@ -68,7 +59,7 @@ export function AddLink({
             if (await onPage(page)) setPage('')
           }}
         >
-          Read pasted page
+          {READ_PASTED_PAGE}
         </Button>
       </div>
     </div>

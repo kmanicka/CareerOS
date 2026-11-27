@@ -15,8 +15,10 @@ import {
 } from '../../ingest/pageText'
 import { parseLinkedInUrl } from '../../ingest/linkedinUrl'
 import { BROWSER_UNAVAILABLE } from '../messages'
+import { ONLY_HTTPS } from './copy'
 
 export { AddLink } from './AddLink'
+export { ONLY_HTTPS } from './copy'
 
 export { PAGE_TOO_LONG, PAGE_TOO_SHORT, PageTextError }
 export const MIN_PAGE_CHARS = MIN_CHARS
@@ -24,7 +26,6 @@ export const MAX_PAGE_CHARS = MAX_CHARS
 // One message wherever the browser cannot be used (review B, finding 3).
 export const LINK_NEEDS_APP = BROWSER_UNAVAILABLE
 export const LINKEDIN_NEEDS_APP = BROWSER_UNAVAILABLE
-export const ONLY_HTTPS = 'Only links that start with https:// can be read.'
 
 export type LinkCheck =
   | { ok: true; url: string; host: string; linkedin: { vanity: string; url: string } | null }
