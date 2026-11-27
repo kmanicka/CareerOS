@@ -3,9 +3,6 @@ on: [push]
 jobs:
   app:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: app
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -14,5 +11,15 @@ jobs:
           cache: npm
           cache-dependency-path: app/package-lock.json
       - run: npm ci
+        working-directory: app
+      - run: npm run typecheck
+        working-directory: app
       - run: npm test
+        working-directory: app
       - run: npm run build:artifact
+        working-directory: app
+      - run: npm run test:build
+        working-directory: app
+      - name: The committed page must match a fresh build
+        run: git diff --exit-code plugin/careeros/app/careeros.html plugin/careeros/skills/careeros/SKILL.md
+      - run: node plugin/check.mjs
