@@ -33,3 +33,16 @@ Two rules for every release:
 
 - A release must not need capabilities beyond those the oldest supported plugin passes. People on an older plugin get the new `app.js` the next time they publish or update, with the capabilities their plugin declares.
 - A release must never be rolled back to an older data format. Once a newer app has stored data in someone's CareerOS, an older `app.js` may not read it.
+
+## Generated files in the repository
+
+`npm run build:artifact` writes these files. Each one starts with a "Generated … Do not edit by hand" note. They are committed on purpose:
+
+| File | Why it is committed |
+|---|---|
+| `release/release.html`, `release/app.js`, `release/app.css` | Publishing a release reads them (step 4 above), and `npm run e2e:release` tests them |
+| `release/app.js.sha256` | `plugin/check.mjs` compares it with `app.js`, so a bundle that is out of date with the source fails the check |
+| `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page |
+| The capabilities block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which capabilities to declare |
+
+After any change in `app/src`, run `npm run build:artifact` and commit its output with the change. CI rebuilds and fails if the committed pages, styles or skill block differ from what it builds. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.
