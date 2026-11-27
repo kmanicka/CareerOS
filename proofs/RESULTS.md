@@ -1,0 +1,93 @@
+# CareerOS runtime proofs: results
+
+Status: probe built; Steps 3 and 4 (running it on real accounts) not done yet. Decision cells are filled in only after the runs.
+
+## Decision table
+
+Decision values: `works`, `degrades to <what>`, `blocks`. Account columns: write what happened (granted / null / error code).
+
+| Capability | Owner account | Second account, paid | Second account, free | Decision |
+|---|---|---|---|---|
+| publish-from-skill in Claude Code | not run yet | not run yet | not run yet | not run yet |
+| publish-from-skill in Cowork | not run yet | not run yet | not run yet | not run yet |
+| sample | not run yet | not run yet | not run yet | not run yet |
+| db | not run yet | not run yet | not run yet | not run yet |
+| user | not run yet | not run yet | not run yet | not run yet |
+| desktop install | not run yet | not run yet | not run yet | not run yet |
+| downloads | not run yet | not run yet | not run yet | not run yet |
+| browser read: LinkedIn profile | not run yet | not run yet | not run yet | not run yet |
+| browser read: LinkedIn job | not run yet | not run yet | not run yet | not run yet |
+| browser read: Greenhouse | not run yet | not run yet | not run yet | not run yet |
+| browser read: Workday | not run yet | not run yet | not run yet | not run yet |
+
+Gate (from the task brief): if publishing from a skill fails on both Claude Code and Cowork, or `sample` or `db` is missing on a paid individual plan, stop and tell the owner.
+
+Documented limits to compare against what the probe measures (from the runtime type definitions, version 0.2.99; not measured yet):
+
+| Item | Documented | Measured |
+|---|---|---|
+| db: largest document | 256 KiB serialized, 32 levels deep (`db.d.ts`) | not run yet |
+| db: documents per artifact | 25,000 (`db.d.ts`) | not run yet (probe writes 100 x 20 KB) |
+| sample: `limits().maxPromptBytes` | 262144 (`sample.d.ts`) | not run yet |
+
+Note: the brief's 900 KB document is above the documented 256 KiB cap, so the probe expects it to be rejected and also tries 20, 64, 128, 200, 250, 255, 256 and 512 KiB to find the real ceiling.
+
+## How to run (for a non-technical person)
+
+You need the Claude app (desktop app for the browser test), signed in. Do this once per account you are testing, and once in each place you are asked to (Claude Code, Cowork).
+
+1. Get the folder `proofs/careeros-probe` from the person who sent you this. Keep the folder as it is.
+2. Install the plugin from that folder:
+   - Claude Code: in a terminal, go to the folder that holds `careeros-probe` and run `claude --plugin-dir ./careeros-probe`. This loads the plugin for that session only.
+   - Cowork: add the plugin from the folder with the plugin upload or "add plugin" option, as the sender shows you. (The exact Cowork steps were not checked here.)
+3. Start a new chat and type: `run the CareerOS probe`
+4. Claude will publish a test page and give you a link. Open the link.
+5. On the page, press each button from top to bottom. If Claude asks you to allow something, allow it. The storage test can take a minute. For the browser test, use the Claude desktop app, type one page address in the box, press the button, and repeat for: a LinkedIn profile, a LinkedIn job, a Greenhouse job, a Workday job.
+6. Press **Copy results**. If the page says copying was blocked, the text is already selected: press Ctrl+C (Cmd+C on a Mac).
+7. Paste the text into a message back to the sender, and say which account (owner, paid, or free) and which place (Claude Code or Cowork) you used. Nothing personal is in the text except the page addresses you typed.
+8. When done, remove the plugin. Delete the test page from the artifact menu if you like; the storage test cleans up after itself.
+
+If Claude cannot publish the page, send back the exact error message it shows. That is also a result.
+
+## Directory policy findings
+
+Read on 2026-11-26. Pages were fetched through a web fetch tool that returns a model-written summary of each page, not the raw text, so wording below is paraphrased and any decision that matters should be re-checked against the page itself. Pages marked "not opened" were not read.
+
+### Pages opened
+
+- https://claude.com/docs/plugins/submit (opened)
+- https://claude.com/docs/directory/publish.md (opened)
+- https://claude.com/docs/plugins/pre-submission-checklist.md (opened)
+- https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy (opened)
+- https://support.claude.com/en/articles/13145338-anthropic-software-directory-terms (opened)
+- Not opened: https://www.anthropic.com/aup (Usage Policy, linked from the policy), https://claude.com/docs/directory/submission-status.md, https://claude.com/docs/plugins/platform-support.md, https://claude.com/docs/plugins/build.md.
+
+### Plugins that publish artifacts
+
+- Neither the Directory Policy nor the Directory Terms mention artifacts or generated web pages. The policy summary says it "does not address this directly" (policy URL above). Terms: no mention (terms URL above). I found no rule that allows or forbids a skill telling Claude to publish an artifact. Not verified beyond these two pages.
+- Rules that would still apply to a skill that publishes an artifact (policy URL above): sandbox and guardrail evasion is banned (1C); skill and tool descriptions must match what the plugin really does (2B); instructions must be human-readable with nothing hidden or encoded (2G); a plugin must not pull behavioural instructions from external sources (2F); and the developer must own or control any external resource the software retrieves or renders (3F; plugins may use any directory-approved Connector).
+- The checklist (pre-submission URL above) says everything a plugin runs must live inside the plugin folder; this is why `probe.html` is copied into `proofs/careeros-probe/`. Non-text binary files, files over 256 KiB (non-image) and over 512 files are "held for a reviewer", so a single-file HTML app is fine in size terms as long as it stays under 256 KiB, or accepts a reviewer hold. The probe page is about 20 KB; the real app, which the plan builds as a single file, must be checked against this limit.
+- Unsupported use cases (policy 4): plugins that use AI to generate images, video or audio (except design aids) and plugins that serve ads are excluded without written permission. CareerOS does neither.
+
+### Third-party site automation (LinkedIn, Greenhouse, Workday)
+
+- The Directory Policy does not mention scraping, browser automation, or third-party site terms of service (policy URL above). The Directory Terms say they do not specifically address third-party services or sites beyond privacy (terms URL above). So the directory pages give no explicit permission and no explicit ban.
+- Indirect rules (policy URL above): software must comply with the Usage Policy and not infringe others' intellectual property (1A, 1F); it must protect third-party privacy and collect only what its function needs (1D, 1E); and it must not make Claude call external tools or resources unless the user asks (2D). Whether reading LinkedIn pages through the user's own browser fits the Usage Policy was NOT verified: the Usage Policy page (https://www.anthropic.com/aup) was not opened, and LinkedIn's own terms were not checked.
+- Data handling disclosures (submit page URL above): the submission form asks whether the plugin reads or stores personal data, whether it sends data to services other than its declared connectors, how long it keeps data, and whether it is for people under 18. A privacy policy link is required for software that collects user data (policy 3A). CareerOS keeps data in the person's own account; this must be stated plainly.
+- Security scan (pre-submission URL above): flags behaviour a plugin does not disclose, such as "sends data to an undisclosed destination", hidden code, or changing permission settings. A README must describe everything the plugin runs, sends or fetches.
+
+### Is a version update re-reviewed?
+
+- Yes, automatically. The directory's publish page says plugin bundles are checked "with each new version": every version gets automated validation and a security scan, and a person reviews a new listing before it goes live (https://claude.com/docs/directory/publish.md).
+- Submit page (https://claude.com/docs/plugins/submit): the listing keeps serving the last published version until a new one is published. A new version that passes is published according to the plugin's publish setting. Possible settings: a reviewer publishes each version (the default); a reviewer publishes only the first; or the developer publishes the first. Later versions that pass then go live by themselves, unless the plugin is waiting for a reviewer. A new version flagged by the scan can be held for a reviewer; if the security scan fails a new version, later versions also wait until a reviewer clears the plugin. `version` in `plugin.json` must be raised with every release.
+- Policy 3H (policy URL above): developers must tell Anthropic about material changes to functionality, tool descriptions, data practices or connected endpoints, and these "may be subject to re-review". "Material" is not defined. The terms say Anthropic can change terms without notice and can remove software at any time (terms URL above).
+- Who can submit (https://claude.com/docs/directory/publish.md): Pro, Max, Ultra, Team or Enterprise plans; free accounts cannot submit. The plugin must come from a GitHub repository that is public before the listing goes live. Required for validation: a README of at least 40 words and a LICENSE (pre-submission checklist). The throwaway probe plugin has neither and is not meant to be submitted.
+
+### Not found in the pages read
+
+- Nothing on whether a plugin's skill may pass a `capabilities` value (such as `mcp` with `host:claude_browser`) when publishing an artifact. Not verified.
+- No review-time estimate: "Review time isn't fixed" (publish page).
+
+## Raw results
+
+(Paste each account's "Copy results" text here, under a heading such as `### Owner, Claude Code`.)
