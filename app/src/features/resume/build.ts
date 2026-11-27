@@ -1,4 +1,4 @@
-import { checkLines, writeResume } from '../../ai/tasks/writeResume'
+import { checkLines, writeResume, type LeftOut } from '../../ai/tasks/writeResume'
 import { runTask } from '../../ai/task'
 import { assertFits } from '../../ai/size'
 import { versionsFor } from '../../export/resumeModel'
@@ -27,7 +27,7 @@ export async function buildResume(
   repo: Repo,
   rt: Runtime,
   targetId: string
-): Promise<{ doc: ResumeDoc; dropped: number }> {
+): Promise<{ doc: ResumeDoc; dropped: number; left: LeftOut[] }> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
   const fit = await repo.latestFit(targetId)
@@ -42,6 +42,7 @@ export async function buildResume(
   if (!(await repo.targets.get(targetId))) throw new FitError('no-target', NOT_FOUND)
   const now = await repo.records.all()
   const again = checkLines(answer.lines, now)
+  const left = [...(answer.left ?? []), ...again.left]
   const dropped = (answer.dropped ?? 0) + again.dropped
 
   const earlier = versionsFor(await repo.resumes.all(), targetId)[0]
@@ -51,5 +52,5 @@ export async function buildResume(
   const doc: ResumeDoc = { id: newId('res'), targetId, lines, createdAt }
   await repo.resumes.put(doc)
   await repo.pruneVersions(targetId)
-  return { doc, dropped }
+  return { doc, dropped, left }
 }

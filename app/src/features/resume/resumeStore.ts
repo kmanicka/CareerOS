@@ -1,3 +1,4 @@
+import type { LeftOut } from '../../ai/tasks/writeResume'
 import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
@@ -19,6 +20,8 @@ export interface ResumeState extends AsyncSlice {
   previous: ResumeDoc | null
   /** How many lines Claude suggested that the profile does not support, from the last build on this screen. */
   dropped: number | null
+  /** The lines Claude suggested that the check left out, with why, from the last build on this screen. */
+  left: LeftOut[]
   load(): Promise<void>
   build(): Promise<boolean>
   /** Null when the edit was saved; otherwise the reason, in words. Nothing is saved then. */
@@ -59,11 +62,12 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
       doc: null,
       previous: null,
       dropped: null,
+      left: [],
       load: refresh,
       build: () =>
         run(async () => {
           const r = await buildResume(repo, rt, targetId)
-          set({ dropped: r.dropped })
+          set({ dropped: r.dropped, left: r.left })
         }),
       async edit(lineId, text) {
         const shown = get().doc

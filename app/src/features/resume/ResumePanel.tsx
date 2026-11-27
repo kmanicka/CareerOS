@@ -18,6 +18,10 @@ import { LineEditor } from './LineEditor'
 import { createResumeStore, type ResumeStore } from './resumeStore'
 import './resume.css'
 import { SaveError } from '../SaveError'
+import type { LeftOut } from '../../ai/tasks/writeResume'
+
+/** Profile with "Add by hand" open on these words (see router.ts). */
+const addToProfileHref = (text: string) => `#/profile?add=${encodeURIComponent(text)}`
 import { WRITING } from '../messages'
 import {
   COMPARE,
@@ -31,6 +35,11 @@ import {
   WRITE_AGAIN,
   WRITE_RESUME,
   droppedLines,
+  ADD_TO_PROFILE,
+  LEFT_OUT_INTRO,
+  LEFT_REASONS,
+  addToProfileLabel,
+  leftOutTitle,
   unconfirmedCount
 } from './copy'
 
@@ -68,6 +77,36 @@ export function ResumeNeedsFit() {
 }
 
 /** The tailored resume for one job: write it, check what it rests on, edit, compare versions, download. */
+/** Lines Claude suggested that the check left out: each with why, and a way to add the fact when it is true. */
+function LeftOutList({ left }: { left: LeftOut[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <section className="stack-tight resume-left" aria-label={leftOutTitle(left.length)}>
+      <Button variant="ghost" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {leftOutTitle(left.length)}
+      </Button>
+      {open && (
+        <>
+          <p className="hint">{LEFT_OUT_INTRO}</p>
+          <ul className="plain-list">
+            {left.map((l, i) => (
+              <li key={i} className="stack-tight">
+                <span>{l.text}</span>
+                <span className="hint">{LEFT_REASONS[l.reason](l.term)}</span>
+                {(l.reason === 'term' || l.reason === 'number' || l.reason === 'posting-word') && (
+                  <a href={addToProfileHref(l.text)} aria-label={addToProfileLabel(l.text)}>
+                    {ADD_TO_PROFILE}
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
+
 export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; target: Target }) {
   const [store] = useState(() => createResumeStore(repo, rt, target.id))
   const s = useStore(store)
@@ -126,6 +165,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
           </div>
           {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
           {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedLines(s.dropped)}</p>}
+          {s.left.length > 0 && <LeftOutList left={s.left} />}
           {compare && previous && <Redline before={before} after={pageText(page)} />}
 
           <div className="resume-doc">

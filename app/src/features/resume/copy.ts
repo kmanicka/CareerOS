@@ -16,6 +16,26 @@ export const WRITE_AGAIN = 'Write it again'
 export const COMPARE = 'Compare with the previous version'
 export const droppedLines = (n: number) =>
   `${n} ${n === 1 ? 'line' : 'lines'} Claude suggested ${n === 1 ? 'was' : 'were'} left out because your profile doesn't support ${n === 1 ? 'it' : 'them'}.`
+export const leftOutTitle = (n: number) => `Left out, and why (${n})`
+export const LEFT_OUT_INTRO =
+  'Claude suggested these lines, and the check left them out. If one is true, add the fact to your profile in your own words and write the resume again.'
+export const LEFT_REASONS = {
+  term: (t?: string) =>
+    t ? `"${t}" isn't in the facts this line rests on.` : "A name in it isn't in the facts this line rests on.",
+  number: (t?: string) =>
+    t ? `"${t}" isn't in the facts this line rests on.` : "A figure in it isn't in the facts this line rests on.",
+  'posting-word': (t?: string) =>
+    t
+      ? `"${t}" is the job's word, and none of the facts this line rests on uses it.`
+      : "It uses the job's wording, and none of the facts it rests on does.",
+  basis: () => "It doesn't rest on facts that belong in this part of the resume.",
+  banned: () => 'It uses a word that says nothing your facts show.',
+  'too-long': () => 'It was too long for one line.',
+  'over-limit': () => 'There were already enough lines in this part.',
+  repeat: () => 'It repeated another line.'
+} as const
+export const ADD_TO_PROFILE = 'Add this to your profile'
+export const addToProfileLabel = (line: string) => `Add this to your profile: ${line}`
 export const CONFIRM_BEFORE_SENDING = 'Confirm before sending'
 export const HEADER_UNCONFIRMED = "Your name and contact details aren't confirmed yet."
 export const ORPHANS = "Lines that can't be sent"

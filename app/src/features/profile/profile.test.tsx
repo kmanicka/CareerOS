@@ -220,3 +220,23 @@ describe('a fact Claude reworded (#49)', () => {
     expect(ach.prov).toMatchObject({ review: 'unreviewed', changed: true })
   })
 })
+
+describe('adding a fact the checks left out (#52)', () => {
+  it('opens Add by hand on an achievement in the words of a resume line', async () => {
+    setup(undefined, { add: 'Led the migration to Stripe billing' })
+    const box = await screen.findByDisplayValue('Led the migration to Stripe billing')
+    expect(box).toBeTruthy()
+  })
+})
+
+describe('what a read left out (#52)', () => {
+  it('lists each fact the checks left out, and offers to add it by hand', async () => {
+    const ai = JSON.parse(JSON.stringify(fixture))
+    ai.records.push({ kind: 'skill', name: 'Kubernetes', prov: { quote: 'Kubernetes' } })
+    setup(ai)
+    await addPasted()
+    fireEvent.click(screen.getByRole('button', { name: 'Show what was left out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Add by hand: Kubernetes' }))
+    expect(await screen.findByDisplayValue('Kubernetes')).toBeTruthy()
+  })
+})

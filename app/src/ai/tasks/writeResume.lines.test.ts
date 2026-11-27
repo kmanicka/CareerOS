@@ -191,3 +191,31 @@ describe('writeResume check: made-up facts without digits', () => {
     expect(only([exp('Led the product pricing migration across teams for customers.')]).lines).toHaveLength(1)
   })
 })
+
+describe('what the check left out, and why (#52)', () => {
+  const exp = (text: string) => ({
+    section: 'experience' as const,
+    positionId: 'rec_pos_senior',
+    restsOn: ['rec_ach_pricing'],
+    text
+  })
+  it('says which figure or name a line used that its facts do not have', () => {
+    const out = only([
+      exp('Led the migration to usage-based pricing for 99 accounts'),
+      exp('Led the migration to Stripe billing')
+    ])
+    expect(out.left.map((l) => [l.reason, l.term])).toEqual([
+      ['number', undefined],
+      ['term', 'Stripe']
+    ])
+    expect(out.dropped).toBe(2)
+  })
+  it("names the job's word that no fact uses", () => {
+    const out = only([exp('Ran the payments platform migration')])
+    expect(out.left[0]).toMatchObject({ reason: 'posting-word', term: 'payments' })
+  })
+  it('keeps the line Claude wrote, so the person can add the fact in their own words', () => {
+    const text = 'Led the migration to Stripe billing'
+    expect(only([exp(text)]).left[0]).toMatchObject({ text, section: 'experience' })
+  })
+})

@@ -45,11 +45,14 @@ const stems = (text: string): Set<string> =>
   )
 const GENERIC_STEMS = new Set(GENERIC.map(stem))
 
-/** A test for a piece of text: true when it uses the posting's wording where none of the records it rests on has it. */
+/**
+ * A test for a piece of text: the first word of the posting's wording it uses where none of the records it rests on has
+ * it, or undefined when there is none.
+ */
 export function postingEcho(
   requirements: string[],
   byId: Map<Id, Rec>
-): (text: { text: string; restsOn: Id[]; positionId?: Id }) => boolean {
+): (text: { text: string; restsOn: Id[]; positionId?: Id }) => string | undefined {
   const postingStems = [...stems(requirements.join('\n'))].filter((t) => !GENERIC_STEMS.has(t))
   return (line) => {
     const mine = [...line.restsOn, ...(line.positionId ? [line.positionId] : [])].flatMap((id) => {
@@ -57,7 +60,9 @@ export function postingEcho(
       return r ? [recordText(r)] : []
     })
     const have = stems(mine.join('\n'))
-    const used = stems(line.text)
-    return postingStems.some((t) => used.has(t) && !have.has(t))
+    const echo = postingStems.find((t) => !have.has(t) && stems(line.text).has(t))
+    if (!echo) return undefined
+    const words = [...line.text.normalize('NFKC').matchAll(/\p{L}{5,}/gu)].map((m) => m[0])
+    return words.find((w) => stem(w.toLowerCase()) === echo) ?? echo
   }
 }

@@ -14,7 +14,10 @@ describe('parseRoute', () => {
     ['#/start', { name: 'start' }],
     ['#/gallery', { name: 'gallery' }],
     ['#/targets/tgt_abc', { name: 'target', id: 'tgt_abc' }],
-    ['#/targets/a%20b', { name: 'target', id: 'a b' }]
+    ['#/targets/a%20b', { name: 'target', id: 'a b' }],
+    ['#/profile?add=Led%20pricing', { name: 'profile', add: 'Led pricing' }],
+    ['#/profile?add=', { name: 'profile' }],
+    ['#/profile?add=%E0%A4%A', { name: 'profile' }]
   ])('%s', (hash, route) => {
     expect(parseRoute(hash)).toEqual(route)
   })

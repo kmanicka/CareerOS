@@ -48,17 +48,21 @@ function monthNamed(quote: string, year: string, mm: string): boolean {
  * is cut back to the year; "present" needs a whole word for it (present, current, currently, now, today, to date) right
  * after a start date and a dash or "to" ("2021 - present"), or "since <year>". Otherwise the date is left out.
  */
-export function cleanDates(rec: Record<string, unknown>, quote: string): void {
+export function cleanDates(rec: Record<string, unknown>, quote: string, removed: string[] = []): void {
   for (const f of DATE_FIELDS) {
     const v = rec[f]
     if (typeof v !== 'string') continue
     if (v === 'present') {
-      if (!PRESENT.test(quote)) delete rec[f]
+      if (!PRESENT.test(quote)) {
+        delete rec[f]
+        removed.push(f)
+      }
       continue
     }
     const m = DATE.exec(v)
     if (!m || !new RegExp(`(?<!\\d)${v.slice(0, 4)}(?!\\d)`).test(quote)) {
       delete rec[f]
+      removed.push(f)
       continue
     }
     if (m[3] && !monthNamed(quote, v.slice(0, 4), m[3])) rec[f] = v.slice(0, 4)
@@ -226,7 +230,7 @@ export function gateDraft(
     if (!fieldIn(draft.text, quote)) rec.prov = { ...draft.prov, changed: true }
   }
   // A position's dates must be written by its own title, not elsewhere in a long quote.
-  cleanDates(rec, block)
+  cleanDates(rec, block, removed)
   return rec as unknown as DraftRec
 }
 

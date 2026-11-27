@@ -66,7 +66,7 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
   it('drops the invented position, achievement, skill and link, removes the invented email, and counts them', async () => {
     const { rt, repo } = fresh()
     const d = await addSourceAndRead(repo, rt, src(resume))
-    expect(d).toEqual({ added: 3, dropped: 4, skipped: 0, fields: 1 })
+    expect(d).toMatchObject({ added: 3, dropped: 4, skipped: 0, fields: 1 })
     const recs = await repo.records.all()
     expect(recs.map((r) => (r.kind === 'skill' ? r.name : r.kind)).sort()).toEqual([
       'Amazon Web Services',
@@ -122,7 +122,7 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
       },
       resume
     )
-    expect(bad.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(bad.d).toMatchObject({ added: 1, dropped: 0, skipped: 0, fields: 1 })
     expect(bad.recs[0]).toMatchObject({ name: 'Jordan Rivera', headline: 'Product Manager', location: 'Austin' })
     expect(bad.recs[0]).not.toHaveProperty('email')
     expect(
@@ -132,7 +132,7 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
       { kind: 'person', name: 'Jordan Rivera', phone: '+1 512 555 0199', prov: { quote: 'Jordan Rivera' } },
       resume
     )
-    expect(ph.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(ph.d).toMatchObject({ added: 1, dropped: 0, skipped: 0, fields: 1 })
     expect(ph.recs[0]).not.toHaveProperty('phone')
   })
 
@@ -140,7 +140,7 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
     const text = 'Jordan Rivera\n(415) 555-0134\nProduct Manager' + ' filler text.'.repeat(30)
     for (const phone of ['415-555-0134', '+1 415 555 0134', '(415) 555-0134', '1.415.555.0134']) {
       const r = await one({ kind: 'person', name: 'Jordan Rivera', phone, prov: { quote: 'Jordan Rivera' } }, text)
-      expect(r.d, phone).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 0 })
+      expect(r.d, phone).toMatchObject({ added: 1, dropped: 0, skipped: 0, fields: 0 })
       expect(r.recs[0], phone).toMatchObject({ phone })
     }
     const other = await one(
@@ -161,10 +161,10 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
     expect(r.recs[0]).not.toHaveProperty('degree')
     expect(r.d.fields).toBe(1)
     const gone = await one({ kind: 'education', school: 'Lakeshore University', degree: 'MBA', ...q }, t)
-    expect(gone.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(gone.d).toMatchObject({ added: 1, dropped: 0, skipped: 0, fields: 1 })
     expect(gone.recs[0]).not.toHaveProperty('degree')
     const noSchool = await one({ kind: 'education', school: 'Elsewhere College', degree: 'BS', ...q }, t)
-    expect(noSchool.d).toEqual({ added: 0, dropped: 1, skipped: 0, fields: 0 })
+    expect(noSchool.d).toMatchObject({ added: 0, dropped: 1, skipped: 0, fields: 0 })
   })
 
   it('checks organization, title, school, degree, issuer and skill names against the quote, short names too', async () => {
@@ -220,7 +220,7 @@ describe('a draft is kept only when its own quote holds its fields (probe r1)', 
       },
       t
     )
-    expect(noIssuer.d).toEqual({ added: 1, dropped: 0, skipped: 0, fields: 1 })
+    expect(noIssuer.d).toMatchObject({ added: 1, dropped: 0, skipped: 0, fields: 1 })
     expect(noIssuer.recs[0]).not.toHaveProperty('issuer')
     expect(await ok({ kind: 'skill', name: 'Go', prov: { quote: 'Skills: Go, R, SQL' } })).toBe(1)
     expect(await ok({ kind: 'skill', name: 'R', prov: { quote: 'Skills: Go, R, SQL' } })).toBe(1)
@@ -349,7 +349,7 @@ describe('LinkedIn drafts built by code pass the same gate', () => {
     const s = src(toSourceText(p), { kind: 'linkedin' })
     await repo.sources.put(s)
     const d = await applyDrafts(repo, s, drafts)
-    expect(d).toEqual({ added: drafts.length, dropped: 0, skipped: 0, fields: 0 })
+    expect(d).toMatchObject({ added: drafts.length, dropped: 0, skipped: 0, fields: 0 })
     const recs = await repo.records.all()
     expect(recs.find((r) => r.kind === 'position')).toMatchObject({ start: '2025-01', end: 'present' })
     expect(recs.find((r) => r.kind === 'education')).toMatchObject({ end: '2018-06' })

@@ -134,21 +134,27 @@ describe('writeLinkedInEdits check', () => {
     expect(out.edits).toHaveLength(1)
     expect(out.dropped).toBe(0)
   })
-  it('drops the whole edit when any one sentence fails, however many are fine', () => {
-    gone(
-      one({
-        field: 'about',
-        proposed: 'I led the migration to usage-based pricing. I added $2.4M ARR in two quarters. I cut churn by 99%.'
-      })
-    )
+  it('leaves out only the sentence that fails, and counts it (#52)', () => {
+    const out = one({
+      field: 'about',
+      proposed: 'I led the migration to usage-based pricing. I added $2.4M ARR in two quarters. I cut churn by 99%.'
+    })
+    expect(out.edits.map((e) => e.proposed)).toEqual([
+      'I led the migration to usage-based pricing. I added $2.4M ARR in two quarters.'
+    ])
+    expect(out.dropped).toBe(1)
+  })
+  it('drops an About edit when every sentence fails', () => {
+    gone(one({ field: 'about', proposed: 'I cut churn by 99%. I grew revenue 80%.' }))
   })
   it('checks bullets and new lines as sentences of their own', () => {
-    gone(
-      one({
-        field: 'position:rec_pos_senior',
-        proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters\n• Grew churn by 99%'
-      })
-    )
+    const cut = one({
+      field: 'position:rec_pos_senior',
+      proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters\n• Grew churn by 99%'
+    })
+    expect(cut.edits.map((e) => e.proposed)).toEqual([
+      '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters'
+    ])
     const ok = one({
       field: 'position:rec_pos_senior',
       proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters'
@@ -300,8 +306,11 @@ describe('writeLinkedInEdits check', () => {
     ],
     ['headline', 'Senior Product Manager | founder', 'rec_pos_senior'],
     ['headline', 'Senior Product Manager | Director', 'rec_pos_senior']
-  ])('drops an unsupported title: %s %s', (field, proposed, on) => {
-    gone(one({ field, proposed, restsOn: [on] }))
+  ])('never keeps an unsupported title: %s %s', (field, proposed, on) => {
+    const kept = one({ field, proposed, restsOn: [on] })
+      .edits.map((e) => e.proposed)
+      .join(' ')
+    expect(kept).not.toMatch(/director|founder|chief|head of|vice president/i)
   })
   it('keeps a title the position record has', () => {
     expect(
