@@ -1,12 +1,30 @@
 import { z } from 'zod'
 import { asData, checkProse } from '../../honesty/checks'
 import { lineContext } from '../../honesty/resumeLines'
-import type { Direction, FitRead, FitResult, Id, Rec, ReqTier, Requirement, Target, Verdict } from '../../model/types'
+import { applyAnswers, canShow, gateKind } from '../../domain/eligibility'
+import type {
+  Direction,
+  EligibilityAnswer,
+  FitRead,
+  FitResult,
+  Id,
+  Rec,
+  ReqTier,
+  Requirement,
+  Target,
+  Verdict
+} from '../../model/types'
 import type { Task } from '../task'
 import { listRecords } from '../recordList'
 import { dropNulls } from '../json'
 
-export type FitInput = { target: Target; records: Rec[]; direction: Direction | null }
+export type FitInput = {
+  target: Target
+  records: Rec[]
+  direction: Direction | null
+  /** What the person said about must-haves; applied by code after the read. */
+  answers?: EligibilityAnswer[]
+}
 export type FitAnswer = Omit<FitRead, 'id' | 'targetId' | 'createdAt'>
 
 /** @internal test seam */
@@ -25,7 +43,7 @@ export function tierFor(v: Verdict): 1 | 2 | 4 {
 const RULES = [
   'You are helping one person decide whether a job is worth applying to. Be honest, not encouraging. Telling someone to skip is as useful as telling them to apply.',
   'Judge only from the profile records below. A record is evidence only if its id is listed. If nothing in the records shows a requirement, its result is "new". Never assume a skill, a level or a fact that is not there.',
-  'Check the must-have (gate) requirements first: work authorization, location, licences, clearances, languages. If a gate has nothing in the profile that shows it, the verdict is "skip".',
+  'Check the must-have (gate) requirements first: work authorization, location, licences, clearances, languages. Judge them like the rest. Do not choose "skip" only because the profile does not show a must-have: the person is asked about those separately.',
   'Give exactly one item for every requirement, by its id. Each item has:',
   '- result: "met" (the records show it), "partly" (they show some of it), "transferable" (the person has done something similar in another setting) or "new" (nothing shows it).',
   '- recordIds: the ids of the records that support the result, copied from the list. Empty for "new". Never invent an id.',
@@ -124,12 +142,14 @@ function jobEvidence(target: Target, direction: Direction | null): Rec[] {
   }))
 }
 
-/** Gaps to work on: never boilerplate; gates first, then core, then listed; new before partly; at most three. */
+/** Gaps to work on: never boilerplate or a must-have (those are asked about); core, then listed; new before partly; at most three. */
 function pickGaps(requirements: Requirement[], items: Item[]): Id[] {
   const resultOf = new Map(items.map((i) => [i.requirementId, i.result]))
   return requirements
     .map((r, order) => ({ r, order, result: resultOf.get(r.id) }))
-    .filter(({ r, result }) => (result === 'new' || result === 'partly') && r.tier !== 'boilerplate')
+    .filter(
+      ({ r, result }) => (result === 'new' || result === 'partly') && r.tier !== 'boilerplate' && r.tier !== 'gate'
+    )
     .sort(
       (a, b) =>
         TIER_RANK[a.r.tier] - TIER_RANK[b.r.tier] ||
@@ -159,7 +179,7 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     return `${RULES}\n\n${asData('profile', profile)}\n\n${asData('job requirements', posting)}${wants}`
   },
   schema: Answer as unknown as z.ZodType<FitAnswer>,
-  check(out, { target, records, direction }) {
+  check(out, { target, records, direction, answers }) {
     const usable = records.filter((r) => r.prov.review !== 'rejected')
     const byId = new Map(usable.map((r) => [r.id, r]))
     const context = lineContext(byId)
@@ -170,7 +190,9 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     for (const it of out.items) {
       const req = target.requirements.find((r) => r.id === it.requirementId)
       if (kept.has(it.requirementId) || !req) continue
-      const recordIds = [...new Set(it.recordIds.filter((id) => byId.has(id)))]
+      // A must-have counts as shown only by a record that could show it: a skill does not show a visa.
+      const kind = req.tier === 'gate' ? gateKind(req.text) : 'other'
+      const recordIds = [...new Set(it.recordIds.filter((id) => byId.has(id) && canShow(kind, byId.get(id) as Rec)))]
       // A result that rests on no record does not stand, and neither does what Claude said about it.
       const down = it.result !== 'new' && recordIds.length === 0
       if (down) demoted.push(req)
@@ -190,23 +212,22 @@ export const assessFit: Task<FitInput, FitAnswer> = {
     const gaps = pickGaps(target.requirements, items)
 
     const resultOf = (r: Requirement) => items.find((i) => i.requirementId === r.id)?.result
-    const failed = target.requirements.filter((r) => r.tier === 'gate' && resultOf(r) === 'new')
-    // Code only ever lowers a verdict: a failed gate means skip, and "apply" needs every core requirement shown.
-    let verdict: Verdict = failed.length > 0 ? 'skip' : out.verdict
+    // Code only ever lowers a verdict: "apply" needs every core requirement shown.
+    let verdict: Verdict = out.verdict
     const floored = verdict === 'apply' && target.requirements.some((r) => r.tier === 'core' && resultOf(r) === 'new')
     if (floored) verdict = 'apply-with-referral'
     // A reason written for "apply" does not fit a lowered verdict.
     let reason = floored ? '' : clean(out.reason)
     if (reason && demoted.some((r) => mentions(reason, r))) reason = NEUTRAL[verdict]
+    // A must-have no record shows is the person's to answer, so the reason may not speak of it.
+    const unshown = target.requirements.filter(
+      (r) => r.tier === 'gate' && (items.find((i) => i.requirementId === r.id)?.recordIds.length ?? 0) === 0
+    )
+    if (reason && unshown.some((r) => mentions(reason, r))) reason = NEUTRAL[verdict]
     const cited = cites([...new Set(items.flatMap((i) => i.recordIds))])
     if (reason && checkProse(reason, [...cited, ...job], context)) reason = NEUTRAL[verdict]
-    if (failed.length > 0) {
-      if (!reason || !failed.some((g) => mentions(reason, g))) {
-        reason = cap(`This job requires ${failed[0].text}, and nothing in your profile shows it.`)
-      }
-    } else if (!reason) {
-      reason = NEUTRAL[verdict]
-    }
-    return { items, gaps, verdict, reason }
+    if (!reason) reason = NEUTRAL[verdict]
+    const applied = applyAnswers({ items, verdict, reason }, target.requirements, answers ?? [])
+    return { ...applied, gaps }
   }
 }

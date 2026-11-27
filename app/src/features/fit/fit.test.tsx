@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import answer from '../../../fixtures/ai/assessFit.acme.json'
 import type { FitAnswer } from '../../ai/tasks/assessFit'
@@ -39,7 +39,9 @@ describe('reading the fit', () => {
     const { mount } = await setup()
     mount()
     await readFit()
-    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('Partly')).toBeTruthy()
+    // Work authorization is the person's to answer, so the read asks instead of judging it.
+    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('New to you')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Must have' })).getByText('Can you meet this?')).toBeTruthy()
     const core = within(screen.getByRole('region', { name: 'Core' }))
     expect(core.getByText('You have this')).toBeTruthy()
     expect(core.getByText('Transferable')).toBeTruthy()
@@ -80,7 +82,7 @@ describe('reading the fit', () => {
     expect(core.queryByRole('button', { name: /What supports Experience shipping/ })).toBeNull()
   })
 
-  it('lists at most three gaps under "Work on these", must-have and core first', async () => {
+  it('lists at most three gaps under "Work on these", core first, never a must-have', async () => {
     const reqs: Requirement[] = [
       { id: 'l1', text: 'Listed one', tier: 'listed', quote: 'q' },
       { id: 'c1', text: 'Core one', tier: 'core', quote: 'q' },
@@ -104,9 +106,9 @@ describe('reading the fit', () => {
     await readFit()
     const gaps = within(screen.getByRole('region', { name: 'Work on these' }))
     expect(gaps.getAllByRole('listitem').map((li) => li.textContent?.replace(/(Partly|New to you)$/, ''))).toEqual([
-      'Must one ',
       'Core one ',
-      'Core two '
+      'Core two ',
+      'Core three '
     ])
   })
 
@@ -162,5 +164,29 @@ describe('getting there', () => {
     render(<App boot={() => Promise.resolve(rt)} />)
     expect(await screen.findByText(NOT_FOUND)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to jobs' }).getAttribute('href')).toBe('#/targets')
+  })
+})
+
+describe('asking about a must-have (#47)', () => {
+  it('answers in place, keeps the answer for other jobs, and changes the verdict without asking Claude again', async () => {
+    let calls = 0
+    const { mount, repo } = await setup({ ai: () => (calls++, fresh()) })
+    mount()
+    await readFit()
+    const must = within(screen.getByRole('region', { name: 'Must have' }))
+    expect(must.getByRole('button', { name: /^With sponsorship: / })).toBeTruthy()
+    fireEvent.click(must.getByRole('button', { name: /^No: / }))
+    await screen.findByRole('heading', { name: 'Skip this one' })
+    expect((await repo.answers()).map((a) => [a.kind, a.answer])).toEqual([['work-authorization', 'no']])
+    expect((await repo.targets.get('tgt_acme'))!.tier).toBe(4)
+    expect(calls).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: / }))
+    await screen.findByRole('heading', { name: 'Apply, with a referral' })
+    expect(await repo.answers()).toEqual([])
+    fireEvent.click(within(screen.getByRole('region', { name: 'Must have' })).getByRole('button', { name: /^Yes: / }))
+    await waitFor(async () =>
+      expect((await repo.targets.get('tgt_acme'))!.nextStep).toBe('Find someone at Acme who can refer you')
+    )
+    expect(screen.getByText('You said you can meet this.')).toBeTruthy()
   })
 })

@@ -1,11 +1,18 @@
 import { useState } from 'react'
-import type { FitRead, Rec, Requirement, Target } from '../../model/types'
+import type { EligibilityAnswer, FitRead, GateAnswer, Rec, Requirement, Target } from '../../model/types'
+import { answerFor, answerKey, offersSponsorship } from '../../domain/eligibility'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
 import { READING, REVIEW_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
+  ANSWER_KEPT,
+  ANSWER_WORDS,
+  CAN_YOU_MEET,
+  CHANGE_ANSWER,
   HIDE_SUPPORTS,
+  answerLabel,
+  changeAnswerLabel,
   PROFILE_CHANGED,
   READ_AGAIN,
   RESULT_LABELS,
@@ -55,7 +62,49 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
   )
 }
 
-function Line({ req, item, records }: { req: Requirement; item: Item | undefined; records: Rec[] }) {
+/** The question a must-have the profile cannot show asks: Yes, No and, for work authorization, With sponsorship. */
+function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswer: (a: GateAnswer) => void }) {
+  const choices: GateAnswer[] = offersSponsorship(req) ? ['yes', 'with-sponsorship', 'no'] : ['yes', 'no']
+  return (
+    <div className="fit-ask stack-tight" role="group" aria-label={`${CAN_YOU_MEET} ${req.text}`}>
+      <span>{CAN_YOU_MEET}</span>
+      <div className="row-start">
+        {choices.map((c) => (
+          <Button
+            key={c}
+            variant={c === 'yes' ? 'primary' : undefined}
+            disabled={busy}
+            aria-label={answerLabel(ANSWER_WORDS[c], req.text)}
+            onClick={() => onAnswer(c)}
+          >
+            {ANSWER_WORDS[c]}
+          </Button>
+        ))}
+      </div>
+      <span className="hint">{ANSWER_KEPT}</span>
+    </div>
+  )
+}
+
+function Line({
+  req,
+  item,
+  records,
+  asked,
+  answered,
+  busy,
+  onAnswer,
+  onForget
+}: {
+  req: Requirement
+  item: Item | undefined
+  records: Rec[]
+  asked: boolean
+  answered: EligibilityAnswer | undefined
+  busy: boolean
+  onAnswer: (a: GateAnswer) => void
+  onForget: () => void
+}) {
   return (
     <li className="fit-line">
       <div className="fit-line-head">
@@ -63,6 +112,12 @@ function Line({ req, item, records }: { req: Requirement; item: Item | undefined
         {item && <Tag>{RESULT_LABELS[item.result]}</Tag>}
       </div>
       {item?.note && <p className="hint">{item.note}</p>}
+      {asked && <Ask req={req} busy={busy} onAnswer={onAnswer} />}
+      {!asked && answered && (
+        <Button variant="ghost" disabled={busy} aria-label={changeAnswerLabel(req.text)} onClick={onForget}>
+          {CHANGE_ANSWER}
+        </Button>
+      )}
       {item && <Supports req={req} item={item} records={records} />}
     </li>
   )
@@ -78,14 +133,20 @@ export function FitPanel({
   records,
   changed,
   busy,
-  onAgain
+  answers = [],
+  onAgain,
+  onAnswer = () => undefined,
+  onForget = () => undefined
 }: {
   target: Target
   fit: FitRead
   records: Rec[]
   changed: boolean
   busy: boolean
+  answers?: EligibilityAnswer[]
   onAgain: () => void
+  onAnswer?: (requirementId: string, answer: GateAnswer) => void
+  onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
   const { groups, boilerplate } = groupRequirements(target.requirements)
@@ -136,7 +197,19 @@ export function FitPanel({
           <h2>{g.heading}</h2>
           <ul className="plain-list fit-list">
             {g.reqs.map((r) => (
-              <Line key={r.id} req={r} item={item(r.id)} records={records} />
+              <Line
+                key={r.id}
+                req={r}
+                item={item(r.id)}
+                records={records}
+                asked={fit.asks?.includes(r.id) ?? false}
+                answered={
+                  r.tier === 'gate' && (item(r.id)?.recordIds.length ?? 0) === 0 ? answerFor(r, answers) : undefined
+                }
+                busy={busy}
+                onAnswer={(a) => onAnswer(r.id, a)}
+                onForget={() => onForget(answerKey(r))}
+              />
             ))}
           </ul>
         </section>

@@ -115,6 +115,34 @@ export interface FitRead {
   verdict: Verdict
   reason: string
   createdAt: string
+  /** The verdict and reason before the person's answers about must-haves were applied, so answers can change later. */
+  baseVerdict?: Verdict
+  baseReason?: string
+  /** Must-haves the profile cannot show and the person has not answered yet: the fit read asks about these. */
+  asks?: Id[]
+}
+/** The kind of a must-have, read by code from its words. */
+export type GateKind =
+  | 'work-authorization'
+  | 'relocation'
+  | 'onsite'
+  | 'location'
+  | 'travel'
+  | 'clearance'
+  | 'licence'
+  | 'language'
+  | 'notice'
+  | 'other'
+export type GateAnswer = 'yes' | 'no' | 'with-sponsorship'
+/** What the person said about a kind of must-have. Kept on its own, never printed on a resume or in LinkedIn edits. */
+export interface EligibilityAnswer {
+  /** The kind of must-have for work authorization and relocation; for the rest, the kind and the requirement's words. */
+  key: string
+  kind: GateKind
+  /** The requirement as the job put it when the person answered. */
+  asked: string
+  answer: GateAnswer
+  updatedAt: string
 }
 export type Section = 'summary' | 'experience' | 'skills' | 'education' | 'credentials'
 export interface ResumeLine {

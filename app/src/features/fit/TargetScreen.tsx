@@ -130,7 +130,10 @@ export function TargetScreen({
           records={s.records}
           changed={s.changed}
           busy={s.busy}
+          answers={s.answers}
           onAgain={() => void s.read()}
+          onAnswer={(id, a) => void s.answer(id, a)}
+          onForget={(key) => void s.forget(key)}
         />
         <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} />
       </div>

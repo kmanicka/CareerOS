@@ -1,5 +1,5 @@
 import type { Runtime } from '../runtime/types'
-import type { Direction, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
+import type { Direction, EligibilityAnswer, FitRead, Id, Rec, Review, ResumeDoc, Source, Target } from './types'
 
 interface Col<T> {
   all(): Promise<T[]>
@@ -18,6 +18,11 @@ export interface Repo {
   meta: { get<T>(id: Id): Promise<T | null>; put<T>(id: Id, doc: T): Promise<void>; remove(id: Id): Promise<void> }
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<void>
+  /** What the person said about must-haves (see EligibilityAnswer). */
+  answers(): Promise<EligibilityAnswer[]>
+  /** Saves an answer, replacing any with the same key. */
+  setAnswer(a: EligibilityAnswer): Promise<void>
+  removeAnswer(key: string): Promise<void>
   setReview(recordId: Id, review: Review): Promise<void>
   removeSource(sourceId: Id): Promise<void> // also removes records that came from it
   latestFit(targetId: Id): Promise<FitRead | null>
@@ -28,7 +33,7 @@ export interface Repo {
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
-const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup']
+const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup', 'eligibility']
 const KEEP_VERSIONS = 5
 const COLLECTIONS = ['sources', 'records', 'targets', 'fitReads', 'resumes', 'meta'] as const
 
@@ -44,6 +49,8 @@ export function createRepo(store: Runtime['store']): Repo {
   const targets = col<Target>('targets')
   const fitReads = col<FitRead>('fitReads')
   const resumes = col<ResumeDoc>('resumes')
+  const answersOf = async () =>
+    (await store.get<{ answers: EligibilityAnswer[] }>('meta', 'eligibility'))?.answers ?? []
 
   return {
     sources,
@@ -58,6 +65,14 @@ export function createRepo(store: Runtime['store']): Repo {
     },
     direction: () => store.get<Direction>('meta', 'direction'),
     setDirection: (d) => store.put('meta', 'direction', d),
+    answers: answersOf,
+    async setAnswer(a) {
+      const rest = (await answersOf()).filter((x) => x.key !== a.key)
+      await store.put('meta', 'eligibility', { answers: [...rest, a] })
+    },
+    async removeAnswer(key) {
+      await store.put('meta', 'eligibility', { answers: (await answersOf()).filter((x) => x.key !== key) })
+    },
     async setReview(recordId, review) {
       const rec = await records.get(recordId)
       if (!rec) return
