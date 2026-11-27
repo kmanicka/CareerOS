@@ -20,7 +20,9 @@ const WANTED = new Set<DraftRec['kind']>(['link', 'credential', 'skill', 'achiev
 const https = (u: unknown) => typeof u === 'string' && /^https:\/\//i.test(u.trim())
 
 const bare = (h: string) => h.toLowerCase().replace(/^www\./, '')
-const plain = (u: string) => u.trim().toLowerCase().replace(/^(https?:\/\/)www\./, '$1').replace(/\/+$/, '')
+const plain = (u: string) =>
+  u.trim().toLowerCase().replace(/[.,;:!?]+$/, '').replace(/^(https?:\/\/)www\./, '$1').replace(/\/+$/, '')
+const URLS = /https?:\/\/[^\s"'<>)\]]+/gi
 
 /** A link belongs to the page when its url is written in the page text, or it is on the same host as the page. */
 function onPage(url: string, source: Source): boolean {
@@ -30,7 +32,8 @@ function onPage(url: string, source: Source): boolean {
   } catch {
     return false
   }
-  if (plain(source.text).includes(plain(url))) return true
+  const want = plain(url)
+  if ((source.text.match(URLS) ?? []).some((u) => plain(u) === want)) return true
   try {
     return !!source.url && bare(new URL(source.url).hostname) === bare(host)
   } catch {

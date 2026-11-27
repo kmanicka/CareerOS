@@ -83,6 +83,14 @@ describe('a link record must belong to the page', () => {
     expect(run('https://docs.example.test/guide')).toHaveLength(1)
     expect(run('HTTPS://www.docs.example.test/guide/')).toHaveLength(1)
   })
+  it('does not take a url that is only the start of a different url on the page', () => {
+    expect(run('https://evil.example', { text: 'Visit https://evil.example.test/login today' })).toEqual([])
+    expect(run('https://a.example/a', { text: 'Visit https://a.example/abc today' })).toEqual([])
+  })
+  it('matches a url at the end of a sentence', () => {
+    expect(run('https://portfolio.example.test/jordan', { text: 'See https://portfolio.example.test/jordan.' })).toHaveLength(1)
+    expect(run('https://portfolio.example.test/jordan', { text: 'Read (https://portfolio.example.test/jordan), then ask!' })).toHaveLength(1)
+  })
   it('has no host rule for pasted text, which has no page url', () => {
     expect(run('https://github.example.test/jordan', { url: undefined })).toEqual([])
   })
