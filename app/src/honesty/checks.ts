@@ -2,9 +2,11 @@ import type { Id, Rec } from '../model/types'
 
 // Deterministic honesty checks. None of these call Claude.
 
+// Invisible format characters (zero-width spaces and joiners, soft hyphen, word joiner, byte-order mark) are never part of what a reader sees.
+const plain = (s: string): string => s.normalize('NFKC').replace(/\p{Cf}/gu, '')
+
 const canon = (s: string): string =>
-  s
-    .normalize('NFKC')
+  plain(s)
     .toLowerCase()
     .replace(/[­​-‍﻿]/g, '')
     .replace(/[‘’‚‛′ʼ`]/g, "'")
@@ -46,7 +48,7 @@ const WORD_UNIT: Record<string, string> = { million: 'm', billion: 'b', thousand
 const NUMBER = /(?<!\d)(\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|\.\d+)(?:\s*(%)|\s?(million|billion|thousand|percent)(?![a-z])|([xkmb])(?![a-z]))?/g
 
 export function numbersIn(text: string): string[] {
-  const s = text.normalize('NFKC').toLowerCase()
+  const s = plain(text).toLowerCase()
   const out: string[] = []
   for (const m of s.matchAll(NUMBER)) {
     const [, raw, pct, word, letter] = m
@@ -99,7 +101,7 @@ const WORD = /[\p{L}\p{N}](?:[\p{L}\p{N}.'’]*[\p{L}\p{N}])?/gu
 const bare = (w: string) => w.replace(/['’]s$/i, '')
 /** The words of a text, lower case, for whole-word comparison. */
 export function wordsOf(text: string): string[] {
-  return [...text.normalize('NFKC').matchAll(WORD)].map((m) => bare(m[0]).toLowerCase())
+  return [...plain(text).matchAll(WORD)].map((m) => bare(m[0]).toLowerCase())
 }
 
 const NOT_TERMS = new Set([
@@ -108,12 +110,26 @@ const NOT_TERMS = new Set([
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'mon', 'tue', 'tues', 'wed', 'thu', 'thur', 'thurs', 'fri', 'sat', 'sun'
 ])
 
+/** Ordinary words that begin a line or sentence: function words, pronouns, and common resume verbs and nouns that do not end in -ed or -ing. */
+export const STARTERS: ReadonlySet<string> = new Set([
+  'the', 'a', 'an', 'in', 'on', 'at', 'for', 'with', 'as', 'by', 'to', 'from', 'of', 'my', 'our', 'we', 'this', 'that', 'these', 'those',
+  'also', 'and', 'but', 'then', 'after', 'before', 'while', 'when', 'since', 'over', 'across', 'through', 'within', 'during', 'each', 'all',
+  'both', 'now', 'here', 'it', 'its', 'there', 'their', 'not', 'no', 'more', 'most', 'some', 'any', 'one',
+  'led', 'built', 'ran', 'drove', 'grew', 'cut', 'won', 'set', 'sold', 'wrote', 'made', 'took', 'brought', 'taught', 'kept', 'held', 'spoke',
+  'chose', 'began', 'got', 'gave', 'found', 'saw', 'met', 'sent', 'spent',
+  'lead', 'build', 'run', 'drive', 'grow', 'own', 'manage', 'launch', 'ship', 'design', 'define', 'deliver', 'partner', 'work', 'help',
+  'create', 'develop', 'improve', 'reduce', 'increase', 'scale', 'hire', 'mentor', 'coach', 'present', 'negotiate', 'plan', 'research',
+  'analyze', 'test', 'tools', 'skills', 'team', 'teams', 'product', 'products', 'customers', 'revenue', 'experience', 'responsible', 'senior',
+  'head', 'member', 'part', 'key', 'core', 'main', 'primary', 'recent', 'current', 'former'
+])
+
 /**
- * Proper terms in a line: a capitalised word that does not start the line or a sentence, a token of two or more capitals
- * (acronyms, digits allowed), and any mixed-case or dotted token. Month and weekday names and "I" are not terms.
+ * Proper terms in a line: a capitalised word, a token of two or more capitals (acronyms, digits allowed), and any
+ * mixed-case or dotted token. Month and weekday names and "I" are not terms. A capitalised word that starts the line,
+ * a sentence or follows a colon is a term too, unless it is an ordinary starter (ends in -ed or -ing, or is in STARTERS).
  */
 export function properTerms(text: string): string[] {
-  const s = text.normalize('NFKC')
+  const s = plain(text)
   const out: string[] = []
   const seen = new Set<string>()
   for (const m of s.matchAll(WORD)) {
@@ -127,7 +143,8 @@ export function properTerms(text: string): string[] {
     let proper = acronym || mixed || dotted
     if (!proper && /^\p{Lu}\p{Ll}/u.test(t)) {
       const before = s.slice(0, m.index).replace(/[\s"'“‘(\[•*–-]+$/u, '')
-      proper = before !== '' && !/[.!?:]$/.test(before)
+      const starts = before === '' || /[.!?:]$/.test(before)
+      proper = !starts || !(/(ed|ing)$/i.test(t) || STARTERS.has(low))
     }
     if (proper) { seen.add(low); out.push(t) }
   }
@@ -138,7 +155,7 @@ const NUMBER_WORDS = /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|f
 
 /** Spelled-out numbers and multipliers in a text, lower case, in order. */
 export function numberWordsIn(text: string): string[] {
-  return [...text.normalize('NFKC').matchAll(NUMBER_WORDS)].map((m) => m[1].toLowerCase())
+  return [...plain(text).matchAll(NUMBER_WORDS)].map((m) => m[1].toLowerCase())
 }
 
 export type LineContext = {

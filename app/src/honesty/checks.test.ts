@@ -205,7 +205,7 @@ describe('checkLine evidence', () => {
   })
   it('a year line token is supported by the year of a date field only', () => {
     expect(ok('Joined in 2018', pos({ start: '2018-12' }))).toBe(true)
-    expect(ok('Left in 2021', pos({ start: '2018-12', end: '2021' }))).toBe(true)
+    expect(ok('Moved on in 2021', pos({ start: '2018-12', end: '2021' }))).toBe(true)
     expect(ok('Joined in 2019', pos({ start: '2018-12' }))).toBe(false)
     expect(ok('Processed 2000 orders', pos({ start: '2018-12' }))).toBe(false)
     expect(ok('Graduated 2012', { id: 'p1', kind: 'education', school: 'G', end: '2012-05', prov: prov('confirmed'), updatedAt: 'x' } as Rec)).toBe(true)
@@ -262,8 +262,8 @@ describe('checkLine proper terms and number words', () => {
   })
   it('does not count the first word of the line or of a sentence, months, weekdays or I', () => {
     expect(run('Led pricing. Then moved plans. Shipped in March, then on Friday', [a]).ok).toBe(true)
-    expect(run('Shipped it: Plans moved', [a]).ok).toBe(true)
-    expect(run('Where I led pricing', [a]).ok).toBe(true)
+    expect(run('Shipped it: Also moved plans', [a]).ok).toBe(true)
+    expect(run('We led pricing', [a]).ok).toBe(true)
   })
   it('judges a capitalised word after the first sentence', () => {
     expect(run('Grew revenue. Then Expanded to Europe', [ach('a2', 'Grew revenue')])).toMatchObject({ term: 'Expanded' })
@@ -286,8 +286,70 @@ describe('checkLine proper terms and number words', () => {
     expect(run('Cut ticket time in three quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(false)
   })
   it('does not treat "one of", ordinals or other words as numbers', () => {
-    expect(run('Was one of the pricing owners', [a]).ok).toBe(true)
+    expect(run('Led one of the pricing owners', [a]).ok).toBe(true)
     expect(run('Led the first and second pricing plans, a number of them', [a]).ok).toBe(true)
     expect(run('Led someone onto pricing and often', [a]).ok).toBe(true)
+  })
+})
+
+describe('checkLine terms at the start of a line, sentence or after a colon', () => {
+  const a = () => ach('a1', 'Led the pricing migration for two quarters')
+  const run = (text: string, context?: Parameters<typeof checkLine>[2], rec: Rec = a()) =>
+    checkLine({ text, restsOn: [rec.id] }, map(rec), context)
+
+  it.each([
+    ['Kubernetes migration led for the platform team.', 'Kubernetes'],
+    ['Led pricing. Kubernetes was the platform.', 'Kubernetes'],
+    ['Led pricing. Tools: Kubernetes', 'Kubernetes'],
+    ['Tools: Kubernetes', 'Kubernetes'],
+    ['Led pricing! Stripe was the client.', 'Stripe'],
+    ['Led pricing… Stripe', 'Stripe']
+  ])('refuses %s', (text, term) => {
+    expect(run(text)).toEqual({ ok: false, problem: 'term-not-in-records', term })
+    expect(run(text, { skills: ['Kubernetes', 'Stripe'] }).ok).toBe(true)
+  })
+  it.each([
+    'Led the pricing migration.', 'Built and ran the weekly review.', 'Tools used daily.', 'Responsible for pricing: Owned the roadmap.',
+    'Own the pricing roadmap. Also drive plans. Then scale it.'
+  ])('lets an ordinary starter through: %s', (text) => {
+    expect(run(text).ok).toBe(true)
+  })
+  it('lets a starter that is not on the list through when a record has it, and refuses it otherwise', () => {
+    expect(run('Gadgets pricing')).toMatchObject({ problem: 'term-not-in-records', term: 'Gadgets' })
+    expect(run('Gadgets pricing', undefined, ach('a1', 'Led gadgets pricing for two quarters')).ok).toBe(true)
+  })
+  it('lets the first words of a position through when the line rests on it', () => {
+    const pos: Rec = { id: 'p1', kind: 'position', organization: 'Northwind Labs', title: 'Lead', prov: prov('confirmed'), updatedAt: 'x' } as Rec
+    const m = map(a(), pos)
+    expect(checkLine({ text: 'Northwind Labs pricing lead for two quarters.', restsOn: ['a1'] }, m)).toMatchObject({ problem: 'term-not-in-records', term: 'Northwind' })
+    expect(checkLine({ text: 'Northwind Labs pricing lead for two quarters.', restsOn: ['a1'] }, m, { extraIds: ['p1'] }).ok).toBe(true)
+  })
+  it('still does not count months, weekdays or I', () => {
+    expect(run('March pricing. Friday review. I led it').ok).toBe(true)
+  })
+})
+
+describe('checkLine ignores invisible characters', () => {
+  const a = () => ach('a1', 'Led the pricing migration with 15 people')
+  const run = (text: string) => checkLine({ text, restsOn: ['a1'] }, map(a()))
+  it('reads a name split by a zero-width or soft-hyphen character as the name', () => {
+    expect(run('Led pricing at G​oogle')).toMatchObject({ problem: 'term-not-in-records', term: 'Google' })
+    expect(run('Led pricing at Goo­gle')).toMatchObject({ problem: 'term-not-in-records', term: 'Google' })
+    expect(run('Led pricing at G⁠o﻿ogle')).toMatchObject({ term: 'Google' })
+  })
+  it('reads a number split by one as the number', () => {
+    expect(numbersIn('1​5 people')).toEqual(['15'])
+    expect(run('Led 1​5 people').ok).toBe(true)
+    expect(run('Led 1​6 people')).toEqual({ ok: false, problem: 'number-not-in-records' })
+  })
+  it('reads a spelled-out number split by one as the word', () => {
+    expect(run('Led dou​bled pricing')).toMatchObject({ problem: 'number-not-in-records', term: 'doubled' })
+  })
+  it('matches record text with invisible characters in it', () => {
+    const rec = ach('a1', 'Led pricing at Goo​gle')
+    expect(checkLine({ text: 'Led pricing at Google', restsOn: ['a1'] }, map(rec)).ok).toBe(true)
+  })
+  it('finds a quote whose source has them', () => {
+    expect(quoteInSource('Led pricing at Google', 'He Led pricing at Goo⁠gle.')).toBe(true)
   })
 })
