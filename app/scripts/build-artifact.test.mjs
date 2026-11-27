@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFileSync, existsSync, statSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname } from 'node:path'
@@ -31,9 +32,9 @@ const MARKERS = {
 
 const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
 
-test('release is a small shell page plus app.js and app.css', () => {
+test('the plugin page is a small shell page, and the release holds app.js, app.css and a plain release page', () => {
   execSync('npm run build:artifact', { cwd: app, stdio: 'pipe' })
-  const htmlPath = join(release, 'careeros.html')
+  const htmlPath = join(repo, 'plugin/careeros/app/careeros.html')
   const html = readFileSync(htmlPath, 'utf8')
   const version = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8')).version
   assert.ok(html.startsWith('<title>CareerOS</title>\n'), 'page must start with its title')
@@ -48,18 +49,30 @@ test('release is a small shell page plus app.js and app.css', () => {
   assert.ok(html.includes('<link rel="stylesheet" href="app.css">'))
   assert.ok(html.includes('<p class="boot">Opening CareerOS…</p>'))
   assert.ok(html.includes(`<p class="boot late">${LATE}</p>`), 'the late fallback paragraph is missing')
-  assert.match(html, /\.late \{ opacity: 0; animation: careeros-late 0s 8s forwards; \}/)
+  assert.match(html, /\.late \{ visibility: hidden; animation: careeros-late 0s 8s forwards; \}/)
+  assert.match(html, /@keyframes careeros-late \{ to \{ visibility: visible; \} \}/)
+  assert.ok(!/opacity/.test(html), 'the late paragraph must be hidden, not transparent, so it is not read out at once')
   assert.ok(!/<html|<head|<body|<!doctype/i.test(html), 'the host adds the skeleton')
 
-  for (const f of ['app.js', 'app.css']) assert.ok(existsSync(join(release, f)), `release/${f} is missing`)
-  const total = ['careeros.html', 'app.js', 'app.css'].reduce((n, f) => n + statSync(join(release, f)).size, 0)
+  for (const f of ['app.js', 'app.css', 'release.html', 'app.js.sha256']) assert.ok(existsSync(join(release, f)), `release/${f} is missing`)
+  assert.ok(!existsSync(join(release, 'careeros.html')), 'the personal page must not be in release/')
+  const total = ['release.html', 'app.js', 'app.css'].reduce((n, f) => n + statSync(join(release, f)).size, 0)
   assert.ok(total < 16 * 1024 * 1024)
+
+  const rel = readFileSync(join(release, 'release.html'), 'utf8')
+  assert.ok(rel.startsWith('<title>CareerOS release files</title>\n'))
+  assert.ok(!rel.includes('careeros-version'), 'the release page must have no version tag')
+  assert.ok(!/<script/i.test(rel), 'the release page must have no script and no manifest')
+  assert.ok(rel.includes(`Version ${version}`))
+  assert.ok(rel.includes('add the plugin in Claude and say: open CareerOS'))
+  assert.ok(rel.includes('https://github.com/kmanicka/CareerOS'))
+  const sha = createHash('sha256').update(readFileSync(join(release, 'app.js'))).digest('hex')
+  assert.match(readFileSync(join(release, 'app.js.sha256'), 'utf8'), new RegExp(`^${sha}  app\\.js  built-on ${process.platform}\n$`))
 
   const js = readFileSync(join(release, 'app.js'), 'utf8')
   for (const u of URLS) assert.ok(js.includes(u), `app.js does not load ${u}`)
   for (const [lib, m] of Object.entries(MARKERS)) assert.ok(!js.includes(m), `app.js bundles ${lib}`)
 
-  assert.equal(readFileSync(join(repo, 'plugin/careeros/app/careeros.html'), 'utf8'), html, 'plugin page differs from release page')
 })
 
 test('BUNDLE_LIBS=1 bundles the four libraries instead', () => {
@@ -69,7 +82,7 @@ test('BUNDLE_LIBS=1 bundles the four libraries instead', () => {
     const js = readFileSync(join(out, 'app.js'), 'utf8')
     for (const u of URLS) assert.ok(!js.includes(u), `bundled app.js still names ${u}`)
     for (const [lib, m] of Object.entries(MARKERS)) assert.ok(js.includes(m), `bundled app.js lacks ${lib}`)
-    assert.ok(existsSync(join(out, 'careeros.html')) && existsSync(join(out, 'app.css')))
+    assert.ok(existsSync(join(out, 'careeros.html')) && existsSync(join(out, 'app.css')) && existsSync(join(out, 'release.html')))
   } finally {
     rmSync(out, { recursive: true, force: true })
   }

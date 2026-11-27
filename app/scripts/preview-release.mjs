@@ -1,4 +1,4 @@
-// Serves the built release (release/careeros.html, app.js, app.css) at http://localhost:5199,
+// Serves the built release (the plugin's careeros.html with release/app.js and app.css) at http://localhost:5199,
 // wrapping the page in a document skeleton the way the Claude artifact host does.
 // The release build has no local stand-in runtime, so this preview puts a small in-memory stand-in for the Claude host
 // (window.claude) in front of the page: storage, downloads, and Claude's answers taken from the browser tests' seed.
@@ -9,12 +9,15 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const release = process.env.RELEASE_DIR ?? join(dirname(fileURLToPath(import.meta.url)), '../../release')
+const repo = join(dirname(fileURLToPath(import.meta.url)), '../..')
+const release = process.env.RELEASE_DIR ?? join(repo, 'release')
+// A --out build has its own careeros.html; the normal build keeps the personal page only in the plugin.
+const pagePath = existsSync(join(release, 'careeros.html')) ? join(release, 'careeros.html') : join(repo, 'plugin/careeros/app/careeros.html')
 const port = Number(process.env.PORT ?? 5199)
 const TYPES = { 'app.js': 'text/javascript; charset=utf-8', 'app.css': 'text/css; charset=utf-8' }
 
-if (!existsSync(join(release, 'careeros.html'))) {
-  console.error('release/careeros.html is missing. Run npm run build:artifact first.')
+if (!existsSync(pagePath) || !existsSync(join(release, 'app.js'))) {
+  console.error('The built page or release/app.js is missing. Run npm run build:artifact first.')
   process.exit(1)
 }
 
@@ -84,7 +87,7 @@ createServer((req, res) => {
   try {
     if (path === '' || path === 'careeros.html') {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' })
-      res.end(wrap(readFileSync(join(release, 'careeros.html'), 'utf8')))
+      res.end(wrap(readFileSync(pagePath, 'utf8')))
     } else if (path in TYPES) {
       res.writeHead(200, { 'content-type': TYPES[path], 'cache-control': 'no-store' })
       res.end(readFileSync(join(release, path)))

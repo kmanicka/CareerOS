@@ -3,6 +3,7 @@
 // Until the release artifact is published, run: node plugin/check.mjs --allow-placeholder
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, dirname, relative, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -15,7 +16,7 @@ const json = (p) => JSON.parse(read(p))
 const manifestPath = join(plugin, '.claude-plugin/plugin.json')
 const skillPath = join(plugin, 'skills/careeros/SKILL.md')
 const htmlPath = join(plugin, 'app/careeros.html')
-const releasePage = join(repo, 'release/careeros.html')
+const releasePage = join(repo, 'release/release.html')
 const appVersion = json(join(repo, 'app/package.json')).version
 const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
 const PLACEHOLDER = 'https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT'
@@ -33,14 +34,13 @@ test('plugin.json names the plugin and matches the app version', () => {
   assert.ok(m.description)
 })
 
-test('the plugin page is the small release shell page', () => {
-  assert.ok(existsSync(htmlPath), 'plugin/careeros/app/careeros.html is missing')
-  assert.ok(existsSync(releasePage), 'release/careeros.html is missing: run npm run build:artifact in app')
+test('the plugin page is the small shell page', () => {
+  assert.ok(existsSync(htmlPath), 'plugin/careeros/app/careeros.html is missing: run npm run build:artifact in app')
   const size = statSync(htmlPath).size
   assert.ok(size < 4 * 1024, `plugin/careeros/app/careeros.html is ${size} bytes, must be under 4 KB`)
   const html = read(htmlPath)
-  assert.equal(html, read(releasePage), 'plugin/careeros/app/careeros.html differs from release/careeros.html')
   assert.ok(html.startsWith('<title>CareerOS</title>'))
+  assert.ok(html.includes(LATE), 'the plugin page lacks the fallback text shown when app.js does not start')
   const meta = html.match(/<meta name="careeros-version" content="([^"]*)">/)
   assert.ok(meta, 'no careeros-version meta')
   assert.equal(meta[1], json(manifestPath).version, 'page version differs from plugin.json')
@@ -61,7 +61,30 @@ test('the committed release bundle is current', () => {
     `https://cdn.jsdelivr.net/npm/pdf-lib@${v('pdf-lib')}/dist/pdf-lib.esm.min.js`
   ]
   for (const u of urls) assert.ok(js.includes(u), `release/app.js does not load ${u}`)
-  assert.ok(read(releasePage).includes(LATE), 'release/careeros.html lacks the fallback text shown when app.js does not start')
+  // The build records the SHA-256 of app.js. A bundle committed without the build that made it fails here.
+  const shaFile = join(repo, 'release/app.js.sha256')
+  assert.ok(existsSync(shaFile), 'release/app.js.sha256 is missing: rebuild with npm run build:artifact')
+  const recorded = read(shaFile).split(/\s+/)[0]
+  const actual = createHash('sha256').update(readFileSync(join(repo, 'release/app.js'))).digest('hex')
+  assert.equal(actual, recorded, 'release/app.js does not match release/app.js.sha256: rebuild with npm run build:artifact and commit both')
+})
+
+test('the release page can never pass for someone\'s CareerOS', () => {
+  assert.ok(existsSync(releasePage), 'release/release.html is missing: run npm run build:artifact in app')
+  const rel = read(releasePage)
+  const title = rel.match(/<title>([^<]*)<\/title>/)
+  assert.ok(title, 'release/release.html has no title')
+  assert.notEqual(title[1].trim(), 'CareerOS', 'the release page must not be titled CareerOS')
+  assert.ok(!rel.includes('careeros-version'), 'the release page must have no careeros-version tag')
+  assert.ok(!/<script/i.test(rel), 'the release page must have no script')
+  assert.ok(!existsSync(join(repo, 'release/careeros.html')), 'release/careeros.html must not exist: the personal page lives only in the plugin')
+})
+
+test('the skill never publishes to the release artifact', () => {
+  const s = read(skillPath)
+  assert.ok(s.includes("Never publish to the release artifact (the Release URL above), and never treat it as the person's CareerOS, even if it is in their list"),
+    'SKILL.md lacks the rule against publishing to the release artifact')
+  assert.ok(s.includes('Leave out the artifact whose URL is the Release URL above'), 'SKILL.md does not leave the release artifact out when finding copies')
 })
 
 test('the plugin carries no app.js, app.css or large file', () => {

@@ -30,9 +30,11 @@ function localSeed(): LocalSeed {
 export function getRuntime(release: boolean = __RELEASE__): Promise<Runtime> {
   if (!memo) {
     const claude = (globalThis as { claude?: { use(name: string): Promise<any> } }).claude
+    // __RELEASE__ is a build constant, so the release bundle leaves the stand-in and the seed out entirely.
     const made = claude && typeof claude.use === 'function' ? artifactRuntime(claude)
-      : release ? Promise.reject(new Error('no-host'))
-        : Promise.resolve(localRuntime(localSeed()))
+      : __RELEASE__ ? Promise.reject(new Error('no-host'))
+        : release ? Promise.reject(new Error('no-host'))
+          : Promise.resolve(localRuntime(localSeed()))
     memo = made
     made.catch(() => { if (memo === made) memo = null })
   }

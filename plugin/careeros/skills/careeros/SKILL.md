@@ -5,9 +5,11 @@ description: Opens CareerOS, a private app for managing a job search: build your
 
 # CareerOS
 
-CareerOS is a private app for managing a job search: the person builds a profile, judges which jobs fit, tailors a resume and tracks applications, using only what is true about them. It runs as a private artifact (a page) in the person's own Claude account.
+CareerOS is a private app for managing a job search: the person builds a profile, judges which jobs fit, tailors a resume and tracks applications. It runs as a private artifact (a page) in the person's own Claude account.
 
 This skill opens CareerOS for the first time, updates it, checks whether it is up to date, and explains how to remove it. The person may not be technical: use plain words and no jargon.
+
+Publish only when the person asks to open, set up or update CareerOS. If they only ask for help with a job search or a resume, offer CareerOS in one line and wait.
 
 ## Fixed inputs
 
@@ -15,7 +17,7 @@ This skill opens CareerOS for the first time, updates it, checks whether it is u
 - **Release artifact:** the app itself (`app.js` and `app.css`) is published once by the makers of CareerOS in a release artifact that anyone with the link can open. Its URL is called `RELEASE_URL` below and is this one:
 
 <!-- release:start -->
-Release: https://claude.ai/artifact/A5mGpcp1uNpdAKZTBei3BA
+Release: https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT
 <!-- release:end -->
 
 - **Icon:** `briefcase`
@@ -59,12 +61,12 @@ Release: https://claude.ai/artifact/A5mGpcp1uNpdAKZTBei3BA
 
 ## How to tell a CareerOS page
 
-A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="careeros-version"`. A page titled CareerOS without that tag is not ours: never publish over it, and do not treat it as CareerOS.
+A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="careeros-version"`. A page titled CareerOS without that tag is not ours: never publish over it, and do not treat it as CareerOS. The release artifact (the Release URL above) is never the person's CareerOS, even if it is in their list.
 
 ## Opening CareerOS for the first time
 
 1. **Look for an existing copy.** List the person's own artifacts (Artifact tool, `action: "list"`, `scope: "mine"`, `limit: 200`). If the result gives a `next_page_token`, list again with the same scope and limit and that value as `page_token`, and keep going until no `next_page_token` is given. Note every artifact titled exactly "CareerOS".
-2. **Confirm each one.** Read each of those (Artifact tool, `action: "read"`, with its URL). The page is small. Keep only those whose page contains `<meta name="careeros-version"`. If one or more remain, CareerOS is already there: follow "Updating CareerOS" instead.
+2. **Confirm each one.** Leave out the artifact whose URL is the Release URL above. Read each of the others (Artifact tool, `action: "read"`, with its URL). The page is small. Keep only those whose page contains `<meta name="careeros-version"`. If one or more remain, CareerOS is already there: follow "Updating CareerOS" instead.
 3. **If none remain, publish a new copy.** Read `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` in full. Then publish it with the Artifact tool:
    - `file_path`: `${CLAUDE_PLUGIN_ROOT}/app/careeros.html`
    - `icon`: `briefcase`
@@ -79,7 +81,7 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
 ## Updating CareerOS
 
 1. List the person's own artifacts (Artifact tool, `action: "list"`, `scope: "mine"`, `limit: 200`). If the result gives a `next_page_token`, list again with that value as `page_token`, until no `next_page_token` is given. Note every artifact titled exactly "CareerOS".
-2. Read each of those (Artifact tool, `action: "read"`, with its URL) and keep only those whose page contains `<meta name="careeros-version"`. If none remain, there is nothing to update: follow "Opening CareerOS for the first time" from its step 3.
+2. Leave out the artifact whose URL is the Release URL above. Read each of the others (Artifact tool, `action: "read"`, with its URL) and keep only those whose page contains `<meta name="careeros-version"`. If none remain, there is nothing to update: follow "Opening CareerOS for the first time" from its step 3.
 3. If several remain, use the most recently updated one, and tell the person the others exist (do not change or delete them).
 4. Read `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` in full.
 5. Publish it to that copy's URL with the Artifact tool:
@@ -94,7 +96,7 @@ A CareerOS page is titled exactly "CareerOS" and its page contains `<meta name="
 ## "Is CareerOS up to date?"
 
 1. Read `${CLAUDE_PLUGIN_ROOT}/app/careeros.html` and take the `content` of its `<meta name="careeros-version" ...>` tag. That is the newest version this plugin has.
-2. List the person's own artifacts (Artifact tool, `action: "list"`, `scope: "mine"`, `limit: 200`, following `next_page_token` with `page_token` until there are no more pages) and read each one titled exactly "CareerOS" (Artifact tool, `action: "read"`). If there is none, say CareerOS is not set up yet and offer to open it. If there are several CareerOS pages with the tag, use the most recently updated one.
+2. List the person's own artifacts (Artifact tool, `action: "list"`, `scope: "mine"`, `limit: 200`, following `next_page_token` with `page_token` until there are no more pages) and read each one titled exactly "CareerOS" (Artifact tool, `action: "read"`), leaving out the artifact whose URL is the Release URL above. If there is none, say CareerOS is not set up yet and offer to open it. If there are several CareerOS pages with the tag, use the most recently updated one.
 3. Take the `content` of the `careeros-version` tag from that read. If the published page has no `careeros-version` tag, say it is not a CareerOS page, and stop.
 4. If the two versions match, say CareerOS is up to date. If the plugin's version is newer, offer to update, and update only when the person says yes.
 5. Also tell the person that the running app shows its own version under App in CareerOS's Settings screen. That is the version of the app files, which can be newer than the page.
@@ -109,13 +111,15 @@ Tell the person, in plain words:
 
 - the link to CareerOS
 - that it is private to them
-- "Open it in the Claude desktop app to read job links and import LinkedIn."
+- "Reading job links and LinkedIn works when CareerOS is open in a Claude chat window, not in its own installed window."
 - "To give it its own window, open Settings in CareerOS and choose Install as an app."
 - that what they put into CareerOS is stored in their own Claude account, in storage that belongs to the CareerOS page, and is not sent to the people who made it
 - that to send feedback they can use the Feedback screen in CareerOS, or open an issue at https://github.com/kmanicka/CareerOS/issues
 
 ## Rules that always apply
 
+- Never publish to the release artifact (the Release URL above), and never treat it as the person's CareerOS, even if it is in their list.
+- If a list or read call fails, stop and report the error. Never publish a new copy unless the listing completed.
 - Never publish the page as public and never change who it is shared with. It is private to the person.
 - Never delete an artifact.
 - Never read back, summarise or move what the person has stored in CareerOS unless they ask.

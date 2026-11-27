@@ -1,15 +1,19 @@
-// Builds the CareerOS release: three files for a Claude artifact.
-//   release/careeros.html  the small page (the artifact host adds the <html>/<head>/<body> skeleton)
-//   release/app.js         the app, one ES module
-//   release/app.css        its styles
-// It also copies the page to plugin/careeros/app/careeros.html (the plugin ships only the page)
+// Builds the CareerOS release.
+//   release/release.html    the release artifact's own page: plain text titled "CareerOS release files",
+//                           with no version tag, no manifest and no script, so it can never pass for someone's CareerOS
+//   release/app.js          the app, one ES module
+//   release/app.css         its styles
+//   release/app.js.sha256   the SHA-256 of app.js and the system it was built on (plugin/check.mjs compares them)
+// It writes the personal page (the artifact host adds the <html>/<head>/<body> skeleton) to
+// plugin/careeros/app/careeros.html (the plugin ships only that page)
 // and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json.
 //
 //   npm run build:artifact                    pdf.js, mammoth, docx and pdf-lib load from jsDelivr
 //   BUNDLE_LIBS=1 npm run build:artifact      the four libraries are bundled into app.js
-//   npm run build:artifact -- --out <dir>     writes only the three files to <dir> (no plugin or SKILL.md change)
+//   npm run build:artifact -- --out <dir>     writes careeros.html, release.html, app.js and app.css to <dir> (no plugin or SKILL.md change)
 import { spawnSync } from 'node:child_process'
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync, copyFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -63,9 +67,10 @@ const page = `<title>CareerOS</title>
 <style>
   body { margin: 0; background: #f2f3f1; color: #1b2421; }
   .boot { margin: 0; padding: 48px 24px; color: #5d6763; font: 15px/1.5 -apple-system, system-ui, sans-serif; }
-  /* Shown only if app.js has not replaced this text after 8 seconds. Not motion, so it also runs with reduced motion. */
-  .late { opacity: 0; animation: careeros-late 0s 8s forwards; }
-  @keyframes careeros-late { to { opacity: 1; } }
+  /* Shown only if app.js has not replaced this text after 8 seconds. Hidden, not transparent, so screen readers do not
+     read it out at once. Not motion, so it also runs with reduced motion. */
+  .late { visibility: hidden; animation: careeros-late 0s 8s forwards; }
+  @keyframes careeros-late { to { visibility: visible; } }
   @media (prefers-reduced-motion: reduce) { .late { animation: careeros-late 0s 8s forwards !important; } }
   @media (prefers-color-scheme: dark) {
     body { background: #151918; color: #e6ebe8; }
@@ -79,20 +84,51 @@ const page = `<title>CareerOS</title>
 <script type="module" src="app.js"></script>
 `
 
+// The release artifact's own page. It is what anyone with the release link sees, and it must never look like CareerOS
+// to the skill: no careeros-version tag, no manifest asking for anything, no script.
+const releasePage = `<title>CareerOS release files</title>
+<style>
+  body { margin: 0; background: #f2f3f1; color: #1b2421; font: 16px/1.55 -apple-system, system-ui, sans-serif; }
+  main { max-width: 36rem; margin: 0 auto; padding: 48px 24px; }
+  h1 { font-size: 22px; font-weight: 600; margin: 0 0 12px; }
+  p { margin: 0 0 12px; }
+  a { color: #24553f; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #151918; color: #e6ebe8; }
+    a { color: #8fc7a8; }
+  }
+</style>
+<main>
+<h1>CareerOS release files</h1>
+<p>These are the app files that the CareerOS plugin copies when it sets up your own private copy. To use CareerOS, add the plugin in Claude and say: open CareerOS.</p>
+<p>Version ${version}</p>
+<p><a href="https://github.com/kmanicka/CareerOS">github.com/kmanicka/CareerOS</a></p>
+</main>
+`
+
 mkdirSync(releaseDir, { recursive: true })
-writeFileSync(join(releaseDir, 'careeros.html'), page)
+writeFileSync(join(releaseDir, 'release.html'), releasePage)
 copyFileSync(join(out, 'app.js'), join(releaseDir, 'app.js'))
 copyFileSync(join(out, 'app.css'), join(releaseDir, 'app.css'))
 const kb = (s) => `${(Buffer.byteLength(s) / 1024).toFixed(1)} KB`
 const where = custom ? releaseDir : 'release'
-console.log(`${where}/careeros.html  ${kb(page)}\n${where}/app.js  ${kb(script)}\n${where}/app.css  ${kb(style)}`)
-if (custom) process.exit(0)
+console.log(`${where}/release.html  ${kb(releasePage)}\n${where}/app.js  ${kb(script)}\n${where}/app.css  ${kb(style)}`)
+if (custom) {
+  writeFileSync(join(releaseDir, 'careeros.html'), page)
+  console.log(`${where}/careeros.html  ${kb(page)}`)
+  process.exit(0)
+}
+// An older build wrote the personal page here too; it now lives only in the plugin.
+if (existsSync(join(releaseDir, 'careeros.html'))) rmSync(join(releaseDir, 'careeros.html'))
+const sha = createHash('sha256').update(readFileSync(join(releaseDir, 'app.js'))).digest('hex')
+writeFileSync(join(releaseDir, 'app.js.sha256'), `${sha}  app.js  built-on ${process.platform}\n`)
+console.log(`release/app.js.sha256  ${sha}`)
 
-// The plugin ships only the page; app.js and app.css are copied from the release artifact when published.
+// The plugin ships only the personal page; app.js and app.css are copied from the release artifact when published.
 const target = join(repo, 'plugin/careeros/app')
 mkdirSync(target, { recursive: true })
 writeFileSync(join(target, 'careeros.html'), page)
-console.log('plugin/careeros/app/careeros.html  same as release/careeros.html')
+console.log(`plugin/careeros/app/careeros.html  ${kb(page)}`)
 
 // Keep the capabilities in the skill identical to the ones the app declares.
 const skillFile = join(repo, 'plugin/careeros/skills/careeros/SKILL.md')

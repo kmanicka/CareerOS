@@ -77,8 +77,9 @@ test('with app.js missing, the page explains after a while instead of waiting fo
   await page.goto('/')
   const late = page.getByText('This is taking longer than it should. Reload the page.', { exact: false })
   await expect(page.getByText('Opening CareerOS…')).toBeVisible()
-  await expect(late).toHaveCSS('opacity', '0')
-  await expect(late).toHaveCSS('opacity', '1', { timeout: 15_000 })
+  await expect(late).toHaveCSS('visibility', 'hidden')
+  await expect(late).toBeHidden()
+  await expect(late).toHaveCSS('visibility', 'visible', { timeout: 15_000 })
 })
 
 test('in a working copy the late paragraph is gone once the app starts', async ({ page }) => {
