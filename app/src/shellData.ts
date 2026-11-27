@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isFirstRun, readProgress } from './features/firstrun'
 import type { Repo } from './model/repo'
+import type { Rec } from './model/types'
 
 export interface ShellData {
   /** The address this was read for; null before the first read. */
@@ -26,10 +27,23 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
     const mine = ++seq.current
     const forHash = at.current
     try {
+      const nameOf = (records: Rec[]) => {
+        const person = records.find((r) => r.kind === 'person' && r.prov.review !== 'rejected')
+        return (person?.kind === 'person' && person.name.trim()) || 'CareerOS'
+      }
+      // Past first run the sidebar needs only the person's name and the number of jobs. With nothing left
+      // (everything was deleted) the whole progress is read again, so first run can come back.
+      if (known.current === false) {
+        const [records, targets] = await Promise.all([repo.records.all(), repo.targets.all()])
+        if (mine !== seq.current) return
+        if (records.length > 0 || targets.length > 0) {
+          setData({ hash: forHash, first: false, name: nameOf(records), targets: targets.length })
+          return
+        }
+      }
       const p = await readProgress(repo)
       if (mine !== seq.current) return
-      const person = p.records.find((r) => r.kind === 'person' && r.prov.review !== 'rejected')
-      setData({ hash: forHash, first: isFirstRun(p, p.skipped), name: (person?.kind === 'person' && person.name.trim()) || 'CareerOS', targets: p.targets.length })
+      setData({ hash: forHash, first: isFirstRun(p, p.skipped), name: nameOf(p.records), targets: p.targets.length })
     } catch {
       // The screens say it when a read fails. A failed first read must not hold the whole app back or trap anyone in setup.
       if (mine === seq.current) setData((d) => (d.first === null ? { ...d, hash: forHash, first: false } : d))

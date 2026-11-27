@@ -22,11 +22,17 @@ function localSeed(): LocalSeed {
   return { ...raw, ...(ai ? { ai } : {}), download: true }
 }
 
-/** Artifact adapter when the host provides window.claude, else the local stand-in. A failed start is not remembered. */
-export function getRuntime(): Promise<Runtime> {
+/**
+ * Artifact adapter when the host provides window.claude, else the local stand-in. A failed start is not remembered.
+ * The release build never falls back: without window.claude it fails, so the app says it can't reach the saved data
+ * instead of keeping what the person types in memory only. It never reads the test seed.
+ */
+export function getRuntime(release: boolean = __RELEASE__): Promise<Runtime> {
   if (!memo) {
     const claude = (globalThis as { claude?: { use(name: string): Promise<any> } }).claude
-    const made = claude && typeof claude.use === 'function' ? artifactRuntime(claude) : Promise.resolve(localRuntime(localSeed()))
+    const made = claude && typeof claude.use === 'function' ? artifactRuntime(claude)
+      : release ? Promise.reject(new Error('no-host'))
+        : Promise.resolve(localRuntime(localSeed()))
     memo = made
     made.catch(() => { if (memo === made) memo = null })
   }

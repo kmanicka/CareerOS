@@ -4,7 +4,8 @@ import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { navigate, targetHash } from '../../router'
 import { Banner, Button, Field, Stepper } from '../../ui'
-import { SAVE_FAILED } from '../messages'
+import { LOAD_FAILED, SAVE_FAILED } from '../messages'
+import { LoadFailed } from '../LoadFailed'
 import { AddSource, RecordEditor, createProfileStore } from '../profile'
 import { AddTarget, createTargetsStore } from '../targets'
 import { STEPS, firstUndone, readProgress, resumeDone, skipSetup } from './steps'
@@ -47,6 +48,7 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
   const done = resumeDone(s.sources, s.records)
   return (
     <div className="stack">
+      {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       {s.saveError && <Banner tone="error">{s.saveError}</Banner>}
       <AddSource
         busy={s.busy} notice={s.notice} progress={s.progress}
@@ -76,21 +78,29 @@ function ResumeStep({ repo, rt, onDone }: { repo: Repo; rt: Runtime; onDone: () 
 function JobStep({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdded: (id: string) => void }) {
   const [store] = useState(() => createTargetsStore(repo, rt))
   const s = useStore(store)
-  const added = async (read: Promise<boolean>) => {
-    const before = new Set((await repo.targets.all()).map((t) => t.id))
-    const ok = await read
-    if (!ok) return false
-    const fresh = (await repo.targets.all()).filter((t) => !before.has(t.id)).sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0]
-    if (fresh) onAdded(fresh.id)
-    return true
+  const [loadError, setLoadError] = useState(false)
+  const added = async (read: () => Promise<boolean>) => {
+    try {
+      setLoadError(false)
+      const before = new Set((await repo.targets.all()).map((t) => t.id))
+      const ok = await read()
+      if (!ok) return false
+      const fresh = (await repo.targets.all()).filter((t) => !before.has(t.id)).sort((a, b) => b.addedAt.localeCompare(a.addedAt))[0]
+      if (fresh) onAdded(fresh.id)
+      return true
+    } catch {
+      setLoadError(true)
+      return false
+    }
   }
   return (
     <div className="stack">
       {s.saveError && <Banner tone="error">{s.saveError}</Banner>}
+      {loadError && <Banner tone="error">{LOAD_FAILED}</Banner>}
       <AddTarget
         busy={s.busy} notice={s.notice} pending={s.pending}
-        onLink={(u) => added(s.addLink(u))} onText={(t) => added(s.addText(t))}
-        onDetails={(c, r) => added(s.saveDetails(c, r))} onCancelDetails={s.cancelDetails}
+        onLink={(u) => added(() => s.addLink(u))} onText={(t) => added(() => s.addText(t))}
+        onDetails={(c, r) => added(() => s.saveDetails(c, r))} onCancelDetails={s.cancelDetails}
       />
     </div>
   )
@@ -100,16 +110,18 @@ function JobStep({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdded: (id:
 export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdded?: (targetId: string) => void }) {
   const [step, setStep] = useState<number | null>(null)
   const [error, setError] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const settled = useRef(false)
 
   const where = async () => {
     try {
       const next = firstUndone(await readProgress(repo))
+      setLoadError(false)
       if (next === 3) navigate('#/today')
       else setStep(next)
     } catch {
-      setError(true)
+      setLoadError(true)
     }
   }
   useEffect(() => { void where() }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -132,13 +144,14 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
     navigate(targetHash(id))
   }
 
-  if (step === null) return <main className="page firstrun">{error && <Banner tone="error">{SAVE_FAILED}</Banner>}</main>
+  if (step === null) return <main className="page firstrun">{loadError && <LoadFailed onRetry={() => void where()} />}</main>
   return (
     <main className="page firstrun">
       <Stepper steps={STEPS} current={step} />
       <p className="hint firstrun-note">This takes about ten minutes. You can stop and come back.</p>
       <h1 ref={heading} tabIndex={-1}>{STEPS[step]}</h1>
       {error && <Banner tone="error">{SAVE_FAILED}</Banner>}
+      {loadError && <LoadFailed onRetry={() => void where()} />}
       {step === 0 && <DirectionStep repo={repo} onDone={() => void where()} />}
       {step === 1 && <ResumeStep key="resume" repo={repo} rt={rt} onDone={() => void where()} />}
       {step === 2 && <JobStep key="job" repo={repo} rt={rt} onAdded={finish} />}

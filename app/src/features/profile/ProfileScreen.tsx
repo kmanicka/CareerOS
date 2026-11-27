@@ -6,6 +6,7 @@ import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, EntryList } from '../../ui'
 import { EditsPanel } from '../linkedin'
 import { AddSource } from './AddSource'
+import { LoadFailed } from '../LoadFailed'
 import { RecordEditor } from './RecordEditor'
 import { RecordRow } from './RecordRow'
 import { createProfileStore } from './profileStore'
@@ -61,6 +62,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
   return (
     <main className="page profile">
       <h1>Profile</h1>
+      {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       <p className="lede">Add your resume, or a link to your LinkedIn profile or another page of yours. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.</p>
 
       {s.saveError && (

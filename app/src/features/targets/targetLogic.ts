@@ -1,6 +1,7 @@
 import { AiError, type AiErrorCode } from '../../ai/errors'
 import { readPosting, type PostingRead } from '../../ai/tasks/readPosting'
 import { runTask } from '../../ai/task'
+import { byteLength, fitsPrompt, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS, PageTextError, checkPageLength, readPageText } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -82,7 +83,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     } catch (e) {
       throw new TargetError(e instanceof PageTextError ? e.message : LINK_FAILED)
     }
-  } else if (text.length > MAX_CHARS) {
+  } else if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) {
     throw new TargetError(new PageTextError('long').message)
   } else if (text.trim().length < MIN_CHARS) {
     throw new TargetError(POSTING_TOO_SHORT)
@@ -95,7 +96,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     read = { company: by.company, role: by.role, requirements: [], knockouts: [] }
   } else {
     try {
-      if (readPosting.prompt({ source }).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
+      if (!(await fitsPrompt(rt, readPosting.prompt({ source })))) throw new AiError('too-long')
       read = await runTask(rt, readPosting, { source })
     } catch (e) {
       throw new NeedsDetails(e instanceof AiError ? e.code : 'failed', text, url)

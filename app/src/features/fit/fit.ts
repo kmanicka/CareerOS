@@ -2,6 +2,7 @@ import { AiError } from '../../ai/errors'
 import { assessFit, cap, tierFor, type FitAnswer } from '../../ai/tasks/assessFit'
 import { readPosting } from '../../ai/tasks/readPosting'
 import { runTask } from '../../ai/task'
+import { byteLength, fitsPrompt, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -71,7 +72,7 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const records = usable(await repo.records.all())
   if (records.length === 0) throw new FitError('no-profile', NO_PROFILE)
   const input = { target, records, direction: await repo.direction() }
-  if (assessFit.prompt(input).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
+  if (!(await fitsPrompt(rt, assessFit.prompt(input)))) throw new AiError('too-long')
   const answer: FitAnswer = await runTask(rt, assessFit, input)
 
   // Claude can take a minute. The person may have changed or removed the job meanwhile, so work from what is stored now.
@@ -80,6 +81,7 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const { nextStep, ...rest } = answer
   const fit: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...rest }
   await repo.fitReads.put(fit)
+  await repo.pruneVersions(targetId)
   if (now.tierSetBy === 'app') {
     await repo.targets.put({ ...now, tier: tierFor(fit.verdict), reason: fit.reason, nextStep: nextStepFor(fit.verdict, now.company, nextStep) })
   }
@@ -90,13 +92,13 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
 export async function readPastedPosting(repo: Repo, rt: Runtime, targetId: string, text: string): Promise<Target | undefined> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
-  if (text.length > MAX_CHARS) throw new AiError('too-long')
+  if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) throw new AiError('too-long')
   if (text.trim().length < MIN_CHARS) throw new FitError('posting', POSTING_TOO_SHORT)
   const source = (await repo.sources.get(target.sourceId)) ?? {
     id: target.sourceId, kind: 'posting' as const, name: `${target.company} · ${target.role}`, text, addedAt: target.addedAt
   }
   const fresh = { ...source, text }
-  if (readPosting.prompt({ source: fresh }).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
+  if (!(await fitsPrompt(rt, readPosting.prompt({ source: fresh })))) throw new AiError('too-long')
   const read = await runTask(rt, readPosting, { source: fresh })
   const now = await repo.targets.get(targetId)
   if (!now) return undefined

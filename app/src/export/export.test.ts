@@ -279,11 +279,15 @@ describe('PDF file', () => {
   })
   it('says unsupported-characters for a name the standard font cannot write', async () => {
     const records = withRec('rec_person', { name: 'Nguyễn Văn 王' })
-    expect(await toPdf(layout(DOC, records))).toEqual({ ok: false, reason: 'unsupported-characters' })
+    expect(await toPdf(layout(DOC, records))).toEqual({ ok: false, reason: 'unsupported-characters', where: 'name' })
   })
   it('says it for a character anywhere else too', async () => {
     const doc: ResumeDoc = { ...DOC, lines: [L('z', 'summary', 'Built pricing for 王 customers.', ['rec_ach_pricing'])] }
-    expect(await toPdf(layout(doc, RESUME_RECORDS))).toEqual({ ok: false, reason: 'unsupported-characters' })
+    expect(await toPdf(layout(doc, RESUME_RECORDS))).toEqual({ ok: false, reason: 'unsupported-characters', where: 'resume' })
+  })
+  it('says the resume, not the name, for a line with Łódź and an arrow (review A, probe r2)', async () => {
+    const r = await toPdf({ name: 'Jordan Rivera', contact: '', sections: [{ title: 'Summary', style: 'paragraphs', groups: [{ lines: ['Led launch in Łódź → 3 markets'] }] }] })
+    expect(r).toEqual({ ok: false, reason: 'unsupported-characters', where: 'resume' })
   })
   it('writes accented Latin, curly quotes and dashes the standard font has', async () => {
     const doc: ResumeDoc = { ...DOC, lines: [L('z', 'summary', 'Ran a “pricing” workshop with the São Paulo team – and the Zürich team.', ['rec_ach_pricing'])] }

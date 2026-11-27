@@ -12,6 +12,9 @@ import { TodayScreen } from './features/today'
 import { NAV } from './nav'
 import { redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
+import { listFull, onListFull } from './runtime/limits'
+import { Banner } from './ui'
+import { TOO_MANY_ITEMS } from './features/messages'
 import './shell.css'
 
 const EXEMPT: Route['name'][] = ['start', 'gallery', 'settings']
@@ -23,6 +26,8 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
   const data = useShellData(repo, hash, onWrite)
   const [busy, setBusy] = useState(false)
   const [autoRead, setAutoRead] = useState<string | null>(null)
+  const [full, setFull] = useState(listFull)
+  useEffect(() => onListFull(() => setFull(true)), [])
   const busyRef = useRef(false)
   const mounted = useRef(false)
 
@@ -66,7 +71,7 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
   const screen = (() => {
     switch (shown.name) {
       case 'start': return <FirstRun repo={repo} rt={rt} onAdded={setAutoRead} />
-      case 'gallery': return <Gallery />
+      case 'gallery': return __RELEASE__ ? null : <Gallery />
       case 'settings': return <SettingsScreen repo={repo} rt={rt} onBusy={hold} />
       case 'feedback': return trusted && !toFlow ? <FeedbackScreen rt={rt} /> : null
       case 'profile': return trusted && !toFlow ? <ProfileScreen repo={repo} rt={rt} /> : null
@@ -107,7 +112,10 @@ export function Shell({ rt, repo, onWrite }: { rt: Runtime; repo: Repo; onWrite:
           ))}
         </nav>
       </aside>
-      <div id="content" className="shell-main">{screen}</div>
+      <div id="content" className="shell-main">
+        {full && <div className="page shell-banner"><Banner tone="error">{TOO_MANY_ITEMS}</Banner></div>}
+        {screen}
+      </div>
     </div>
   )
 }

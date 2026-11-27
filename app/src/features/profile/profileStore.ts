@@ -1,5 +1,5 @@
 import { createStore } from 'zustand'
-import { AiError, aiMessage } from '../../ai/errors'
+import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
@@ -19,12 +19,15 @@ export const COULD_NOT_READ = "We couldn't read text from this file"
 export const NO_READER = "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
 export { LINK_FAILED, SAVE_FAILED }
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
+export const LINKEDIN_MAY_BE_PARTIAL = 'LinkedIn may not show everything at once. Check your positions.'
 
 export interface Notice { tone: 'info' | 'error'; text: string }
 export interface ProfileState {
   records: Rec[]
   sources: Source[]
   loaded: boolean
+  /** The first read failed: the screen says so and offers to try again. */
+  loadError: boolean
   busy: boolean
   notice: Notice | null
   summary: string | null
@@ -63,7 +66,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
-      set({ records, sources, loaded: true })
+      set({ records, sources, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -100,7 +103,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         set({ summary: describeRead(name, digest), dropped: digest.dropped, saveError: null })
         ok = true
       } catch (e) {
-        if (e instanceof AiError) set({ notice: { tone: 'error', text: aiMessage(e.code) }, handOpen: true })
+        if (e instanceof AiError) { const text = aiNotice(e.code); if (text) set({ notice: { tone: 'error', text }, handOpen: true }) }
         else set({ saveError: SAVE_FAILED })
       } finally {
         try { await refresh() } catch { /* nothing more to do */ }
@@ -113,7 +116,8 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     // Runs a read that begins with a page: fetch it, then save and read it. Page errors and save errors say different things.
     async function readFromLink(
       fetch: () => Promise<Source | null>,
-      finish: (source: Source) => Promise<string>
+      finish: (source: Source) => Promise<string>,
+      unavailable: string = LINK_NEEDS_APP
     ): Promise<boolean> {
       set({ busy: true, notice: null, summary: null, dropped: 0 })
       let ok = false
@@ -124,6 +128,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         } catch (e) {
           const msg = e instanceof Error ? e.message : ''
           const text = e instanceof SignInError ? SIGN_IN_MESSAGE
+            : msg === 'browser-unavailable' ? unavailable
             : e instanceof Stopped ? 'Stopped. Nothing was added.'
               : e instanceof PageTextError ? e.message
                 : e instanceof LinkedInReadError ? msg : LINK_FAILED
@@ -135,7 +140,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ summary: await finish(source), saveError: null })
           ok = true
         } catch (e) {
-          if (e instanceof AiError) set({ notice: { tone: 'error', text: aiMessage(e.code) }, handOpen: true })
+          if (e instanceof AiError) { const text = aiNotice(e.code); if (text) set({ notice: { tone: 'error', text }, handOpen: true }) }
           else set({ saveError: SAVE_FAILED })
         }
       } finally {
@@ -166,23 +171,33 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
-          return describeRead('your LinkedIn profile', digest, 'your LinkedIn profile') + note
-        }
+          return `${describeRead('your LinkedIn profile', digest, 'your LinkedIn profile')}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
+        },
+        LINKEDIN_NEEDS_APP
       )
     }
 
     return {
-      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, dropped: 0, progress: null, saveError: null, handOpen: false,
-      load: refresh,
+      records: [], sources: [], loaded: false, loadError: false, busy: false, notice: null, summary: null, dropped: 0, progress: null, saveError: null, handOpen: false,
+      async load() {
+        try { await refresh() } catch { set({ loadError: true }) }
+      },
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
-        const r = await extractText(file)
+        let r: Awaited<ReturnType<typeof extractText>>
+        try {
+          r = await extractText(file)
+        } catch {
+          r = { ok: false, reason: 'no-text' } as Awaited<ReturnType<typeof extractText>>
+        } finally {
+          set({ busy: false })
+        }
         if (!r.ok) {
           const text = r.reason === 'no-reader' ? NO_READER
             : r.reason === 'unsupported' ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
             : r.reason === 'too-large' ? TOO_LONG
               : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
-          set({ busy: false, notice: { tone: 'error', text } })
+          set({ notice: { tone: 'error', text } })
           return false
         }
         return read(file.name, r.text)

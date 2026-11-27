@@ -1,5 +1,5 @@
 export type Tier = 'quick' | 'default' | 'complex'
-export type AiErrorCode = 'unavailable' | 'declined' | 'rate-limited' | 'too-long' | 'failed'
+export type AiErrorCode = 'unavailable' | 'declined' | 'rate-limited' | 'too-long' | 'failed' | 'cancelled'
 
 export class AiError extends Error {
   constructor(public code: AiErrorCode, message?: string) {

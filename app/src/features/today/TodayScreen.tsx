@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Repo } from '../../model/repo'
-import { Banner, Empty } from '../../ui'
+import { Empty } from '../../ui'
+import { LoadFailed } from '../LoadFailed'
 import { nextActions, type Action } from './nextActions'
 import './today.css'
 
@@ -10,23 +11,24 @@ const hrefOf = (a: Action) => (a.kind === 'review-facts' ? '#/profile' : `#/targ
 export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; today?: () => Date }) {
   const [state, setState] = useState<{ actions: Action[]; hasTargets: boolean } | null>(null)
   const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let alive = true
     void (async () => {
       try {
         const [targets, recs, resumes, fits] = await Promise.all([repo.targets.all(), repo.records.all(), repo.resumes.all(), repo.fitReads.all()])
-        if (alive) setState({ actions: nextActions(targets, recs, resumes, today().toISOString().slice(0, 10), fits), hasTargets: targets.length > 0 })
+        if (alive) { setFailed(false); setState({ actions: nextActions(targets, recs, resumes, today().toISOString().slice(0, 10), fits), hasTargets: targets.length > 0 }) }
       } catch {
         if (alive) setFailed(true)
       }
     })()
     return () => { alive = false }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <main className="page today">
       <h1>Today</h1>
-      {failed && <Banner tone="error">{"That didn't load. Check your connection and try again."}</Banner>}
+      {failed && <LoadFailed onRetry={() => setAttempt((n) => n + 1)} />}
       {state && state.actions.length > 0 && (
         <ul className="plain-list today-list">
           {state.actions.map((a, i) => (

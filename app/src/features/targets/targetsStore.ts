@@ -1,5 +1,5 @@
 import { createStore } from 'zustand'
-import { aiMessage } from '../../ai/errors'
+import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Id, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
@@ -12,6 +12,8 @@ export interface Pending { text: string; url?: string }
 export interface TargetsState {
   targets: Target[]
   loaded: boolean
+  /** The first read failed: the screen says so and offers to try again. */
+  loadError: boolean
   busy: boolean
   /** The row whose edit is being saved. */
   savingId: Id | null
@@ -32,7 +34,7 @@ export type TargetsStore = ReturnType<typeof createTargetsStore>
 
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
-    const refresh = async () => set({ targets: sortTargets(await repo.targets.all()), loaded: true })
+    const refresh = async () => set({ targets: sortTargets(await repo.targets.all()), loaded: true, loadError: false })
 
     // Runs a write. A failed save says so, and the screen is re-read so it matches what is stored.
     async function write(fn: () => Promise<void>, opts: { rowId?: Id; handle?: (e: unknown) => boolean } = {}): Promise<boolean> {
@@ -55,7 +57,7 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       return write(async () => { await addTarget(repo, rt, input); set({ pending: null }) }, {
         handle(e) {
           if (e instanceof TargetError) set({ notice: { tone: 'error', text: e.message } })
-          else if (e instanceof NeedsDetails) set({ pending: { text: e.text, url: e.url }, notice: { tone: 'error', text: aiMessage(e.code) } })
+          else if (e instanceof NeedsDetails) set({ pending: { text: e.text, url: e.url }, notice: aiNotice(e.code) ? { tone: 'error', text: aiNotice(e.code) as string } : null })
           else return false
           return true
         }
@@ -63,8 +65,10 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
     }
 
     return {
-      targets: [], loaded: false, busy: false, savingId: null, notice: null, pending: null, saveError: null,
-      load: refresh,
+      targets: [], loaded: false, loadError: false, busy: false, savingId: null, notice: null, pending: null, saveError: null,
+      async load() {
+        try { await refresh() } catch { set({ loadError: true }) }
+      },
       addLink: (url) => add({ url }),
       addText: (text) => add({ text }),
       saveDetails(company, role) {

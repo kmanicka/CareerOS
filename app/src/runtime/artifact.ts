@@ -1,3 +1,4 @@
+import { LIST_LIMIT, markListFull } from './limits'
 import { AiError, type Runtime } from './types'
 
 type Claude = { use(name: string): Promise<any> }
@@ -47,6 +48,13 @@ function mapAiError(e: unknown): AiError {
   switch (code(e)) {
     case 'not_granted':
       return new AiError('declined')
+    case 'sampling_disabled':
+    case 'not_declared':
+    case 'capability_disabled':
+    case 'capability_removed':
+      return new AiError('unavailable')
+    case 'cancelled':
+      return new AiError('cancelled')
     case 'rate_limited':
       return new AiError('rate-limited')
     case 'prompt_too_large':
@@ -78,6 +86,30 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     return db.collection(`data/users/${uid}/careeros/${col}`)
   }
   const SERVER = 'host:claude_browser'
+  // Whether the browser server answers here. Asked once and remembered; asked again after a read fails.
+  let reachable: Promise<boolean> | null = null
+  const probe = (): Promise<boolean> => {
+    if (!mcp) return Promise.resolve(false)
+    if (typeof mcp.listTools !== 'function') return Promise.resolve(true)
+    if (!reachable) {
+      const p: Promise<boolean> = Promise.resolve().then(() => mcp.listTools(SERVER)).then(() => true, () => false)
+      reachable = p
+      void p.then((ok) => { if (!ok && reachable === p) reachable = null })
+    }
+    return reachable
+  }
+  // The installed app window has the capability but no browser: those codes, and any refusal, mean it cannot be used here.
+  const UNAVAILABLE = new Set(['server_not_connected', 'blocked_by_policy', 'not_granted'])
+  const call = async (tool: string, args: Record<string, unknown>) => {
+    if (!mcp) throw new Error('browser-unavailable')
+    try {
+      return await mcp.callTool(SERVER, tool, args, { cache: false })
+    } catch (e) {
+      reachable = null
+      if (UNAVAILABLE.has(code(e) ?? '')) throw new Error('browser-unavailable')
+      throw e
+    }
+  }
   // Opens a page in the Claude app's browser. Only https links are opened.
   const open = async (url: string) => {
     if (!mcp) throw new Error('browser-unavailable')
@@ -88,7 +120,7 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
       throw new Error('not-https')
     }
     if (parsed.protocol !== 'https:') throw new Error('not-https')
-    await mcp.callTool(SERVER, 'navigate', { url }, { cache: false })
+    await call('navigate', { url })
   }
 
   return {
@@ -122,20 +154,22 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         await collection(col).doc(docId(id)).delete()
       },
       async list<T>(col: string) {
-        const snap = await collection(col).get()
+        const c = collection(col)
+        const snap = await (typeof c.limit === 'function' ? c.limit(LIST_LIMIT) : c).get()
+        if (snap.docs.length >= LIST_LIMIT) markListFull(col)
         return snap.docs.map((d: any) => d.data()).filter(Boolean) as T[]
       }
     },
     browser: {
-      available: async () => !!mcp,
+      available: probe,
       async readPage(url) {
         await open(url)
-        const res = await mcp.callTool(SERVER, 'get_page_text', {}, { cache: false })
+        const res = await call('get_page_text', {})
         return { url, text: textOf(res) }
       },
       async readTree(url) {
         await open(url)
-        const res = await mcp.callTool(SERVER, 'read_page', { filter: 'all', max_chars: 400000 }, { cache: false })
+        const res = await call('read_page', { filter: 'all', max_chars: 400000 })
         return textOf(res)
       }
     },

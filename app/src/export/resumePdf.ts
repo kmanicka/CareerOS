@@ -1,7 +1,8 @@
 import { loadPdfLib } from '../libs'
 import type { ResumePage } from './resumeModel'
 
-export type PdfResult = { ok: true; blob: Blob; pages: number } | { ok: false; reason: 'unsupported-characters' }
+/** `where`: the character that cannot be written is in the person's name, or somewhere else in the resume. */
+export type PdfResult = { ok: true; blob: Blob; pages: number } | { ok: false; reason: 'unsupported-characters'; where: 'name' | 'resume' }
 
 const W = 612
 const H = 792
@@ -26,8 +27,9 @@ export async function toPdf(page: ResumePage): Promise<PdfResult> {
   }
 
   // Every string that will be drawn, checked before anything is.
-  const strings = [page.name, page.contact, ...page.sections.flatMap((s) => [s.title, ...s.groups.flatMap((g) => [g.heading ?? '', ...g.lines])]), '•']
-  if (!strings.every((s) => writable(clean(s)))) return { ok: false, reason: 'unsupported-characters' }
+  if (!writable(clean(page.name))) return { ok: false, reason: 'unsupported-characters', where: 'name' }
+  const strings = [page.contact, ...page.sections.flatMap((s) => [s.title, ...s.groups.flatMap((g) => [g.heading ?? '', ...g.lines])]), '•']
+  if (!strings.every((s) => writable(clean(s)))) return { ok: false, reason: 'unsupported-characters', where: 'resume' }
 
   pdf.setTitle(`${clean(page.name)} resume`)
   let pg = pdf.addPage([W, H])

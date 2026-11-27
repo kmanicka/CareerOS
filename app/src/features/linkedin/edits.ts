@@ -1,5 +1,6 @@
 import { AiError } from '../../ai/errors'
 import { runTask } from '../../ai/task'
+import { fitsPrompt } from '../../ai/size'
 import { checkEdits, writeLinkedInEdits, type LinkedInEdit, type LinkedInInput } from '../../ai/tasks/writeLinkedInEdits'
 import type { Repo } from '../../model/repo'
 import type { Id, Rec, Target } from '../../model/types'
@@ -104,7 +105,7 @@ export async function buildEdits(repo: Repo, rt: Runtime): Promise<{ stale: bool
   const records = await repo.records.all()
   if (usable(records).length === 0) throw new FitError('no-profile', NO_PROFILE)
   const input = inputFor(snap, targets, records)
-  if (writeLinkedInEdits.prompt(input).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
+  if (!(await fitsPrompt(rt, writeLinkedInEdits.prompt(input)))) throw new AiError('too-long')
   const answer = await runTask(rt, writeLinkedInEdits, input)
 
   const now = await readSnapshot(repo)

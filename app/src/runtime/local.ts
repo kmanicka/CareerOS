@@ -39,6 +39,8 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
   const opened: string[] = []
   const pages = seed.pages ?? {}
   const trees = seed.trees ?? {}
+  // With no pages at all there is no browser; with some, an unknown address is a page that could not be opened.
+  const none = () => Object.keys(pages).length + Object.keys(trees).length === 0
   return {
     kind: 'local',
     saved,
@@ -73,11 +75,11 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
     browser: {
       available: async () => Object.keys(pages).length + Object.keys(trees).length > 0,
       async readPage(url) {
-        if (!Object.prototype.hasOwnProperty.call(pages, url)) throw new Error('browser-unavailable')
+        if (!Object.prototype.hasOwnProperty.call(pages, url)) throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
         return { url, text: pages[url] }
       },
       async readTree(url) {
-        if (!Object.prototype.hasOwnProperty.call(trees, url)) throw new Error('browser-unavailable')
+        if (!Object.prototype.hasOwnProperty.call(trees, url)) throw new Error(none() ? 'browser-unavailable' : 'page-not-found')
         return trees[url]
       }
     },

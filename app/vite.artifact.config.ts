@@ -13,7 +13,7 @@ export default defineConfig({
   root: import.meta.dirname,
   base: './',
   plugins: [react()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __LIBS_FROM_CDN__: bundleLibs ? 'false' : 'true' },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __LIBS_FROM_CDN__: bundleLibs ? 'false' : 'true', __RELEASE__: 'true' },
   build: {
     outDir: resolve(import.meta.dirname, 'out/artifact'),
     emptyOutDir: true,

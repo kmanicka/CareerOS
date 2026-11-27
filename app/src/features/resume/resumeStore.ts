@@ -1,5 +1,5 @@
 import { createStore } from 'zustand'
-import { AiError, aiMessage } from '../../ai/errors'
+import { AiError, aiNotice } from '../../ai/errors'
 import { PROBLEM_WORDS, applyEdit, wordsFor, moveLine, removeLine, versionsFor } from '../../export/resumeModel'
 import type { Repo } from '../../model/repo'
 import type { FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
@@ -51,7 +51,7 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
         set({ saveError: null })
         return true
       } catch (e) {
-        if (e instanceof AiError) set({ notice: aiMessage(e.code) })
+        if (e instanceof AiError) set({ notice: aiNotice(e.code) })
         else if (e instanceof FitError || e instanceof ResumeError) set({ notice: e.message })
         else set({ saveError: SAVE_FAILED })
         return false

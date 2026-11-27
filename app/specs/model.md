@@ -36,3 +36,11 @@ Plain-words behaviour for the cases the tests cover.
 - Given a CareerOS file whose contents do not fit the model, then the result is bad-json and nothing changes.
 - Given unknown extra fields, they are dropped, not an error.
 - Given a LinkedIn snapshot and written edits, when exported and imported, then both are restored (they are optional top-level fields `linkedin` and `linkedinEdits`, validated on import; schema stays 1). A backup without them restores as before and leaves none. A snapshot or edits that do not fit the model make the result bad-json and nothing changes.
+
+## Reading and size limits
+- A list asks the store for at most 1,000 items. If exactly 1,000 come back, it is logged once and the app shows "CareerOS has more saved items than it can show at once. Export a backup and tell us."
+- Only the latest five fit reads and the latest five resumes are kept for each job; older ones are removed when a new one is saved.
+- Sizes are measured in UTF-8 bytes, with one helper. A source over 200,000 bytes is refused with "That's too long to read in one go. Paste a shorter section." before anything is saved, as is one whose prompt would not fit.
+- When a screen's first read fails it says "CareerOS couldn't load your saved data. Check your connection." with a "Try again" button (Profile, Jobs, a job, Today, first run).
+- The release build never uses the in-memory stand-in: without the Claude host it shows "CareerOS can't reach your saved data here. Open it in the Claude app and try again." It never reads the browser tests' seed, and its gallery address goes to Today.
+- Claude errors that cannot work in this place (sampling turned off, not declared, capability turned off or removed) read as "Claude isn't available in this view."; a call the person cancelled shows nothing.

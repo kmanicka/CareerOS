@@ -86,3 +86,16 @@ test('in a working copy the late paragraph is gone once the app starts', async (
   await expect(h1(page, 'What are you looking for?')).toBeVisible()
   await expect(page.getByText('This is taking longer than it should.', { exact: false })).toHaveCount(0)
 })
+
+test('with no Claude host the release says it cannot reach the saved data, and never runs on memory alone', async ({ page }) => {
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/?nohost')
+  await expect(page.getByText("CareerOS can't reach your saved data here. Open it in the Claude app and try again.")).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
+})
+
+test('the release has no component gallery: its address goes on like Today', async ({ page }) => {
+  await page.goto('/#/gallery')
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(page.locator('[data-theme]')).toHaveCount(0)
+})

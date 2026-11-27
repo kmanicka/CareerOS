@@ -1,5 +1,5 @@
 import { createStore } from 'zustand'
-import { AiError, aiMessage } from '../../ai/errors'
+import { AiError, aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
@@ -45,7 +45,7 @@ export function createEditsStore(repo: Repo, rt: Runtime) {
         set({ saveError: null })
         return true
       } catch (e) {
-        if (e instanceof AiError) set({ notice: aiMessage(e.code) })
+        if (e instanceof AiError) set({ notice: aiNotice(e.code) })
         else if (e instanceof FitError || e instanceof EditsError) set({ notice: e.message })
         else set({ saveError: SAVE_FAILED })
         return false

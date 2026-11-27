@@ -28,3 +28,6 @@ Plain-words behaviour for the cases the tests cover. Nothing here writes to Link
 
 ## Showing what a page said
 - Everything that comes from a page is shown as plain text. A url is shown as text, and would become a clickable link only if it starts with `https://`.
+
+- The browser counts as available only when its server answers (asked once and remembered, asked again after a read fails). A read refused because the server is not connected, blocked by policy or not granted shows the same message as an unavailable browser, never "Check the link".
+- After a LinkedIn import the summary ends with "LinkedIn may not show everything at once. Check your positions."

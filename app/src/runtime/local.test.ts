@@ -27,7 +27,8 @@ test('local browser reads seeded trees and refuses unseeded urls', async () => {
   const rt = localRuntime({ trees: { 'https://a.test/': 'link [ref_1]' } })
   expect(await rt.browser.available()).toBe(true)
   expect(await rt.browser.readTree('https://a.test/')).toBe('link [ref_1]')
-  await expect(rt.browser.readTree('https://b.test/')).rejects.toThrow('browser-unavailable')
+  await expect(rt.browser.readTree('https://b.test/')).rejects.toThrow('page-not-found')
+  await expect(localRuntime().browser.readTree('https://b.test/')).rejects.toThrow('browser-unavailable')
 })
 
 test('local browser, files and openExternal are inspectable', async () => {

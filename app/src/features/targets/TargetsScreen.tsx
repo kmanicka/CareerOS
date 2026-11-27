@@ -3,6 +3,7 @@ import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, EntryList } from '../../ui'
+import { LoadFailed } from '../LoadFailed'
 import { AddTarget } from './AddTarget'
 import { TargetRow } from './TargetRow'
 import { TIER_HEADINGS } from './targetLogic'
@@ -18,6 +19,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   return (
     <main className="page targets">
       <h1>Jobs</h1>
+      {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       <p className="lede">Add the jobs you are aiming for, by link or by pasting the posting. Claude reads what each posting asks for. You decide how much time each job gets, and what to do next.</p>
 
       {s.saveError && (

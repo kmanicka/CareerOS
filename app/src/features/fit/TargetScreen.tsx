@@ -5,6 +5,7 @@ import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, TextArea } from '../../ui'
 import { titleOf } from '../targets/TargetRow'
 import { ResumeNeedsFit, ResumePanel } from '../resume'
+import { LoadFailed } from '../LoadFailed'
 import { FitPanel } from './FitPanel'
 import { NOT_FOUND, NO_PROFILE, NO_REQUIREMENTS } from './fit'
 import { createFitStore } from './fitStore'
@@ -28,7 +29,13 @@ export function TargetScreen({ repo, rt, targetId, firstRun = false }: { repo: R
     if (s.target && s.target.requirements.length > 0 && s.records.length > 0 && !s.fit) void s.read()
   }, [firstRun, s.loaded]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!s.loaded) return <main className="page fit" />
+  if (!s.loaded) {
+    return (
+      <main className="page fit">
+        {s.loadError && <><Back /><LoadFailed onRetry={() => void s.load()} /></>}
+      </main>
+    )
+  }
   const t = s.target
   if (!t) {
     return (

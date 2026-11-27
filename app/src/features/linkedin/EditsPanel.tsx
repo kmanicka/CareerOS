@@ -108,7 +108,8 @@ function Paste({ busy, onSave }: { busy: boolean; onSave: (headline: string, abo
 export function EditsPanel({ repo, rt, stamp, onConfirmed }: { repo: Repo; rt: Runtime; stamp?: string; onConfirmed?: () => void }) {
   const [store] = useState<EditsStore>(() => createEditsStore(repo, rt))
   const s = useStore(store)
-  useEffect(() => { void s.load() }, [stamp]) // eslint-disable-line react-hooks/exhaustive-deps
+  // The Profile screen around this panel says when saved data cannot be read; the panel just stays hidden.
+  useEffect(() => { s.load().catch(() => {}) }, [stamp]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!s.loaded) return null
   const { snapshot, edits } = s

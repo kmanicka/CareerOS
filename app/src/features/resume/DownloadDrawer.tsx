@@ -10,6 +10,7 @@ export const NOT_STARTED = "The download didn't start. Try again."
 export const NO_MAKER = "CareerOS couldn't load what it needs to make this file. Check your connection and try again."
 export const TWO_PAGES = 'This runs over two pages. Remove a few lines.'
 export const NO_PDF_NAME = "PDF can't show some characters in your name. Download Word instead."
+export const NO_PDF_LINE = "PDF can't show some characters in this resume. Download Word instead."
 export const confirmCount = (n: number) => `${n} ${n === 1 ? 'line needs' : 'lines need'} confirming before you send this`
 
 /** Word and PDF, from the checked page. Says what it knows about the PDF before the person chooses. */
@@ -23,7 +24,7 @@ export function DownloadDrawer({
   onClose: () => void
 }) {
   const [pages, setPages] = useState<number | null>(null)
-  const [noPdf, setNoPdf] = useState(false)
+  const [noPdf, setNoPdf] = useState<null | 'name' | 'resume'>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [saved, setSaved] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -33,7 +34,7 @@ export function DownloadDrawer({
     void toPdf(page).then((r) => {
       if (!alive) return
       if (r.ok) setPages(r.pages)
-      else setNoPdf(true)
+      else setNoPdf(r.where)
     }).catch(() => {})
     return () => { alive = false }
   }, [page])
@@ -48,7 +49,7 @@ export function DownloadDrawer({
       if (kind === 'docx') blob = await toDocx(page)
       else {
         const r = await toPdf(page)
-        if (!r.ok) { setNoPdf(true); return }
+        if (!r.ok) { setNoPdf(r.where); return }
         setPages(r.pages)
         blob = r.blob
       }
@@ -65,7 +66,7 @@ export function DownloadDrawer({
     <Drawer title="Download your resume" onClose={onClose}>
       <div className="stack-tight">
         {needConfirm > 0 && <p>{confirmCount(needConfirm)}</p>}
-        {noPdf && <p role="alert">{NO_PDF_NAME}</p>}
+        {noPdf && <p role="alert">{noPdf === 'name' ? NO_PDF_NAME : NO_PDF_LINE}</p>}
         {pages !== null && pages > 2 && <p role="alert">{TWO_PAGES}</p>}
         <div className="row-start">
           <Button variant="primary" disabled={busy} onClick={() => void save('docx')}>Download Word</Button>

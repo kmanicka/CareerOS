@@ -46,5 +46,6 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - If the save does not start the dialog says "The download didn't start. Try again."
 - Word: Letter size, 0.75 inch margins, one column, real heading paragraphs, a real bullet list for experience lines, body in Georgia. No tables, text boxes, columns, images, headers or footers.
 - PDF: the same structure as text (never an image), standard Times fonts, page breaks added as needed. Over two pages, the dialog says "This runs over two pages. Remove a few lines." and the download is still allowed.
-- If a character cannot be written in the PDF's standard font (for example in the name), no PDF is made and the screen says "PDF can't show some characters in your name. Download Word instead."
+- If a character cannot be written in the PDF's standard font, no PDF is made. When the character is in the name the screen says "PDF can't show some characters in your name. Download Word instead."; anywhere else it says "PDF can't show some characters in this resume. Download Word instead."
+- Only the latest five versions for each job are kept; older ones are removed when a new one is saved.
 - Both files carry exactly the checked lines and the headings from the profile, in the order shown.

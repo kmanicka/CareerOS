@@ -7,6 +7,7 @@ import type { Achievement, Rec, Source } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { AiError } from '../errors'
 import { runTask, type Task } from '../task'
+import { byteLength, MAX_SOURCE_BYTES } from '../size'
 
 /** A record as Claude proposes it: no ids, no source, no review, and a quote. */
 type Draft<R> = R extends Rec
@@ -193,8 +194,9 @@ export function keyOf(r: { kind: Rec['kind'] } & Record<string, unknown>): strin
 }
 
 /**
- * Saves the source, asks Claude to read it, keeps only records whose quote is in the source,
- * and adds them as unreviewed. A source stays saved even when Claude cannot read it.
+ * Checks the size, saves the source, asks Claude to read it, keeps only records whose quote holds them,
+ * and adds them as unreviewed. A source over 200,000 bytes, or whose prompt would not fit, is refused as too long
+ * before anything is saved. Otherwise the source stays saved even when Claude cannot read it.
  */
 export async function addSourceAndRead(
   repo: Repo,
@@ -202,8 +204,16 @@ export async function addSourceAndRead(
   source: Source,
   task: Task<{ source: Source }, { records: DraftRec[] }> = readResume
 ): Promise<Digest> {
+  if (byteLength(source.text) > MAX_SOURCE_BYTES) throw new AiError('too-long')
+  let limit: number
+  try {
+    limit = await rt.ai.maxPromptBytes()
+  } catch (e) {
+    await repo.sources.put(source)
+    throw e
+  }
+  if (byteLength(task.prompt({ source })) > limit) throw new AiError('too-long')
   await repo.sources.put(source)
-  if (task.prompt({ source }).length > (await rt.ai.maxPromptBytes())) throw new AiError('too-long')
   const out = await runTask(rt, task, { source })
   return applyDrafts(repo, source, out.records)
 }

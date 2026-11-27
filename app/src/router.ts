@@ -11,6 +11,8 @@ const FIXED: Record<string, Route['name']> = {
 
 /** Reads a hash address. Anything that is not an address of ours, including a bad percent-escape, is Today. */
 export function parseRoute(hash: string): Route {
+  // The component gallery is for building the app; the release has none, so its address is Today there.
+  if (__RELEASE__ && hash === '#/gallery') return { name: 'today' }
   const fixed = FIXED[hash]
   if (fixed) return { name: fixed } as Route
   const m = /^#\/targets\/([^/]+)$/.exec(hash)

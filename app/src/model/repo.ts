@@ -21,12 +21,15 @@ export interface Repo {
   setReview(recordId: Id, review: Review): Promise<void>
   removeSource(sourceId: Id): Promise<void> // also removes records that came from it
   latestFit(targetId: Id): Promise<FitRead | null>
+  /** Keeps only the latest five fit reads and the latest five resumes for one job. */
+  pruneVersions(targetId: Id): Promise<void>
   /** Removes everything. `onProgress(done, total)` is called first with 0, then after each removal. */
   wipe(onProgress?: (done: number, total: number) => void): Promise<void>
 }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped.
 const META_KEYS = ['direction', 'linkedin', 'linkedinEdits', 'setup']
+const KEEP_VERSIONS = 5
 const COLLECTIONS = ['sources', 'records', 'targets', 'fitReads', 'resumes', 'meta'] as const
 
 export function createRepo(store: Runtime['store']): Repo {
@@ -70,6 +73,14 @@ export function createRepo(store: Runtime['store']): Repo {
       const mine = (await fitReads.all()).filter((f) => f.targetId === targetId)
       if (mine.length === 0) return null
       return mine.reduce((a, b) => (b.createdAt > a.createdAt ? b : a))
+    },
+    async pruneVersions(targetId) {
+      const prune = async <T extends { id: Id; targetId: Id; createdAt: string }>(c: Col<T>) => {
+        const mine = (await c.all()).filter((d) => d.targetId === targetId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        for (const old of mine.slice(KEEP_VERSIONS)) await c.remove(old.id)
+      }
+      await prune(fitReads)
+      await prune(resumes)
     },
     async wipe(onProgress) {
       const docs: [string, Id][] = []
