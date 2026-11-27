@@ -18,6 +18,15 @@ describe('quoteInSource', () => {
     expect(quoteInSource('', 'abc')).toBe(false)
     expect(quoteInSource('abc', 'xabcx')).toBe(true)
   })
+  it('does not match part of a word or number', () => {
+    expect(quoteInSource('team of 1', 'team of 12')).toBe(false)
+    expect(quoteInSource('cut 30', 'cut 300% of costs')).toBe(false)
+    expect(quoteInSource('ed a team', 'led a team')).toBe(false)
+    expect(quoteInSource('led a tea', 'led a team')).toBe(false)
+    expect(quoteInSource('cut costs by 30%', 'cut costs by 30% in a year')).toBe(true)
+    expect(quoteInSource('team of 12', 'a team of 12, and more')).toBe(true)
+    expect(quoteInSource('team of 1', 'x team of 12 then team of 1 again')).toBe(true)
+  })
   it('treats curly and straight quotes, and dashes, as equal', () => {
     expect(quoteInSource("Ran the team's \"ops\"", 'Ran the team’s “ops”')).toBe(true)
     expect(quoteInSource('cross-functional work', 'cross–functional work')).toBe(true)
@@ -39,7 +48,7 @@ describe('keepSourced', () => {
 
 describe('numbersIn', () => {
   it('reads the brief example', () => {
-    expect(numbersIn('Grew revenue 40% to $1.2M in 2024 across 2,500 stores')).toEqual(['40%', '1.2m', '2500'])
+    expect(numbersIn('Grew revenue 40% to $1.2M in 2024 across 2,500 stores')).toEqual(['40%', '1.2m', '2024', '2500'])
   })
   it('plain, decimal, currency and multiples', () => {
     expect(numbersIn('12')).toEqual(['12'])
@@ -51,13 +60,15 @@ describe('numbersIn', () => {
     expect(numbersIn('top 5%')).toEqual(['5%'])
     expect(numbersIn('24/7')).toEqual(['24', '7'])
   })
-  it('excludes years, quarters and date ranges', () => {
-    expect(numbersIn('Q3 2023')).toEqual([])
-    expect(numbersIn('2019-2021')).toEqual([])
-    expect(numbersIn('2019–2021')).toEqual([])
-    expect(numbersIn('in 1950 and 2099')).toEqual([])
+  it('returns years like any other figure, and skips only quarter labels', () => {
+    expect(numbersIn('Q3 2023')).toEqual(['2023'])
+    expect(numbersIn('2019-2021')).toEqual(['2019', '2021'])
+    expect(numbersIn('2019\u20132021')).toEqual(['2019', '2021'])
+    expect(numbersIn('in 1950 and 2099')).toEqual(['1950', '2099'])
+    expect(numbersIn('Saved $2000 in fees')).toEqual(['2000'])
+    expect(numbersIn('Managed 1999 accounts')).toEqual(['1999'])
   })
-  it('keeps four-digit numbers outside years, and years with a unit or comma', () => {
+  it('keeps four-digit numbers and units', () => {
     expect(numbersIn('2500')).toEqual(['2500'])
     expect(numbersIn('1949 users')).toEqual(['1949'])
     expect(numbersIn('2100')).toEqual(['2100'])
@@ -161,6 +172,44 @@ describe('checkLine', () => {
     const m = map(ach('a1', 'Cut 30%', [], 'unreviewed'), ach('a2', 'y'))
     expect(checkLine({ text: 'Cut 30%', restsOn: ['a1'] }, m)).toEqual({ ok: true, needsConfirm: true })
     expect(checkLine({ text: 'Cut 30%', restsOn: ['a2', 'a1'] }, m)).toEqual({ ok: true, needsConfirm: true })
+  })
+})
+
+describe('checkLine evidence', () => {
+  const pos = (extra: object): Rec => ({ id: 'p1', kind: 'position', organization: 'Acme', title: 'Lead', prov: prov('confirmed'), updatedAt: 'x', ...extra }) as Rec
+  const ok = (text: string, r: Rec) => checkLine({ text, restsOn: [r.id] }, map(r)).ok
+  it('year or currency-year figures need a record', () => {
+    expect(ok('Saved $2000 in fees', ach('a1', 'Cut costs'))).toBe(false)
+    expect(ok('Processed 2000 orders daily', ach('a1', 'Cut costs'))).toBe(false)
+    expect(ok('Managed 1999 accounts', ach('a1', 'Cut costs'))).toBe(false)
+    expect(ok('Managed 1999 accounts', ach('a1', 'Managed 1999 accounts'))).toBe(true)
+  })
+  it('dates, phone, email and url are not evidence for figures', () => {
+    expect(ok('Led a team of 12', pos({ start: '2018-12' }))).toBe(false)
+    expect(ok('Led a team of 12', pos({ end: '2018-12' }))).toBe(false)
+    const person: Rec = { id: 'p1', kind: 'person', name: 'Jordan Rivera', phone: '+1 555 0100', email: 'j12@acme.test', prov: prov('confirmed'), updatedAt: 'x' }
+    expect(ok('Grew 555 accounts', person)).toBe(false)
+    expect(ok('Grew 12 accounts', person)).toBe(false)
+    const link: Rec = { id: 'p1', kind: 'link', label: 'Site', url: 'https://acme.test/u/12', prov: prov('confirmed'), updatedAt: 'x' }
+    expect(ok('Led 12 engineers', link)).toBe(false)
+    const edu: Rec = { id: 'p1', kind: 'education', school: 'Globex U', end: '2012-05', prov: prov('confirmed'), updatedAt: 'x' }
+    expect(ok('Led 12 engineers', edu)).toBe(false)
+    const cred: Rec = { id: 'p1', kind: 'credential', name: 'PMP', issued: '2020-03', prov: prov('confirmed'), updatedAt: 'x' }
+    expect(ok('Led 20 engineers', cred)).toBe(false)
+  })
+  it('descriptive fields are evidence', () => {
+    const person: Rec = { id: 'p1', kind: 'person', name: 'Jordan', headline: 'Head of 40 teams', location: 'Zone 7', prov: prov('confirmed'), updatedAt: 'x' }
+    expect(ok('Head of 40 teams', person)).toBe(true)
+    expect(ok('Zone 7', person)).toBe(true)
+  })
+  it('a year line token is supported by the year of a date field only', () => {
+    expect(ok('Joined in 2018', pos({ start: '2018-12' }))).toBe(true)
+    expect(ok('Left in 2021', pos({ start: '2018-12', end: '2021' }))).toBe(true)
+    expect(ok('Joined in 2019', pos({ start: '2018-12' }))).toBe(false)
+    expect(ok('Processed 2000 orders', pos({ start: '2018-12' }))).toBe(false)
+    expect(ok('Graduated 2012', { id: 'p1', kind: 'education', school: 'G', end: '2012-05', prov: prov('confirmed'), updatedAt: 'x' } as Rec)).toBe(true)
+    expect(ok('Certified 2020', { id: 'p1', kind: 'credential', name: 'PMP', issued: '2020-03', prov: prov('confirmed'), updatedAt: 'x' } as Rec)).toBe(true)
+    expect(ok('Joined in 2018%', pos({ start: '2018-12' }))).toBe(false)
   })
 })
 

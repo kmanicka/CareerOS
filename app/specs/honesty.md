@@ -5,18 +5,21 @@ Plain-words behaviour for the cases the tests cover. These checks run without Cl
 ## Quotes
 - Given a source text, when a quote appears in it ignoring case, runs of spaces or line breaks, curly versus straight quotes, and dashes versus hyphens, then the quote is found.
 - Given a quote with a different number or word than the source, then it is not found.
+- Given a quote that would only match part of a word or number in the source ("team of 1" inside "team of 12"), then it is not found.
 - Given a quote shorter than 3 characters, then it is never found.
 - Given proposed facts, when they are filtered, then those whose quote is in the source are kept and the rest are dropped.
 
 ## Numbers
 - When numbers are read from text, then each figure comes out lower case with thousands commas removed, a leading currency sign dropped, and a trailing %, x, k, m or b kept ("$1.2M" becomes "1.2m").
-- Years from 1950 to 2099, quarter labels like "Q3", and date ranges produce no numbers.
+- Years count as figures like any other number ("2024" comes out as "2024"); only quarter labels like "Q3" are skipped.
 - A figure with a different unit is a different figure: "40%" is not "40".
 
 ## Resume lines
 - Given a line that rests on no records, then it is refused as having no basis.
 - Given a line that rests on an id that does not exist, then it is refused as unknown.
 - Given a line that rests on a rejected record, then it is refused.
+- Only the descriptive wording of a record counts as evidence for a figure: names, headlines, places, organizations, titles, schools, degrees, fields, issuers, labels, and an achievement's text and numbers. Dates, phone numbers, emails and web addresses never do.
+- A year in a line (1950 to 2099 on its own) is also supported by the year part of a start, end or issued date of a record it rests on; month and day parts never support anything.
 - Given a line with a figure that is in none of the records it rests on, then it is refused.
 - Given a line whose figures are all in its records, then it passes; it needs confirmation if any record is still unreviewed.
 - When several problems apply, the first of: no basis, unknown record, rejected record, number not in records.
