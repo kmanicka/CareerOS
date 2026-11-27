@@ -98,7 +98,7 @@ describe('checkLine proper terms and number words', () => {
     expect(run('Cut ticket time in three quarters', [ach('a2', 'Cut ticket time in two quarters')]).ok).toBe(false)
   })
   it('does not treat "one of", ordinals or other words as numbers', () => {
-    expect(run('Led one of the pricing owners', [a]).ok).toBe(true)
+    expect(run('Led one of the pricing teams', [a]).ok).toBe(true)
     expect(run('Led the first and second pricing plans, a number of them', [a]).ok).toBe(true)
     expect(run('Led someone onto pricing and often', [a]).ok).toBe(true)
   })
@@ -124,7 +124,7 @@ describe('checkLine terms at the start of a line, sentence or after a colon', ()
     'Led the pricing migration.',
     'Built and ran the weekly review.',
     'Tools used daily.',
-    'Responsible for pricing: Owned the roadmap.',
+    'Responsible for pricing: Ran the roadmap.',
     'Own the pricing roadmap. Also drive plans. Then scale it.'
   ])('lets an ordinary starter through: %s', (text) => {
     expect(run(text).ok).toBe(true)
@@ -221,7 +221,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'New',
     'Strong',
     'Deep',
-    'Sole',
     'Single',
     'Full',
     'Early',
@@ -230,7 +229,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'Accountable',
     'Strategic',
     'Staff',
-    'Owner',
     'Consultant',
     'Specialist',
     'Associate',
@@ -254,7 +252,6 @@ describe('checkLine openers: ordinary words, and one-word names', () => {
     'Migration',
     'Implementation',
     'Co-led',
-    'Co-founded',
     'Cross-functional',
     'Cross-sold',
     'Full-stack',

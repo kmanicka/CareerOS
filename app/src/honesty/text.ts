@@ -16,9 +16,15 @@ const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
   achievement: ['text']
 }
 
+// A headline that states a goal ("Aspiring engineering manager") says what the person wants, not what they have done.
+const ASPIRATION = /\b(?:aspiring|seeking|future|open to|transitioning|looking for|hoping to|wants? to|wanting to)\b/i
+
 export function recordText(r: Rec): string {
   const rec = r as unknown as Record<string, unknown>
-  const parts = EVIDENCE_FIELDS[r.kind].map((k) => rec[k]).filter((v): v is string => typeof v === 'string')
+  const parts = EVIDENCE_FIELDS[r.kind]
+    .filter((k) => !(r.kind === 'person' && k === 'headline' && ASPIRATION.test(plain(r.headline ?? ''))))
+    .map((k) => rec[k])
+    .filter((v): v is string => typeof v === 'string')
   if (r.kind === 'achievement') parts.push(...r.numbers)
   return parts.join('\n')
 }

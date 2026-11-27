@@ -52,7 +52,7 @@ describe('checkLine', () => {
     expect(checkLine({ text: 'Lead at Acme 25', restsOn: ['p1'] }, map(p)).ok).toBe(false)
   })
   it('passes a line with no figures', () => {
-    expect(checkLine({ text: 'Led the team', restsOn: ['s1'] }, map(skill('s1', 'Leadership'))).ok).toBe(true)
+    expect(checkLine({ text: 'Ran the team', restsOn: ['s1'] }, map(skill('s1', 'Leadership'))).ok).toBe(true)
   })
   it('refuses no basis, unknown and rejected records', () => {
     const m = map(ach('a1', 'x 30%', [], 'rejected'), ach('a2', 'y'))

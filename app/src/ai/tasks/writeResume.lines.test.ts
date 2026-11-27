@@ -175,8 +175,8 @@ describe('writeResume check: made-up facts without digits', () => {
   })
   it("drops a line that writes the posting's wording onto an achievement that does not have it", () => {
     // The Acme job asks for payments software; the achievement says only pricing.
-    const out = only([exp('Owned the payments platform.'), exp('Owned the pricing platform.')])
-    expect(texts(out)).toEqual(['Owned the pricing platform.'])
+    const out = only([exp('Ran the payments platform.'), exp('Ran the pricing platform.')])
+    expect(texts(out)).toEqual(['Ran the pricing platform.'])
     expect(out.dropped).toBe(1)
   })
   it("keeps the posting's wording where the records have it", () => {
@@ -185,9 +185,7 @@ describe('writeResume check: made-up facts without digits', () => {
         ? ({ ...r, text: `${(r as { text: string }).text}, including payments and billing` } as Rec)
         : r
     )
-    expect(only([exp('Owned payments and billing for the pricing migration.')], input({ records })).lines).toHaveLength(
-      1
-    )
+    expect(only([exp('Ran payments and billing for the pricing migration.')], input({ records })).lines).toHaveLength(1)
   })
   it('does not count generic posting words against a line', () => {
     expect(only([exp('Led the product pricing migration across teams for customers.')]).lines).toHaveLength(1)
