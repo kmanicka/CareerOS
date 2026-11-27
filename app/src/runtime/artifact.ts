@@ -3,7 +3,8 @@ import { AiError, type Runtime } from './types'
 
 type Claude = { use(name: string): Promise<any> }
 
-const code = (e: unknown): string | undefined => (e && typeof e === 'object' ? (e as { code?: string }).code : undefined)
+const code = (e: unknown): string | undefined =>
+  e && typeof e === 'object' ? (e as { code?: string }).code : undefined
 
 const SAFE = /^[A-Za-z0-9_\-:@+]$/
 const MAX_SEGMENT = 200
@@ -92,9 +93,16 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     if (!mcp) return Promise.resolve(false)
     if (typeof mcp.listTools !== 'function') return Promise.resolve(true)
     if (!reachable) {
-      const p: Promise<boolean> = Promise.resolve().then(() => mcp.listTools(SERVER)).then(() => true, () => false)
+      const p: Promise<boolean> = Promise.resolve()
+        .then(() => mcp.listTools(SERVER))
+        .then(
+          () => true,
+          () => false
+        )
       reachable = p
-      void p.then((ok) => { if (!ok && reachable === p) reachable = null })
+      void p.then((ok) => {
+        if (!ok && reachable === p) reachable = null
+      })
     }
     return reachable
   }
@@ -148,7 +156,9 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         return d.exists ? (d.data() as T) : null
       },
       async put<T>(col: string, id: string, doc: T) {
-        await collection(col).doc(docId(id)).set(JSON.parse(JSON.stringify(doc)))
+        await collection(col)
+          .doc(docId(id))
+          .set(JSON.parse(JSON.stringify(doc)))
       },
       async remove(col, id) {
         await collection(col).doc(docId(id)).delete()

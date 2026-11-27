@@ -12,9 +12,17 @@ const D = (s: string) => `${PROFILE_URL}details/${s}/`
 
 describe('parseLinkedInUrl', () => {
   it('accepts a profile link on linkedin.com or www.linkedin.com', () => {
-    expect(parseLinkedInUrl('https://www.linkedin.com/in/jordan-rivera-demo/')).toEqual({ vanity: 'jordan-rivera-demo', url: PROFILE_URL })
-    expect(parseLinkedInUrl('https://linkedin.com/in/jordan-rivera-demo')).toEqual({ vanity: 'jordan-rivera-demo', url: PROFILE_URL })
-    expect(parseLinkedInUrl(' https://www.linkedin.com/in/jordan-rivera-demo/details/skills/?x=1 ')?.vanity).toBe('jordan-rivera-demo')
+    expect(parseLinkedInUrl('https://www.linkedin.com/in/jordan-rivera-demo/')).toEqual({
+      vanity: 'jordan-rivera-demo',
+      url: PROFILE_URL
+    })
+    expect(parseLinkedInUrl('https://linkedin.com/in/jordan-rivera-demo')).toEqual({
+      vanity: 'jordan-rivera-demo',
+      url: PROFILE_URL
+    })
+    expect(parseLinkedInUrl(' https://www.linkedin.com/in/jordan-rivera-demo/details/skills/?x=1 ')?.vanity).toBe(
+      'jordan-rivera-demo'
+    )
   })
   it.each([
     'http://www.linkedin.com/in/jordan',
@@ -40,22 +48,39 @@ describe('importing a profile', () => {
     const { profile, warnings } = await readLinkedIn(rt, PROFILE_URL, { pause, onProgress: (t) => progress.push(t) })
     expect(rt.reads).toEqual([
       `text ${PROFILE_URL}`,
-      `tree ${D('experience')}`, `text ${D('experience')}`,
-      `tree ${D('education')}`, `text ${D('education')}`,
+      `tree ${D('experience')}`,
+      `text ${D('experience')}`,
+      `tree ${D('education')}`,
+      `text ${D('education')}`,
       `tree ${D('skills')}`,
       `tree ${D('certifications')}`
     ])
     expect(pause).toHaveBeenCalledTimes(rt.reads.length - 1)
     expect(progress).toEqual([
-      'Reading your LinkedIn profile…', 'Reading experience…', 'Reading education…', 'Reading skills…', 'Reading licenses and certifications…'
+      'Reading your LinkedIn profile…',
+      'Reading experience…',
+      'Reading education…',
+      'Reading skills…',
+      'Reading licenses and certifications…'
     ])
     expect(warnings).toEqual([])
-    expect(profile.intro).toMatchObject({ firstName: 'Jordan', lastName: 'Rivera', location: 'Austin, Texas, United States' })
+    expect(profile.intro).toMatchObject({
+      firstName: 'Jordan',
+      lastName: 'Rivera',
+      location: 'Austin, Texas, United States'
+    })
     expect(profile.about).toContain('eight years in B2B software')
-    expect(profile.experience.map((e) => e.title)).toEqual(['Senior Product Manager, Monetization', 'Product Manager, Growth', 'Business Analyst'])
+    expect(profile.experience.map((e) => e.title)).toEqual([
+      'Senior Product Manager, Monetization',
+      'Product Manager, Growth',
+      'Business Analyst'
+    ])
     expect(profile.education).toHaveLength(2)
     expect(profile.skills.map((s) => s.name)).toEqual(['Product strategy', 'Pricing and packaging', 'SQL'])
-    expect(profile.certifications.map((c) => c.name)).toEqual(['Certified Product Owner', 'Pricing Strategy Foundations'])
+    expect(profile.certifications.map((c) => c.name)).toEqual([
+      'Certified Product Owner',
+      'Pricing Strategy Foundations'
+    ])
   })
 
   it('returns a linkedin source whose text is the profile, with records that are all quoted from it', async () => {
@@ -67,7 +92,19 @@ describe('importing a profile', () => {
     expect(src.text).toContain('Senior Product Manager, Monetization at Northwind Labs')
     const { profile } = await readLinkedIn(rt, PROFILE_URL, { pause: none })
     const drafts = linkedInDrafts(profile)
-    expect(drafts.map((d) => d.kind)).toEqual(['person', 'position', 'position', 'position', 'education', 'education', 'credential', 'credential', 'skill', 'skill', 'skill'])
+    expect(drafts.map((d) => d.kind)).toEqual([
+      'person',
+      'position',
+      'position',
+      'position',
+      'education',
+      'education',
+      'credential',
+      'credential',
+      'skill',
+      'skill',
+      'skill'
+    ])
     for (const d of drafts) expect(quoteInSource(d.prov.quote, src.text), d.prov.quote).toBe(true)
   })
 
@@ -100,12 +137,20 @@ describe('importing a profile', () => {
   })
 
   it('stops when a detail page turns into a sign-in page', async () => {
-    const rt = linkedInRuntime({ trees: { [D('experience')]: 'region "Primary content" [ref_1]' }, pages: { [D('experience')]: pages.signin } })
+    const rt = linkedInRuntime({
+      trees: { [D('experience')]: 'region "Primary content" [ref_1]' },
+      pages: { [D('experience')]: pages.signin }
+    })
     await expect(readLinkedIn(rt, PROFILE_URL, { pause: none })).rejects.toBeInstanceOf(SignInError)
   })
 
   it('says a page that is not a profile could not be opened', async () => {
-    const rt = linkedInRuntime({ pages: { [PROFILE_URL]: 'Title: Page not found | LinkedIn\nURL: https://www.linkedin.com/in/x/\n---\nThis page doesn’t exist' } })
+    const rt = linkedInRuntime({
+      pages: {
+        [PROFILE_URL]:
+          'Title: Page not found | LinkedIn\nURL: https://www.linkedin.com/in/x/\n---\nThis page doesn’t exist'
+      }
+    })
     await expect(readLinkedIn(rt, PROFILE_URL, { pause: none })).rejects.toThrow(/Couldn't open that LinkedIn profile/)
   })
 
@@ -126,7 +171,10 @@ describe('importing a profile', () => {
   it('treats a section LinkedIn says is empty as empty, not as a failure', async () => {
     const nothing = (s: string) => `Title: x | LinkedIn\nURL: ${D(s)}\n---\nNothing to see for now`
     const rt = linkedInRuntime({
-      trees: { [D('certifications')]: 'region "Primary content" [ref_1]\n button "Navigate back to profile main screen" [ref_2]\n generic "Licenses & certifications" [ref_3]\n link "Add a certification" [ref_4] href="https://www.linkedin.com/in/jordan-rivera-demo/details/certifications/edit/forms/new/"' },
+      trees: {
+        [D('certifications')]:
+          'region "Primary content" [ref_1]\n button "Navigate back to profile main screen" [ref_2]\n generic "Licenses & certifications" [ref_3]\n link "Add a certification" [ref_4] href="https://www.linkedin.com/in/jordan-rivera-demo/details/certifications/edit/forms/new/"'
+      },
       pages: { [D('certifications')]: nothing('certifications') }
     })
     const { profile, warnings } = await readLinkedIn(rt, PROFILE_URL, { pause: none })
@@ -139,7 +187,9 @@ describe('importing a profile', () => {
     const ctl = new AbortController()
     const err = await readLinkedIn(rt, PROFILE_URL, {
       signal: ctl.signal,
-      pause: async () => { ctl.abort() },
+      pause: async () => {
+        ctl.abort()
+      },
       onProgress: () => {}
     }).catch((e) => e)
     expect(err).toBeInstanceOf(Stopped)
@@ -181,7 +231,12 @@ describe('the reader only reads', () => {
     })
 
   // The words are built from pieces so that this file does not itself contain them.
-  const WORDS = [['comp', 'uter'], ['form', '_input'], ['osas', 'cript'], ['call', 'Tool']].map((w) => w.join(''))
+  const WORDS = [
+    ['comp', 'uter'],
+    ['form', '_input'],
+    ['osas', 'cript'],
+    ['call', 'Tool']
+  ].map((w) => w.join(''))
 
   it('nothing under features/linkedin names a click, form or script tool', () => {
     const list = files(here)
@@ -196,6 +251,8 @@ describe('the reader only reads', () => {
 
   it('the capabilities file still lists only navigate, get_page_text and read_page', () => {
     const caps = JSON.parse(readFileSync(join(__dirname, '../../runtime/capabilities.json'), 'utf8'))
-    expect(caps.mcp.servers).toEqual([{ server: 'host:claude_browser', tools: ['navigate', 'get_page_text', 'read_page'] }])
+    expect(caps.mcp.servers).toEqual([
+      { server: 'host:claude_browser', tools: ['navigate', 'get_page_text', 'read_page'] }
+    ])
   })
 })

@@ -5,19 +5,48 @@ import { newId, type FitRead, type Rec, type Source, type Target, type ResumeDoc
 
 const T = '2026-01-01T00:00:00.000Z'
 const mk = () => createRepo(localRuntime().store)
-const src = (id: string): Source => ({ id, kind: 'typed', name: 'Notes', text: 'Jordan Rivera led Acme billing.', addedAt: T })
+const src = (id: string): Source => ({
+  id,
+  kind: 'typed',
+  name: 'Notes',
+  text: 'Jordan Rivera led Acme billing.',
+  addedAt: T
+})
 const skill = (id: string, sourceId: string): Rec => ({
-  id, kind: 'skill', name: 'SQL', updatedAt: T, prov: { sourceId, quote: 'SQL', review: 'unreviewed' }
+  id,
+  kind: 'skill',
+  name: 'SQL',
+  updatedAt: T,
+  prov: { sourceId, quote: 'SQL', review: 'unreviewed' }
 })
 const target = (id: string): Target => ({
-  id, sourceId: 's1', company: 'Globex', role: 'Analyst', requirements: [{ id: 'r1', text: 'SQL', tier: 'core', quote: 'SQL' }],
-  knockouts: [], tier: 2, tierSetBy: 'app', reason: 'fits', nextStep: 'apply', status: 'To apply', addedAt: T
+  id,
+  sourceId: 's1',
+  company: 'Globex',
+  role: 'Analyst',
+  requirements: [{ id: 'r1', text: 'SQL', tier: 'core', quote: 'SQL' }],
+  knockouts: [],
+  tier: 2,
+  tierSetBy: 'app',
+  reason: 'fits',
+  nextStep: 'apply',
+  status: 'To apply',
+  addedAt: T
 })
 const fit = (id: string, targetId: string, createdAt: string): FitRead => ({
-  id, targetId, items: [{ requirementId: 'r1', result: 'met', recordIds: ['k1'], note: 'n' }], gaps: [], verdict: 'apply', reason: 'ok', createdAt
+  id,
+  targetId,
+  items: [{ requirementId: 'r1', result: 'met', recordIds: ['k1'], note: 'n' }],
+  gaps: [],
+  verdict: 'apply',
+  reason: 'ok',
+  createdAt
 })
 const resume = (id: string): ResumeDoc => ({
-  id, targetId: 't1', createdAt: T, lines: [{ id: 'l1', section: 'skills', text: 'SQL', restsOn: ['k1'], needsConfirm: false }]
+  id,
+  targetId: 't1',
+  createdAt: T,
+  lines: [{ id: 'l1', section: 'skills', text: 'SQL', restsOn: ['k1'], needsConfirm: false }]
 })
 
 describe('repo collections', () => {
@@ -31,7 +60,12 @@ describe('repo collections', () => {
       [repo.resumes, resume('u1'), resume('u2')]
     ] as const
     for (const [col, a, b] of cases) {
-      const c = col as { all(): Promise<unknown[]>; get(id: string): Promise<unknown>; put(d: never): Promise<void>; remove(id: string): Promise<void> }
+      const c = col as {
+        all(): Promise<unknown[]>
+        get(id: string): Promise<unknown>
+        put(d: never): Promise<void>
+        remove(id: string): Promise<void>
+      }
       await c.put(a as never)
       await c.put(b as never)
       expect(await c.get(a.id)).toEqual(a)
@@ -121,7 +155,8 @@ describe('repo operations', () => {
     await repo.wipe()
     expect(await repo.meta.get('linkedin')).toBeNull()
     expect(await repo.meta.get('linkedinEdits')).toBeNull()
-    for (const c of [repo.sources, repo.records, repo.targets, repo.fitReads, repo.resumes]) expect(await c.all()).toEqual([])
+    for (const c of [repo.sources, repo.records, repo.targets, repo.fitReads, repo.resumes])
+      expect(await c.all()).toEqual([])
     expect(await repo.direction()).toBeNull()
   })
 

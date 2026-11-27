@@ -18,13 +18,23 @@ export const pages = {
 }
 
 /** A local runtime that serves Jordan's profile, and logs every page read in order. */
-export function linkedInRuntime(over: { pages?: Record<string, string>; trees?: Record<string, string> } = {}): LocalRuntime & { reads: string[] } {
+export function linkedInRuntime(
+  over: { pages?: Record<string, string>; trees?: Record<string, string> } = {}
+): LocalRuntime & { reads: string[] } {
   const d = (s: string) => `${PROFILE_URL}details/${s}/`
   const rt = localRuntime({
-    pages: { [PROFILE_URL]: pages.profile, [d('experience')]: pages.experience.text, [d('education')]: pages.education.text, ...over.pages },
+    pages: {
+      [PROFILE_URL]: pages.profile,
+      [d('experience')]: pages.experience.text,
+      [d('education')]: pages.education.text,
+      ...over.pages
+    },
     trees: {
-      [d('experience')]: pages.experience.tree, [d('education')]: pages.education.tree,
-      [d('skills')]: pages.skills.tree, [d('certifications')]: pages.certifications.tree, ...over.trees
+      [d('experience')]: pages.experience.tree,
+      [d('education')]: pages.education.tree,
+      [d('skills')]: pages.skills.tree,
+      [d('certifications')]: pages.certifications.tree,
+      ...over.trees
     }
   })
   const reads: string[] = []

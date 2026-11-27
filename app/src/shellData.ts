@@ -51,11 +51,19 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
   }, [repo])
 
   // Once it is known that there is data, a new address changes nothing here: only a write can.
-  useEffect(() => { if (known.current !== false) void load() }, [hash, load])
+  useEffect(() => {
+    if (known.current !== false) void load()
+  }, [hash, load])
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
-    const off = onWrite(() => { clearTimeout(timer); timer = setTimeout(() => void load(), WAIT) })
-    return () => { off(); clearTimeout(timer) }
+    const off = onWrite(() => {
+      clearTimeout(timer)
+      timer = setTimeout(() => void load(), WAIT)
+    })
+    return () => {
+      off()
+      clearTimeout(timer)
+    }
   }, [onWrite, load])
   return data
 }

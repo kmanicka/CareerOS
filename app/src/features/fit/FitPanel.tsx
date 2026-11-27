@@ -8,16 +8,27 @@ type Item = FitRead['items'][number]
 
 function Supports({ req, item, records }: { req: Requirement; item: Item; records: Rec[] }) {
   const [open, setOpen] = useState(false)
-  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r && r.prov.review !== 'rejected')
+  const mine = item.recordIds
+    .map((id) => records.find((r) => r.id === id))
+    .filter((r): r is Rec => !!r && r.prov.review !== 'rejected')
   if (mine.length === 0) return null
   return (
     <div className="stack-tight">
-      <Button variant="ghost" aria-expanded={open} aria-label={`What supports ${req.text}`} onClick={() => setOpen((o) => !o)}>
+      <Button
+        variant="ghost"
+        aria-expanded={open}
+        aria-label={`What supports ${req.text}`}
+        onClick={() => setOpen((o) => !o)}
+      >
         {open ? 'Hide what supports this' : 'What supports this'}
       </Button>
       {open && (
         <ul className="plain-list" aria-label={`Records behind ${req.text}`}>
-          {mine.map((r) => <li key={r.id}>{KIND_LABEL[r.kind]}: {labelOf(r)}</li>)}
+          {mine.map((r) => (
+            <li key={r.id}>
+              {KIND_LABEL[r.kind]}: {labelOf(r)}
+            </li>
+          ))}
         </ul>
       )}
     </div>
@@ -37,11 +48,17 @@ function Line({ req, item, records }: { req: Requirement; item: Item | undefined
   )
 }
 
-const dateOf = (iso: string) => new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+const dateOf = (iso: string) =>
+  new Date(iso).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 
 /** The latest fit read: the answer in words, the work to do, and what each requirement rests on. */
 export function FitPanel({
-  target, fit, records, changed, busy, onAgain
+  target,
+  fit,
+  records,
+  changed,
+  busy,
+  onAgain
 }: {
   target: Target
   fit: FitRead
@@ -65,9 +82,15 @@ export function FitPanel({
         {target.tierSetBy === 'person' && <p className="hint">Claude's read: {fit.reason}</p>}
         <div className="row-start">
           <span className="hint">Read on {dateOf(fit.createdAt)}</span>
-          <Button disabled={busy} onClick={onAgain}>Read again</Button>
+          <Button disabled={busy} onClick={onAgain}>
+            Read again
+          </Button>
         </div>
-        {busy && <span className="hint" role="status">Claude is reading. This can take a minute.</span>}
+        {busy && (
+          <span className="hint" role="status">
+            Claude is reading. This can take a minute.
+          </span>
+        )}
         {changed && <p className="hint">Your profile has changed since this read.</p>}
       </section>
 
@@ -92,15 +115,25 @@ export function FitPanel({
         <section key={g.tier} aria-label={g.heading} className="stack-tight">
           <h2>{g.heading}</h2>
           <ul className="plain-list fit-list">
-            {g.reqs.map((r) => <Line key={r.id} req={r} item={item(r.id)} records={records} />)}
+            {g.reqs.map((r) => (
+              <Line key={r.id} req={r} item={item(r.id)} records={records} />
+            ))}
           </ul>
         </section>
       ))}
 
       {boilerplate.length > 0 && (
         <section aria-label="Standard wording" className="stack-tight">
-          <Button variant="ghost" aria-expanded={showStandard} onClick={() => setShowStandard((s) => !s)}>Standard wording</Button>
-          {showStandard && <ul className="plain-list">{boilerplate.map((r) => <li key={r.id}>{r.text}</li>)}</ul>}
+          <Button variant="ghost" aria-expanded={showStandard} onClick={() => setShowStandard((s) => !s)}>
+            Standard wording
+          </Button>
+          {showStandard && (
+            <ul className="plain-list">
+              {boilerplate.map((r) => (
+                <li key={r.id}>{r.text}</li>
+              ))}
+            </ul>
+          )}
         </section>
       )}
     </div>

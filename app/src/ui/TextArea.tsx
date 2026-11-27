@@ -3,7 +3,17 @@ import { Counter, LabelRow, fieldClass } from './Field'
 import type { ReactNode } from 'react'
 
 export function TextArea({
-  label, value, onChange, modified, onRevert, placeholder, className, hint, max, prose, minRows = 3
+  label,
+  value,
+  onChange,
+  modified,
+  onRevert,
+  placeholder,
+  className,
+  hint,
+  max,
+  prose,
+  minRows = 3
 }: {
   label: string
   value: string
@@ -27,7 +37,13 @@ export function TextArea({
   }, [value])
   return (
     <div className={fieldClass(modified, className)}>
-      <LabelRow id={id} label={label} modified={modified} onRevert={onRevert} extra={max ? <Counter n={value.length} max={max} /> : null} />
+      <LabelRow
+        id={id}
+        label={label}
+        modified={modified}
+        onRevert={onRevert}
+        extra={max ? <Counter n={value.length} max={max} /> : null}
+      />
       <textarea
         id={id}
         ref={ref}
@@ -38,7 +54,11 @@ export function TextArea({
         onChange={(e) => onChange(e.target.value)}
         aria-describedby={hint ? `${id}-hint` : undefined}
       />
-      {hint && <div className="hint" id={`${id}-hint`}>{hint}</div>}
+      {hint && (
+        <div className="hint" id={`${id}-hint`}>
+          {hint}
+        </div>
+      )}
     </div>
   )
 }

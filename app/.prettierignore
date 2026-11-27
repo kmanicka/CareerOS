@@ -1,0 +1,6 @@
+out
+test-results
+node_modules
+**/*-snapshots
+package-lock.json
+*.css

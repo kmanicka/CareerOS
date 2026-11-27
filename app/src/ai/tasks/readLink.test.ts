@@ -10,7 +10,13 @@ import { addSourceAndRead } from './readResume'
 
 const page = readFileSync(join(__dirname, '../../../fixtures/pages/github-jordan.txt'), 'utf8')
 const source = (over: Partial<Source> = {}): Source => ({
-  id: 'src_1', kind: 'link', name: 'github.com', url: 'https://github.com/jordan-rivera-demo', text: page, addedAt: '2026-11-26T00:00:00.000Z', ...over
+  id: 'src_1',
+  kind: 'link',
+  name: 'github.com',
+  url: 'https://github.com/jordan-rivera-demo',
+  text: page,
+  addedAt: '2026-11-26T00:00:00.000Z',
+  ...over
 })
 const answer = (mutate?: (records: any[]) => any[]) => {
   const records = JSON.parse(JSON.stringify(fixture.records))
@@ -38,26 +44,57 @@ describe('readLink task', () => {
   })
 
   it('discards person, position and education drafts, and keeps the four kinds it allows', () => {
-    const out = readLink.check!(readLink.schema.parse(answer((r) => [...r, {
-      kind: 'education', school: 'Lakeshore University', prov: { quote: 'Lakeshore University' }
-    }])), { source: source() })
-    expect(out.records.map((r) => r.kind).sort()).toEqual(['achievement', 'credential', 'link', 'skill', 'skill', 'skill'])
+    const out = readLink.check!(
+      readLink.schema.parse(
+        answer((r) => [
+          ...r,
+          {
+            kind: 'education',
+            school: 'Lakeshore University',
+            prov: { quote: 'Lakeshore University' }
+          }
+        ])
+      ),
+      { source: source() }
+    )
+    expect(out.records.map((r) => r.kind).sort()).toEqual([
+      'achievement',
+      'credential',
+      'link',
+      'skill',
+      'skill',
+      'skill'
+    ])
   })
 
   it('discards a link whose url is not https', () => {
-    const parsed = readLink.schema.parse(answer(() => [
-      { kind: 'link', label: 'x', url: 'javascript:alert(1)', prov: { quote: 'javascript:alert(1)' } },
-      { kind: 'link', label: 'y', url: 'http://plain.example.test', prov: { quote: 'http://plain.example.test' } },
-      { kind: 'link', label: 'z', url: 'https://ok.example.test', prov: { quote: 'https://ok.example.test' } }
-    ]))
-    expect(readLink.check!(parsed, { source: source({ text: page + '\nhttps://ok.example.test' }) }).records.map((r) => (r as { url: string }).url)).toEqual(['https://ok.example.test'])
+    const parsed = readLink.schema.parse(
+      answer(() => [
+        { kind: 'link', label: 'x', url: 'javascript:alert(1)', prov: { quote: 'javascript:alert(1)' } },
+        { kind: 'link', label: 'y', url: 'http://plain.example.test', prov: { quote: 'http://plain.example.test' } },
+        { kind: 'link', label: 'z', url: 'https://ok.example.test', prov: { quote: 'https://ok.example.test' } }
+      ])
+    )
+    expect(
+      readLink.check!(parsed, { source: source({ text: page + '\nhttps://ok.example.test' }) }).records.map(
+        (r) => (r as { url: string }).url
+      )
+    ).toEqual(['https://ok.example.test'])
   })
 
   it('does not let an achievement point at a position that is gone', () => {
-    const parsed = readLink.schema.parse(answer(() => [
-      { kind: 'position', organization: 'A', title: 'B', prov: { quote: 'A B' } },
-      { kind: 'achievement', text: 'Notes and templates for running growth experiments.', numbers: [], positionRef: 0, prov: { quote: 'Notes and templates for running growth experiments.' } }
-    ]))
+    const parsed = readLink.schema.parse(
+      answer(() => [
+        { kind: 'position', organization: 'A', title: 'B', prov: { quote: 'A B' } },
+        {
+          kind: 'achievement',
+          text: 'Notes and templates for running growth experiments.',
+          numbers: [],
+          positionRef: 0,
+          prov: { quote: 'Notes and templates for running growth experiments.' }
+        }
+      ])
+    )
     const out = readLink.check!(parsed, { source: source() }).records
     expect(out).toHaveLength(1)
     expect(out[0]).not.toHaveProperty('positionRef')
@@ -67,15 +104,19 @@ describe('readLink task', () => {
 describe('a link record must belong to the page', () => {
   const page2 = 'Jordan Rivera builds small tools. GitHub. See also https://docs.example.test/guide for notes.'
   const run = (url: string, over: Partial<Source> = {}) => {
-    const parsed = readLink.schema.parse({ records: [{ kind: 'link', label: 'GitHub', url, prov: { quote: 'GitHub' } }] })
-    return readLink.check!(parsed, { source: source({ url: 'https://github.example.test/jordan', text: page2, ...over }) }).records
+    const parsed = readLink.schema.parse({
+      records: [{ kind: 'link', label: 'GitHub', url, prov: { quote: 'GitHub' } }]
+    })
+    return readLink.check!(parsed, {
+      source: source({ url: 'https://github.example.test/jordan', text: page2, ...over })
+    }).records
   }
   it('drops an off-site url whose words are not on the page', () => {
     expect(run('https://evil.example')).toEqual([])
     expect(run('https://github.example.test.evil.example/x')).toEqual([])
     expect(run('not a url')).toEqual([])
   })
-  it('drops a url on the same host as the page that is not written on it (it may be someone else\'s)', () => {
+  it("drops a url on the same host as the page that is not written on it (it may be someone else's)", () => {
     expect(run('https://github.example.test/jordan/roadmap-tool')).toEqual([])
     expect(run('https://www.github.example.test/x')).toEqual([])
   })
@@ -92,14 +133,20 @@ describe('a link record must belong to the page', () => {
     expect(run('https://a.example/a', { text: 'Visit https://a.example/abc today' })).toEqual([])
   })
   it('matches a url at the end of a sentence', () => {
-    expect(run('https://portfolio.example.test/jordan', { text: 'See https://portfolio.example.test/jordan.' })).toHaveLength(1)
-    expect(run('https://portfolio.example.test/jordan', { text: 'Read (https://portfolio.example.test/jordan), then ask!' })).toHaveLength(1)
+    expect(
+      run('https://portfolio.example.test/jordan', { text: 'See https://portfolio.example.test/jordan.' })
+    ).toHaveLength(1)
+    expect(
+      run('https://portfolio.example.test/jordan', { text: 'Read (https://portfolio.example.test/jordan), then ask!' })
+    ).toHaveLength(1)
   })
   it('has no host rule for pasted text, which has no page url', () => {
     expect(run('https://github.example.test/jordan', { url: undefined })).toEqual([])
   })
-  it('saves the page\'s own link as unreviewed', async () => {
-    const { rt, repo } = setup({ records: [{ kind: 'link', label: 'GitHub', url: 'https://github.example.test/jordan', prov: { quote: 'GitHub' } }] })
+  it("saves the page's own link as unreviewed", async () => {
+    const { rt, repo } = setup({
+      records: [{ kind: 'link', label: 'GitHub', url: 'https://github.example.test/jordan', prov: { quote: 'GitHub' } }]
+    })
     await addSourceAndRead(repo, rt, source({ url: 'https://github.example.test/jordan', text: page2 }), readLink)
     expect(await repo.records.all()).toMatchObject([{ kind: 'link', prov: { review: 'unreviewed' } }])
   })
@@ -127,7 +174,12 @@ describe('reading a page', () => {
   })
 
   it('keeps a record whose quote is on the page as unreviewed and visible, never confirmed', async () => {
-    const { rt, repo } = setup(answer((r) => [...r.filter((x) => x.name !== 'Kubernetes'), { kind: 'skill', name: 'Kubernetes', prov: { quote: 'Kubernetes expert' } }]))
+    const { rt, repo } = setup(
+      answer((r) => [
+        ...r.filter((x) => x.name !== 'Kubernetes'),
+        { kind: 'skill', name: 'Kubernetes', prov: { quote: 'Kubernetes expert' } }
+      ])
+    )
     const res = await addSourceAndRead(repo, rt, source(), readLink)
     expect(res.added).toBe(6)
     const k = (await repo.records.all()).find((r) => r.kind === 'skill' && r.name === 'Kubernetes')!
@@ -136,9 +188,16 @@ describe('reading a page', () => {
   })
 
   it('leaves out a date whose year is not in the quote', async () => {
-    const { rt, repo } = setup(answer(() => [{
-      kind: 'credential', name: 'Pricing Strategy Foundations', issued: '2019', prov: { quote: 'Certificate: Pricing Strategy Foundations, Fabrikam Learning, 2023' }
-    }]))
+    const { rt, repo } = setup(
+      answer(() => [
+        {
+          kind: 'credential',
+          name: 'Pricing Strategy Foundations',
+          issued: '2019',
+          prov: { quote: 'Certificate: Pricing Strategy Foundations, Fabrikam Learning, 2023' }
+        }
+      ])
+    )
     await addSourceAndRead(repo, rt, source(), readLink)
     expect(await repo.records.all()).toMatchObject([{ kind: 'credential', name: 'Pricing Strategy Foundations' }])
     expect((await repo.records.all())[0]).not.toHaveProperty('issued')

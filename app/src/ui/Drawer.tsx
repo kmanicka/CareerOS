@@ -1,9 +1,20 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
-export function Drawer({ title, onClose, footer, children }: { title: string; onClose: () => void; footer?: ReactNode; children?: ReactNode }) {
+export function Drawer({
+  title,
+  onClose,
+  footer,
+  children
+}: {
+  title: string
+  onClose: () => void
+  footer?: ReactNode
+  children?: ReactNode
+}) {
   const titleId = useId()
   const ref = useRef<HTMLElement>(null)
   const closeRef = useRef(onClose)

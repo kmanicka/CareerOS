@@ -11,19 +11,31 @@ import { NO_PROFILE, TargetScreen } from '../fit'
 import { FIT, RESUME_RECORDS, TARGET } from './resumeFixtures'
 import { buildResume } from './index'
 
-afterEach(() => { cleanup(); location.hash = '' })
+afterEach(() => {
+  cleanup()
+  location.hash = ''
+})
 
 const fresh = () => JSON.parse(JSON.stringify(answer)) as WriteAnswer
 type Line = WriteAnswer['lines'][number]
 const SAVE_FAILED = "That didn't save. Check your connection and try again."
 
-interface Opts { ai?: unknown; records?: Rec[]; fit?: boolean }
+interface Opts {
+  ai?: unknown
+  records?: Rec[]
+  fit?: boolean
+}
 async function setup(o: Opts = {}) {
   const prompts: string[] = []
   const reply = 'ai' in o ? o.ai : fresh()
   const rt = localRuntime({
     ai: {
-      writeResume: ((p: string) => { prompts.push(p); const r = typeof reply === 'function' ? (reply as (p: string) => unknown)(p) : reply; if (r instanceof AiError) throw r; return r }) as never
+      writeResume: ((p: string) => {
+        prompts.push(p)
+        const r = typeof reply === 'function' ? (reply as (p: string) => unknown)(p) : reply
+        if (r instanceof AiError) throw r
+        return r
+      }) as never
     }
   })
   const repo = createRepo(rt.store)
@@ -51,7 +63,15 @@ describe('buildResume', () => {
     expect(dropped).toBe(0)
     expect(prompts).toHaveLength(1)
     expect(doc.targetId).toBe(TARGET.id)
-    expect(doc.lines.map((l) => l.section)).toEqual(['summary', 'experience', 'experience', 'experience', 'skills', 'skills', 'skills'])
+    expect(doc.lines.map((l) => l.section)).toEqual([
+      'summary',
+      'experience',
+      'experience',
+      'experience',
+      'skills',
+      'skills',
+      'skills'
+    ])
     expect(new Set(doc.lines.map((l) => l.id)).size).toBe(doc.lines.length)
     expect(await repo.resumes.get(doc.id)).toEqual(doc)
   })
@@ -81,7 +101,10 @@ describe('buildResume', () => {
   it('checks again against what is stored after Claude answers', async () => {
     const { repo, rt } = await setup({
       // The person rejects a record while Claude is working.
-      ai: async () => { await repo.setReview('rec_ach_conv', 'rejected'); return fresh() }
+      ai: async () => {
+        await repo.setReview('rec_ach_conv', 'rejected')
+        return fresh()
+      }
     })
     const { doc, dropped } = await buildResume(repo, rt, TARGET.id)
     expect(doc.lines.some((l) => l.text.startsWith('Raised trial-to-active'))).toBe(false)
@@ -109,7 +132,9 @@ describe('buildResume', () => {
     expect(await repo.resumes.all()).toEqual([])
   })
   it('defers to the fit message when no record is usable', async () => {
-    const { repo, rt } = await setup({ records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'rejected' as const } })) })
+    const { repo, rt } = await setup({
+      records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'rejected' as const } }))
+    })
     await expect(buildResume(repo, rt, TARGET.id)).rejects.toThrow(NO_PROFILE)
   })
   it('passes on a Claude error and saves nothing', async () => {
@@ -118,7 +143,12 @@ describe('buildResume', () => {
     expect(await repo.resumes.all()).toEqual([])
   })
   it('saves nothing when the job was removed meanwhile', async () => {
-    const { repo, rt } = await setup({ ai: () => { void repo.targets.remove(TARGET.id); return fresh() } })
+    const { repo, rt } = await setup({
+      ai: () => {
+        void repo.targets.remove(TARGET.id)
+        return fresh()
+      }
+    })
     await expect(buildResume(repo, rt, TARGET.id)).rejects.toThrow()
     expect(await repo.resumes.all()).toEqual([])
   })
@@ -182,7 +212,9 @@ describe('the resume panel', () => {
     mount()
     const button = await screen.findByRole('button', { name: 'Write resume' })
     const put = repo.resumes.put
-    repo.resumes.put = async () => { throw new Error('disk') }
+    repo.resumes.put = async () => {
+      throw new Error('disk')
+    }
     fireEvent.click(button)
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     repo.resumes.put = put
@@ -204,7 +236,9 @@ describe('the resume panel', () => {
       expect(within(basis).getByText(/Led the migration to usage-based pricing: added/)).toBeTruthy()
       expect(within(basis).getByText('Not confirmed yet')).toBeTruthy()
       fireEvent.click(within(basis).getByRole('button', { name: 'Confirm' }))
-      await waitFor(() => expect(lineItem(/Led the migration to usage-based pricing and added/).classList.contains('marked')).toBe(false))
+      await waitFor(() =>
+        expect(lineItem(/Led the migration to usage-based pricing and added/).classList.contains('marked')).toBe(false)
+      )
       expect(screen.getByText("7 lines rest on facts you haven't confirmed")).toBeTruthy()
       expect((await repo.records.get('rec_ach_pricing'))!.prov.review).toBe('confirmed')
     })
@@ -236,7 +270,7 @@ describe('the resume panel', () => {
       const doc = await latest(repo)
       const line = doc.lines.find((l) => l.text === 'Raised trial-to-active conversion from 31% to 37%.')!
       expect(line).toMatchObject({ section: 'experience', positionId: 'rec_pos_growth', restsOn: ['rec_ach_conv'] })
-      expect((await repo.resumes.all())).toHaveLength(1) // in place, not a new version
+      expect(await repo.resumes.all()).toHaveLength(1) // in place, not a new version
     })
     it('refuses a title the profile lacks, naming it in lower case', async () => {
       const { mount, repo } = await setup()
@@ -244,7 +278,9 @@ describe('the resume panel', () => {
       await write()
       const row = lineItem(/Raised trial-to-active/)
       await edit(row, 'Raised trial-to-active conversion from 31% to 37% as director.')
-      expect(await within(row).findByText('"director" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+      expect(
+        await within(row).findByText('"director" isn\'t in your profile. Add it there first, or change the line.')
+      ).toBeTruthy()
       expect((await latest(repo)).lines.some((l) => /director/.test(l.text))).toBe(false)
     })
     it('does not save a number the profile lacks, says so in words, and keeps the editor open', async () => {
@@ -253,7 +289,11 @@ describe('the resume panel', () => {
       await write()
       const row = lineItem(/Raised trial-to-active/)
       await edit(row, 'Raised trial-to-active conversion from 31% to 60%.')
-      expect(await within(row).findByText("This number isn't in your profile. Add the achievement first, or change the number.")).toBeTruthy()
+      expect(
+        await within(row).findByText(
+          "This number isn't in your profile. Add the achievement first, or change the number."
+        )
+      ).toBeTruthy()
       expect(within(row).getByRole('textbox')).toBeTruthy()
       expect((await latest(repo)).lines.some((l) => l.text.includes('60%'))).toBe(false)
       fireEvent.click(within(row).getByRole('button', { name: 'Change it back' }))
@@ -279,7 +319,9 @@ describe('the resume panel', () => {
       await write()
       const row = lineItem(/Led the migration to usage-based pricing and added/)
       await edit(row, 'Led the migration to usage-based pricing at Stripe as Head of Payments.')
-      expect(await within(row).findByText('"Stripe" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+      expect(
+        await within(row).findByText('"Stripe" isn\'t in your profile. Add it there first, or change the line.')
+      ).toBeTruthy()
       expect((await latest(repo)).lines.some((l) => l.text.includes('Stripe'))).toBe(false)
     })
     it('does not save a spelled-out number the profile lacks', async () => {
@@ -288,9 +330,11 @@ describe('the resume panel', () => {
       await write()
       const row = lineItem(/Raised trial-to-active/)
       await edit(row, 'Raised trial-to-active conversion and doubled it.')
-      expect(await within(row).findByText('"doubled" isn\'t in your profile. Add it there first, or change the line.')).toBeTruthy()
+      expect(
+        await within(row).findByText('"doubled" isn\'t in your profile. Add it there first, or change the line.')
+      ).toBeTruthy()
     })
-    it('judges words the person types only by the name and number rules, not the posting\'s wording', async () => {
+    it("judges words the person types only by the name and number rules, not the posting's wording", async () => {
       const { mount, repo } = await setup()
       mount()
       await write()
@@ -313,7 +357,9 @@ describe('the resume panel', () => {
       const row = lineItem(/Led the migration to usage-based pricing and added/)
       await edit(row, 'Led the migration to usage-based pricing and added $2.4M ARR.')
       await screen.findByText('Led the migration to usage-based pricing and added $2.4M ARR.')
-      expect(lineItem('Led the migration to usage-based pricing and added $2.4M ARR.').classList.contains('marked')).toBe(true)
+      expect(
+        lineItem('Led the migration to usage-based pricing and added $2.4M ARR.').classList.contains('marked')
+      ).toBe(true)
     })
     it('offers no edit for headings, positions, skills, education or credentials', async () => {
       const { mount } = await setup()
@@ -339,20 +385,33 @@ describe('the resume panel', () => {
       const { mount, repo } = await setup()
       mount()
       await write()
-      expect((within(lineItem('SQL')).getByRole('button', { name: /^Move up:/ }) as HTMLButtonElement).disabled).toBe(true)
+      expect((within(lineItem('SQL')).getByRole('button', { name: /^Move up:/ }) as HTMLButtonElement).disabled).toBe(
+        true
+      )
       fireEvent.click(within(lineItem('SQL')).getByRole('button', { name: /^Move down:/ }))
       await waitFor(async () => {
         const skills = (await latest(repo)).lines.filter((l) => l.section === 'skills').map((l) => l.text)
         expect(skills).toEqual(['Pricing and packaging', 'SQL', 'Stakeholder management'])
       })
-      const items = within(screen.getByRole('region', { name: 'Skills' })).getAllByRole('listitem').map((li) => li.textContent)
+      const items = within(screen.getByRole('region', { name: 'Skills' }))
+        .getAllByRole('listitem')
+        .map((li) => li.textContent)
       expect(items[0]).toContain('Pricing and packaging')
       fireEvent.click(within(lineItem('SQL')).getByRole('button', { name: /^Move down:/ }))
-      await waitFor(() => expect((within(lineItem('SQL')).getByRole('button', { name: /^Move down:/ }) as HTMLButtonElement).disabled).toBe(true))
+      await waitFor(() =>
+        expect(
+          (within(lineItem('SQL')).getByRole('button', { name: /^Move down:/ }) as HTMLButtonElement).disabled
+        ).toBe(true)
+      )
     })
     it('keeps a moved line inside its position', async () => {
       const a = fresh()
-      a.lines.splice(2, 0, { section: 'experience', positionId: 'rec_pos_senior', text: 'Owned pricing and packaging for two plans.', restsOn: ['rec_ach_pricing'] })
+      a.lines.splice(2, 0, {
+        section: 'experience',
+        positionId: 'rec_pos_senior',
+        text: 'Owned pricing and packaging for two plans.',
+        restsOn: ['rec_ach_pricing']
+      })
       const { mount, repo } = await setup({ ai: a })
       mount()
       await write()
@@ -386,7 +445,7 @@ describe('the resume panel', () => {
       await write()
       fireEvent.click(screen.getByRole('button', { name: 'Write it again' }))
       const compare = await screen.findByRole('button', { name: 'Compare with the previous version' })
-      expect((await repo.resumes.all())).toHaveLength(2)
+      expect(await repo.resumes.all()).toHaveLength(2)
       fireEvent.click(compare)
       const red = await waitFor(() => {
         const el = document.querySelector('.redline') as HTMLElement
@@ -408,7 +467,14 @@ describe('the resume panel', () => {
       cleanup()
       const mba = (await repo.records.get('rec_edu_mba'))!
       await repo.records.put({ ...mba, degree: 'MS', school: 'Harbor College' } as Rec)
-      await repo.records.put({ id: 'rec_cred_new', kind: 'credential', name: 'Pricing Certificate', issued: '2026', prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 'x' })
+      await repo.records.put({
+        id: 'rec_cred_new',
+        kind: 'credential',
+        name: 'Pricing Certificate',
+        issued: '2026',
+        prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
+        updatedAt: 'x'
+      })
       mount()
       expect(await screen.findByText('MS, Harbor College, 2023')).toBeTruthy()
       expect(screen.getByText('Pricing Certificate, 2026')).toBeTruthy()
@@ -420,7 +486,11 @@ describe('the resume panel', () => {
       mount()
       await write()
       const row = lineItem(/Lakeshore University, 2023/)
-      expect(within(row).queryAllByRole('button').filter((b) => /Edit|Move|Remove/.test(b.textContent ?? ''))).toEqual([])
+      expect(
+        within(row)
+          .queryAllByRole('button')
+          .filter((b) => /Edit|Move|Remove/.test(b.textContent ?? ''))
+      ).toEqual([])
     })
   })
 
@@ -463,10 +533,17 @@ describe('the resume panel', () => {
       expect(within(dlg).getByRole('button', { name: 'Download PDF' })).toBeTruthy()
     })
     it('marks the headings of unreviewed positions and an unreviewed header on screen', async () => {
-      const { mount } = await setup({ records: RESUME_RECORDS.map((r) => (r.kind === 'person' ? { ...r, prov: { ...r.prov, review: 'unreviewed' as const } } : r)) })
+      const { mount } = await setup({
+        records: RESUME_RECORDS.map((r) =>
+          r.kind === 'person' ? { ...r, prov: { ...r.prov, review: 'unreviewed' as const } } : r
+        )
+      })
       mount()
       await write()
-      const senior = screen.getByRole('heading', { level: 4, name: /Senior Product Manager, Monetization/ }).parentElement!
+      const senior = screen.getByRole('heading', {
+        level: 4,
+        name: /Senior Product Manager, Monetization/
+      }).parentElement!
       expect(within(senior).getByText('Confirm before sending')).toBeTruthy()
       const growth = screen.getByRole('heading', { level: 4, name: /Product Manager, Growth/ }).parentElement!
       expect(within(growth).queryByText('Confirm before sending')).toBeNull()
@@ -474,14 +551,21 @@ describe('the resume panel', () => {
       expect(within(await open()).getByText('9 lines need confirming before you send this')).toBeTruthy()
     })
     it('says nothing about confirming when nothing is left to confirm', async () => {
-      const { mount } = await setup({ records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' as const } })) })
+      const { mount } = await setup({
+        records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' as const } }))
+      })
       mount()
       await write()
       const dlg = await open()
       expect(within(dlg).queryByText(/need confirming/)).toBeNull()
     })
     it('says "1 line needs" for one', async () => {
-      const { mount } = await setup({ records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: r.id === 'rec_cred_cpo' ? 'unreviewed' as const : 'confirmed' as const } })) })
+      const { mount } = await setup({
+        records: RESUME_RECORDS.map((r) => ({
+          ...r,
+          prov: { ...r.prov, review: r.id === 'rec_cred_cpo' ? ('unreviewed' as const) : ('confirmed' as const) }
+        }))
+      })
       mount()
       await write()
       expect(within(await open()).getByText('1 line needs confirming before you send this')).toBeTruthy()
@@ -506,7 +590,9 @@ describe('the resume panel', () => {
       expect(rt.saved[0].filename).toBe('Jordan-Rivera-Acme-resume.pdf')
       const r = await extractText(new File([asBlob(rt.saved[0].data)], 'x.pdf'))
       if (!r.ok) throw new Error('unreadable')
-      expect(r.text.replace(/\s+/g, ' ')).toContain('Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.')
+      expect(r.text.replace(/\s+/g, ' ')).toContain(
+        'Shipped self-serve dashboards and cut analyst ticket volume by 40% within a quarter of launch.'
+      )
     })
     it('says so when the download does not start, and lets the person try again', async () => {
       const { mount, rt } = await setup()
@@ -527,7 +613,9 @@ describe('the resume panel', () => {
       await write()
       const dlg = await open()
       fireEvent.click(within(dlg).getByRole('button', { name: 'Download PDF' }))
-      expect(await within(dlg).findByText("PDF can't show some characters in your name. Download Word instead.")).toBeTruthy()
+      expect(
+        await within(dlg).findByText("PDF can't show some characters in your name. Download Word instead.")
+      ).toBeTruthy()
       expect(rt.saved).toHaveLength(0)
       fireEvent.click(within(dlg).getByRole('button', { name: 'Download Word' }))
       await waitFor(() => expect(rt.saved).toHaveLength(1))
@@ -537,10 +625,32 @@ describe('the resume panel', () => {
       const a = fresh()
       const records = [...RESUME_RECORDS]
       for (let p = 0; p < 8; p++) {
-        records.push({ id: `rec_pos_x${p}`, kind: 'position', organization: `Org ${p}`, title: `Role ${p}`, start: `${2000 + p}`, end: `${2001 + p}`, prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 'x' })
-        records.push({ id: `rec_ach_x${p}`, kind: 'achievement', positionId: `rec_pos_x${p}`, text: 'Owned the pricing plan', numbers: [], prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: 'x' })
+        records.push({
+          id: `rec_pos_x${p}`,
+          kind: 'position',
+          organization: `Org ${p}`,
+          title: `Role ${p}`,
+          start: `${2000 + p}`,
+          end: `${2001 + p}`,
+          prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
+          updatedAt: 'x'
+        })
+        records.push({
+          id: `rec_ach_x${p}`,
+          kind: 'achievement',
+          positionId: `rec_pos_x${p}`,
+          text: 'Owned the pricing plan',
+          numbers: [],
+          prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
+          updatedAt: 'x'
+        })
         for (let i = 0; i < 6; i++) {
-          a.lines.push({ section: 'experience', positionId: `rec_pos_x${p}`, text: `Owned the pricing plan, step ${String.fromCharCode(97 + i)}, covering the monetization plan for self-serve and sales-led customers across regions, with finance and sales in the loop each quarter, and a long explanation that keeps going so that the page fills up fast.`, restsOn: [`rec_ach_x${p}`] })
+          a.lines.push({
+            section: 'experience',
+            positionId: `rec_pos_x${p}`,
+            text: `Owned the pricing plan, step ${String.fromCharCode(97 + i)}, covering the monetization plan for self-serve and sales-led customers across regions, with finance and sales in the loop each quarter, and a long explanation that keeps going so that the page fills up fast.`,
+            restsOn: [`rec_ach_x${p}`]
+          })
         }
       }
       const { mount, rt } = await setup({ ai: a, records })
@@ -566,7 +676,9 @@ describe('the resume panel', () => {
       const { mount } = await setup()
       mount()
       await write()
-      const own = [...document.querySelectorAll('.resume .btn, .resume h2, .resume h3, .resume .hint')].map((e) => e.textContent).join(' ')
+      const own = [...document.querySelectorAll('.resume .btn, .resume h2, .resume h3, .resume .hint')]
+        .map((e) => e.textContent)
+        .join(' ')
       expect(own).not.toMatch(/%|score|\bAI\b/i)
     })
   })

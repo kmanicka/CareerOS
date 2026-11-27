@@ -16,15 +16,26 @@ import { localRuntime } from './runtime/local'
 // Every loader fails the way a blocked fetch would.
 vi.mock('./libs', async (orig) => {
   const real = await orig<typeof import('./libs')>()
-  const fail = (lib: string) => () => Promise.reject(new real.LibraryLoadError(lib, new TypeError('Failed to fetch dynamically imported module')))
-  return { ...real, loadPdfjs: fail('pdf.js'), loadMammoth: fail('mammoth'), loadDocx: fail('docx'), loadPdfLib: fail('pdf-lib') }
+  const fail = (lib: string) => () =>
+    Promise.reject(new real.LibraryLoadError(lib, new TypeError('Failed to fetch dynamically imported module')))
+  return {
+    ...real,
+    loadPdfjs: fail('pdf.js'),
+    loadMammoth: fail('mammoth'),
+    loadDocx: fail('docx'),
+    loadPdfLib: fail('pdf-lib')
+  }
 })
 
 afterEach(cleanup)
 
 const fixtures = join(__dirname, '../fixtures/jordan')
 const file = (name: string) => new File([readFileSync(join(fixtures, name))], name)
-const PAGE = { name: 'Jordan Rivera', contact: 'Austin, TX', sections: [{ title: 'Skills', style: 'inline' as const, groups: [{ lines: ['SQL'] }] }] }
+const PAGE = {
+  name: 'Jordan Rivera',
+  contact: 'Austin, TX',
+  sections: [{ title: 'Skills', style: 'inline' as const, groups: [{ lines: ['SQL'] }] }]
+}
 
 describe('when a library cannot be loaded', () => {
   it('extractText says the reader is missing, not that the file has no text', async () => {

@@ -53,12 +53,25 @@ export function inspectLine(line: LineShape, byId: Map<Id, Rec>): Inspected {
 }
 
 const BANNED = [
-  'results-driven', 'passionate', 'synergy', 'seasoned', 'visionary', 'guru', 'ninja', 'rockstar',
-  'proven track record', 'detail-oriented', 'team player', 'hard-working', 'go-getter'
+  'results-driven',
+  'passionate',
+  'synergy',
+  'seasoned',
+  'visionary',
+  'guru',
+  'ninja',
+  'rockstar',
+  'proven track record',
+  'detail-oriented',
+  'team player',
+  'hard-working',
+  'go-getter'
 ]
 // A hyphen may be a space, and the word must stand alone.
 const BANNED_RE = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:${BANNED.map((w) => w.replace(/[-\s]/g, '[-\\s]')).join('|')})(?![\\p{L}\\p{N}])`, 'iu')
+  `(?<![\\p{L}\\p{N}])(?:${BANNED.map((w) => w.replace(/[-\s]/g, '[-\\s]')).join('|')})(?![\\p{L}\\p{N}])`,
+  'iu'
+)
 
 /** True when the text carries a summary adjective that says nothing a record shows. */
 export function hasBannedWord(text: string): boolean {

@@ -6,13 +6,20 @@ const range = (a?: string, b?: string) => (a || b ? ` (${a ?? '?'}-${b ?? '?'})`
 export function summaryOf(r: Rec): string {
   const j = (xs: (string | undefined)[]) => xs.filter((x): x is string => !!x && x.trim() !== '').join(', ')
   switch (r.kind) {
-    case 'person': return j([r.name, r.headline, r.location])
-    case 'position': return `${j([r.organization, r.title, r.location])}${range(r.start, r.end)}`
-    case 'education': return j([r.school, r.degree, r.field])
-    case 'credential': return j([r.name, r.issuer])
-    case 'skill': return r.name
-    case 'link': return r.label
-    case 'achievement': return r.text
+    case 'person':
+      return j([r.name, r.headline, r.location])
+    case 'position':
+      return `${j([r.organization, r.title, r.location])}${range(r.start, r.end)}`
+    case 'education':
+      return j([r.school, r.degree, r.field])
+    case 'credential':
+      return j([r.name, r.issuer])
+    case 'skill':
+      return r.name
+    case 'link':
+      return r.label
+    case 'achievement':
+      return r.text
   }
 }
 

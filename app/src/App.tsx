@@ -14,7 +14,9 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
   const listeners = useRef(new Set<() => void>())
   const onWrite = useCallback((fn: () => void) => {
     listeners.current.add(fn)
-    return () => { listeners.current.delete(fn) }
+    return () => {
+      listeners.current.delete(fn)
+    }
   }, [])
 
   useEffect(() => {
@@ -30,7 +32,9 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
         if (alive) setState({ status: 'failed' })
       }
     })()
-    return () => { alive = false }
+    return () => {
+      alive = false
+    }
   }, [attempt]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const body = useMemo(() => {
@@ -40,12 +44,20 @@ export function App({ boot = getRuntime }: { boot?: () => Promise<Runtime> }) {
         <main className="page boot">
           <Empty
             title="CareerOS can't reach your saved data here. Open it in the Claude app and try again."
-            action={<Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>Try again</Button>}
+            action={
+              <Button variant="primary" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </Button>
+            }
           />
         </main>
       )
     }
-    return <main className="page boot"><p role="status">Opening CareerOS…</p></main>
+    return (
+      <main className="page boot">
+        <p role="status">Opening CareerOS…</p>
+      </main>
+    )
   }, [state, onWrite])
 
   return (

@@ -12,22 +12,44 @@ import posting from '../../../fixtures/ai/readPosting.acme.json'
 import { App } from '../../App'
 import { TargetsScreen } from '../targets'
 import { RECORDS, TARGET } from './fitFixtures'
-import { NO_PROFILE, NO_REQUIREMENTS, NOT_FOUND, TargetScreen, nextStepFor, profileChanged, readPastedPosting, runFit } from './index'
+import {
+  NO_PROFILE,
+  NO_REQUIREMENTS,
+  NOT_FOUND,
+  TargetScreen,
+  nextStepFor,
+  profileChanged,
+  readPastedPosting,
+  runFit
+} from './index'
 import { labelOf } from '../profile/recordFields'
 
-afterEach(() => { cleanup(); location.hash = '' })
+afterEach(() => {
+  cleanup()
+  location.hash = ''
+})
 
 const SAVE_FAILED = "That didn't save. Check your connection and try again."
 const ACME_TEXT = readFileSync(join(__dirname, '../../../fixtures/postings/acme-senior-pm.txt'), 'utf8')
 const fresh = () => JSON.parse(JSON.stringify(answer)) as FitAnswer
 
-interface Opts { ai?: unknown; target?: Partial<Target> | null; records?: boolean; direction?: Direction }
+interface Opts {
+  ai?: unknown
+  target?: Partial<Target> | null
+  records?: boolean
+  direction?: Direction
+}
 async function setup(o: Opts = {}) {
   const prompts: string[] = []
   const reply = 'ai' in o ? o.ai : fresh()
   const rt = localRuntime({
     ai: {
-      assessFit: ((p: string) => { prompts.push(p); const r = typeof reply === 'function' ? (reply as (p: string) => unknown)(p) : reply; if (r instanceof AiError) throw r; return r }) as never,
+      assessFit: ((p: string) => {
+        prompts.push(p)
+        const r = typeof reply === 'function' ? (reply as (p: string) => unknown)(p) : reply
+        if (r instanceof AiError) throw r
+        return r
+      }) as never,
       readPosting: JSON.parse(JSON.stringify(posting))
     }
   })
@@ -35,7 +57,13 @@ async function setup(o: Opts = {}) {
   if (o.target !== null) await repo.targets.put({ ...TARGET, ...o.target })
   if (o.records !== false) for (const r of RECORDS) await repo.records.put(r)
   if (o.direction) await repo.setDirection(o.direction)
-  await repo.sources.put({ id: 'src_acme', kind: 'posting', name: 'Acme · Senior Product Manager, Payments', text: 'old', addedAt: '2026-11-01T00:00:00.000Z' })
+  await repo.sources.put({
+    id: 'src_acme',
+    kind: 'posting',
+    name: 'Acme · Senior Product Manager, Payments',
+    text: 'old',
+    addedAt: '2026-11-01T00:00:00.000Z'
+  })
   const mount = (id = TARGET.id) => render(<TargetScreen repo={repo} rt={rt} targetId={id} />)
   return { rt, repo, prompts, mount }
 }
@@ -53,7 +81,9 @@ describe('reading the fit', () => {
     expect(screen.getByText(answer.reason)).toBeTruthy()
   })
   it.each([
-    ['apply', 'Apply'], ['apply-with-referral', 'Apply, with a referral'], ['skip', 'Skip this one']
+    ['apply', 'Apply'],
+    ['apply-with-referral', 'Apply, with a referral'],
+    ['skip', 'Skip this one']
   ] as const)('says %s as "%s"', async (verdict, words) => {
     const a = fresh()
     a.verdict = verdict
@@ -71,7 +101,9 @@ describe('reading the fit', () => {
     const core = within(screen.getByRole('region', { name: 'Core' }))
     expect(core.getByText('You have this')).toBeTruthy()
     expect(core.getByText('Transferable')).toBeTruthy()
-    expect(within(screen.getByRole('region', { name: 'Also listed' })).getByText('Comfort with SQL and dashboards')).toBeTruthy()
+    expect(
+      within(screen.getByRole('region', { name: 'Also listed' })).getByText('Comfort with SQL and dashboards')
+    ).toBeTruthy()
     // Standard wording is not counted or judged on screen until opened, and then it has no result.
     expect(screen.queryByText('Excellent communication skills')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Standard wording' }))
@@ -91,7 +123,12 @@ describe('reading the fit', () => {
 
   it('shows a "New to you" item as plainly as the rest, with no records to open', async () => {
     const a = fresh()
-    a.items[2] = { requirementId: 'req_payments', result: 'new', recordIds: [], note: 'Nothing in your profile shows payments software.' }
+    a.items[2] = {
+      requirementId: 'req_payments',
+      result: 'new',
+      recordIds: [],
+      note: 'Nothing in your profile shows payments software.'
+    }
     const { mount } = await setup({ ai: a })
     mount()
     await readFit()
@@ -103,19 +140,33 @@ describe('reading the fit', () => {
 
   it('lists at most three gaps under "Work on these", must-have and core first', async () => {
     const reqs: Requirement[] = [
-      { id: 'l1', text: 'Listed one', tier: 'listed', quote: 'q' }, { id: 'c1', text: 'Core one', tier: 'core', quote: 'q' },
-      { id: 'c2', text: 'Core two', tier: 'core', quote: 'q' }, { id: 'g1', text: 'Must one', tier: 'gate', quote: 'q' },
+      { id: 'l1', text: 'Listed one', tier: 'listed', quote: 'q' },
+      { id: 'c1', text: 'Core one', tier: 'core', quote: 'q' },
+      { id: 'c2', text: 'Core two', tier: 'core', quote: 'q' },
+      { id: 'g1', text: 'Must one', tier: 'gate', quote: 'q' },
       { id: 'c3', text: 'Core three', tier: 'core', quote: 'q' }
     ]
     const a: FitAnswer = {
-      items: reqs.map((r) => ({ requirementId: r.id, result: r.id === 'g1' ? 'partly' : 'new', recordIds: r.id === 'g1' ? ['rec_person'] : [], note: '' })),
-      gaps: ['l1', 'c1', 'c2', 'c3'], verdict: 'apply-with-referral', reason: 'Some of it fits.', nextStep: ''
+      items: reqs.map((r) => ({
+        requirementId: r.id,
+        result: r.id === 'g1' ? 'partly' : 'new',
+        recordIds: r.id === 'g1' ? ['rec_person'] : [],
+        note: ''
+      })),
+      gaps: ['l1', 'c1', 'c2', 'c3'],
+      verdict: 'apply-with-referral',
+      reason: 'Some of it fits.',
+      nextStep: ''
     }
     const { mount } = await setup({ ai: a, target: { requirements: reqs } })
     mount()
     await readFit()
     const gaps = within(screen.getByRole('region', { name: 'Work on these' }))
-    expect(gaps.getAllByRole('listitem').map((li) => li.textContent?.replace(/(Partly|New to you)$/, ''))).toEqual(['Must one ', 'Core one ', 'Core two '])
+    expect(gaps.getAllByRole('listitem').map((li) => li.textContent?.replace(/(Partly|New to you)$/, ''))).toEqual([
+      'Must one ',
+      'Core one ',
+      'Core two '
+    ])
   })
 
   it('shows no percentage, score or count out of a total anywhere', async () => {
@@ -137,13 +188,25 @@ describe('what it does to the job', () => {
     const { mount, repo } = await setup()
     mount()
     await readFit()
-    expect(await repo.targets.get('tgt_acme')).toMatchObject({ tier: 2, tierSetBy: 'app', reason: answer.reason, nextStep: 'Find someone at Acme who can refer you' })
+    expect(await repo.targets.get('tgt_acme')).toMatchObject({
+      tier: 2,
+      tierSetBy: 'app',
+      reason: answer.reason,
+      nextStep: 'Find someone at Acme who can refer you'
+    })
   })
   it('never overwrites a tier the person set, and offers only the reason', async () => {
-    const { mount, repo } = await setup({ target: { tier: 1, tierSetBy: 'person', reason: 'Mine', nextStep: 'Call Sam' } })
+    const { mount, repo } = await setup({
+      target: { tier: 1, tierSetBy: 'person', reason: 'Mine', nextStep: 'Call Sam' }
+    })
     mount()
     await readFit()
-    expect(await repo.targets.get('tgt_acme')).toMatchObject({ tier: 1, tierSetBy: 'person', reason: 'Mine', nextStep: 'Call Sam' })
+    expect(await repo.targets.get('tgt_acme')).toMatchObject({
+      tier: 1,
+      tierSetBy: 'person',
+      reason: 'Mine',
+      nextStep: 'Call Sam'
+    })
     expect(screen.getByText(`Claude's read: ${answer.reason}`)).toBeTruthy()
   })
   it('does not offer a suggestion line when the app set the tier', async () => {
@@ -153,7 +216,11 @@ describe('what it does to the job', () => {
     expect(screen.queryByText(/Claude's read:/)).toBeNull()
   })
   it('sets the tier for each verdict', async () => {
-    for (const [verdict, tier] of [['apply', 1], ['apply-with-referral', 2], ['skip', 4]] as const) {
+    for (const [verdict, tier] of [
+      ['apply', 1],
+      ['apply-with-referral', 2],
+      ['skip', 4]
+    ] as const) {
       const a = fresh()
       a.verdict = verdict
       const { repo, rt } = await setup({ ai: a })
@@ -162,8 +229,12 @@ describe('what it does to the job', () => {
     }
   })
   it('applies the next-step rules', () => {
-    expect(nextStepFor('apply-with-referral', 'Acme', 'Email the recruiter')).toBe('Find someone at Acme who can refer you')
-    expect(nextStepFor('apply-with-referral', 'Acme', 'Find someone at Acme in payments')).toBe('Find someone at Acme in payments')
+    expect(nextStepFor('apply-with-referral', 'Acme', 'Email the recruiter')).toBe(
+      'Find someone at Acme who can refer you'
+    )
+    expect(nextStepFor('apply-with-referral', 'Acme', 'Find someone at Acme in payments')).toBe(
+      'Find someone at Acme in payments'
+    )
     expect(nextStepFor('apply-with-referral', 'Acme', '')).toBe('Find someone at Acme who can refer you')
     expect(nextStepFor('skip', 'Acme', 'Apply anyway')).toBe('Nothing to do')
     expect(nextStepFor('apply', 'Acme', '')).toBe('Tailor your resume and apply')
@@ -188,7 +259,9 @@ describe('what Claude is sent', () => {
     expect(prompts[0]).toContain('rec_pos_senior')
   })
   it('sends what the person wants when they said', async () => {
-    const { mount, prompts } = await setup({ direction: { wants: 'Payments work', limits: 'No relocation', skipped: false } })
+    const { mount, prompts } = await setup({
+      direction: { wants: 'Payments work', limits: 'No relocation', skipped: false }
+    })
     mount()
     await readFit()
     expect(prompts[0]).toContain('Limits: No relocation')
@@ -233,16 +306,19 @@ describe('when it cannot be read', () => {
     expect(await screen.findByText(/at least 200 characters/)).toBeTruthy()
     expect((await repo.targets.get('tgt_acme'))!.requirements).toEqual([])
   })
-  it.each(['unavailable', 'declined', 'rate-limited', 'too-long', 'failed'] as const)('says so when Claude gives %s, and keeps the job as it was', async (code) => {
-    const { mount, repo } = await setup({ ai: new AiError(code) })
-    mount()
-    fireEvent.click(await screen.findByRole('button', { name: 'Read the fit' }))
-    expect(await screen.findByText(aiMessage(code))).toBeTruthy()
-    expect(await repo.fitReads.all()).toEqual([])
-    expect(await repo.targets.get('tgt_acme')).toMatchObject({ tier: 3, reason: '', nextStep: 'Read the fit' })
-    expect(screen.getByRole('link', { name: 'Back to jobs' })).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Read the fit' }) as HTMLButtonElement).disabled).toBe(false)
-  })
+  it.each(['unavailable', 'declined', 'rate-limited', 'too-long', 'failed'] as const)(
+    'says so when Claude gives %s, and keeps the job as it was',
+    async (code) => {
+      const { mount, repo } = await setup({ ai: new AiError(code) })
+      mount()
+      fireEvent.click(await screen.findByRole('button', { name: 'Read the fit' }))
+      expect(await screen.findByText(aiMessage(code))).toBeTruthy()
+      expect(await repo.fitReads.all()).toEqual([])
+      expect(await repo.targets.get('tgt_acme')).toMatchObject({ tier: 3, reason: '', nextStep: 'Read the fit' })
+      expect(screen.getByRole('link', { name: 'Back to jobs' })).toBeTruthy()
+      expect((screen.getByRole('button', { name: 'Read the fit' }) as HTMLButtonElement).disabled).toBe(false)
+    }
+  )
   it('says so when an answer does not fit the expected shape', async () => {
     const { mount } = await setup({ ai: { nonsense: true } })
     mount()
@@ -254,7 +330,9 @@ describe('when it cannot be read', () => {
     mount()
     await readFit()
     const put = rt.store.put
-    rt.store.put = async () => { throw new Error('offline') }
+    rt.store.put = async () => {
+      throw new Error('offline')
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Read again' }))
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
@@ -308,17 +386,32 @@ describe('re-reading', () => {
     mount()
     expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
     for (const b of screen.queryAllByRole('button', { name: /^What supports/ })) fireEvent.click(b)
-    expect(screen.queryAllByRole('list', { name: /^Records behind/ }).some((l) => l.textContent?.includes(labelOf(rec)))).toBe(false)
+    expect(
+      screen.queryAllByRole('list', { name: /^Records behind/ }).some((l) => l.textContent?.includes(labelOf(rec)))
+    ).toBe(false)
     cleanup()
     await repo.records.remove(cited)
     mount()
     expect(await screen.findByText('Your profile has changed since this read.')).toBeTruthy()
   })
   it('profileChanged is true for a cited record that is missing or rejected', () => {
-    const fit = { createdAt: '2027-01-01T00:00:00.000Z', items: [{ requirementId: 'r', result: 'met' as const, recordIds: ['rec_skill_sql'], note: '' }] }
+    const fit = {
+      createdAt: '2027-01-01T00:00:00.000Z',
+      items: [{ requirementId: 'r', result: 'met' as const, recordIds: ['rec_skill_sql'], note: '' }]
+    }
     expect(profileChanged(RECORDS, fit)).toBe(false)
-    expect(profileChanged(RECORDS.filter((r) => r.id !== 'rec_skill_sql'), fit)).toBe(true)
-    expect(profileChanged(RECORDS.map((r) => (r.id === 'rec_skill_sql' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r)), fit)).toBe(true)
+    expect(
+      profileChanged(
+        RECORDS.filter((r) => r.id !== 'rec_skill_sql'),
+        fit
+      )
+    ).toBe(true)
+    expect(
+      profileChanged(
+        RECORDS.map((r) => (r.id === 'rec_skill_sql' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r)),
+        fit
+      )
+    ).toBe(true)
   })
   it('shows the stored read when the screen is opened again', async () => {
     const { mount } = await setup()
@@ -336,13 +429,23 @@ describe('getting there', () => {
     const { repo, rt } = await setup()
     render(<TargetsScreen repo={repo} rt={rt} />)
     // The row's title is the link; its chevron opens the inline editor.
-    expect((await screen.findByRole('link', { name: 'Acme · Senior Product Manager, Payments' })).getAttribute('href')).toBe('#/targets/tgt_acme')
-    expect(screen.getByRole('button', { name: 'Edit Acme · Senior Product Manager, Payments' }).getAttribute('aria-expanded')).toBe('false')
+    expect(
+      (await screen.findByRole('link', { name: 'Acme · Senior Product Manager, Payments' })).getAttribute('href')
+    ).toBe('#/targets/tgt_acme')
+    expect(
+      screen.getByRole('button', { name: 'Edit Acme · Senior Product Manager, Payments' }).getAttribute('aria-expanded')
+    ).toBe('false')
   })
   it('opens at #/targets/<id> from the app, and its back link goes to the list', async () => {
     location.hash = '#/targets/tgt_unknown'
     const { repo, rt } = await setup()
-    await repo.sources.put({ id: 'src_any', kind: 'typed', name: 'Typed by you', text: 'x', addedAt: '2026-11-01T00:00:00.000Z' }) // not a first run
+    await repo.sources.put({
+      id: 'src_any',
+      kind: 'typed',
+      name: 'Typed by you',
+      text: 'x',
+      addedAt: '2026-11-01T00:00:00.000Z'
+    }) // not a first run
     render(<App boot={() => Promise.resolve(rt)} />)
     expect(await screen.findByText(NOT_FOUND)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Back to jobs' }).getAttribute('href')).toBe('#/targets')
@@ -354,7 +457,11 @@ describe('a change made while Claude is reading', () => {
   it('keeps what the person set meanwhile, and still saves the read', async () => {
     const h: { repo?: ReturnType<typeof createRepo> } = {}
     const { repo, rt } = await setup({
-      ai: async () => { h.repo = repo; await repo.targets.put({ ...TARGET, ...edit }); return fresh() }
+      ai: async () => {
+        h.repo = repo
+        await repo.targets.put({ ...TARGET, ...edit })
+        return fresh()
+      }
     })
     h.repo = repo
     await runFit(repo, rt, 'tgt_acme')
@@ -363,7 +470,12 @@ describe('a change made while Claude is reading', () => {
   })
   it('saves nothing and does not throw when the job is removed meanwhile', async () => {
     let repoRef: ReturnType<typeof createRepo>
-    const { repo, rt } = await setup({ ai: async () => { await repoRef.targets.remove('tgt_acme'); return fresh() } })
+    const { repo, rt } = await setup({
+      ai: async () => {
+        await repoRef.targets.remove('tgt_acme')
+        return fresh()
+      }
+    })
     repoRef = repo
     await expect(runFit(repo, rt, 'tgt_acme')).resolves.toBeUndefined()
     expect(await repo.fitReads.all()).toEqual([])
@@ -371,11 +483,24 @@ describe('a change made while Claude is reading', () => {
   })
   it('keeps a status edit made while pasted posting text is read', async () => {
     let repoRef: ReturnType<typeof createRepo>
-    const rt = localRuntime({ ai: { readPosting: (async () => { await repoRef.targets.put({ ...TARGET, requirements: [], status: 'Applied', contact: 'Sam' }); return JSON.parse(JSON.stringify(posting)) }) as never } })
+    const rt = localRuntime({
+      ai: {
+        readPosting: (async () => {
+          await repoRef.targets.put({ ...TARGET, requirements: [], status: 'Applied', contact: 'Sam' })
+          return JSON.parse(JSON.stringify(posting))
+        }) as never
+      }
+    })
     const repo = createRepo(rt.store)
     repoRef = repo
     await repo.targets.put({ ...TARGET, requirements: [] })
-    await repo.sources.put({ id: 'src_acme', kind: 'posting', name: 'x', text: 'old', addedAt: '2026-11-01T00:00:00.000Z' })
+    await repo.sources.put({
+      id: 'src_acme',
+      kind: 'posting',
+      name: 'x',
+      text: 'old',
+      addedAt: '2026-11-01T00:00:00.000Z'
+    })
     await readPastedPosting(repo, rt, 'tgt_acme', ACME_TEXT)
     const t = (await repo.targets.get('tgt_acme'))!
     expect(t).toMatchObject({ status: 'Applied', contact: 'Sam', company: 'Acme' })

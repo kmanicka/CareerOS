@@ -54,7 +54,8 @@ export function keepSourced<T extends { prov: { quote: string } }>(
 const WORD_UNIT: Record<string, string> = { million: 'm', billion: 'b', thousand: 'k', percent: '%' }
 
 // number, then an optional unit: % (spaces allowed), a spelled unit, or one letter k/m/b/x not starting a word
-const NUMBER = /(?<!\d)(\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|\.\d+)(?:\s*(%)|\s?(million|billion|thousand|percent)(?![a-z])|([xkmb])(?![a-z]))?/g
+const NUMBER =
+  /(?<!\d)(\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|\.\d+)(?:\s*(%)|\s?(million|billion|thousand|percent)(?![a-z])|([xkmb])(?![a-z]))?/g
 
 export function numbersIn(text: string): string[] {
   const s = plain(text).toLowerCase()
@@ -76,7 +77,8 @@ export function numbersIn(text: string): string[] {
 /** True when a text holds a decimal digit outside 0-9 (Arabic-Indic, Devanagari and the like): such a figure is never read, so it is never supported. */
 export const hasForeignDigit = (text: string): boolean => /[^\P{Nd}0-9]/u.test(plain(text))
 
-export type LineProblem = 'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records' | 'term-not-in-records'
+export type LineProblem =
+  'no-basis' | 'unknown-record' | 'rejected-record' | 'number-not-in-records' | 'term-not-in-records'
 
 // Only descriptive fields are evidence for figures; dates, phone, email and url never are.
 const EVIDENCE_FIELDS: Record<Rec['kind'], string[]> = {
@@ -119,9 +121,48 @@ export function wordsOf(text: string): string[] {
 }
 
 const NOT_TERMS = new Set([
-  'i', 'january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december',
-  'jan', 'feb', 'mar', 'apr', 'jun', 'jul', 'aug', 'sep', 'sept', 'oct', 'nov', 'dec',
-  'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'mon', 'tue', 'tues', 'wed', 'thu', 'thur', 'thurs', 'fri', 'sat', 'sun'
+  'i',
+  'january',
+  'february',
+  'march',
+  'april',
+  'may',
+  'june',
+  'july',
+  'august',
+  'september',
+  'october',
+  'november',
+  'december',
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'sept',
+  'oct',
+  'nov',
+  'dec',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+  'sunday',
+  'mon',
+  'tue',
+  'tues',
+  'wed',
+  'thu',
+  'thur',
+  'thurs',
+  'fri',
+  'sat',
+  'sun'
 ])
 
 /** True when a lower-case word is an ordinary word, or one with an -ed, -ing, -s or -es ending removed (trying a dropped "e", a doubled final consonant and "ies" for "y"). */
@@ -132,7 +173,10 @@ export function isCommon(low: string): boolean {
   if (NEVER_COMMON.has(low)) return false
   if (COMMON.has(low)) return true
   const tries = (stem: string) =>
-    stem.length >= 2 && (COMMON.has(stem) || COMMON.has(`${stem}e`) || (/(.)\1$/.test(stem) && COMMON.has(stem.slice(0, -1))) ||
+    stem.length >= 2 &&
+    (COMMON.has(stem) ||
+      COMMON.has(`${stem}e`) ||
+      (/(.)\1$/.test(stem) && COMMON.has(stem.slice(0, -1))) ||
       (stem.endsWith('i') && COMMON.has(`${stem.slice(0, -1)}y`)))
   for (const end of ['ed', 'ing', 'es', 's']) if (low.endsWith(end) && tries(low.slice(0, -end.length))) return true
   return false
@@ -170,12 +214,16 @@ export function properTerms(text: string): string[] {
     const dotted = t.includes('.') && t.split('.').some((part) => part.length >= 2)
     let proper = acronym || mixed || dotted
     if (!proper && /^\p{Lu}\p{Ll}/u.test(t)) proper = !starts || !isCommon(low)
-    if (proper) { seen.add(low); out.push(t) }
+    if (proper) {
+      seen.add(low)
+      out.push(t)
+    }
   }
   return out
 }
 
-const NUMBER_WORDS = /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold)(?![\p{L}\p{N}])/giu
+const NUMBER_WORDS =
+  /(?<![\p{L}\p{N}])(one(?!\s+of(?![\p{L}]))|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|dozen|half|halved|double|doubled|twice|triple|tripled|quadrupled|tenfold|\p{L}+fold)(?![\p{L}\p{N}])/giu
 
 /** Spelled-out numbers and multipliers in a text, lower case, in order. */
 export function numberWordsIn(text: string): string[] {
@@ -185,17 +233,32 @@ export function numberWordsIn(text: string): string[] {
 // Titles and seniority. Each is checked wherever it stands in a line, in any case, against the wording of the records the line rests on:
 // being an ordinary word, or a skill's name, never makes one safe. A plural counts as the same word; "managed" and "management" are not role words.
 // "co-founder", "co founder" and "cofounder" are one role; so are "vp" and "vice president" (and neither is "president").
-const ROLE_WORDS = new Set(['director', 'founder', 'cofounder', 'chief', 'president', 'principal', 'manager', 'executive', 'officer'])
-const roleForm = (w: string) => (w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w)
+const ROLE_WORDS = new Set([
+  'director',
+  'founder',
+  'cofounder',
+  'chief',
+  'president',
+  'principal',
+  'manager',
+  'executive',
+  'officer'
+])
+const roleForm = (w: string) =>
+  w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
 function rolesIn(words: string[]): string[] {
   const out: string[] = []
   for (let i = 0; i < words.length; i++) {
     const w = words[i]
     const next = words[i + 1] !== undefined ? roleForm(words[i + 1]) : ''
     const f = roleForm(w)
-    if (w === 'co' && next === 'founder') { out.push('cofounder'); i++ }
-    else if (w === 'vice' && next === 'president') { out.push('vice president'); i++ }
-    else if (f === 'vp') out.push('vice president')
+    if (w === 'co' && next === 'founder') {
+      out.push('cofounder')
+      i++
+    } else if (w === 'vice' && next === 'president') {
+      out.push('vice president')
+      i++
+    } else if (f === 'vp') out.push('vice president')
     else if (ROLE_WORDS.has(f)) out.push(f)
     else if (w === 'head' && words[i + 1] === 'of') out.push('head of')
   }
@@ -228,7 +291,11 @@ export type LineContext = {
 }
 export type LineResult = { ok: true; needsConfirm: boolean } | { ok: false; problem: LineProblem; term?: string }
 
-export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, Rec>, context?: LineContext): LineResult {
+export function checkLine(
+  line: { text: string; restsOn: Id[] },
+  byId: Map<Id, Rec>,
+  context?: LineContext
+): LineResult {
   if (line.restsOn.length === 0) return { ok: false, problem: 'no-basis' }
   const recs: Rec[] = []
   for (const id of line.restsOn) {
@@ -240,22 +307,32 @@ export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, R
   if (hasForeignDigit(line.text)) return { ok: false, problem: 'number-not-in-records' }
   const have = new Set(recs.flatMap((r) => numbersIn(recordText(r))))
   const years = new Set(recs.flatMap(recordYears))
-  const supported = (n: string) =>
-    have.has(n) || (/^\d{4}$/.test(n) && +n >= 1950 && +n <= 2099 && years.has(n))
+  const supported = (n: string) => have.has(n) || (/^\d{4}$/.test(n) && +n >= 1950 && +n <= 2099 && years.has(n))
   if (!numbersIn(line.text).every(supported)) return { ok: false, problem: 'number-not-in-records' }
 
   const words = new Set(recs.flatMap((r) => wordsOf(recordText(r))))
   const spelled = numberWordsIn(line.text).find((w) => !words.has(w))
   if (spelled) return { ok: false, problem: 'number-not-in-records', term: spelled }
 
-  const extra = (context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? wordsOf(recordText(r)) : [] })
+  const extra = (context?.extraIds ?? []).flatMap((id) => {
+    const r = byId.get(id)
+    return r ? wordsOf(recordText(r)) : []
+  })
   // A skill or the person's name lends its words only when the whole phrase stands in the line as a run of words.
   const lineWords = wordsOf(line.text)
-  const phrases = [...(context?.skills ?? []), context?.personName ?? ''].map(wordsOf).filter((p) => p.length > 0 && hasRun(lineWords, p))
+  const phrases = [...(context?.skills ?? []), context?.personName ?? '']
+    .map(wordsOf)
+    .filter((p) => p.length > 0 && hasRun(lineWords, p))
   const known = new Set(roleSpellings([...words, ...extra, ...phrases.flat()]))
   const unknown = properTerms(line.text).find((t) => !known.has(t.toLowerCase()))
   if (unknown) return { ok: false, problem: 'term-not-in-records', term: unknown }
-  const owned = [...recs, ...(context?.extraIds ?? []).flatMap((id) => { const r = byId.get(id); return r ? [r] : [] })]
+  const owned = [
+    ...recs,
+    ...(context?.extraIds ?? []).flatMap((id) => {
+      const r = byId.get(id)
+      return r ? [r] : []
+    })
+  ]
   const ownRoles = new Set(owned.flatMap((r) => rolesIn(wordsOf(recordText(r)))))
   const role = rolesIn(wordsOf(line.text)).find((w) => !ownRoles.has(w))
   if (role) return { ok: false, problem: 'term-not-in-records', term: role }
@@ -264,7 +341,7 @@ export function checkLine(line: { text: string; restsOn: Id[] }, byId: Map<Id, R
 
 export function asData(label: string, text: string): string {
   let clean = text
-  for (let prev = ''; prev !== clean; ) {
+  for (let prev = ''; prev !== clean;) {
     prev = clean
     clean = clean.replace(/<<<|>>>/g, '')
   }

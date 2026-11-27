@@ -2,11 +2,23 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 type G = { __CAREEROS_SEED__?: unknown; claude?: unknown }
 const g = globalThis as G
-beforeEach(() => { vi.resetModules() })
-afterEach(() => { delete g.__CAREEROS_SEED__; delete g.claude })
+beforeEach(() => {
+  vi.resetModules()
+})
+afterEach(() => {
+  delete g.__CAREEROS_SEED__
+  delete g.claude
+})
 
 it('passes a seed defined before boot to the local runtime, with { __error } standing for an AiError', async () => {
-  g.__CAREEROS_SEED__ = { ai: { readResume: { records: [] }, assessFit: { __error: 'unavailable' }, writeResume: { __error: 'rate-limited' } }, pages: { 'https://a.test/': 'hi' } }
+  g.__CAREEROS_SEED__ = {
+    ai: {
+      readResume: { records: [] },
+      assessFit: { __error: 'unavailable' },
+      writeResume: { __error: 'rate-limited' }
+    },
+    pages: { 'https://a.test/': 'hi' }
+  }
   const { getRuntime, AiError } = await import('./index')
   const rt = await getRuntime()
   expect(rt.kind).toBe('local')

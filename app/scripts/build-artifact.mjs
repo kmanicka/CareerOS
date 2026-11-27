@@ -24,7 +24,10 @@ const outArg = process.argv.indexOf('--out')
 const custom = outArg !== -1
 const releaseDir = custom ? resolve(process.argv[outArg + 1]) : join(repo, 'release')
 
-const b = spawnSync('npx', ['vite', 'build', '--config', 'vite.artifact.config.ts', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' })
+const b = spawnSync('npx', ['vite', 'build', '--config', 'vite.artifact.config.ts', '--logLevel', 'warn'], {
+  cwd: root,
+  stdio: 'inherit'
+})
 if (b.status !== 0) process.exit(b.status ?? 1)
 
 const out = join(root, 'out/artifact')
@@ -50,7 +53,8 @@ if (script.includes(repo) || style.includes(repo)) throw new Error('The bundle c
 const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 
 // If app.js never runs (blocked, or not copied into the artifact), the person is not left with a blank wait.
-const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
+const LATE =
+  'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
 
 const page = `<title>CareerOS</title>
 <meta name="careeros-version" content="${version}">
@@ -120,7 +124,9 @@ if (custom) {
 }
 // An older build wrote the personal page here too; it now lives only in the plugin.
 if (existsSync(join(releaseDir, 'careeros.html'))) rmSync(join(releaseDir, 'careeros.html'))
-const sha = createHash('sha256').update(readFileSync(join(releaseDir, 'app.js'))).digest('hex')
+const sha = createHash('sha256')
+  .update(readFileSync(join(releaseDir, 'app.js')))
+  .digest('hex')
 writeFileSync(join(releaseDir, 'app.js.sha256'), `${sha}  app.js  built-on ${process.platform}\n`)
 console.log(`release/app.js.sha256  ${sha}`)
 

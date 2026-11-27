@@ -3,7 +3,17 @@ import { ChevronDown } from 'lucide-react'
 
 const CloseCtx = createContext<() => void>(() => {})
 
-export function Menu({ label, children, place = 'down left', className = '' }: { label: ReactNode; children: ReactNode; place?: string; className?: string }) {
+export function Menu({
+  label,
+  children,
+  place = 'down left',
+  className = ''
+}: {
+  label: ReactNode
+  children: ReactNode
+  place?: string
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -40,7 +50,14 @@ export function Menu({ label, children, place = 'down left', className = '' }: {
     const items = Array.from(ref.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])
     if (!items.length) return
     const i = items.indexOf(document.activeElement as HTMLElement)
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length
+    const next =
+      e.key === 'Home'
+        ? 0
+        : e.key === 'End'
+          ? items.length - 1
+          : e.key === 'ArrowDown'
+            ? (i + 1) % items.length
+            : (i - 1 + items.length) % items.length
     items[next].focus()
   }
 
@@ -67,7 +84,15 @@ export function Menu({ label, children, place = 'down left', className = '' }: {
   )
 }
 
-export function MenuItem({ onSelect, danger, children }: { onSelect: () => void; danger?: boolean; children: ReactNode }) {
+export function MenuItem({
+  onSelect,
+  danger,
+  children
+}: {
+  onSelect: () => void
+  danger?: boolean
+  children: ReactNode
+}) {
   const close = useContext(CloseCtx)
   return (
     <button

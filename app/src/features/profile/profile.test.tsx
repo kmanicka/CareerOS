@@ -91,7 +91,9 @@ describe('reading the profile', () => {
     setup()
     await addPasted()
     const exp = region('Experience')
-    const titles = within(exp).getAllByText(/Product Manager|Business Analyst/).map((e) => e.textContent)
+    const titles = within(exp)
+      .getAllByText(/Product Manager|Business Analyst/)
+      .map((e) => e.textContent)
     const iSenior = titles.findIndex((t) => t?.startsWith('Senior'))
     const iGrowth = titles.findIndex((t) => t === 'Product Manager, Growth')
     const iBA = titles.findIndex((t) => t === 'Business Analyst')
@@ -151,11 +153,13 @@ describe('reading the profile', () => {
     open(/^SQL/, region('Skills'))
     fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
     await waitFor(() => expect(within(region('Skills')).queryByText('SQL')).toBeNull())
-    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe('rejected')
+    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe(
+      'rejected'
+    )
     await paste()
     await screen.findByText(new RegExp(`Added 0 records`))
     expect(within(region('Skills')).queryByText('SQL')).toBeNull()
-    expect((await repo.records.all())).toHaveLength(N)
+    expect(await repo.records.all()).toHaveLength(N)
   })
 })
 
@@ -271,8 +275,14 @@ describe('when saving fails', () => {
     const state = { fail: false }
     const store = {
       ...rt.store,
-      put: async (...a: Parameters<typeof rt.store.put>) => { if (state.fail) throw new Error('offline'); return rt.store.put(...a) },
-      remove: async (...a: Parameters<typeof rt.store.remove>) => { if (state.fail) throw new Error('offline'); return rt.store.remove(...a) }
+      put: async (...a: Parameters<typeof rt.store.put>) => {
+        if (state.fail) throw new Error('offline')
+        return rt.store.put(...a)
+      },
+      remove: async (...a: Parameters<typeof rt.store.remove>) => {
+        if (state.fail) throw new Error('offline')
+        return rt.store.remove(...a)
+      }
     }
     const runtime = { ...rt, store }
     const repo = createRepo(store)
@@ -282,8 +292,12 @@ describe('when saving fails', () => {
   const settle = () => new Promise((r) => setTimeout(r, 20))
 
   afterEach(() => process.off('unhandledRejection', onUnhandled))
-  const arm = () => { unhandled.length = 0; process.on('unhandledRejection', onUnhandled) }
-  const notBusy = () => expect((screen.getByRole('button', { name: 'Add by hand' }) as HTMLButtonElement).disabled).toBe(false)
+  const arm = () => {
+    unhandled.length = 0
+    process.on('unhandledRejection', onUnhandled)
+  }
+  const notBusy = () =>
+    expect((screen.getByRole('button', { name: 'Add by hand' }) as HTMLButtonElement).disabled).toBe(false)
 
   it('shows a banner and keeps the record unreviewed when confirm fails, then clears it on success', async () => {
     arm()
@@ -299,7 +313,9 @@ describe('when saving fails', () => {
     state.fail = false
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Roadmapping' }))
     await waitFor(() => expect(screen.queryByText(SAVE_FAILED)).toBeNull())
-    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'Roadmapping')!.prov.review).toBe('confirmed')
+    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'Roadmapping')!.prov.review).toBe(
+      'confirmed'
+    )
     expect(unhandled).toEqual([])
   })
 
@@ -323,7 +339,9 @@ describe('when saving fails', () => {
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     await settle()
     expect(within(region('Skills')).getByText('SQL')).toBeTruthy()
-    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe('unreviewed')
+    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe(
+      'unreviewed'
+    )
     expect(unhandled).toEqual([])
   })
 
@@ -370,7 +388,9 @@ describe('when saving fails', () => {
     await paste()
     expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
     expect(screen.queryByText(aiMessage('failed'))).toBeNull()
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Add a resume file' }) as HTMLButtonElement).disabled).toBe(false))
+    await waitFor(() =>
+      expect((screen.getByRole('button', { name: 'Add a resume file' }) as HTMLButtonElement).disabled).toBe(false)
+    )
   })
 })
 
@@ -390,8 +410,12 @@ describe('screen reader names', () => {
 
 describe('the read summary', () => {
   it('says how many details were left out of kept records, in the right number', () => {
-    expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 1 })).toBe("Added 3 records from r.pdf. Check each one and confirm it. 1 detail was left out because its words aren't in your resume.")
-    expect(describeRead('r.pdf', { added: 3, dropped: 1, skipped: 0, fields: 2 })).toBe("Added 3 records from r.pdf. Check each one and confirm it. 1 was left out because its words aren't in your resume. 2 details were left out because their words aren't in your resume.")
+    expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 1 })).toBe(
+      "Added 3 records from r.pdf. Check each one and confirm it. 1 detail was left out because its words aren't in your resume."
+    )
+    expect(describeRead('r.pdf', { added: 3, dropped: 1, skipped: 0, fields: 2 })).toBe(
+      "Added 3 records from r.pdf. Check each one and confirm it. 1 was left out because its words aren't in your resume. 2 details were left out because their words aren't in your resume."
+    )
     expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 0 })).not.toContain('detail')
   })
 })

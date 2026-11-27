@@ -6,18 +6,32 @@ import { writeLinkedInEdits, type LinkedInInput } from './writeLinkedInEdits'
 
 const CURRENT = {
   headline: 'Senior Product Manager, Monetization at Northwind Labs',
-  about: 'Senior product manager with eight years in B2B software.\n\nI grow teams through coaching and ship pricing changes that move revenue.',
+  about:
+    'Senior product manager with eight years in B2B software.\n\nI grow teams through coaching and ship pricing changes that move revenue.',
   positions: [
-    { id: 'rec_pos_senior', description: 'Own pricing and packaging for the self-serve and sales-led plans. Led the move to usage-based pricing for 4,100 accounts.' },
+    {
+      id: 'rec_pos_senior',
+      description:
+        'Own pricing and packaging for the self-serve and sales-led plans. Led the move to usage-based pricing for 4,100 accounts.'
+    },
     { id: 'rec_pos_dash', description: 'Built dashboards for analysts.' }
   ]
 }
-const input = (over: Partial<LinkedInInput> = {}): LinkedInInput => ({ current: CURRENT, targets: [{ ...TARGET, tier: 1 }], records: RESUME_RECORDS, ...over })
-const fresh = () => JSON.parse(JSON.stringify(answer)) as { edits: { field: string; proposed: string; restsOn: string[] }[] }
+const input = (over: Partial<LinkedInInput> = {}): LinkedInInput => ({
+  current: CURRENT,
+  targets: [{ ...TARGET, tier: 1 }],
+  records: RESUME_RECORDS,
+  ...over
+})
+const fresh = () =>
+  JSON.parse(JSON.stringify(answer)) as { edits: { field: string; proposed: string; restsOn: string[] }[] }
 const run = (a: unknown, i: LinkedInInput = input()) => writeLinkedInEdits.check!(writeLinkedInEdits.schema.parse(a), i)
 const one = (e: { field: string; proposed: string; restsOn?: string[] }, i?: LinkedInInput) =>
   run({ edits: [{ restsOn: ['rec_ach_pricing'], ...e }] }, i)
-const gone = (out: { edits: unknown[]; dropped?: number }) => { expect(out.edits).toEqual([]); expect(out.dropped).toBe(1) }
+const gone = (out: { edits: unknown[]; dropped?: number }) => {
+  expect(out.edits).toEqual([])
+  expect(out.dropped).toBe(1)
+}
 
 describe('writeLinkedInEdits prompt', () => {
   it('uses the complex tier and lists non-rejected records as [id] kind: summary inside fences', () => {
@@ -77,7 +91,12 @@ describe('writeLinkedInEdits check', () => {
 
   // One test per rule, each against text built to break it.
   it('drops an About that inflates a number: $4.2M resting on a $2.4M achievement', () => {
-    gone(one({ field: 'about', proposed: 'I led the migration to usage-based pricing and added $4.2M ARR in two quarters.' }))
+    gone(
+      one({
+        field: 'about',
+        proposed: 'I led the migration to usage-based pricing and added $4.2M ARR in two quarters.'
+      })
+    )
   })
   it('drops an About that raises a percentage', () => {
     gone(one({ field: 'about', proposed: 'I led the migration to usage-based pricing with under 5% churn.' }))
@@ -98,19 +117,42 @@ describe('writeLinkedInEdits check', () => {
     }
   })
   it('drops a position description that names a tool that is not in the profile', () => {
-    gone(one({ field: 'position:rec_pos_dash', proposed: 'Shipped self-serve dashboards in Tableau and cut analyst ticket volume by 40%.', restsOn: ['rec_ach_dash'] }))
+    gone(
+      one({
+        field: 'position:rec_pos_dash',
+        proposed: 'Shipped self-serve dashboards in Tableau and cut analyst ticket volume by 40%.',
+        restsOn: ['rec_ach_dash']
+      })
+    )
   })
   it('keeps the same description without the tool', () => {
-    const out = one({ field: 'position:rec_pos_dash', proposed: 'Shipped self-serve dashboards and cut analyst ticket volume by 40%.', restsOn: ['rec_ach_dash'] })
+    const out = one({
+      field: 'position:rec_pos_dash',
+      proposed: 'Shipped self-serve dashboards and cut analyst ticket volume by 40%.',
+      restsOn: ['rec_ach_dash']
+    })
     expect(out.edits).toHaveLength(1)
     expect(out.dropped).toBe(0)
   })
   it('drops the whole edit when any one sentence fails, however many are fine', () => {
-    gone(one({ field: 'about', proposed: 'I led the migration to usage-based pricing. I added $2.4M ARR in two quarters. I cut churn by 99%.' }))
+    gone(
+      one({
+        field: 'about',
+        proposed: 'I led the migration to usage-based pricing. I added $2.4M ARR in two quarters. I cut churn by 99%.'
+      })
+    )
   })
   it('checks bullets and new lines as sentences of their own', () => {
-    gone(one({ field: 'position:rec_pos_senior', proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters\n• Grew churn by 99%' }))
-    const ok = one({ field: 'position:rec_pos_senior', proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters' })
+    gone(
+      one({
+        field: 'position:rec_pos_senior',
+        proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters\n• Grew churn by 99%'
+      })
+    )
+    const ok = one({
+      field: 'position:rec_pos_senior',
+      proposed: '• Led the migration to usage-based pricing\n• Added $2.4M ARR in two quarters'
+    })
     expect(ok.edits).toHaveLength(1)
   })
   it('does not split a figure like $2.4M on its point', () => {
@@ -142,12 +184,20 @@ describe('writeLinkedInEdits check', () => {
     expect(exactly(2600)).toHaveLength(2600)
     expect(one({ field: 'about', proposed: exactly(2600), restsOn: ['rec_skill_sql'] }).edits).toHaveLength(1)
     gone(one({ field: 'about', proposed: exactly(2601), restsOn: ['rec_skill_sql'] }))
-    expect(one({ field: 'position:rec_pos_senior', proposed: exactly(2000), restsOn: ['rec_ach_pricing'] }).edits).toHaveLength(1)
+    expect(
+      one({ field: 'position:rec_pos_senior', proposed: exactly(2000), restsOn: ['rec_ach_pricing'] }).edits
+    ).toHaveLength(1)
     gone(one({ field: 'position:rec_pos_senior', proposed: exactly(2001), restsOn: ['rec_ach_pricing'] }))
   })
   it('drops an edit that is the same as the current text, ignoring spaces at the ends', () => {
     gone(one({ field: 'headline', proposed: `  ${CURRENT.headline}\n`, restsOn: ['rec_pos_senior'] }))
-    gone(one({ field: 'position:rec_pos_senior', proposed: CURRENT.positions[0].description, restsOn: ['rec_pos_senior', 'rec_ach_pricing'] }))
+    gone(
+      one({
+        field: 'position:rec_pos_senior',
+        proposed: CURRENT.positions[0].description,
+        restsOn: ['rec_pos_senior', 'rec_ach_pricing']
+      })
+    )
   })
   it('drops an empty edit', () => {
     gone(one({ field: 'about', proposed: '   ' }))
@@ -157,7 +207,11 @@ describe('writeLinkedInEdits check', () => {
       edits: [
         { field: 'education', proposed: 'Lakeshore University', restsOn: ['rec_edu_bsc'] },
         { field: 'position:rec_nope', proposed: 'Led the migration.', restsOn: ['rec_ach_pricing'] },
-        { field: 'position:rec_pos_growth', proposed: 'Raised trial-to-active conversion from 31% to 37% across 14 experiments.', restsOn: ['rec_ach_conv'] }
+        {
+          field: 'position:rec_pos_growth',
+          proposed: 'Raised trial-to-active conversion from 31% to 37% across 14 experiments.',
+          restsOn: ['rec_ach_conv']
+        }
       ]
     })
     expect(out.edits).toEqual([])
@@ -173,28 +227,63 @@ describe('writeLinkedInEdits check', () => {
     expect(out.edits.map((e) => e.proposed)).toEqual(['I work with SQL.'])
     expect(out.dropped).toBe(1)
   })
-  it('drops a position edit that rests on another position\'s achievement', () => {
-    gone(one({ field: 'position:rec_pos_senior', proposed: 'Shipped self-serve dashboards and cut analyst ticket volume by 40%.', restsOn: ['rec_ach_dash'] }))
+  it("drops a position edit that rests on another position's achievement", () => {
+    gone(
+      one({
+        field: 'position:rec_pos_senior',
+        proposed: 'Shipped self-serve dashboards and cut analyst ticket volume by 40%.',
+        restsOn: ['rec_ach_dash']
+      })
+    )
   })
   it('drops a position edit on a position record that is rejected', () => {
-    const records: Rec[] = RESUME_RECORDS.map((r) => (r.id === 'rec_pos_senior' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r))
-    gone(one({ field: 'position:rec_pos_senior', proposed: 'Led the migration to usage-based pricing.' }, input({ records })))
+    const records: Rec[] = RESUME_RECORDS.map((r) =>
+      r.id === 'rec_pos_senior' ? { ...r, prov: { ...r.prov, review: 'rejected' as const } } : r
+    )
+    gone(
+      one(
+        { field: 'position:rec_pos_senior', proposed: 'Led the migration to usage-based pricing.' },
+        input({ records })
+      )
+    )
   })
   it('drops text that uses a word from the job that none of its records has', () => {
     gone(one({ field: 'about', proposed: 'I led the migration to usage-based pricing and ship billing software.' }))
     // the same words are fine when a record has them
-    const records: Rec[] = [...RESUME_RECORDS, { id: 'rec_ach_bill', kind: 'achievement', positionId: 'rec_pos_senior', text: 'Ship billing software for self-serve plans', numbers: [], prov: { sourceId: 's', quote: 'x', review: 'confirmed' }, updatedAt: '2026-11-01T00:00:00.000Z' }]
-    const out = one({ field: 'about', proposed: 'I ship billing software.', restsOn: ['rec_ach_bill'] }, input({ records }))
+    const records: Rec[] = [
+      ...RESUME_RECORDS,
+      {
+        id: 'rec_ach_bill',
+        kind: 'achievement',
+        positionId: 'rec_pos_senior',
+        text: 'Ship billing software for self-serve plans',
+        numbers: [],
+        prov: { sourceId: 's', quote: 'x', review: 'confirmed' },
+        updatedAt: '2026-11-01T00:00:00.000Z'
+      }
+    ]
+    const out = one(
+      { field: 'about', proposed: 'I ship billing software.', restsOn: ['rec_ach_bill'] },
+      input({ records })
+    )
     expect(out.edits).toHaveLength(1)
   })
   it('drops a stock adjective', () => {
-    gone(one({ field: 'about', proposed: 'A passionate product manager who led the migration to usage-based pricing.', restsOn: ['rec_ach_pricing', 'rec_pos_senior'] }))
+    gone(
+      one({
+        field: 'about',
+        proposed: 'A passionate product manager who led the migration to usage-based pricing.',
+        restsOn: ['rec_ach_pricing', 'rec_pos_senior']
+      })
+    )
   })
   it('does not trust a term only because it is in the job', () => {
     gone(one({ field: 'about', proposed: 'I led the migration to usage-based pricing at Acme.' }))
   })
   it('counts a model-supplied dropped value together with its own', () => {
-    const out = run({ edits: [{ field: 'headline', proposed: 'Senior Product Manager at Globex', restsOn: ['rec_pos_senior'] }] })
+    const out = run({
+      edits: [{ field: 'headline', proposed: 'Senior Product Manager at Globex', restsOn: ['rec_pos_senior'] }]
+    })
     expect(out.dropped).toBe(1)
   })
   it.each([
@@ -204,14 +293,21 @@ describe('writeLinkedInEdits check', () => {
     ['about', 'Head of growth.', 'rec_ach_pricing'],
     ['about', 'Vice president.', 'rec_ach_pricing'],
     ['about', 'I am a director of pricing work.', 'rec_ach_pricing'],
-    ['position:rec_pos_senior', '• Led the migration to usage-based pricing\n• Director of pricing\n• Founder', 'rec_ach_pricing'],
+    [
+      'position:rec_pos_senior',
+      '• Led the migration to usage-based pricing\n• Director of pricing\n• Founder',
+      'rec_ach_pricing'
+    ],
     ['headline', 'Senior Product Manager | founder', 'rec_pos_senior'],
     ['headline', 'Senior Product Manager | Director', 'rec_pos_senior']
   ])('drops an unsupported title: %s %s', (field, proposed, on) => {
     gone(one({ field, proposed, restsOn: [on] }))
   })
   it('keeps a title the position record has', () => {
-    expect(one({ field: 'headline', proposed: 'Senior Product Manager at Northwind Labs', restsOn: ['rec_pos_senior'] }).edits).toHaveLength(1)
+    expect(
+      one({ field: 'headline', proposed: 'Senior Product Manager at Northwind Labs', restsOn: ['rec_pos_senior'] })
+        .edits
+    ).toHaveLength(1)
   })
   it('keeps the words managed and management', () => {
     expect(one({ field: 'about', proposed: 'Managed the pricing roadmap.' }).edits).toHaveLength(1)

@@ -27,8 +27,12 @@ describe('libs', () => {
 
   it('turns a failed import into LibraryLoadError', async () => {
     vi.resetModules()
-    vi.doMock('docx', () => { throw new TypeError('Failed to fetch dynamically imported module') })
-    vi.doMock('mammoth', () => { throw new TypeError('Failed to fetch dynamically imported module') })
+    vi.doMock('docx', () => {
+      throw new TypeError('Failed to fetch dynamically imported module')
+    })
+    vi.doMock('mammoth', () => {
+      throw new TypeError('Failed to fetch dynamically imported module')
+    })
     try {
       const fresh = await import('./libs')
       await expect(fresh.loadDocx()).rejects.toBeInstanceOf(fresh.LibraryLoadError)

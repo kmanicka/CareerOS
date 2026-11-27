@@ -19,7 +19,10 @@ const rangeText = (start: MonthYear, end: MonthYear, current = false): string =>
 }
 const lines = (...xs: (string | undefined)[]) => xs.filter((x): x is string => !!x && x.trim() !== '')
 
-interface Built { text: string; drafts: DraftRec[] }
+interface Built {
+  text: string
+  drafts: DraftRec[]
+}
 
 function build(p: FolioProfile): Built {
   const out: string[] = []
@@ -37,8 +40,10 @@ function build(p: FolioProfile): Built {
     const head = lines(`Name: ${name}`, headline && `Headline: ${headline}`, location && `Location: ${location}`)
     block(null, head)
     drafts.push({
-      kind: 'person', name,
-      ...(headline ? { headline } : {}), ...(location ? { location } : {}),
+      kind: 'person',
+      name,
+      ...(headline ? { headline } : {}),
+      ...(location ? { location } : {}),
       prov: { quote: head.join('\n') }
     })
   }
@@ -63,8 +68,12 @@ function build(p: FolioProfile): Built {
       const start = iso(e.start)
       const end = e.current ? 'present' : iso(e.end)
       drafts.push({
-        kind: 'position', organization: company, title,
-        ...(start ? { start } : {}), ...(end ? { end } : {}), ...(location ? { location } : {}),
+        kind: 'position',
+        organization: company,
+        title,
+        ...(start ? { start } : {}),
+        ...(end ? { end } : {}),
+        ...(location ? { location } : {}),
         prov: { quote: head.join('\n') }
       })
     }
@@ -82,8 +91,11 @@ function build(p: FolioProfile): Built {
       out.push(...head, ...(e.description.trim() ? [e.description.trim()] : []), '')
       const end = iso(e.end)
       drafts.push({
-        kind: 'education', school,
-        ...(degree ? { degree } : {}), ...(field ? { field } : {}), ...(end ? { end } : {}),
+        kind: 'education',
+        school,
+        ...(degree ? { degree } : {}),
+        ...(field ? { field } : {}),
+        ...(end ? { end } : {}),
         prov: { quote: head.join('\n') }
       })
     }
@@ -100,8 +112,10 @@ function build(p: FolioProfile): Built {
       out.push(...head, '')
       const date = iso(c.issued)
       drafts.push({
-        kind: 'credential', name: cname,
-        ...(issuer ? { issuer } : {}), ...(date ? { issued: date } : {}),
+        kind: 'credential',
+        name: cname,
+        ...(issuer ? { issuer } : {}),
+        ...(date ? { issued: date } : {}),
         prov: { quote: head.join('\n') }
       })
     }
@@ -117,7 +131,14 @@ function build(p: FolioProfile): Built {
     out.push('')
   }
 
-  return { text: out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', drafts }
+  return {
+    text:
+      out
+        .join('\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim() + '\n',
+    drafts
+  }
 }
 
 /** The profile as plain text. It is the source the records are quoted from. */

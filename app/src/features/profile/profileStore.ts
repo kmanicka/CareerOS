@@ -10,18 +10,38 @@ import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
 import {
-  LINKEDIN_NEEDS_APP, LINK_NEEDS_APP, PageTextError, addLinkSource, checkLink, pageSource, readPageSource
+  LINKEDIN_NEEDS_APP,
+  LINK_NEEDS_APP,
+  PageTextError,
+  addLinkSource,
+  checkLink,
+  pageSource,
+  readPageSource
 } from '../links'
-import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, linkedInDrafts, linkedInSource, readLinkedIn, saveSnapshot, snapshotFrom } from '../linkedin'
+import {
+  LinkedInReadError,
+  SIGN_IN_MESSAGE,
+  SignInError,
+  Stopped,
+  linkedInDrafts,
+  linkedInSource,
+  readLinkedIn,
+  saveSnapshot,
+  snapshotFrom
+} from '../linkedin'
 
 export { MAX_CHARS, MIN_CHARS }
 export const COULD_NOT_READ = "We couldn't read text from this file"
-export const NO_READER = "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
+export const NO_READER =
+  "CareerOS couldn't load what it needs to read this file. Check your connection and try again, or paste the text instead."
 export { LINK_FAILED, SAVE_FAILED }
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 export const LINKEDIN_MAY_BE_PARTIAL = 'LinkedIn may not show everything at once. Check your positions.'
 
-export interface Notice { tone: 'info' | 'error'; text: string }
+export interface Notice {
+  tone: 'info' | 'error'
+  text: string
+}
 export interface ProfileState {
   records: Rec[]
   sources: Source[]
@@ -52,11 +72,24 @@ export interface ProfileState {
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-export function describeRead(name: string, d: { added: number; dropped: number; skipped: number; fields?: number }, where = 'your resume'): string {
+export function describeRead(
+  name: string,
+  d: { added: number; dropped: number; skipped: number; fields?: number },
+  where = 'your resume'
+): string {
   const parts = [`Added ${plural(d.added, 'record', 'records')} from ${name}. Check each one and confirm it.`]
-  if (d.dropped) parts.push(`${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`)
-  if (d.fields) parts.push(`${plural(d.fields, 'detail was', 'details were')} left out because ${d.fields === 1 ? 'its' : 'their'} words aren't in ${where}.`)
-  if (d.skipped) parts.push(`${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`)
+  if (d.dropped)
+    parts.push(
+      `${d.dropped} ${d.dropped === 1 ? 'was' : 'were'} left out because ${d.dropped === 1 ? 'its' : 'their'} words aren't in ${where}.`
+    )
+  if (d.fields)
+    parts.push(
+      `${plural(d.fields, 'detail was', 'details were')} left out because ${d.fields === 1 ? 'its' : 'their'} words aren't in ${where}.`
+    )
+  if (d.skipped)
+    parts.push(
+      `${d.skipped} ${d.skipped === 1 ? 'was' : 'were'} already in your profile or ${d.skipped === 1 ? 'one' : 'ones'} you rejected.`
+    )
   return parts.join(' ')
 }
 
@@ -64,7 +97,7 @@ export type ProfileStore = ReturnType<typeof createProfileStore>
 
 export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () => Promise<void> } = {}) {
   let running: AbortController | null = null
-  return createStore<ProfileState>()((set, get) => {
+  return createStore<ProfileState>()((set, _get) => {
     const refresh = async () => {
       const [records, sources] = await Promise.all([repo.records.all(), repo.sources.all()])
       set({ records, sources, loaded: true, loadError: false })
@@ -90,7 +123,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         set({ saveError: SAVE_FAILED })
         return false
       } finally {
-        try { await refresh() } catch { /* the banner already says it did not save */ }
+        try {
+          await refresh()
+        } catch {
+          /* the banner already says it did not save */
+        }
         set({ busy: false })
       }
     }
@@ -104,15 +141,20 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, saveError: null })
         ok = true
       } catch (e) {
-        if (e instanceof AiError) { const text = aiNotice(e.code); if (text) set({ notice: { tone: 'error', text }, handOpen: true }) }
-        else set({ saveError: SAVE_FAILED })
+        if (e instanceof AiError) {
+          const text = aiNotice(e.code)
+          if (text) set({ notice: { tone: 'error', text }, handOpen: true })
+        } else set({ saveError: SAVE_FAILED })
       } finally {
-        try { await refresh() } catch { /* nothing more to do */ }
+        try {
+          await refresh()
+        } catch {
+          /* nothing more to do */
+        }
         set({ busy: false })
       }
       return ok
     }
-
 
     // Runs a read that begins with a page: fetch it, then save and read it. Page errors and save errors say different things.
     async function readFromLink(
@@ -128,11 +170,18 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           source = await fetch()
         } catch (e) {
           const msg = e instanceof Error ? e.message : ''
-          const text = e instanceof SignInError ? SIGN_IN_MESSAGE
-            : msg === 'browser-unavailable' ? unavailable
-            : e instanceof Stopped ? 'Stopped. Nothing was added.'
-              : e instanceof PageTextError ? e.message
-                : e instanceof LinkedInReadError ? msg : LINK_FAILED
+          const text =
+            e instanceof SignInError
+              ? SIGN_IN_MESSAGE
+              : msg === 'browser-unavailable'
+                ? unavailable
+                : e instanceof Stopped
+                  ? 'Stopped. Nothing was added.'
+                  : e instanceof PageTextError
+                    ? e.message
+                    : e instanceof LinkedInReadError
+                      ? msg
+                      : LINK_FAILED
           set({ notice: { tone: e instanceof Stopped ? 'info' : 'error', text } })
           return false
         }
@@ -141,12 +190,18 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ summary: await finish(source), saveError: null })
           ok = true
         } catch (e) {
-          if (e instanceof AiError) { const text = aiNotice(e.code); if (text) set({ notice: { tone: 'error', text }, handOpen: true }) }
-          else set({ saveError: SAVE_FAILED })
+          if (e instanceof AiError) {
+            const text = aiNotice(e.code)
+            if (text) set({ notice: { tone: 'error', text }, handOpen: true })
+          } else set({ saveError: SAVE_FAILED })
         }
       } finally {
         running = null
-        try { await refresh() } catch { /* nothing more to do */ }
+        try {
+          await refresh()
+        } catch {
+          /* nothing more to do */
+        }
         set({ busy: false, progress: null })
       }
       return ok
@@ -160,7 +215,11 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       let profile: Awaited<ReturnType<typeof readLinkedIn>>['profile'] | null = null
       return readFromLink(
         async () => {
-          const r = await readLinkedIn(rt, vanityUrl, { signal: ctl.signal, pause: opts.pause, onProgress: (t) => set({ progress: t }) })
+          const r = await readLinkedIn(rt, vanityUrl, {
+            signal: ctl.signal,
+            pause: opts.pause,
+            onProgress: (t) => set({ progress: t })
+          })
           profile = r.profile
           warnings = r.warnings
           return linkedInSource(r.profile)
@@ -171,7 +230,9 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ dropped: digest.dropped + digest.fields })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
-          const note = warnings.length ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.` : ''
+          const note = warnings.length
+            ? ` Some parts could not be read: ${warnings.map((w) => w.split(':')[0]).join(', ')}.`
+            : ''
           return `${describeRead('your LinkedIn profile', digest, 'your LinkedIn profile')}${note} ${LINKEDIN_MAY_BE_PARTIAL}`
         },
         LINKEDIN_NEEDS_APP
@@ -179,9 +240,23 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
     }
 
     return {
-      records: [], sources: [], loaded: false, loadError: false, busy: false, notice: null, summary: null, dropped: 0, progress: null, saveError: null, handOpen: false,
+      records: [],
+      sources: [],
+      loaded: false,
+      loadError: false,
+      busy: false,
+      notice: null,
+      summary: null,
+      dropped: 0,
+      progress: null,
+      saveError: null,
+      handOpen: false,
       async load() {
-        try { await refresh() } catch { set({ loadError: true }) }
+        try {
+          await refresh()
+        } catch {
+          set({ loadError: true })
+        }
       },
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
@@ -194,10 +269,14 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ busy: false })
         }
         if (!r.ok) {
-          const text = r.reason === 'no-reader' ? NO_READER
-            : r.reason === 'unsupported' ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
-            : r.reason === 'too-large' ? TOO_LONG
-              : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
+          const text =
+            r.reason === 'no-reader'
+              ? NO_READER
+              : r.reason === 'unsupported'
+                ? `${COULD_NOT_READ}. We read PDF, Word (.docx) and text files. Paste the text below instead.`
+                : r.reason === 'too-large'
+                  ? TOO_LONG
+                  : `${COULD_NOT_READ}. If it is a scan, paste the text below instead.`
           set({ notice: { tone: 'error', text } })
           return false
         }
@@ -209,7 +288,13 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           return false
         }
         if (text.trim().length < MIN_CHARS) {
-          set({ notice: { tone: 'error', text: `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${MIN_CHARS} characters.` }, summary: null })
+          set({
+            notice: {
+              tone: 'error',
+              text: `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${MIN_CHARS} characters.`
+            },
+            summary: null
+          })
           return false
         }
         return read('Pasted resume', text)
@@ -243,34 +328,44 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           set({ notice: { tone: 'error', text: e.message }, summary: null })
           return false
         }
-        return readFromLink(async () => source, async (src) => {
-          const digest = await addLinkSource(repo, rt, src)
-          set({ dropped: digest.dropped + digest.fields })
-          return describeRead(src.name, digest, 'that page')
-        })
+        return readFromLink(
+          async () => source,
+          async (src) => {
+            const digest = await addLinkSource(repo, rt, src)
+            set({ dropped: digest.dropped + digest.fields })
+            return describeRead(src.name, digest, 'that page')
+          }
+        )
       },
       cancelImport: () => running?.abort(),
-      confirm: (ids) => write(async () => { for (const id of ids) await repo.setReview(id, 'confirmed') }),
+      confirm: (ids) =>
+        write(async () => {
+          for (const id of ids) await repo.setReview(id, 'confirmed')
+        }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
       dismissSaveError: () => set({ saveError: null }),
-      save: (kind, values, id) => write(async () => {
-        const fields = fieldsOf(kind, values)
-        const line = lineOf(kind, values)
-        const src = await typedSource(line)
-        const old = id ? await repo.records.get(id) : null
-        const rec = {
-          ...fields, kind, id: id ?? newId('rec'), updatedAt: new Date().toISOString(),
-          prov: { sourceId: src.id, quote: line, review: 'confirmed' as const }
-        } as unknown as Rec
-        if (kind === 'achievement') {
-          const a = rec as Achievement
-          if (values.positionId) a.positionId = values.positionId
-          const had = old?.kind === 'achievement' ? old.numbers : []
-          a.numbers = had.filter((n) => a.text.toLowerCase().includes(n.toLowerCase()))
-        }
-        await repo.records.put(rec)
-        set({ handOpen: false })
-      }),
+      save: (kind, values, id) =>
+        write(async () => {
+          const fields = fieldsOf(kind, values)
+          const line = lineOf(kind, values)
+          const src = await typedSource(line)
+          const old = id ? await repo.records.get(id) : null
+          const rec = {
+            ...fields,
+            kind,
+            id: id ?? newId('rec'),
+            updatedAt: new Date().toISOString(),
+            prov: { sourceId: src.id, quote: line, review: 'confirmed' as const }
+          } as unknown as Rec
+          if (kind === 'achievement') {
+            const a = rec as Achievement
+            if (values.positionId) a.positionId = values.positionId
+            const had = old?.kind === 'achievement' ? old.numbers : []
+            a.numbers = had.filter((n) => a.text.toLowerCase().includes(n.toLowerCase()))
+          }
+          await repo.records.put(rec)
+          set({ handOpen: false })
+        }),
       setHandOpen: (handOpen) => set({ handOpen })
     }
   })

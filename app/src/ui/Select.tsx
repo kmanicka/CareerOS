@@ -2,7 +2,14 @@ import { useId } from 'react'
 import { LabelRow, fieldClass } from './Field'
 
 export function Select({
-  label, value, onChange, options, modified, onRevert, className, placeholder = 'Not set'
+  label,
+  value,
+  onChange,
+  options,
+  modified,
+  onRevert,
+  className,
+  placeholder = 'Not set'
 }: {
   label: string
   value: string

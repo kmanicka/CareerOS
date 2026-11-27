@@ -19,16 +19,32 @@ import { TargetsScreen } from './targets'
 import { TodayScreen } from './today'
 import { LOAD_FAILED, TOO_MANY_ITEMS } from './messages'
 
-afterEach(() => { cleanup(); location.hash = ''; resetListFull() })
+afterEach(() => {
+  cleanup()
+  location.hash = ''
+  resetListFull()
+})
 
 /** A store whose reads fail until `heal()` is called. */
 function flaky(rt: Runtime = localRuntime()) {
   let broken = true
   const list = rt.store.list.bind(rt.store)
   const get = rt.store.get.bind(rt.store)
-  rt.store.list = async <T,>(c: string) => { if (broken) throw new Error('offline'); return list<T>(c) }
-  rt.store.get = async <T,>(c: string, id: string) => { if (broken) throw new Error('offline'); return get<T>(c, id) }
-  return { rt, repo: createRepo(rt.store), heal: () => { broken = false } }
+  rt.store.list = async <T,>(c: string) => {
+    if (broken) throw new Error('offline')
+    return list<T>(c)
+  }
+  rt.store.get = async <T,>(c: string, id: string) => {
+    if (broken) throw new Error('offline')
+    return get<T>(c, id)
+  }
+  return {
+    rt,
+    repo: createRepo(rt.store),
+    heal: () => {
+      broken = false
+    }
+  }
 }
 
 describe('a screen whose first read fails says so and offers to try again (review B, finding 8)', () => {
@@ -51,7 +67,11 @@ describe('a screen whose first read fails says so and offers to try again (revie
 
 describe('reading a file', () => {
   it('does not leave every button off when the reader throws', async () => {
-    vi.doMock('../ingest/extractText', () => ({ extractText: async () => { throw new Error('boom') } }))
+    vi.doMock('../ingest/extractText', () => ({
+      extractText: async () => {
+        throw new Error('boom')
+      }
+    }))
     vi.resetModules()
     const { ProfileScreen: Fresh } = await import('./profile')
     const rt = localRuntime()
@@ -92,11 +112,22 @@ describe('the sidebar reads only what it needs once past first run (review B, fi
     const rt = localRuntime()
     const repo = createRepo(rt.store)
     await repo.sources.put({ id: 's', kind: 'resume', name: 'r', text: 't'.repeat(1000), addedAt: 'x' })
-    await repo.records.put({ id: 'p', kind: 'person', name: 'Jordan Rivera', updatedAt: 'x', prov: { sourceId: 's', quote: 'Jordan Rivera', review: 'confirmed' } })
+    await repo.records.put({
+      id: 'p',
+      kind: 'person',
+      name: 'Jordan Rivera',
+      updatedAt: 'x',
+      prov: { sourceId: 's', quote: 'Jordan Rivera', review: 'confirmed' }
+    })
     await repo.setDirection({ wants: '', limits: '', skipped: true })
     const list = vi.spyOn(rt.store, 'list')
     const listeners = new Set<() => void>()
-    const onWrite = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn) } }
+    const onWrite = (fn: () => void) => {
+      listeners.add(fn)
+      return () => {
+        listeners.delete(fn)
+      }
+    }
     const { result } = renderHook(() => useShellData(repo, '#/today', onWrite))
     await waitFor(() => expect(result.current.first).toBe(false))
     expect(result.current.name).toBe('Jordan Rivera')
@@ -117,7 +148,9 @@ describe('a Claude call the person cancelled shows no notice (review A, finding 
   it('says nothing on the Jobs screen', async () => {
     const rt = localRuntime({ ai: { readPosting: new AiError('cancelled') } })
     render(<TargetsScreen repo={createRepo(rt.store)} rt={rt} />)
-    fireEvent.change(await screen.findByLabelText('Paste the job posting'), { target: { value: 'A posting. '.repeat(40) } })
+    fireEvent.change(await screen.findByLabelText('Paste the job posting'), {
+      target: { value: 'A posting. '.repeat(40) }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Read pasted posting' }))
     await screen.findByLabelText('Company')
     expect(screen.queryByRole('alert')).toBeNull()
@@ -138,9 +171,13 @@ describe('a link read in a window without the browser says where it works', () =
   it('maps browser-unavailable from a read to the needs-the-app message', async () => {
     const rt = localRuntime()
     rt.browser.available = async () => true
-    rt.browser.readPage = async () => { throw new Error('browser-unavailable') }
+    rt.browser.readPage = async () => {
+      throw new Error('browser-unavailable')
+    }
     render(<ProfileScreen repo={createRepo(rt.store)} rt={rt} />)
-    fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: 'https://github.com/jordan-rivera-demo' } })
+    fireEvent.change(await screen.findByLabelText('Add a link'), {
+      target: { value: 'https://github.com/jordan-rivera-demo' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Read link' }))
     expect(await screen.findByText(/paste the page text/i)).toBeTruthy()
     expect(screen.queryByText(/Check the link and try again/)).toBeNull()

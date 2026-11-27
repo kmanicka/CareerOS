@@ -56,26 +56,40 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
         else set({ saveError: SAVE_FAILED })
         return false
       } finally {
-        try { await refresh() } catch { /* the banner already says it did not work */ }
+        try {
+          await refresh()
+        } catch {
+          /* the banner already says it did not work */
+        }
         set({ busy: false })
       }
     }
 
     /** Changes the shown version in place, from the copy that is stored now. */
-    const change = (fn: (doc: ResumeDoc) => ResumeDoc) => run(async () => {
-      const shown = get().doc
-      const stored = shown ? await repo.resumes.get(shown.id) : null
-      if (stored) await repo.resumes.put(fn(stored))
-    })
+    const change = (fn: (doc: ResumeDoc) => ResumeDoc) =>
+      run(async () => {
+        const shown = get().doc
+        const stored = shown ? await repo.resumes.get(shown.id) : null
+        if (stored) await repo.resumes.put(fn(stored))
+      })
 
     return {
-      loaded: false, target: null, fit: null, records: [], doc: null, previous: null, dropped: null,
-      busy: false, notice: null, saveError: null,
+      loaded: false,
+      target: null,
+      fit: null,
+      records: [],
+      doc: null,
+      previous: null,
+      dropped: null,
+      busy: false,
+      notice: null,
+      saveError: null,
       load: refresh,
-      build: () => run(async () => {
-        const r = await buildResume(repo, rt, targetId)
-        set({ dropped: r.dropped })
-      }),
+      build: () =>
+        run(async () => {
+          const r = await buildResume(repo, rt, targetId)
+          set({ dropped: r.dropped })
+        }),
       async edit(lineId, text) {
         const shown = get().doc
         try {
@@ -91,9 +105,15 @@ export function createResumeStore(repo: Repo, rt: Runtime, targetId: Id) {
           return SAVE_FAILED
         }
       },
-      remove: async (lineId) => { await change((d) => removeLine(d, lineId)) },
-      move: async (lineId, dir) => { await change((d) => moveLine(d, lineId, dir)) },
-      confirm: async (recordId) => { await run(() => repo.setReview(recordId, 'confirmed')) },
+      remove: async (lineId) => {
+        await change((d) => removeLine(d, lineId))
+      },
+      move: async (lineId, dir) => {
+        await change((d) => moveLine(d, lineId, dir))
+      },
+      confirm: async (recordId) => {
+        await run(() => repo.setReview(recordId, 'confirmed'))
+      },
       dismissSaveError: () => set({ saveError: null })
     }
   })

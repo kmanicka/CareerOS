@@ -46,10 +46,14 @@ export function createRepo(store: Runtime['store']): Repo {
   const resumes = col<ResumeDoc>('resumes')
 
   return {
-    sources, records, targets, fitReads, resumes,
+    sources,
+    records,
+    targets,
+    fitReads,
+    resumes,
     meta: {
-      get: <T,>(id: Id) => store.get<T>('meta', id),
-      put: <T,>(id: Id, doc: T) => store.put('meta', id, doc),
+      get: <T>(id: Id) => store.get<T>('meta', id),
+      put: <T>(id: Id, doc: T) => store.put('meta', id, doc),
       remove: (id: Id) => store.remove('meta', id)
     },
     direction: () => store.get<Direction>('meta', 'direction'),
@@ -76,7 +80,9 @@ export function createRepo(store: Runtime['store']): Repo {
     },
     async pruneVersions(targetId) {
       const prune = async <T extends { id: Id; targetId: Id; createdAt: string }>(c: Col<T>) => {
-        const mine = (await c.all()).filter((d) => d.targetId === targetId).sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
+        const mine = (await c.all())
+          .filter((d) => d.targetId === targetId)
+          .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0))
         for (const old of mine.slice(KEEP_VERSIONS)) await c.remove(old.id)
       }
       await prune(fitReads)

@@ -12,9 +12,21 @@ import { LINK_NEEDS_APP, checkLink } from '../links'
 
 export const DUPLICATE = 'You already have this job'
 export const POSTING_TOO_SHORT = `We couldn't read a posting from that. Paste the whole job posting: it needs at least ${MIN_CHARS} characters.`
-export const STATUSES: Status[] = ['To apply', 'Applied', 'Recruiter screen', 'Interviewing', 'Offer', 'Rejected', 'Withdrawn', 'Skipped']
+export const STATUSES: Status[] = [
+  'To apply',
+  'Applied',
+  'Recruiter screen',
+  'Interviewing',
+  'Offer',
+  'Rejected',
+  'Withdrawn',
+  'Skipped'
+]
 export const TIER_HEADINGS: Record<Target['tier'], string> = {
-  1: '1 · Apply this week', 2: '2 · Next 2 weeks', 3: '3 · Opportunistic', 4: '4 · Deprioritize'
+  1: '1 · Apply this week',
+  2: '2 · Next 2 weeks',
+  3: '3 · Opportunistic',
+  4: '4 · Deprioritize'
 }
 
 /** A reason to refuse the input, in words to show the person. Nothing was saved. */
@@ -22,14 +34,20 @@ export class TargetError extends Error {}
 
 /** Claude could not read the posting. The person can still add the job by giving company and role. */
 export class NeedsDetails extends Error {
-  constructor(public code: AiErrorCode, public text: string, public url?: string) {
+  constructor(
+    public code: AiErrorCode,
+    public text: string,
+    public url?: string
+  ) {
     super(code)
   }
 }
 
 export function sortTargets(ts: Target[]): Target[] {
-  return [...ts].sort((a, b) =>
-    a.tier - b.tier || STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || b.addedAt.localeCompare(a.addedAt))
+  return [...ts].sort(
+    (a, b) =>
+      a.tier - b.tier || STATUSES.indexOf(a.status) - STATUSES.indexOf(b.status) || b.addedAt.localeCompare(a.addedAt)
+  )
 }
 
 // A job id in the query is part of the job's identity; everything else in the query is not.
@@ -81,7 +99,13 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     try {
       text = checkPageLength(await readPageText(rt, url))
     } catch (e) {
-      throw new TargetError(e instanceof PageTextError ? e.message : e instanceof Error && e.message === 'browser-unavailable' ? BROWSER_UNAVAILABLE : LINK_FAILED)
+      throw new TargetError(
+        e instanceof PageTextError
+          ? e.message
+          : e instanceof Error && e.message === 'browser-unavailable'
+            ? BROWSER_UNAVAILABLE
+            : LINK_FAILED
+      )
     }
   } else if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) {
     throw new TargetError(new PageTextError('long').message)
@@ -89,7 +113,14 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
     throw new TargetError(POSTING_TOO_SHORT)
   }
 
-  const source: Source = { id: newId('src'), kind: 'posting', name: host, ...(url ? { url } : {}), text, addedAt: new Date().toISOString() }
+  const source: Source = {
+    id: newId('src'),
+    kind: 'posting',
+    name: host,
+    ...(url ? { url } : {}),
+    text,
+    addedAt: new Date().toISOString()
+  }
   const by = { company: input.company?.trim() ?? '', role: input.role?.trim() ?? '' }
   let read: PostingRead
   if (by.company && by.role) {
@@ -105,17 +136,32 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput): Pr
 
   source.name = `${read.company} · ${read.role}`
   const target: Target = {
-    id: newId('tgt'), sourceId: source.id, ...(url ? { url } : {}),
-    company: read.company, role: read.role,
-    ...(read.location ? { location: read.location } : {}), ...(read.pay ? { pay: read.pay } : {}), ...(read.postedOn ? { postedOn: read.postedOn } : {}),
-    requirements: read.requirements.map((r) => ({ ...r, id: newId('req') })), knockouts: read.knockouts,
-    tier: 3, tierSetBy: 'app', reason: '', nextStep: 'Read the fit', status: 'To apply', addedAt: source.addedAt
+    id: newId('tgt'),
+    sourceId: source.id,
+    ...(url ? { url } : {}),
+    company: read.company,
+    role: read.role,
+    ...(read.location ? { location: read.location } : {}),
+    ...(read.pay ? { pay: read.pay } : {}),
+    ...(read.postedOn ? { postedOn: read.postedOn } : {}),
+    requirements: read.requirements.map((r) => ({ ...r, id: newId('req') })),
+    knockouts: read.knockouts,
+    tier: 3,
+    tierSetBy: 'app',
+    reason: '',
+    nextStep: 'Read the fit',
+    status: 'To apply',
+    addedAt: source.addedAt
   }
   await repo.sources.put(source)
   try {
     await repo.targets.put(target)
   } catch (e) {
-    try { await repo.sources.remove(source.id) } catch { /* the save error is what matters */ }
+    try {
+      await repo.sources.remove(source.id)
+    } catch {
+      /* the save error is what matters */
+    }
     throw e
   }
   return target

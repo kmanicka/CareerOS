@@ -41,8 +41,12 @@ export async function readLinkedIn(
 
 export function linkedInSource(profile: FolioProfile): Source {
   return {
-    id: newId('src'), kind: 'linkedin', name: 'LinkedIn profile', url: profile.url,
-    text: toSourceText(profile), addedAt: new Date().toISOString()
+    id: newId('src'),
+    kind: 'linkedin',
+    name: 'LinkedIn profile',
+    url: profile.url,
+    text: toSourceText(profile),
+    addedAt: new Date().toISOString()
   }
 }
 

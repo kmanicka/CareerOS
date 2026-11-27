@@ -2,11 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Select, TextArea } from '../../ui'
 import { FIELDS, KIND_LABEL, dateOk, isComplete, type Kind, type Values } from './recordFields'
 
-export interface PositionChoice { id: string; label: string }
+export interface PositionChoice {
+  id: string
+  label: string
+}
 
 /** A form for one record. With `kind` it edits that kind; with `kinds` the person picks one first. */
 export function RecordEditor({
-  kind: fixed, kinds = [], initial = {}, positions, onSave, onCancel
+  kind: fixed,
+  kinds = [],
+  initial = {},
+  positions,
+  onSave,
+  onCancel
 }: {
   kind?: Kind
   kinds?: Kind[]
@@ -23,7 +31,9 @@ export function RecordEditor({
   const chosen = positions.find((p) => p.id === values.positionId)?.label ?? ''
   // When the form opens, focus moves into it, so a keyboard user carries on from here.
   const form = useRef<HTMLFormElement>(null)
-  useEffect(() => { form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus() }, [])
+  useEffect(() => {
+    form.current?.querySelector<HTMLElement>('input, select, textarea')?.focus()
+  }, [])
 
   return (
     <form
@@ -48,11 +58,27 @@ export function RecordEditor({
       <div className="grid">
         {FIELDS[kind].map((f) => {
           const bad = !dateOk(f, values[f.key] ?? '')
-          const hint = f.date ? (bad ? 'Use YYYY or YYYY-MM' + (f.date === 'end' ? ', or "present".' : '.') : 'YYYY or YYYY-MM') : undefined
+          const hint = f.date
+            ? bad
+              ? 'Use YYYY or YYYY-MM' + (f.date === 'end' ? ', or "present".' : '.')
+              : 'YYYY or YYYY-MM'
+            : undefined
           return f.long ? (
-            <TextArea key={`${kind}-${f.key}`} className="span2" label={f.label} value={values[f.key] ?? ''} onChange={set(f.key)} />
+            <TextArea
+              key={`${kind}-${f.key}`}
+              className="span2"
+              label={f.label}
+              value={values[f.key] ?? ''}
+              onChange={set(f.key)}
+            />
           ) : (
-            <Field key={`${kind}-${f.key}`} label={f.label} value={values[f.key] ?? ''} onChange={set(f.key)} hint={hint} />
+            <Field
+              key={`${kind}-${f.key}`}
+              label={f.label}
+              value={values[f.key] ?? ''}
+              onChange={set(f.key)}
+              hint={hint}
+            />
           )
         })}
         {kind === 'achievement' && positions.length > 0 && (
@@ -67,8 +93,12 @@ export function RecordEditor({
         )}
       </div>
       <div className="row-end">
-        <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-        <Button variant="primary" type="submit" disabled={!complete}>Save</Button>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancel
+        </Button>
+        <Button variant="primary" type="submit" disabled={!complete}>
+          Save
+        </Button>
       </div>
     </form>
   )

@@ -5,7 +5,13 @@ import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, metaOf, titleOf, valuesOf, type Kind, type Values } from './recordFields'
 
 export function RecordRow({
-  rec, source, positions, busy, onConfirm, onReject, onSave
+  rec,
+  source,
+  positions,
+  busy,
+  onConfirm,
+  onReject,
+  onSave
 }: {
   rec: Rec
   source?: Source
@@ -18,7 +24,10 @@ export function RecordRow({
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
   // Closing the editor puts focus back on the Edit button it came from (after it is drawn again).
-  const close = () => { setEditing(false); requestAnimationFrame(() => editButton.current?.focus()) }
+  const close = () => {
+    setEditing(false)
+    requestAnimationFrame(() => editButton.current?.focus())
+  }
   const [showWhere, setShowWhere] = useState(false)
   const unreviewed = rec.prov.review === 'unreviewed'
   const meta = metaOf(rec)
@@ -36,16 +45,33 @@ export function RecordRow({
           initial={valuesOf(rec)}
           positions={positions}
           onCancel={close}
-          onSave={async (k, v) => { if (await onSave(k, v)) close() }}
+          onSave={async (k, v) => {
+            if (await onSave(k, v)) close()
+          }}
         />
       ) : (
         <>
           <div className="row-start">
-            {unreviewed && <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={`Confirm ${who}`}>Confirm</Button>}
-            <Button ref={editButton} onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>Edit</Button>
-            <Button variant="ghost" onClick={() => setShowWhere((s) => !s)} aria-expanded={showWhere} aria-label={`Where this came from: ${who}`}>Where this came from</Button>
+            {unreviewed && (
+              <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={`Confirm ${who}`}>
+                Confirm
+              </Button>
+            )}
+            <Button ref={editButton} onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>
+              Edit
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => setShowWhere((s) => !s)}
+              aria-expanded={showWhere}
+              aria-label={`Where this came from: ${who}`}
+            >
+              Where this came from
+            </Button>
             <span className="spacer" />
-            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={`Reject ${who}`}>Reject</Button>
+            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={`Reject ${who}`}>
+              Reject
+            </Button>
           </div>
           {showWhere && (
             <div className="where" data-testid="where">

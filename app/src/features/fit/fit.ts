@@ -16,7 +16,10 @@ export const VERDICT_WORDS: Record<Verdict, string> = {
   skip: 'Skip this one'
 }
 export const RESULT_LABELS: Record<FitResult, string> = {
-  met: 'You have this', partly: 'Partly', transferable: 'Transferable', new: 'New to you'
+  met: 'You have this',
+  partly: 'Partly',
+  transferable: 'Transferable',
+  new: 'New to you'
 }
 export const GROUPS: { tier: Exclude<ReqTier, 'boilerplate'>; heading: string }[] = [
   { tier: 'gate', heading: 'Must have' },
@@ -31,7 +34,10 @@ export const DEFAULT_APPLY = 'Tailor your resume and apply'
 
 /** Why a fit read was not made, in words to show the person. Nothing was saved. */
 export class FitError extends Error {
-  constructor(public code: 'no-target' | 'no-profile' | 'no-requirements' | 'posting', message: string) {
+  constructor(
+    public code: 'no-target' | 'no-profile' | 'no-requirements' | 'posting',
+    message: string
+  ) {
     super(message)
   }
 }
@@ -50,7 +56,12 @@ export function groupRequirements(reqs: Requirement[]) {
 export function profileChanged(records: Rec[], fit: Pick<FitRead, 'createdAt' | 'items'>): boolean {
   if (records.some((r) => r.updatedAt > fit.createdAt)) return true
   const byId = new Map(records.map((r) => [r.id, r]))
-  return fit.items.some((i) => i.recordIds.some((id) => { const r = byId.get(id); return !r || r.prov.review === 'rejected' }))
+  return fit.items.some((i) =>
+    i.recordIds.some((id) => {
+      const r = byId.get(id)
+      return !r || r.prov.review === 'rejected'
+    })
+  )
 }
 
 /** The next step to keep on the target. Claude's own words, except where the rules say otherwise. */
@@ -83,19 +94,33 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   await repo.fitReads.put(fit)
   await repo.pruneVersions(targetId)
   if (now.tierSetBy === 'app') {
-    await repo.targets.put({ ...now, tier: tierFor(fit.verdict), reason: fit.reason, nextStep: nextStepFor(fit.verdict, now.company, nextStep) })
+    await repo.targets.put({
+      ...now,
+      tier: tierFor(fit.verdict),
+      reason: fit.reason,
+      nextStep: nextStepFor(fit.verdict, now.company, nextStep)
+    })
   }
   return fit
 }
 
 /** Reads pasted posting text into a job that has no requirements yet. Company, role and what is already set stay. */
-export async function readPastedPosting(repo: Repo, rt: Runtime, targetId: string, text: string): Promise<Target | undefined> {
+export async function readPastedPosting(
+  repo: Repo,
+  rt: Runtime,
+  targetId: string,
+  text: string
+): Promise<Target | undefined> {
   const target = await repo.targets.get(targetId)
   if (!target) throw new FitError('no-target', NOT_FOUND)
   if (text.length > MAX_CHARS || byteLength(text) > MAX_SOURCE_BYTES) throw new AiError('too-long')
   if (text.trim().length < MIN_CHARS) throw new FitError('posting', POSTING_TOO_SHORT)
   const source = (await repo.sources.get(target.sourceId)) ?? {
-    id: target.sourceId, kind: 'posting' as const, name: `${target.company} · ${target.role}`, text, addedAt: target.addedAt
+    id: target.sourceId,
+    kind: 'posting' as const,
+    name: `${target.company} · ${target.role}`,
+    text,
+    addedAt: target.addedAt
   }
   const fresh = { ...source, text }
   if (!(await fitsPrompt(rt, readPosting.prompt({ source: fresh })))) throw new AiError('too-long')

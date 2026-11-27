@@ -23,10 +23,10 @@ export const MAX_ABOUT = 2600
 export const MAX_DESCRIPTION = 2000
 
 const RULES = [
-  'You are proposing new text for one person\'s LinkedIn headline, About and position descriptions, aimed at the jobs below. Write only from the records below. A record is evidence only if its id is listed.',
+  "You are proposing new text for one person's LinkedIn headline, About and position descriptions, aimed at the jobs below. Write only from the records below. A record is evidence only if its id is listed.",
   'Every edit names the ids of the records it rests on, copied from the list. Never invent an id. An edit that rests on no record is thrown away.',
   'Keep the person\'s own wording and numbers. An edit may be shorter, reordered or more direct, but it may never add a fact, a number, a tool, an employer, a scope or an ownership the records do not show. Do not turn "supported" into "led", and do not round or raise a figure.',
-  'Use the jobs\' terms only where a record supports them. Never copy the jobs\' sentences, and never add a requirement the person does not show.',
+  "Use the jobs' terms only where a record supports them. Never copy the jobs' sentences, and never add a requirement the person does not show.",
   'Do not use summary adjectives or stock phrases: results-driven, passionate, dynamic, synergy, seasoned, visionary, guru, ninja, rockstar, proven track record, detail-oriented, team player, hard-working, go-getter.',
   `Limits: the headline is at most ${MAX_HEADLINE} characters, the About at most ${MAX_ABOUT.toLocaleString('en-US')}, and a position description at most ${MAX_DESCRIPTION.toLocaleString('en-US')}.`,
   'Only propose a change that is a real improvement for these jobs. Leave a field out when it should stay as it is. Each field appears at most once.',
@@ -35,13 +35,20 @@ const RULES = [
   'Answer with JSON only, in this shape: {"edits":[{"field":"headline","proposed":"…","restsOn":["rec_1"]},{"field":"about","proposed":"…","restsOn":["rec_2"]},{"field":"position:rec_3","proposed":"…","restsOn":["rec_4"]}]}. No other text.'
 ].join('\n')
 
-const Answer = z.preprocess(dropNulls, z.object({
-  edits: z.array(z.object({
-    field: z.string(),
-    proposed: z.string(),
-    restsOn: z.array(z.string()).default([])
-  })).default([])
-}))
+const Answer = z.preprocess(
+  dropNulls,
+  z.object({
+    edits: z
+      .array(
+        z.object({
+          field: z.string(),
+          proposed: z.string(),
+          restsOn: z.array(z.string()).default([])
+        })
+      )
+      .default([])
+  })
+)
 
 const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -54,7 +61,8 @@ export function segmentsOf(field: EditField, text: string): string[] {
   return parts.filter((p) => /[\p{L}\p{N}]/u.test(p)).map((p) => (field === 'headline' ? `and ${p}` : p))
 }
 
-const limitFor = (field: EditField) => (field === 'headline' ? MAX_HEADLINE : field === 'about' ? MAX_ABOUT : MAX_DESCRIPTION)
+const limitFor = (field: EditField) =>
+  field === 'headline' ? MAX_HEADLINE : field === 'about' ? MAX_ABOUT : MAX_DESCRIPTION
 
 /**
  * Keeps the edits the records support, in the order given, and says how many it removed.
@@ -62,9 +70,13 @@ const limitFor = (field: EditField) => (field === 'headline' ? MAX_HEADLINE : fi
  */
 export function checkEdits(edits: LinkedInEdit[], input: LinkedInInput): { edits: LinkedInEdit[]; dropped: number } {
   const byId = new Map<Id, Rec>(input.records.map((r) => [r.id, r]))
-  const echoes = postingEcho(input.targets.flatMap((t) => t.requirements.map((r) => r.text)), byId)
+  const echoes = postingEcho(
+    input.targets.flatMap((t) => t.requirements.map((r) => r.text)),
+    byId
+  )
   const currentOf = new Map<string, string>([
-    ['headline', input.current.headline], ['about', input.current.about],
+    ['headline', input.current.headline],
+    ['about', input.current.about],
     ...input.current.positions.map((p): [string, string] => [`position:${p.id}`, p.description])
   ])
   const kept: LinkedInEdit[] = []
@@ -75,12 +87,22 @@ export function checkEdits(edits: LinkedInEdit[], input: LinkedInInput): { edits
     const proposed = raw.proposed.trim()
     const restsOn = [...new Set(raw.restsOn)]
     const positionId = field.startsWith('position:') ? field.slice('position:'.length) : undefined
-    const ok = currentOf.has(field) && !seen.has(field) && proposed !== '' && proposed.length <= limitFor(field) &&
-      flat(proposed) !== flat(currentOf.get(field) as string) && !hasBannedWord(proposed) &&
+    const ok =
+      currentOf.has(field) &&
+      !seen.has(field) &&
+      proposed !== '' &&
+      proposed.length <= limitFor(field) &&
+      flat(proposed) !== flat(currentOf.get(field) as string) &&
+      !hasBannedWord(proposed) &&
       (positionId === undefined || mine(byId, positionId, restsOn)) &&
       !echoes({ text: proposed, restsOn, ...(positionId ? { positionId } : {}) }) &&
-      segmentsOf(field, proposed).every((s) => checkLine({ text: s, restsOn }, byId, lineContext(byId, positionId ? [positionId] : [])).ok)
-    if (!ok) { dropped++; continue }
+      segmentsOf(field, proposed).every(
+        (s) => checkLine({ text: s, restsOn }, byId, lineContext(byId, positionId ? [positionId] : [])).ok
+      )
+    if (!ok) {
+      dropped++
+      continue
+    }
     seen.add(field)
     kept.push({ field, proposed, restsOn })
   }
@@ -104,17 +126,24 @@ export const writeLinkedInEdits: Task<LinkedInInput, LinkedInAnswer> = {
     const usable = records.filter((r) => r.prov.review !== 'rejected')
     const ids = new Set(usable.map((r) => r.id))
     const belongs = usable
-      .flatMap((r) => (r.kind === 'achievement' && r.positionId && ids.has(r.positionId) ? [`[${r.id}] belongs to [${r.positionId}]`] : []))
+      .flatMap((r) =>
+        r.kind === 'achievement' && r.positionId && ids.has(r.positionId)
+          ? [`[${r.id}] belongs to [${r.positionId}]`]
+          : []
+      )
       .join('\n')
     const now = [
       `Headline: ${current.headline || '(empty)'}`,
       `About: ${current.about || '(empty)'}`,
-      ...current.positions.filter((p) => ids.has(p.id)).map((p) => `Description of position [${p.id}]: ${p.description || '(empty)'}`)
+      ...current.positions
+        .filter((p) => ids.has(p.id))
+        .map((p) => `Description of position [${p.id}]: ${p.description || '(empty)'}`)
     ].join('\n')
-    const jobs = targets.map((t) => [
-      `Job: ${t.role} at ${t.company}`,
-      ...t.requirements.map((r) => `[${r.id}] (${r.tier}) ${r.text}`)
-    ].join('\n')).join('\n\n')
+    const jobs = targets
+      .map((t) =>
+        [`Job: ${t.role} at ${t.company}`, ...t.requirements.map((r) => `[${r.id}] (${r.tier}) ${r.text}`)].join('\n')
+      )
+      .join('\n\n')
     return [
       RULES,
       asData('profile', listRecords(records)),

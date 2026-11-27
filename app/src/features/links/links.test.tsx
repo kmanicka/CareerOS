@@ -27,7 +27,8 @@ const addLink = async (url: string) => {
   fireEvent.click(screen.getByRole('button', { name: 'Read link' }))
 }
 const region = (name: string) => screen.getByRole('region', { name })
-const openRow = (name: RegExp | string, scope: HTMLElement) => fireEvent.click(within(scope).getByRole('button', { name }))
+const openRow = (name: RegExp | string, scope: HTMLElement) =>
+  fireEvent.click(within(scope).getByRole('button', { name }))
 
 describe('adding a link', () => {
   it('reads the page into unreviewed records and names the source by its host', async () => {
@@ -82,24 +83,37 @@ describe('adding a link', () => {
     expect((await repo.records.all()).some((r) => r.prov.review === 'confirmed')).toBe(false)
   })
 
-  it.each(['http://github.com/jordan', 'javascript:alert(1)', 'ftp://x.test/a', 'github.com/jordan'])('refuses %s, saving nothing', async (u) => {
-    const { repo, rt } = setup({ pages: { [u]: page, [URL_]: page } })
-    await addLink(u)
-    expect(await screen.findByText('Only links that start with https:// can be read.')).toBeTruthy()
-    expect(await repo.sources.all()).toHaveLength(0)
-    expect(await rt.store.list('sources')).toHaveLength(0)
-  })
+  it.each(['http://github.com/jordan', 'javascript:alert(1)', 'ftp://x.test/a', 'github.com/jordan'])(
+    'refuses %s, saving nothing',
+    async (u) => {
+      const { repo, rt } = setup({ pages: { [u]: page, [URL_]: page } })
+      await addLink(u)
+      expect(await screen.findByText('Only links that start with https:// can be read.')).toBeTruthy()
+      expect(await repo.sources.all()).toHaveLength(0)
+      expect(await rt.store.list('sources')).toHaveLength(0)
+    }
+  )
 
   it('says where links can be read when the browser is not available, under the field and after pressing the button', async () => {
     const rt = localRuntime({ ai: { readLink: fixture as any } })
     const repo = createRepo(rt.store)
     render(<ProfileScreen repo={repo} rt={rt} pause={none} />)
     // Said up front, in place of the hint about the Claude app's browser.
-    expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+    expect(
+      await screen.findByText(
+        'Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.'
+      )
+    ).toBeTruthy()
     expect(screen.queryByText(/Claude reads it in the Claude app's browser/)).toBeNull()
     expect(screen.getByLabelText('Add a link').getAttribute('aria-describedby')).toBeTruthy()
     await addLink(URL_)
-    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(
+          'Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.'
+        )
+      ).toHaveLength(2)
+    )
     expect(await repo.sources.all()).toHaveLength(0)
   })
 
@@ -113,7 +127,9 @@ describe('adding a link', () => {
   it('refuses a page with too little text, saving nothing', async () => {
     const { repo } = setup({ pages: { [URL_]: 'Title: x\nURL: y\n---\nShort page' } })
     await addLink(URL_)
-    expect(await screen.findByText("We couldn't read text from this page. Paste the page text here instead.")).toBeTruthy()
+    expect(
+      await screen.findByText("We couldn't read text from this page. Paste the page text here instead.")
+    ).toBeTruthy()
     expect(await repo.sources.all()).toHaveLength(0)
   })
 
@@ -141,7 +157,9 @@ describe('pasting page text', () => {
   it('refuses text that is too short or too long, saving nothing', async () => {
     const { repo } = setup({ pages: {} })
     await paste('x'.repeat(199))
-    expect(await screen.findByText("We couldn't read text from this page. Paste the page text here instead.")).toBeTruthy()
+    expect(
+      await screen.findByText("We couldn't read text from this page. Paste the page text here instead.")
+    ).toBeTruthy()
     await paste('x'.repeat(200_001))
     expect(await screen.findByText("That's too long to read in one go. Paste a shorter section.")).toBeTruthy()
     expect(await repo.sources.all()).toHaveLength(0)
@@ -164,19 +182,37 @@ describe('importing from LinkedIn', () => {
     expect(src).toMatchObject({ kind: 'linkedin', name: 'LinkedIn profile', url: PROFILE_URL })
     expect(src.text).toContain('Name: Jordan Rivera')
     const recs = await repo.records.all()
-    expect(recs.map((r) => r.kind).sort()).toEqual(['credential', 'credential', 'education', 'education', 'person', 'position', 'position', 'position', 'skill', 'skill', 'skill'])
+    expect(recs.map((r) => r.kind).sort()).toEqual([
+      'credential',
+      'credential',
+      'education',
+      'education',
+      'person',
+      'position',
+      'position',
+      'position',
+      'skill',
+      'skill',
+      'skill'
+    ])
     expect(recs.every((r) => r.prov.review === 'unreviewed')).toBe(true)
     expect(rt.reads).toHaveLength(7)
     expect(within(region('Person')).getByText('Jordan Rivera')).toBeTruthy()
     openRow(/^Business Analyst/, region('Experience'))
-    fireEvent.click(screen.getByRole('button', { name: 'Where this came from: Business Analyst at Brightpath Consulting' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Where this came from: Business Analyst at Brightpath Consulting' })
+    )
     expect(within(screen.getByTestId('where')).getByText('From LinkedIn profile')).toBeTruthy()
   })
 
   it('shows what it is reading in plain words, and Cancel stops it and saves nothing', async () => {
     let release: () => void = () => {}
     let waits = 0
-    const pause = () => new Promise<void>((res) => { waits++; release = res })
+    const pause = () =>
+      new Promise<void>((res) => {
+        waits++
+        release = res
+      })
     const { repo, rt } = setupLinkedIn({}, pause)
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
     expect(await screen.findByText('Reading your LinkedIn profile…')).toBeTruthy()
@@ -195,7 +231,9 @@ describe('importing from LinkedIn', () => {
   })
 
   it('asks the person to sign in when LinkedIn shows a sign-in page', async () => {
-    const { repo } = setupLinkedIn({ pages: { [PROFILE_URL]: readFileSync(join(__dirname, '../../../fixtures/linkedin/signin.txt'), 'utf8') } })
+    const { repo } = setupLinkedIn({
+      pages: { [PROFILE_URL]: readFileSync(join(__dirname, '../../../fixtures/linkedin/signin.txt'), 'utf8') }
+    })
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
     expect(await screen.findByText("Sign in to LinkedIn in the Claude app's browser, then try again.")).toBeTruthy()
     expect(await repo.sources.all()).toHaveLength(0)
@@ -206,7 +244,13 @@ describe('importing from LinkedIn', () => {
     const repo = createRepo(rt.store)
     render(<ProfileScreen repo={repo} rt={rt} pause={none} />)
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
-    await waitFor(() => expect(screen.getAllByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toHaveLength(2))
+    await waitFor(() =>
+      expect(
+        screen.getAllByText(
+          'Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.'
+        )
+      ).toHaveLength(2)
+    )
     expect(await repo.sources.all()).toHaveLength(0)
   })
 
@@ -216,7 +260,11 @@ describe('importing from LinkedIn', () => {
     await screen.findByText(/Added 11 records/)
     openRow(/^SQL/, region('Skills'))
     fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
-    await waitFor(async () => expect((await repo.records.all()).find((r) => r.kind === 'skill' && r.name === 'SQL')?.prov.review).toBe('rejected'))
+    await waitFor(async () =>
+      expect((await repo.records.all()).find((r) => r.kind === 'skill' && r.name === 'SQL')?.prov.review).toBe(
+        'rejected'
+      )
+    )
     await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
     expect(await screen.findByText(/Added 0 records from your LinkedIn profile/)).toBeTruthy()
     expect((await repo.records.all()).filter((r) => r.kind === 'skill')).toHaveLength(3)

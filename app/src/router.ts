@@ -5,8 +5,13 @@ export type Route =
   | { name: 'target'; id: string }
 
 const FIXED: Record<string, Route['name']> = {
-  '#/today': 'today', '#/profile': 'profile', '#/targets': 'targets', '#/feedback': 'feedback',
-  '#/settings': 'settings', '#/start': 'start', '#/gallery': 'gallery'
+  '#/today': 'today',
+  '#/profile': 'profile',
+  '#/targets': 'targets',
+  '#/feedback': 'feedback',
+  '#/settings': 'settings',
+  '#/start': 'start',
+  '#/gallery': 'gallery'
 }
 
 /** Reads a hash address. Anything that is not an address of ours, including a bad percent-escape, is Today. */
@@ -37,7 +42,9 @@ export function useRoute(): { hash: string; route: Route } {
   return { hash, route: useMemo(() => parseRoute(hash), [hash]) }
 }
 
-export const navigate = (hash: string) => { location.hash = hash }
+export const navigate = (hash: string) => {
+  location.hash = hash
+}
 
 /** Changes the address without adding a history entry, so Back does not return to a page that only redirects. */
 export function redirect(hash: string) {

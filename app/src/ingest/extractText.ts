@@ -5,8 +5,7 @@ import { LibraryLoadError, loadMammoth, loadPdfjs } from '../libs'
 import { MAX_CHARS, MIN_CHARS } from './pageText'
 
 export type ExtractResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: 'no-text' | 'unsupported' | 'too-large' | 'no-reader' }
+  { ok: true; text: string } | { ok: false; reason: 'no-text' | 'unsupported' | 'too-large' | 'no-reader' }
 
 const MAX_BYTES = 10 * 1024 * 1024
 
@@ -99,7 +98,11 @@ function assemblePage(items: PdfItem[]): string {
     }
   }
   lines.push(line)
-  return lines.map((l) => l.replace(/[ \t]+/g, ' ').trim()).join('\n').replace(/\n{3,}/g, '\n\n').trim()
+  return lines
+    .map((l) => l.replace(/[ \t]+/g, ' ').trim())
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
 }
 
 async function docxToText(bytes: ArrayBuffer): Promise<string> {

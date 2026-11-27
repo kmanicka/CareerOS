@@ -4,7 +4,10 @@ import { Banner, Button, TextArea } from '../../ui'
 import { KIND_LABELS, buildIssue, type FeedbackKind } from './issueUrl'
 import './feedback.css'
 
-export const KINDS: { id: FeedbackKind; label: string }[] = (['idea', 'problem', 'praise'] as const).map((id) => ({ id, label: KIND_LABELS[id] }))
+export const KINDS: { id: FeedbackKind; label: string }[] = (['idea', 'problem', 'praise'] as const).map((id) => ({
+  id,
+  label: KIND_LABELS[id]
+}))
 export const PUBLIC_WARNING = "This opens a public GitHub issue. Don't include anything private."
 export const NEEDS_ACCOUNT = "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
 export const CUT_NOTE = 'Long notes are cut at 4,000 characters.'
@@ -27,37 +30,78 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
   return (
     <main className="page feedback">
       <h1>Feedback</h1>
-      <p className="hint">Tell the maker what you think. You will see exactly what is sent before anything leaves your browser.</p>
+      <p className="hint">
+        Tell the maker what you think. You will see exactly what is sent before anything leaves your browser.
+      </p>
       <fieldset className="fb-kinds">
         <legend>What kind of note is this?</legend>
         {KINDS.map((k) => (
           <label key={k.id} className="fb-kind">
-            <input type="radio" name="kind" checked={kind === k.id} onChange={() => { setKind(k.id); setOpened(false) }} />
+            <input
+              type="radio"
+              name="kind"
+              checked={kind === k.id}
+              onChange={() => {
+                setKind(k.id)
+                setOpened(false)
+              }}
+            />
             {k.label}
           </label>
         ))}
       </fieldset>
-      <TextArea label="Your note" value={text} onChange={(v) => { setText(v); setOpened(false) }} minRows={5} />
+      <TextArea
+        label="Your note"
+        value={text}
+        onChange={(v) => {
+          setText(v)
+          setOpened(false)
+        }}
+        minRows={5}
+      />
       {(text.length > 3600 || draft.cut) && <p className="hint">{CUT_NOTE}</p>}
-        <section className="fb-preview" data-testid="preview" aria-labelledby="fb-preview-h">
-          <h2 id="fb-preview-h">This is exactly what will be sent</h2>
-          {empty ? <p className="hint">Your note will appear here as you type.</p> : (
-            <>
-              <p className="fb-title" data-testid="preview-title">{shown.title}</p>
-              <pre className="fb-body" data-testid="preview-body">{shown.body}</pre>
-            </>
-          )}
-        </section>
+      <section className="fb-preview" data-testid="preview" aria-labelledby="fb-preview-h">
+        <h2 id="fb-preview-h">This is exactly what will be sent</h2>
+        {empty ? (
+          <p className="hint">Your note will appear here as you type.</p>
+        ) : (
+          <>
+            <p className="fb-title" data-testid="preview-title">
+              {shown.title}
+            </p>
+            <pre className="fb-body" data-testid="preview-body">
+              {shown.body}
+            </pre>
+          </>
+        )}
+      </section>
       <Banner>
         <p>{PUBLIC_WARNING}</p>
         <p>{NEEDS_ACCOUNT}</p>
       </Banner>
       <div className="fb-actions">
-        <Button variant="primary" disabled={empty} onClick={() => { rt.openExternal(draft.url); setOpened(true) }}>
+        <Button
+          variant="primary"
+          disabled={empty}
+          onClick={() => {
+            rt.openExternal(draft.url)
+            setOpened(true)
+          }}
+        >
           Open GitHub to send
         </Button>
         <p role="status">{opened ? OPENED : ''}</p>
-        {opened && <Button variant="ghost" onClick={() => { setText(''); setOpened(false) }}>Write another</Button>}
+        {opened && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              setText('')
+              setOpened(false)
+            }}
+          >
+            Write another
+          </Button>
+        )}
       </div>
     </main>
   )

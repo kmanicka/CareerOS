@@ -4,7 +4,12 @@ import { Banner, Button, Entry, Field, Select, Tag } from '../../ui'
 import { STATUSES, TIER_HEADINGS, type TargetEdit } from './targetLogic'
 
 const DAY = 86_400_000
-const TIER_LABEL: Record<ReqTier, string> = { gate: 'Must have', core: 'Core', listed: 'Listed', boilerplate: 'Boilerplate' }
+const TIER_LABEL: Record<ReqTier, string> = {
+  gate: 'Must have',
+  core: 'Core',
+  listed: 'Listed',
+  boilerplate: 'Boilerplate'
+}
 const TIER_ORDER: ReqTier[] = ['gate', 'core', 'listed', 'boilerplate']
 const HEADINGS = ([1, 2, 3, 4] as const).map((t) => TIER_HEADINGS[t])
 
@@ -19,7 +24,12 @@ export function postedLong(postedOn: string | undefined, today: Date): boolean {
 
 /** One job: what it is, where it stands, and the controls to change it. A change is one save. */
 export function TargetRow({
-  target: t, saving, today, onEdit, onRemove, onOpen
+  target: t,
+  saving,
+  today,
+  onEdit,
+  onRemove,
+  onOpen
 }: {
   target: Target
   saving: boolean
@@ -52,7 +62,11 @@ export function TargetRow({
       meta={[
         t.reason ? <span key="r">{t.reason}</span> : null,
         <span key="n">Next step: {t.nextStep}</span>,
-        old ? <span key="p" className="dim">Posted over 3 weeks ago</span> : null
+        old ? (
+          <span key="p" className="dim">
+            Posted over 3 weeks ago
+          </span>
+        ) : null
       ]}
     >
       <fieldset className="row-fields" disabled={saving}>
@@ -61,22 +75,36 @@ export function TargetRow({
             label="Tier"
             value={TIER_HEADINGS[t.tier]}
             options={HEADINGS}
-            onChange={(v) => { const n = HEADINGS.indexOf(v) + 1; if (n && n !== t.tier) onEdit({ tier: n as Target['tier'] }) }}
+            onChange={(v) => {
+              const n = HEADINGS.indexOf(v) + 1
+              if (n && n !== t.tier) onEdit({ tier: n as Target['tier'] })
+            }}
           />
           <Select
             label="Status"
             value={t.status}
             options={STATUSES}
-            onChange={(v) => { if (v && v !== t.status) onEdit({ status: v as Target['status'] }) }}
+            onChange={(v) => {
+              if (v && v !== t.status) onEdit({ status: v as Target['status'] })
+            }}
           />
           <div className="span2" onBlur={() => commit('reason')}>
             <Field label="Reason" value={draft.reason} onChange={(v) => setDraft((d) => ({ ...d, reason: v }))} />
           </div>
           <div className="span2" onBlur={() => commit('nextStep')}>
-            <Field label="Next step" value={draft.nextStep} onChange={(v) => setDraft((d) => ({ ...d, nextStep: v }))} />
+            <Field
+              label="Next step"
+              value={draft.nextStep}
+              onChange={(v) => setDraft((d) => ({ ...d, nextStep: v }))}
+            />
           </div>
           <div className="span2" onBlur={() => commit('contact')}>
-            <Field label="Contact" value={draft.contact} onChange={(v) => setDraft((d) => ({ ...d, contact: v }))} hint="Someone you know there, or the recruiter." />
+            <Field
+              label="Contact"
+              value={draft.contact}
+              onChange={(v) => setDraft((d) => ({ ...d, contact: v }))}
+              hint="Someone you know there, or the recruiter."
+            />
           </div>
         </div>
 
@@ -91,7 +119,11 @@ export function TargetRow({
         {t.knockouts.length > 0 && (
           <div className="stack-tight">
             <div className="flabel">Questions the application may ask</div>
-            <ul className="plain-list">{t.knockouts.map((k, i) => <li key={i}>{k}</li>)}</ul>
+            <ul className="plain-list">
+              {t.knockouts.map((k, i) => (
+                <li key={i}>{k}</li>
+              ))}
+            </ul>
           </div>
         )}
         {requirements.length > 0 && (
@@ -99,7 +131,9 @@ export function TargetRow({
             <div className="flabel">What the posting asks for</div>
             <ul className="plain-list">
               {requirements.map((r) => (
-                <li key={r.id}><span>{r.text}</span> <Tag>{TIER_LABEL[r.tier]}</Tag></li>
+                <li key={r.id}>
+                  <span>{r.text}</span> <Tag>{TIER_LABEL[r.tier]}</Tag>
+                </li>
               ))}
             </ul>
           </div>
@@ -109,17 +143,25 @@ export function TargetRow({
           <Banner>
             Remove this job? Its fit read and resume go too.
             <div className="row-start">
-              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={`Yes, remove ${title}`}>Yes, remove</Button>
-              <Button disabled={saving} onClick={() => setAsking(false)} aria-label={`Keep ${title}`}>Keep it</Button>
+              <Button variant="danger" disabled={saving} onClick={onRemove} aria-label={`Yes, remove ${title}`}>
+                Yes, remove
+              </Button>
+              <Button disabled={saving} onClick={() => setAsking(false)} aria-label={`Keep ${title}`}>
+                Keep it
+              </Button>
             </div>
           </Banner>
         ) : (
           <div className="row-start">
             {t.url && /^https:\/\//i.test(t.url) && (
-              <Button variant="ghost" onClick={() => onOpen(t.url!)} aria-label={`Open the posting for ${title}`}>Open the posting</Button>
+              <Button variant="ghost" onClick={() => onOpen(t.url!)} aria-label={`Open the posting for ${title}`}>
+                Open the posting
+              </Button>
             )}
             <span className="spacer" />
-            <Button variant="danger" disabled={saving} onClick={() => setAsking(true)} aria-label={`Remove ${title}`}>Remove</Button>
+            <Button variant="danger" disabled={saving} onClick={() => setAsking(true)} aria-label={`Remove ${title}`}>
+              Remove
+            </Button>
           </div>
         )}
       </fieldset>

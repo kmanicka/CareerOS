@@ -7,13 +7,22 @@ import type { Runtime } from '../../runtime/types'
 import { SettingsScreen } from './index'
 
 afterEach(cleanup)
-beforeEach(() => { location.hash = '#/settings' })
+beforeEach(() => {
+  location.hash = '#/settings'
+})
 const T = '2026-11-01T00:00:00.000Z'
-const PRIVACY = 'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
+const PRIVACY =
+  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
 
 async function fill(repo: Repo) {
   await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera SQL', addedAt: T })
-  await repo.records.put({ id: 'k1', kind: 'skill', name: 'SQL', updatedAt: T, prov: { sourceId: 's1', quote: 'SQL', review: 'confirmed' } })
+  await repo.records.put({
+    id: 'k1',
+    kind: 'skill',
+    name: 'SQL',
+    updatedAt: T,
+    prov: { sourceId: 's1', quote: 'SQL', review: 'confirmed' }
+  })
   await repo.setDirection({ wants: 'a', limits: 'b', skipped: false })
 }
 function open(over: Partial<Runtime> = {}, extra: { onBusy?: (b: boolean) => void } = {}) {
@@ -26,7 +35,20 @@ function open(over: Partial<Runtime> = {}, extra: { onBusy?: (b: boolean) => voi
 async function backupJson(): Promise<string> {
   const donor = createRepo(localRuntime().store)
   await fill(donor)
-  await donor.targets.put({ id: 't1', sourceId: 's1', company: 'Initech', role: 'Lead', requirements: [], knockouts: [], tier: 1, tierSetBy: 'app', reason: '', nextStep: 'n', status: 'To apply', addedAt: T })
+  await donor.targets.put({
+    id: 't1',
+    sourceId: 's1',
+    company: 'Initech',
+    role: 'Lead',
+    requirements: [],
+    knockouts: [],
+    tier: 1,
+    tierSetBy: 'app',
+    reason: '',
+    nextStep: 'n',
+    status: 'To apply',
+    addedAt: T
+  })
   return exportBackup(donor)
 }
 const file = (text: string) => new File([text], 'b.json', { type: 'application/json' })
@@ -36,7 +58,8 @@ describe('Settings', () => {
   it('has the sections, a heading and the exact privacy note', () => {
     open()
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy()
-    for (const h of ['Your data', 'Delete everything', 'App', 'Privacy']) expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
+    for (const h of ['Your data', 'Delete everything', 'App', 'Privacy'])
+      expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
     expect(screen.getByText(PRIVACY)).toBeTruthy()
   })
 
@@ -72,20 +95,43 @@ describe('Settings', () => {
     it('replaces everything with the backup, with a progress line and navigation off until done', async () => {
       const donor = createRepo(localRuntime().store)
       await fill(donor)
-      await donor.targets.put({ id: 't1', sourceId: 's1', company: 'Initech', role: 'Lead', requirements: [], knockouts: [], tier: 1, tierSetBy: 'app', reason: '', nextStep: 'n', status: 'To apply', addedAt: T })
+      await donor.targets.put({
+        id: 't1',
+        sourceId: 's1',
+        company: 'Initech',
+        role: 'Lead',
+        requirements: [],
+        knockouts: [],
+        tier: 1,
+        tierSetBy: 'app',
+        reason: '',
+        nextStep: 'n',
+        status: 'To apply',
+        addedAt: T
+      })
       const json = await exportBackup(donor)
       const busy: boolean[] = []
       const { repo } = open({}, { onBusy: (b) => busy.push(b) })
       await repo.sources.put({ id: 'old', kind: 'typed', name: 'o', text: 't', addedAt: T })
       const slow = repo.records.put.bind(repo.records)
       let release!: () => void
-      const gate = new Promise<void>((r) => { release = r })
-      repo.records.put = async (r) => { await gate; return slow(r) }
+      const gate = new Promise<void>((r) => {
+        release = r
+      })
+      repo.records.put = async (r) => {
+        await gate
+        return slow(r)
+      }
       pick(file(json))
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
-      expect(await screen.findByRole('status')).toHaveProperty('textContent', expect.stringMatching(/^Restoring… \d+ of \d+$/))
+      expect(await screen.findByRole('status')).toHaveProperty(
+        'textContent',
+        expect.stringMatching(/^Restoring… \d+ of \d+$/)
+      )
       expect(busy).toEqual([true])
-      await act(async () => { release() })
+      await act(async () => {
+        release()
+      })
       await waitFor(() => expect(busy).toEqual([true, false]))
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
@@ -113,10 +159,17 @@ describe('Settings', () => {
       const put = rt.store.put.bind(rt.store)
       let n = 0
       let broken = true
-      rt.store.put = (async (c: string, id: string, doc: unknown) => { if (broken && ++n === 3) throw new Error('x'); return put(c, id, doc) }) as typeof rt.store.put
+      rt.store.put = (async (c: string, id: string, doc: unknown) => {
+        if (broken && ++n === 3) throw new Error('x')
+        return put(c, id, doc)
+      }) as typeof rt.store.put
       pick(file(json))
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
-      expect(await screen.findByText("The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again.")).toBeTruthy()
+      expect(
+        await screen.findByText(
+          "The restore stopped partway, so what's here is incomplete. Choose the same backup file and restore again."
+        )
+      ).toBeTruthy()
       expect(location.hash).toBe('#/settings')
       broken = false
       fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
@@ -152,10 +205,15 @@ describe('Settings', () => {
       const remove = rt.store.remove.bind(rt.store)
       let n = 0
       let broken = true
-      rt.store.remove = async (c, id) => { if (broken && ++n === 2) throw new Error('x'); return remove(c, id) }
+      rt.store.remove = async (c, id) => {
+        if (broken && ++n === 2) throw new Error('x')
+        return remove(c, id)
+      }
       fireEvent.change(screen.getByLabelText('Type DELETE to confirm'), { target: { value: 'DELETE' } })
       fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
-      expect(await screen.findByText('Not everything was deleted. Check your connection and press Delete everything again.')).toBeTruthy()
+      expect(
+        await screen.findByText('Not everything was deleted. Check your connection and press Delete everything again.')
+      ).toBeTruthy()
       expect(location.hash).toBe('#/settings')
       expect((await repo.sources.all()).length + (await repo.records.all()).length).toBeGreaterThan(0)
       expect((screen.getByLabelText('Type DELETE to confirm') as HTMLInputElement).value).toBe('DELETE')
@@ -201,7 +259,10 @@ describe('Settings', () => {
     })
     it('reads the state again after a request, also when the request is refused', async () => {
       let state: 'available' | 'installed' = 'available'
-      const request = vi.fn(async () => { state = 'installed'; throw new Error('refused') })
+      const request = vi.fn(async () => {
+        state = 'installed'
+        throw new Error('refused')
+      })
       open({ install: { state: async () => state, request } })
       fireEvent.click(await screen.findByRole('button', { name: 'Install as an app' }))
       expect(await screen.findByText('CareerOS is installed as an app.')).toBeTruthy()
@@ -212,7 +273,11 @@ describe('Settings', () => {
     })
     it('explains links and LinkedIn in the artifact when the browser is not available', async () => {
       open({ kind: 'artifact' })
-      expect(await screen.findByText('Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.')).toBeTruthy()
+      expect(
+        await screen.findByText(
+          'Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead.'
+        )
+      ).toBeTruthy()
     })
     it('does not say it in the local view', async () => {
       open()

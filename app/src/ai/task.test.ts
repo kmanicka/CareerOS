@@ -50,7 +50,18 @@ describe('runTask', () => {
   it('lets an error thrown by check pass through', async () => {
     const rt = localRuntime({ ai: { t: { n: 3 } } })
     const boom = new AiError('failed', 'bad')
-    await expect(runTask(rt, { ...task, check: () => { throw boom } }, 'x')).rejects.toBe(boom)
+    await expect(
+      runTask(
+        rt,
+        {
+          ...task,
+          check: () => {
+            throw boom
+          }
+        },
+        'x'
+      )
+    ).rejects.toBe(boom)
   })
 })
 

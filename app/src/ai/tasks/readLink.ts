@@ -9,11 +9,11 @@ const RULES = [
   'Every record carries "prov.quote": the exact words it was read from, copied letter for letter from the page. Never paraphrase a quote. A quote may span lines.',
   'Only these kinds are wanted (leave a field out when the page does not state it):',
   '- credential: name, issuer, issued (YYYY or YYYY-MM). A certificate or licence the page shows.',
-  '- skill: name only. Use the page\'s own words. Never add a skill level.',
+  "- skill: name only. Use the page's own words. Never add a skill level.",
   '- link: label, url, only for links written on the page. The url must start with https://.',
   '- achievement: text, numbers. "text" is the line as written. "numbers" lists each figure exactly as the page writes it (for example "$2.4M", "37%"); never round or add one.',
   'Every field you fill must be written in its own quote: the name, issuer, the line with its figures and names, and the month and year of each date. A record whose quote does not hold its fields is left out.',
-  'Do not list people, positions or education from a web page. The page is not the person\'s resume.',
+  "Do not list people, positions or education from a web page. The page is not the person's resume.",
   'Answer with JSON only, in this shape: {"records":[{"kind":"skill","name":"TypeScript","prov":{"quote":"TypeScript"}}]}. No other text.'
 ].join('\n')
 
@@ -29,7 +29,9 @@ export const readLink: Task<{ source: Source }, { records: DraftRec[] }> = {
   // that are neither written in the page text nor the page's own address. Another link on the same site is not enough.
   check(out, { source }) {
     const records = out.records
-      .filter((d) => WANTED.has(d.kind) && (d.kind !== 'link' || (https(d.url) && urlWritten(d.url, source.text, source.url))))
+      .filter(
+        (d) => WANTED.has(d.kind) && (d.kind !== 'link' || (https(d.url) && urlWritten(d.url, source.text, source.url)))
+      )
       // Positions are gone, so an achievement can not point at one.
       .map((d) => {
         const { positionRef: _ignored, ...rest } = d as DraftRec & { positionRef?: number }

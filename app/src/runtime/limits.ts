@@ -8,13 +8,19 @@ const listeners = new Set<() => void>()
 export function markListFull(collection: string): void {
   if (full) return
   full = true
-  console.warn(`CareerOS: the ${collection} list returned ${LIST_LIMIT} items, the most one read can return. Some may be missing.`)
+  console.warn(
+    `CareerOS: the ${collection} list returned ${LIST_LIMIT} items, the most one read can return. Some may be missing.`
+  )
   listeners.forEach((fn) => fn())
 }
 export const listFull = (): boolean => full
 export function onListFull(fn: () => void): () => void {
   listeners.add(fn)
-  return () => { listeners.delete(fn) }
+  return () => {
+    listeners.delete(fn)
+  }
 }
 /** For tests. */
-export function resetListFull(): void { full = false }
+export function resetListFull(): void {
+  full = false
+}
