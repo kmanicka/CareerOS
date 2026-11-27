@@ -12,7 +12,7 @@ export function RecordEditor({
   kinds?: Kind[]
   initial?: Values
   positions: PositionChoice[]
-  onSave: (kind: Kind, values: Values) => void
+  onSave: (kind: Kind, values: Values) => void | Promise<unknown>
   onCancel: () => void
 }) {
   const [picked, setPicked] = useState<Kind>(fixed ?? kinds[0] ?? 'position')

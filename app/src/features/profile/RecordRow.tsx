@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { Rec, Source } from '../../model/types'
 import { Button, Entry, Tag } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
-import { metaOf, titleOf, valuesOf, type Kind, type Values } from './recordFields'
+import { labelOf, metaOf, titleOf, valuesOf, type Kind, type Values } from './recordFields'
 
 export function RecordRow({
   rec, source, positions, busy, onConfirm, onReject, onSave
@@ -13,12 +13,13 @@ export function RecordRow({
   busy: boolean
   onConfirm: () => void
   onReject: () => void
-  onSave: (kind: Kind, values: Values) => void
+  onSave: (kind: Kind, values: Values) => Promise<boolean>
 }) {
   const [editing, setEditing] = useState(false)
   const [showWhere, setShowWhere] = useState(false)
   const unreviewed = rec.prov.review === 'unreviewed'
   const meta = metaOf(rec)
+  const who = labelOf(rec)
   return (
     <Entry
       title={titleOf(rec)}
@@ -32,16 +33,16 @@ export function RecordRow({
           initial={valuesOf(rec)}
           positions={positions}
           onCancel={() => setEditing(false)}
-          onSave={(k, v) => { setEditing(false); onSave(k, v) }}
+          onSave={async (k, v) => { if (await onSave(k, v)) setEditing(false) }}
         />
       ) : (
         <>
           <div className="row-start">
-            {unreviewed && <Button variant="primary" disabled={busy} onClick={onConfirm}>Confirm</Button>}
-            <Button onClick={() => setEditing(true)}>Edit</Button>
-            <Button variant="ghost" onClick={() => setShowWhere((s) => !s)} aria-expanded={showWhere}>Where this came from</Button>
+            {unreviewed && <Button variant="primary" disabled={busy} onClick={onConfirm} aria-label={`Confirm ${who}`}>Confirm</Button>}
+            <Button onClick={() => setEditing(true)} aria-label={`Edit ${who}`}>Edit</Button>
+            <Button variant="ghost" onClick={() => setShowWhere((s) => !s)} aria-expanded={showWhere} aria-label={`Where this came from: ${who}`}>Where this came from</Button>
             <span className="spacer" />
-            <Button variant="danger" disabled={busy} onClick={onReject}>Reject</Button>
+            <Button variant="danger" disabled={busy} onClick={onReject} aria-label={`Reject ${who}`}>Reject</Button>
           </div>
           {showWhere && (
             <div className="where" data-testid="where">

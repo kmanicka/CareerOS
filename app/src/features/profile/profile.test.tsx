@@ -108,7 +108,7 @@ describe('reading the profile', () => {
     await addPasted()
     open(/^Roadmapping/, region('Skills'))
     expect(screen.queryByText('Pasted resume', { selector: '.where *, .where' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Where this came from' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Where this came from/ }))
     const where = screen.getByTestId('where')
     expect(where.textContent).toContain('Pasted resume')
     expect(where.textContent).toContain('Roadmapping')
@@ -120,7 +120,7 @@ describe('reading the profile', () => {
     const marked = () => container.querySelectorAll('.entry.marked').length
     expect(marked()).toBe(N)
     open(/^Roadmapping/, region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Roadmapping' }))
     await waitFor(() => expect(marked()).toBe(N - 1))
     const skill = (await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'Roadmapping')!
     expect(skill.prov.review).toBe('confirmed')
@@ -148,7 +148,7 @@ describe('reading the profile', () => {
     const { repo } = setup()
     await addPasted()
     open(/^SQL/, region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
     await waitFor(() => expect(within(region('Skills')).queryByText('SQL')).toBeNull())
     expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe('rejected')
     await paste()
@@ -163,7 +163,7 @@ describe('editing by hand', () => {
     const { repo } = setup()
     await addPasted()
     open(/^Roadmapping/, region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Roadmapping' }))
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Product roadmapping' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
     await within(region('Skills')).findByText('Product roadmapping')
@@ -235,8 +235,135 @@ describe('text from sources is shown as plain text', () => {
     await screen.findByText(/Added 1 record from/)
     expect(container.querySelector('img')).toBeNull()
     open(new RegExp('^<img'), region('Skills'))
-    fireEvent.click(screen.getByRole('button', { name: 'Where this came from' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Where this came from/ }))
     expect(screen.getByTestId('where').textContent).toContain(evil)
     expect(container.querySelector('img')).toBeNull()
+  })
+})
+
+describe('when saving fails', () => {
+  const SAVE_FAILED = "That didn't save. Check your connection and try again."
+  const unhandled: unknown[] = []
+  const onUnhandled = (e: unknown) => unhandled.push(e)
+
+  function flaky() {
+    const rt = localRuntime({ ai: { readResume: JSON.parse(JSON.stringify(fixture)) } })
+    const state = { fail: false }
+    const store = {
+      ...rt.store,
+      put: async (...a: Parameters<typeof rt.store.put>) => { if (state.fail) throw new Error('offline'); return rt.store.put(...a) },
+      remove: async (...a: Parameters<typeof rt.store.remove>) => { if (state.fail) throw new Error('offline'); return rt.store.remove(...a) }
+    }
+    const runtime = { ...rt, store }
+    const repo = createRepo(store)
+    const view = render(<ProfileScreen repo={repo} rt={runtime} />)
+    return { state, repo, ...view }
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 20))
+
+  afterEach(() => process.off('unhandledRejection', onUnhandled))
+  const arm = () => { unhandled.length = 0; process.on('unhandledRejection', onUnhandled) }
+  const notBusy = () => expect((screen.getByRole('button', { name: 'Add by hand' }) as HTMLButtonElement).disabled).toBe(false)
+
+  it('shows a banner and keeps the record unreviewed when confirm fails, then clears it on success', async () => {
+    arm()
+    const { state, repo, container } = flaky()
+    await addPasted()
+    state.fail = true
+    open(/^Roadmapping/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Roadmapping' }))
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
+    await settle()
+    expect(container.querySelectorAll('.entry.marked').length).toBe(N)
+    expect((screen.getByRole('button', { name: 'Reject Roadmapping' }) as HTMLButtonElement).disabled).toBe(false)
+    state.fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Confirm Roadmapping' }))
+    await waitFor(() => expect(screen.queryByText(SAVE_FAILED)).toBeNull())
+    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'Roadmapping')!.prov.review).toBe('confirmed')
+    expect(unhandled).toEqual([])
+  })
+
+  it('can dismiss the banner', async () => {
+    const { state } = flaky()
+    await addPasted()
+    state.fail = true
+    fireEvent.click(within(region('Skills')).getByRole('button', { name: 'Confirm all' }))
+    await screen.findByText(SAVE_FAILED)
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }))
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull()
+  })
+
+  it('keeps the record when reject fails', async () => {
+    arm()
+    const { state, repo } = flaky()
+    await addPasted()
+    state.fail = true
+    open(/^SQL/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
+    await settle()
+    expect(within(region('Skills')).getByText('SQL')).toBeTruthy()
+    expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe('unreviewed')
+    expect(unhandled).toEqual([])
+  })
+
+  it('keeps the editor open with what was typed when an edit fails, and saves on retry', async () => {
+    arm()
+    const { state } = flaky()
+    await addPasted()
+    open(/^Roadmapping/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Roadmapping' }))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Product roadmapping' } })
+    state.fail = true
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
+    await settle()
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Product roadmapping')
+    notBusy()
+    state.fail = false
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await within(region('Skills')).findByText('Product roadmapping')
+    expect(screen.queryByText(SAVE_FAILED)).toBeNull()
+    expect(unhandled).toEqual([])
+  })
+
+  it('keeps the hand-entry form open with its values when adding fails', async () => {
+    arm()
+    const { state } = flaky()
+    fireEvent.click(await screen.findByRole('button', { name: 'Add by hand' }))
+    fireEvent.change(screen.getByLabelText('Kind'), { target: { value: 'Skill' } })
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Negotiation' } })
+    state.fail = true
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
+    await settle()
+    expect((screen.getByLabelText('Name') as HTMLInputElement).value).toBe('Negotiation')
+    expect(screen.getByRole('heading', { name: 'Add by hand' })).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Save' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(unhandled).toEqual([])
+  })
+
+  it('says it did not save, not that Claude failed, when reading cannot be stored', async () => {
+    const { state } = flaky()
+    await screen.findByRole('button', { name: 'Add by hand' })
+    state.fail = true
+    await paste()
+    expect(await screen.findByText(SAVE_FAILED)).toBeTruthy()
+    expect(screen.queryByText(aiMessage('failed'))).toBeNull()
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Add a resume file' }) as HTMLButtonElement).disabled).toBe(false))
+  })
+})
+
+describe('screen reader names', () => {
+  it('gives every row buttons that name their record, all different', async () => {
+    const { container } = setup()
+    await addPasted()
+    for (const row of container.querySelectorAll('.entry-row')) fireEvent.click(row)
+    const names = [...container.querySelectorAll('.entry-body button')].map((b) => b.getAttribute('aria-label'))
+    expect(names.every((n) => n && n.length > 0)).toBe(true)
+    expect(names).toContain('Confirm Senior Product Manager, Monetization at Northwind Labs')
+    expect(names).toContain('Edit Roadmapping')
+    expect(new Set(names).size).toBe(names.length)
+    expect(names.length).toBe(N * 4)
   })
 })

@@ -11,6 +11,7 @@ import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
 export const MIN_CHARS = 200
 export const MAX_CHARS = 200_000
 export const COULD_NOT_READ = "We couldn't read text from this file"
+export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 export const TOO_LONG = "That's too long to read in one go. Paste a shorter section."
 
 export interface Notice { tone: 'info' | 'error'; text: string }
@@ -21,13 +22,15 @@ export interface ProfileState {
   busy: boolean
   notice: Notice | null
   summary: string | null
+  saveError: string | null
   handOpen: boolean
   load(): Promise<void>
   addFile(file: File): Promise<boolean>
   addText(text: string): Promise<boolean>
-  confirm(ids: Id[]): Promise<void>
-  reject(id: Id): Promise<void>
-  save(kind: Kind, values: Values, id?: Id): Promise<void>
+  confirm(ids: Id[]): Promise<boolean>
+  reject(id: Id): Promise<boolean>
+  save(kind: Kind, values: Values, id?: Id): Promise<boolean>
+  dismissSaveError(): void
   setHandOpen(open: boolean): void
 }
 
@@ -58,25 +61,42 @@ export function createProfileStore(repo: Repo, rt: Runtime) {
       return src
     }
 
+    // Runs a write. On failure the screen is re-read so it matches what is stored.
+    async function write(fn: () => Promise<void>): Promise<boolean> {
+      set({ busy: true })
+      try {
+        await fn()
+        set({ saveError: null })
+        return true
+      } catch {
+        set({ saveError: SAVE_FAILED })
+        return false
+      } finally {
+        try { await refresh() } catch { /* the banner already says it did not save */ }
+        set({ busy: false })
+      }
+    }
+
     async function read(name: string, text: string): Promise<boolean> {
       set({ busy: true, notice: null, summary: null })
       const source: Source = { id: newId('src'), kind: 'resume', name, text, addedAt: new Date().toISOString() }
       let ok = false
       try {
         const digest = await addSourceAndRead(repo, rt, source)
-        set({ summary: describeRead(name, digest) })
+        set({ summary: describeRead(name, digest), saveError: null })
         ok = true
       } catch (e) {
-        const code = e instanceof AiError ? e.code : 'failed'
-        set({ notice: { tone: 'error', text: aiMessage(code) }, handOpen: true })
+        if (e instanceof AiError) set({ notice: { tone: 'error', text: aiMessage(e.code) }, handOpen: true })
+        else set({ saveError: SAVE_FAILED })
+      } finally {
+        try { await refresh() } catch { /* nothing more to do */ }
+        set({ busy: false })
       }
-      await refresh()
-      set({ busy: false })
       return ok
     }
 
     return {
-      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, handOpen: false,
+      records: [], sources: [], loaded: false, busy: false, notice: null, summary: null, saveError: null, handOpen: false,
       load: refresh,
       async addFile(file) {
         set({ busy: true, notice: null, summary: null })
@@ -101,15 +121,10 @@ export function createProfileStore(repo: Repo, rt: Runtime) {
         }
         return read('Pasted resume', text)
       },
-      async confirm(ids) {
-        for (const id of ids) await repo.setReview(id, 'confirmed')
-        await refresh()
-      },
-      async reject(id) {
-        await repo.setReview(id, 'rejected' as Review)
-        await refresh()
-      },
-      async save(kind, values, id) {
+      confirm: (ids) => write(async () => { for (const id of ids) await repo.setReview(id, 'confirmed') }),
+      reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
+      dismissSaveError: () => set({ saveError: null }),
+      save: (kind, values, id) => write(async () => {
         const fields = fieldsOf(kind, values)
         const line = lineOf(kind, values)
         const src = await typedSource(line)
@@ -126,8 +141,7 @@ export function createProfileStore(repo: Repo, rt: Runtime) {
         }
         await repo.records.put(rec)
         set({ handOpen: false })
-        await refresh()
-      },
+      }),
       setHandOpen: (handOpen) => set({ handOpen })
     }
   })

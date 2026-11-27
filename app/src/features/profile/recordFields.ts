@@ -90,3 +90,10 @@ export function metaOf(rec: Rec): string[] {
     case 'skill': case 'achievement': return []
   }
 }
+
+/** A name for a record that tells it apart from its neighbours, for screen readers. */
+export function labelOf(rec: Rec): string {
+  if (rec.kind === 'position') return `${rec.title} at ${rec.organization}`
+  if (rec.kind === 'education') return [rec.degree, rec.school].filter(Boolean).join(', ')
+  return titleOf(rec)
+}

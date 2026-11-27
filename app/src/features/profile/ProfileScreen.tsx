@@ -44,7 +44,7 @@ export function ProfileScreen({ repo, rt }: { repo: Repo; rt: Runtime }) {
     <RecordRow
       key={r.id} rec={r} source={sourceOf(r)} positions={choices} busy={s.busy}
       onConfirm={() => void s.confirm([r.id])} onReject={() => void s.reject(r.id)}
-      onSave={(k, v) => void s.save(k, v, r.id)}
+      onSave={(k, v) => s.save(k, v, r.id)}
     />
   )
   const group = (title: string, recs: Rec[], body: ReactNode = <EntryList>{recs.map(row)}</EntryList>) =>
@@ -62,6 +62,12 @@ export function ProfileScreen({ repo, rt }: { repo: Repo; rt: Runtime }) {
       <h1>Profile</h1>
       <p className="lede">Add your resume. Claude lists what it finds, and you confirm each fact before it is used anywhere. Every fact keeps the words it came from.</p>
 
+      {s.saveError && (
+        <div className="head-block row-start">
+          <Banner tone="error">{s.saveError}</Banner>
+          <Button variant="ghost" onClick={s.dismissSaveError}>Dismiss</Button>
+        </div>
+      )}
       <AddSource busy={s.busy} notice={s.notice} onFile={(f) => void s.addFile(f)} onText={s.addText} />
       {s.summary && <div className="head-block"><Banner>{s.summary}</Banner></div>}
 
