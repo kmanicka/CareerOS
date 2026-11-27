@@ -10,16 +10,6 @@ export interface FieldDef {
   long?: boolean
 }
 
-export const KIND_LABEL: Record<Kind, string> = {
-  person: 'Person',
-  position: 'Position',
-  education: 'Education',
-  credential: 'Credential',
-  skill: 'Skill',
-  link: 'Link',
-  achievement: 'Achievement'
-}
-
 export const FIELDS: Record<Kind, FieldDef[]> = {
   person: [
     { key: 'name', label: 'Name', required: true },
@@ -93,23 +83,6 @@ export function showDate(d: string | undefined): string {
 export const range = (start?: string, end?: string): string =>
   start || end ? `${showDate(start) || '?'} to ${showDate(end) || '?'}` : ''
 
-export function titleOf(rec: Rec): string {
-  switch (rec.kind) {
-    case 'person':
-    case 'skill':
-    case 'credential':
-      return rec.name
-    case 'position':
-      return rec.title
-    case 'education':
-      return rec.school
-    case 'link':
-      return rec.label
-    case 'achievement':
-      return rec.text
-  }
-}
-
 export function metaOf(rec: Rec): string[] {
   const ok = (xs: (string | undefined)[]) => xs.filter((x): x is string => !!x)
   switch (rec.kind) {
@@ -127,11 +100,4 @@ export function metaOf(rec: Rec): string[] {
     case 'achievement':
       return []
   }
-}
-
-/** A name for a record that tells it apart from its neighbours, for screen readers. */
-export function labelOf(rec: Rec): string {
-  if (rec.kind === 'position') return `${rec.title} at ${rec.organization}`
-  if (rec.kind === 'education') return [rec.degree, rec.school].filter(Boolean).join(', ')
-  return titleOf(rec)
 }

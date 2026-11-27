@@ -1,5 +1,4 @@
 import type { Runtime } from '../runtime/types'
-import { pageBody } from '../features/linkedin/folio/tree'
 
 // Shared by the resume, link and posting readers: how much text is worth reading, and how a page becomes text.
 export const MIN_CHARS = 200
@@ -24,4 +23,13 @@ export function checkPageLength(text: string): string {
 export async function readPageText(rt: Runtime, url: string): Promise<string> {
   const page = await rt.browser.readPage(url)
   return pageBody(page.text)
+}
+
+/** The body of `get_page_text` output, without its Title/URL header. */
+export function pageBody(text: string): string {
+  const i = text.indexOf('\n---\n')
+  let body = i >= 0 ? text.slice(i + 5) : text
+  const t = body.indexOf('\n\nTab Context:')
+  if (t >= 0) body = body.slice(0, t)
+  return body.replace(/\[truncated to \d+ chars\]\s*$/, '')
 }

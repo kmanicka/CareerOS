@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { FitRead, Rec, Requirement, Target } from '../../model/types'
 import { Button, Tag } from '../../ui'
-import { KIND_LABEL, labelOf } from '../profile/recordFields'
+import { KIND_LABEL, labelOf } from '../../domain/labels'
 import { RESULT_LABELS, VERDICT_WORDS, groupRequirements } from './fit'
 
 type Item = FitRead['items'][number]

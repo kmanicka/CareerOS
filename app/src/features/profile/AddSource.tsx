@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Banner, Button, TextArea } from '../../ui'
-import { AddLink } from '../links/AddLink'
+import { AddLink } from '../links'
 import type { Notice } from './profileStore'
 
 export function AddSource({

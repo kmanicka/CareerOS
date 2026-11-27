@@ -88,15 +88,6 @@ export function within(nodes: TreeNode[], pred: (n: TreeNode) => boolean): TreeN
   return root ? subtree(nodes, root) : nodes
 }
 
-/** The body of `get_page_text` output, without its Title/URL header. */
-export function pageBody(text: string): string {
-  const i = text.indexOf('\n---\n')
-  let body = i >= 0 ? text.slice(i + 5) : text
-  const t = body.indexOf('\n\nTab Context:')
-  if (t >= 0) body = body.slice(0, t)
-  return body.replace(/\[truncated to \d+ chars\]\s*$/, '')
-}
-
 export function pageUrl(text: string): string {
   return text.match(/^URL: (\S+)/m)?.[1] || ''
 }

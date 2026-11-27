@@ -22,7 +22,7 @@ import {
   readPastedPosting,
   runFit
 } from './index'
-import { labelOf } from '../profile/recordFields'
+import { labelOf } from '../../domain/labels'
 
 afterEach(() => {
   cleanup()

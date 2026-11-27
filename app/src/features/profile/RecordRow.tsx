@@ -2,7 +2,8 @@ import { useRef, useState } from 'react'
 import type { Rec, Source } from '../../model/types'
 import { Button, Entry, Tag } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
-import { labelOf, metaOf, titleOf, valuesOf, type Kind, type Values } from './recordFields'
+import { labelOf, titleOf } from '../../domain/labels'
+import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
 
 export function RecordRow({
   rec,

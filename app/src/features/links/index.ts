@@ -13,7 +13,7 @@ import {
   checkPageLength,
   readPageText
 } from '../../ingest/pageText'
-import { parseLinkedInUrl } from '../linkedin/importProfile'
+import { parseLinkedInUrl } from '../../ingest/linkedinUrl'
 import { BROWSER_UNAVAILABLE } from '../messages'
 
 export { AddLink } from './AddLink'

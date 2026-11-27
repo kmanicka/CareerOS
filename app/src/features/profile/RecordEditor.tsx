@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Field, Select, TextArea } from '../../ui'
-import { FIELDS, KIND_LABEL, dateOk, isComplete, type Kind, type Values } from './recordFields'
+import { KIND_LABEL } from '../../domain/labels'
+import { FIELDS, dateOk, isComplete, type Kind, type Values } from './recordFields'
 
 export interface PositionChoice {
   id: string

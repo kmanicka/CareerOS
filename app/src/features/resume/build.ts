@@ -7,7 +7,7 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { ResumeDoc } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../fit/fit'
+import { FitError, NOT_FOUND, NO_PROFILE, usable } from '../../domain/profile'
 
 export const NEED_FIT = 'Read the fit first.'
 

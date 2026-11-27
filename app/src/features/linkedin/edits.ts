@@ -10,7 +10,7 @@ import {
 import type { Repo } from '../../model/repo'
 import type { Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { FitError, NO_PROFILE, usable } from '../fit/fit'
+import { FitError, NO_PROFILE, usable } from '../../domain/profile'
 import type { FolioProfile } from './folio/types'
 
 // The person's current LinkedIn text, and the edits written for it. Nothing here reads or writes LinkedIn:

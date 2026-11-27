@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { wordsFor, type ArrLine } from '../../export/resumeModel'
 import type { Id, Rec } from '../../model/types'
 import { Button, TextArea, Tag } from '../../ui'
-import { KIND_LABEL, labelOf } from '../profile/recordFields'
+import { KIND_LABEL, labelOf } from '../../domain/labels'
 
 /** Read out for a line with the margin mark: it rests on a fact the person has not confirmed. */
 export const NOT_CONFIRMED_LINE = "Rests on a fact you haven't confirmed."
