@@ -353,3 +353,54 @@ describe('checkLine ignores invisible characters', () => {
     expect(quoteInSource('Led pricing at Google', 'He Led pricing at Goo⁠gle.')).toBe(true)
   })
 })
+
+describe('checkLine openers: ordinary words, and one-word names', () => {
+  const base = () => ach('a1', 'Led pricing work for the team twice')
+  const run = (text: string, context?: Parameters<typeof checkLine>[2], rec: Rec = base()) =>
+    checkLine({ text, restsOn: [rec.id] }, map(rec), context)
+
+  it.each([
+    ['Boeing supplier program.', 'Boeing'],
+    ['Boeing and Airbus partnership.', 'Boeing'],
+    ['Reed College program led.', 'Reed'],
+    ['Sterling Bank migration.', 'Sterling'],
+    ['Led pricing. Boeing and Airbus', 'Boeing'],
+    ['Kubernetes migration led for the platform team.', 'Kubernetes'],
+    ['Led pricing. Stripe was the client.', 'Stripe'],
+    ['Tools: Kubernetes', 'Kubernetes']
+  ])('refuses %s naming %s, and passes when a skill holds the word', (text, term) => {
+    expect(run(text)).toEqual({ ok: false, problem: 'term-not-in-records', term })
+    const all = text.match(/\p{Lu}\p{L}+/gu) ?? []
+    expect(run(text, { skills: all }).ok).toBe(true)
+  })
+  it('passes a word a record holds', () => {
+    expect(run('Boeing supplier program.', undefined, ach('a1', 'Led Boeing pricing for the team twice')).ok).toBe(true)
+  })
+  it('names the second company when only the first is known', () => {
+    expect(run('Boeing and Airbus partnership.', { skills: ['Boeing'] })).toMatchObject({ term: 'Airbus' })
+  })
+
+  const OPENERS = [
+    'Oversaw', 'Rebuilt', 'Rose', 'Became', 'Was', 'Left', 'Twice', 'Per', 'Via', 'Into', 'Upon', 'Under', 'Beyond', 'Several', 'Multiple',
+    'Various', 'Top', 'New', 'Strong', 'Deep', 'Sole', 'Single', 'Full', 'Early', 'Highly', 'Proven', 'Accountable', 'Strategic', 'Principal',
+    'Staff', 'Director', 'Manager', 'Founder', 'Owner', 'Consultant', 'Specialist', 'Associate', 'Engineer', 'Analyst', 'Intern', 'Expert',
+    'Focus', 'Responsibility', 'Responsibilities', 'Duties', 'Tasks', 'Ownership', 'Leadership', 'Management', 'Oversight', 'Delivery',
+    'Development', 'Creation', 'Rollout', 'Migration', 'Implementation',
+    'Co-led', 'Co-founded', 'Cross-functional', 'Cross-sold', 'Full-stack', 'Early-stage', 'Hands-on', 'Data-driven', 'Self-served',
+    'Pre-sales', 'Post-sales', 'Co-Led', 'Cross-Functional',
+    'Managed', 'Shipped', 'Launching', 'Teams', 'Running', 'Graduated', 'Applied', 'Launches'
+  ]
+  it.each(OPENERS)('lets %s open a clean line', (w) => {
+    expect(run(`${w} pricing work for the team`).ok, w).toBe(true)
+    expect(run(`Led pricing. ${w} the plan`).ok, w).toBe(true)
+    expect(run(`Tools: ${w} the plan`).ok, w).toBe(true)
+  })
+  it('judges a hyphenated opener part by part and names the unsupported part', () => {
+    expect(run('Boeing-led pricing')).toMatchObject({ term: 'Boeing' })
+    expect(run('Boeing-led pricing', { skills: ['Boeing'] }).ok).toBe(true)
+    expect(run('Co-Zeta pricing')).toMatchObject({ term: 'Zeta' })
+  })
+  it('still checks capitalised words elsewhere in a sentence', () => {
+    expect(run('Led pricing with Managed Services')).toMatchObject({ term: 'Managed' })
+  })
+})

@@ -1,4 +1,5 @@
 import type { Id, Rec } from '../model/types'
+import { COMMON } from './commonWords'
 
 // Deterministic honesty checks. None of these call Claude.
 
@@ -110,29 +111,39 @@ const NOT_TERMS = new Set([
   'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday', 'mon', 'tue', 'tues', 'wed', 'thu', 'thur', 'thurs', 'fri', 'sat', 'sun'
 ])
 
-/** Ordinary words that begin a line or sentence: function words, pronouns, and common resume verbs and nouns that do not end in -ed or -ing. */
-export const STARTERS: ReadonlySet<string> = new Set([
-  'the', 'a', 'an', 'in', 'on', 'at', 'for', 'with', 'as', 'by', 'to', 'from', 'of', 'my', 'our', 'we', 'this', 'that', 'these', 'those',
-  'also', 'and', 'but', 'then', 'after', 'before', 'while', 'when', 'since', 'over', 'across', 'through', 'within', 'during', 'each', 'all',
-  'both', 'now', 'here', 'it', 'its', 'there', 'their', 'not', 'no', 'more', 'most', 'some', 'any', 'one',
-  'led', 'built', 'ran', 'drove', 'grew', 'cut', 'won', 'set', 'sold', 'wrote', 'made', 'took', 'brought', 'taught', 'kept', 'held', 'spoke',
-  'chose', 'began', 'got', 'gave', 'found', 'saw', 'met', 'sent', 'spent',
-  'lead', 'build', 'run', 'drive', 'grow', 'own', 'manage', 'launch', 'ship', 'design', 'define', 'deliver', 'partner', 'work', 'help',
-  'create', 'develop', 'improve', 'reduce', 'increase', 'scale', 'hire', 'mentor', 'coach', 'present', 'negotiate', 'plan', 'research',
-  'analyze', 'test', 'tools', 'skills', 'team', 'teams', 'product', 'products', 'customers', 'revenue', 'experience', 'responsible', 'senior',
-  'head', 'member', 'part', 'key', 'core', 'main', 'primary', 'recent', 'current', 'former'
-])
+/** True when a lower-case word is an ordinary word, or one with an -ed, -ing, -s or -es ending removed (trying a dropped "e", a doubled final consonant and "ies" for "y"). */
+export function isCommon(low: string): boolean {
+  if (COMMON.has(low)) return true
+  const tries = (stem: string) =>
+    stem.length >= 2 && (COMMON.has(stem) || COMMON.has(`${stem}e`) || (/(.)\1$/.test(stem) && COMMON.has(stem.slice(0, -1))) ||
+      (stem.endsWith('i') && COMMON.has(`${stem.slice(0, -1)}y`)))
+  for (const end of ['ed', 'ing', 'es', 's']) if (low.endsWith(end) && tries(low.slice(0, -end.length))) return true
+  return false
+}
 
 /**
  * Proper terms in a line: a capitalised word, a token of two or more capitals (acronyms, digits allowed), and any
  * mixed-case or dotted token. Month and weekday names and "I" are not terms. A capitalised word that starts the line,
- * a sentence or follows a colon is a term too, unless it is an ordinary starter (ends in -ed or -ing, or is in STARTERS).
+ * a sentence or follows a colon is a term too, unless it is an ordinary word (see isCommon). In a hyphenated word each
+ * part is judged on its own, and a part after a hyphen starts where the word starts.
  */
 export function properTerms(text: string): string[] {
   const s = plain(text)
   const out: string[] = []
   const seen = new Set<string>()
+  let lastEnd = -1
+  let lastStarts = false
   for (const m of s.matchAll(WORD)) {
+    const at = m.index as number
+    // A part right after a hyphen starts where the word before it starts.
+    let starts: boolean
+    if (at > 0 && s[at - 1] === '-' && lastEnd === at - 1) starts = lastStarts
+    else {
+      const before = s.slice(0, at).replace(/[\s"'“‘(\[•*–-]+$/u, '')
+      starts = before === '' || /[.!?:]$/.test(before)
+    }
+    lastEnd = at + m[0].length
+    lastStarts = starts
     const t = bare(m[0])
     const low = t.toLowerCase()
     if (/^\d/.test(t) || NOT_TERMS.has(low) || seen.has(low)) continue
@@ -141,11 +152,7 @@ export function properTerms(text: string): string[] {
     const mixed = /\p{Ll}/u.test(t) && /\p{Lu}/u.test(t.slice(1))
     const dotted = t.includes('.') && t.split('.').some((part) => part.length >= 2)
     let proper = acronym || mixed || dotted
-    if (!proper && /^\p{Lu}\p{Ll}/u.test(t)) {
-      const before = s.slice(0, m.index).replace(/[\s"'“‘(\[•*–-]+$/u, '')
-      const starts = before === '' || /[.!?:]$/.test(before)
-      proper = !starts || !(/(ed|ing)$/i.test(t) || STARTERS.has(low))
-    }
+    if (!proper && /^\p{Lu}\p{Ll}/u.test(t)) proper = !starts || !isCommon(low)
     if (proper) { seen.add(low); out.push(t) }
   }
   return out
