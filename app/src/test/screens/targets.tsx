@@ -13,7 +13,7 @@ const fx = (n: string) => readFileSync(join(__dirname, '../../../fixtures/postin
 export const ACME = fx('acme-senior-pm.txt')
 export const HOSTILE = fx('hostile.txt')
 export const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
-export const TODAY = new Date('2026-11-26T12:00:00Z')
+const TODAY = new Date('2026-11-26T12:00:00Z')
 export { acme }
 
 let remount = () => {}
