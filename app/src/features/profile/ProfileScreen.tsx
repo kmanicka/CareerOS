@@ -13,6 +13,7 @@ import { RecordRow } from './RecordRow'
 import { createProfileStore } from './profileStore'
 import type { Kind } from './recordFields'
 import './profile.css'
+import { SaveError } from '../SaveError'
 
 const newestFirst = (a: Position, b: Position) =>
   (b.start ?? '').localeCompare(a.start ?? '') || (a.end === 'present' ? -1 : 0) - (b.end === 'present' ? -1 : 0)
@@ -113,14 +114,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
         you confirm each fact before it is used anywhere. Every fact keeps the words it came from.
       </p>
 
-      {s.saveError && (
-        <div className="head-block row-start">
-          <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       <AddSource
         busy={s.busy}
         notice={s.notice}

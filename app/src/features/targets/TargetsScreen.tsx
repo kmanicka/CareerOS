@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Empty, EntryList } from '../../ui'
+import { Button, Empty, EntryList } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
 import { AddTarget } from './AddTarget'
@@ -11,6 +11,7 @@ import { TargetRow } from './TargetRow'
 import { TIER_HEADINGS } from './targetLogic'
 import { createTargetsStore } from './targetsStore'
 import './targets.css'
+import { SaveError } from '../SaveError'
 
 export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Repo; rt: Runtime; today?: () => Date }) {
   const [store] = useState(() => createTargetsStore(repo, rt))
@@ -49,14 +50,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
         decide how much time each job gets, and what to do next.
       </p>
 
-      {s.saveError && (
-        <div className="head-block row-start">
-          <Banner tone="error">{s.saveError}</Banner>
-          <Button variant="ghost" onClick={s.dismissSaveError}>
-            Dismiss
-          </Button>
-        </div>
-      )}
+      <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {open && (
         <section className="add-job" aria-label="Add a job">
           <AddTarget
