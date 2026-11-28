@@ -73,6 +73,8 @@ export const confirmAllFromSource = (n: number) => `Confirm ${n} from this sourc
 export const rewordedOneByOne = (n: number) =>
   `${n} reworded by Claude: compare ${n === 1 ? 'it' : 'each'} with its source words and confirm ${n === 1 ? 'it' : 'them'} one by one.`
 export const ADD_BY_HAND = 'Add by hand'
+export const addByHandLabel = (words: string) => `Add by hand: ${words}`
+export const SHOW_LEFT_OUT = 'Show what was left out'
 export const NOTHING_YET = 'Nothing here yet'
 export const NOTHING_YET_HINT =
   "Add a resume above, or add a fact by hand. Facts you haven't confirmed are marked wherever they're used."

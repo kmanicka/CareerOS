@@ -113,7 +113,14 @@ export function Shell({
       case 'feedback':
         return trusted && !toFlow ? <FeedbackScreen rt={rt} /> : null
       case 'profile':
-        return trusted && !toFlow ? <ProfileScreen repo={repo} rt={rt} /> : null
+        return trusted && !toFlow ? (
+          <ProfileScreen
+            key={'add' in shown ? shown.add : ''}
+            repo={repo}
+            rt={rt}
+            add={'add' in shown ? shown.add : undefined}
+          />
+        ) : null
       case 'targets':
         return trusted && !toFlow ? <TargetsScreen repo={repo} rt={rt} /> : null
       case 'target':

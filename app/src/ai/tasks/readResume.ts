@@ -17,6 +17,19 @@ export interface Digest {
   dropped: number
   skipped: number
   fields: number
+  /** What each left-out draft said, in a few words, so the person can add it by hand if it is true. */
+  left: string[]
+}
+
+/** A draft in a few words: its name, title, school, label or text. */
+function draftWords(d: DraftRec): string {
+  const r = d as unknown as Record<string, unknown>
+  const s = (k: string) => (typeof r[k] === 'string' ? (r[k] as string).trim() : '')
+  const words =
+    d.kind === 'position'
+      ? [s('title'), s('organization')].filter(Boolean).join(', ')
+      : s('name') || s('school') || s('label') || s('text') || s('url')
+  return words.length > 160 ? `${words.slice(0, 159)}…` : words
 }
 
 // Built from the record schemas so the two cannot drift apart.
@@ -105,7 +118,7 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
   const items = drafts.map((draft, index) => ({ draft, index, prov: draft.prov }))
   const sourced = keepSourced(items, source.text)
   const kept: typeof items = []
-  let dropped = sourced.dropped.length
+  const left = sourced.dropped.map((i) => draftWords(i.draft))
   let fields = 0
   for (const item of sourced.kept) {
     const removed: string[] = []
@@ -113,8 +126,9 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     if (draft) {
       kept.push({ ...item, draft })
       fields += removed.length
-    } else dropped++
+    } else left.push(draftWords(item.draft))
   }
+  const dropped = left.length
 
   const existing = await repo.records.all()
   const state = new Map<string, boolean>() // key -> rejected?
@@ -174,5 +188,5 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
     saved.push(rec)
   }
   for (const rec of saved) await repo.records.put(rec)
-  return { added: saved.length, dropped, skipped, fields }
+  return { added: saved.length, dropped, skipped, fields, left: left.filter((w) => w !== '') }
 }

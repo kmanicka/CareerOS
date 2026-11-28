@@ -55,6 +55,14 @@ const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 /** A headline is cut at its separators; the rest is cut into sentences and bullets. */
 const HEADLINE_BREAK = /[|·•,—–]|\s-\s/u
 const SENTENCE_BREAK = /[.!?]+(?=\s|$)|[\r\n]+|[•▪◦●‣∙]/u
+/** The sentences of one line, each with its own end mark, as written. */
+function sentencesOf(line: string): string[] {
+  // A mark not followed by a space or the end ("$2.4M", "Node.js") is inside the sentence.
+  return (line.match(/(?:[^.!?]|[.!?](?!\s|$))+(?:[.!?]+(?=\s|$))?/gu) ?? [])
+    .map((s) => s.trim())
+    .filter((s) => s !== '')
+}
+
 function segmentsOf(field: EditField, text: string): string[] {
   const parts = text.split(field === 'headline' ? HEADLINE_BREAK : SENTENCE_BREAK).map((p) => p.trim())
   // A headline segment is a title, a name or a skill, not a sentence: a leading capital is a name like any other.
@@ -84,21 +92,31 @@ export function checkEdits(edits: LinkedInEdit[], input: LinkedInInput): { edits
   let dropped = 0
   for (const raw of edits) {
     const field = raw.field as EditField
-    const proposed = raw.proposed.trim()
     const restsOn = [...new Set(raw.restsOn)]
     const positionId = field.startsWith('position:') ? field.slice('position:'.length) : undefined
+    const ctx = lineContext(byId, positionId ? [positionId] : [])
+    const passes = (text: string) =>
+      !hasBannedWord(text) &&
+      !echoes({ text, restsOn, ...(positionId ? { positionId } : {}) }) &&
+      segmentsOf(field, text).every((s) => checkLine({ text: s, restsOn }, byId, ctx).ok)
+    // A headline stands or falls whole. In About and a description only the sentences that fail are left out (#52).
+    let proposed = raw.proposed.trim()
+    // An edit that is the current text says nothing new, however it would be cut.
+    if (currentOf.has(field) && flat(proposed) === flat(currentOf.get(field) as string)) proposed = ''
+    if (field !== 'headline' && proposed !== '' && !passes(proposed)) {
+      const lines = proposed.split(/\r?\n/).map((line) => sentencesOf(line).filter(passes).join(' '))
+      const shorter = lines.filter((l) => l.trim() !== '').join('\n')
+      if (shorter !== '') dropped++
+      proposed = shorter
+    }
     const ok =
       currentOf.has(field) &&
       !seen.has(field) &&
       proposed !== '' &&
       proposed.length <= limitFor(field) &&
       flat(proposed) !== flat(currentOf.get(field) as string) &&
-      !hasBannedWord(proposed) &&
       (positionId === undefined || mine(byId, positionId, restsOn)) &&
-      !echoes({ text: proposed, restsOn, ...(positionId ? { positionId } : {}) }) &&
-      segmentsOf(field, proposed).every(
-        (s) => checkLine({ text: s, restsOn }, byId, lineContext(byId, positionId ? [positionId] : [])).ok
-      )
+      passes(proposed)
     if (!ok) {
       dropped++
       continue

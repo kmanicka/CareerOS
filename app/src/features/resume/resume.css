@@ -21,3 +21,7 @@
 .rline.stale .rline-text { text-decoration: line-through; text-decoration-color: var(--redline); }
 .resume-basis { padding-left: 12px; }
 .resume .problem { color: var(--redline); }
+
+.resume-left a {
+  color: var(--pine);
+}

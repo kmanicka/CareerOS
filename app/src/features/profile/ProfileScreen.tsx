@@ -27,6 +27,8 @@ import {
   PERSON,
   PROFILE,
   SKILLS,
+  SHOW_LEFT_OUT,
+  addByHandLabel,
   confirmAll,
   confirmAllFromSource,
   rewordedOneByOne,
@@ -72,8 +74,22 @@ function Section({
   )
 }
 
-export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pause?: () => Promise<void> }) {
+export function ProfileScreen({
+  repo,
+  rt,
+  pause,
+  add
+}: {
+  repo: Repo
+  rt: Runtime
+  pause?: () => Promise<void>
+  /** Open "Add by hand" on an achievement in these words. */
+  add?: string
+}) {
   const [store] = useState(() => createProfileStore(repo, rt, { pause }))
+  // Words to start "Add by hand" with: from a resume line or a fact the checks left out.
+  const [prefill, setPrefill] = useState(add)
+  const [showLeft, setShowLeft] = useState(false)
   const s = useStore(store)
   const browser = useBrowser(rt)
   const handButton = useRef<HTMLButtonElement>(null)
@@ -85,6 +101,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
   }, [s.handOpen])
   useEffect(() => {
     void s.load()
+    if (add) s.setHandOpen(true)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = s.records.filter((r) => r.prov.review !== 'rejected')
@@ -154,6 +171,32 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
       {s.summary && (
         <div className="head-block">
           <Banner>{s.summary}</Banner>
+          {s.leftOut.length > 0 && (
+            <div className="stack-tight left-out">
+              <Button variant="ghost" aria-expanded={showLeft} onClick={() => setShowLeft((v) => !v)}>
+                {SHOW_LEFT_OUT}
+              </Button>
+              {showLeft && (
+                <ul className="plain-list">
+                  {s.leftOut.map((words, i) => (
+                    <li key={i}>
+                      <span>{words}</span>{' '}
+                      <Button
+                        variant="ghost"
+                        aria-label={addByHandLabel(words)}
+                        onClick={() => {
+                          setPrefill(words)
+                          s.setHandOpen(true)
+                        }}
+                      >
+                        {ADD_BY_HAND}
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -162,7 +205,9 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
           <section aria-label={ADD_BY_HAND}>
             <h2 className="type-serif">{ADD_BY_HAND}</h2>
             <RecordEditor
-              kinds={kinds}
+              key={prefill ?? ''}
+              kinds={prefill ? ['achievement', ...kinds.filter((k) => k !== 'achievement')] : kinds}
+              initial={prefill ? { text: prefill } : undefined}
               positions={choices}
               onCancel={() => s.setHandOpen(false)}
               onSave={(k, v) => void s.save(k, v)}

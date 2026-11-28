@@ -58,6 +58,8 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   /** The first read failed: the screen says so and offers to try again. */
   loadError: boolean
   summary: string | null
+  /** What the last read left out, in a few words each (see Digest.left). */
+  leftOut: string[]
   /** How many of Claude's suggestions the last read left out because their words were not in the source. */
   dropped: number
   /** Plain words about a read that is under way, such as "Reading experience…". */
@@ -110,9 +112,9 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         ctx,
         async () => {
           const digest = await addSourceAndRead(repo, rt, source)
-          set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields })
+          set({ summary: describeRead(name, digest), dropped: digest.dropped + digest.fields, leftOut: digest.left })
         },
-        { start: { notice: null, summary: null, dropped: 0 }, handle: aiError }
+        { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, handle: aiError }
       )
     }
 
@@ -152,7 +154,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
             running = null
           }
         },
-        { start: { notice: null, summary: null, dropped: 0 }, end: { progress: null }, handle: aiError }
+        { start: { notice: null, summary: null, dropped: 0, leftOut: [] }, end: { progress: null }, handle: aiError }
       )
     }
 
@@ -176,7 +178,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
         async (source) => {
           await repo.sources.put(source)
           const digest = await applyDrafts(repo, source, linkedInDrafts(profile!))
-          set({ dropped: digest.dropped + digest.fields })
+          set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
           // What LinkedIn shows now, kept so edits can be written against it. The records are read again so each position finds its record.
           await saveSnapshot(repo, snapshotFrom(profile!, await repo.records.all(), source.id))
           const note = warnings.length ? someNotRead(warnings.map((w) => w.split(':')[0]).join(', ')) : ''
@@ -192,6 +194,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
       sources: [],
       loadError: false,
       summary: null,
+      leftOut: [],
       dropped: 0,
       progress: null,
       handOpen: false,
@@ -249,7 +252,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           () => readPageSource(rt, link.url, link.host),
           async (source) => {
             const digest = await addLinkSource(repo, rt, source)
-            set({ dropped: digest.dropped + digest.fields })
+            set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
             return describeRead(source.name, digest, THAT_PAGE)
           }
         )
@@ -267,7 +270,7 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           async () => source,
           async (src) => {
             const digest = await addLinkSource(repo, rt, src)
-            set({ dropped: digest.dropped + digest.fields })
+            set({ dropped: digest.dropped + digest.fields, leftOut: digest.left })
             return describeRead(src.name, digest, THAT_PAGE)
           }
         )
