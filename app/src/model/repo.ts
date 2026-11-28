@@ -28,7 +28,10 @@ export interface Repo {
   latestFit(targetId: Id): Promise<FitRead | null>
   /** Keeps only the latest five fit reads and the latest five resumes for one job. */
   pruneVersions(targetId: Id): Promise<void>
-  /** Removes everything. `onProgress(done, total)` is called first with 0, then after each removal. */
+  /**
+   * Removes everything, reading each collection again until it is empty, then checks that nothing is left (it throws
+   * if anything is). `onProgress(done, total)` is called first with 0, then after each removal; `total` can grow.
+   */
   wipe(onProgress?: (done: number, total: number) => void): Promise<void>
 }
 
@@ -104,22 +107,44 @@ export function createRepo(store: Runtime['store']): Repo {
       await prune(resumes)
     },
     async wipe(onProgress) {
-      const docs: [string, Id][] = []
-      for (const name of COLLECTIONS) {
-        if (name === 'meta') continue
-        for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
+      // One read returns at most LIST_LIMIT items (runtime/limits.ts), so each collection is read again after its
+      // items are removed, until it comes back empty. The total grows as later reads find more.
+      const read = async () => {
+        const docs: [string, Id][] = []
+        for (const name of COLLECTIONS) {
+          if (name === 'meta') continue
+          for (const d of await store.list<{ id?: Id }>(name)) if (d.id) docs.push([name, d.id])
+        }
+        return docs
       }
-      const total = docs.length + META_KEYS.length
+      let docs = await read()
+      let total = docs.length + META_KEYS.length
       let done = 0
       onProgress?.(0, total)
-      for (const [name, id] of docs) {
-        await store.remove(name, id)
-        onProgress?.(++done, total)
+      const removed = new Set<string>()
+      while (docs.length > 0) {
+        for (const [name, id] of docs) {
+          const key = `${name}/${id}`
+          // A document that is still listed after it was removed would loop for ever: stop and say so.
+          if (removed.has(key)) throw new Error(`Delete everything: ${key} is still there after it was removed`)
+          removed.add(key)
+          await store.remove(name, id)
+          onProgress?.(++done, total)
+        }
+        docs = await read()
+        total += docs.length
       }
       for (const id of META_KEYS) {
         await store.remove('meta', id)
         onProgress?.(++done, total)
       }
+      // Check the result before anyone is told it worked.
+      for (const name of COLLECTIONS) {
+        if (name === 'meta') continue
+        if ((await store.list(name)).length > 0) throw new Error(`Delete everything: ${name} is not empty`)
+      }
+      for (const id of META_KEYS)
+        if ((await store.get('meta', id)) !== null) throw new Error(`Delete everything: meta/${id} is still there`)
     }
   }
 }

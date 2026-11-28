@@ -6,9 +6,9 @@ CareerOS has no server and sends nothing. This screen is the one way the maker h
 - One heading "Feedback". The screen takes the runtime only: it is given no repository and no feature store, so it cannot read the profile, targets or resumes.
 - A group "What kind of note is this?" with "An idea", "Something went wrong" (the default) and "Something worked well".
 - One text box labelled "Your note".
-- Above the button: "This opens a public GitHub issue. Don't include anything private." and "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
+- Above the button: "This opens a public GitHub issue page with your note in its address, so GitHub receives the note when the page opens. Don't include anything private." and "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
 - A block "This is exactly what will be sent" shows the issue title and body, read back out of the very address that will be opened, so the two cannot differ.
-- "Open GitHub to send" is off while the note is empty or only spaces. Pressing it calls `openExternal` once with the address, then shows "GitHub opened in your browser. Press Submit there to send it." (in a status line that is always there, and cleared when the kind changes) The note stays in the box. "Write another" clears it.
+- "Open GitHub to send" is off while the note is empty or only spaces. Pressing it calls `openExternal` once with the address, then shows "GitHub opened in your browser. Press Submit there to post it." (in a status line that is always there, and cleared when the kind changes) The note stays in the box. "Write another" clears it.
 - Past 3,600 characters: "Long notes are cut at 4,000 characters."
 
 ## The address

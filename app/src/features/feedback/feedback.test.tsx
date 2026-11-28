@@ -6,7 +6,8 @@ import { localRuntime, type LocalRuntime } from '../../runtime/local'
 import { FeedbackScreen } from './index'
 
 afterEach(cleanup)
-const WARN = "This opens a public GitHub issue. Don't include anything private."
+const WARN =
+  "This opens a public GitHub issue page with your note in its address, so GitHub receives the note when the page opens. Don't include anything private."
 const ACCOUNT = "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
 
 function open(kind: 'artifact' | 'local' = 'local') {
@@ -55,11 +56,11 @@ describe('Feedback screen', () => {
     expect(u.searchParams.get('body')).toBe(
       `Kind: An idea\n\nAdd dark mode & more #1\n\n---\nCareerOS ${__APP_VERSION__} · local`
     )
-    expect(screen.getByText('GitHub opened in your browser. Press Submit there to send it.')).toBeTruthy()
+    expect(screen.getByText('GitHub opened in your browser. Press Submit there to post it.')).toBeTruthy()
     expect(box().value).toBe('Add dark mode & more #1')
     fireEvent.click(screen.getByRole('button', { name: 'Write another' }))
     expect(box().value).toBe('')
-    expect(screen.queryByText('GitHub opened in your browser. Press Submit there to send it.')).toBeNull()
+    expect(screen.queryByText('GitHub opened in your browser. Press Submit there to post it.')).toBeNull()
   })
 
   it('says artifact for the Claude app and local otherwise', () => {
@@ -78,7 +79,7 @@ describe('Feedback screen', () => {
     open()
     type('A note')
     fireEvent.click(send())
-    expect(screen.getByRole('status').textContent).toBe('GitHub opened in your browser. Press Submit there to send it.')
+    expect(screen.getByRole('status').textContent).toBe('GitHub opened in your browser. Press Submit there to post it.')
     fireEvent.click(screen.getByLabelText('An idea'))
     expect(screen.getByRole('status').textContent).toBe('')
   })

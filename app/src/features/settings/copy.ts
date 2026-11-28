@@ -3,7 +3,7 @@ import { BROWSER_UNAVAILABLE } from '../messages'
 // Every user-facing string the settings screen shows.
 
 export const PRIVACY =
-  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
+  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
 export const RESTORE_WARNING = 'Restoring replaces everything here with the backup.'
 export const KEEP_OPEN = 'Keep this window open until it finishes.'
 export const DELETE_FAILED = 'Not everything was deleted. Check your connection and press Delete everything again.'
@@ -33,7 +33,7 @@ export const RESTORE = 'Restore'
 export const CANCEL = 'Cancel'
 export const DELETE_EVERYTHING = 'Delete everything'
 export const DELETE_HINT =
-  'This removes your resume facts, jobs, fit reads and resumes from here. Export a backup first if you might want them back.'
+  'This removes your resume facts, jobs, fit reads, resumes and answers from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back.'
 export const TYPE_DELETE = 'Type DELETE to confirm'
 export const APP = 'App'
 export const INSTALL = 'Install as an app'

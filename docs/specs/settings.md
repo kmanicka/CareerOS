@@ -9,6 +9,8 @@
 
 ## Delete everything
 - The button is off until the person types DELETE. Then it wipes all data, with the same progress line and the same lock on navigation, and goes to the first-run flow only when the wipe completed.
+- Above it: "This removes your resume facts, jobs, fit reads, resumes and answers from here, and checks that nothing is left. Backups and resumes you downloaded are files on your device, which it does not touch: delete those yourself. Export a backup first if you might want them back."
+- One read of the store returns at most 1,000 items, so the wipe reads each collection again until it is empty (the progress total can grow as it finds more). Then it checks that every collection is empty and every named document is gone. If anything is left, it says "Not everything was deleted…" as below, never success.
 - If a removal fails, the person stays on Settings and sees "Not everything was deleted. Check your connection and press Delete everything again." DELETE stays typed, so one more press retries; deleting again over partial data is safe.
 
 ## App
@@ -16,4 +18,4 @@
 - Inside the Claude app's artifact view, when Claude's browser is not available: "Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead."
 
 ## Privacy
-- "Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation."
+- "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."

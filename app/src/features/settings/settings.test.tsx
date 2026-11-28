@@ -12,7 +12,7 @@ beforeEach(() => {
 })
 const T = '2026-11-01T00:00:00.000Z'
 const PRIVACY =
-  'Your data is kept in your own Claude account. What you add is sent to Claude to be read, as in any conversation.'
+  "Your data is kept in your own Claude account. What you add is sent to Claude to be read, under Claude's own privacy terms."
 
 async function fill(repo: Repo) {
   await repo.sources.put({ id: 's1', kind: 'resume', name: 'Resume', text: 'Jordan Rivera SQL', addedAt: T })
@@ -187,6 +187,9 @@ describe('Settings', () => {
       await fill(repo)
       const button = screen.getByRole('button', { name: 'Delete everything' })
       expect((button as HTMLButtonElement).disabled).toBe(true)
+      expect(
+        screen.getByText(/Backups and resumes you downloaded are files on your device, which it does not touch/)
+      ).toBeTruthy()
       const box = screen.getByLabelText('Type DELETE to confirm')
       fireEvent.change(box, { target: { value: 'delete' } })
       expect((button as HTMLButtonElement).disabled).toBe(true)

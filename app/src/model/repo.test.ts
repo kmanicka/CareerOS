@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { localRuntime } from '../runtime/local'
+import { LIST_LIMIT } from '../runtime/limits'
 import { createRepo } from './repo'
 import { newId } from './ids'
 import type { FitRead, Rec, Source, Target, ResumeDoc } from './types'
@@ -175,5 +176,44 @@ describe('repo operations', () => {
     expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
     expect(seen[seen.length - 1]).toEqual([total, total])
     expect(await repo.meta.get('setup')).toBeNull()
+  })
+
+  // The Claude store returns at most LIST_LIMIT items for one read (runtime/artifact.ts).
+  const capped = () => {
+    const store = localRuntime().store
+    return { ...store, list: async <T>(c: string) => (await store.list<T>(c)).slice(0, LIST_LIMIT) }
+  }
+
+  it('wipe deletes a store with more than one read of records, and reports the growing total', async () => {
+    const store = capped()
+    const repo = createRepo(store)
+    const n = LIST_LIMIT * 2 + 50
+    for (let i = 0; i < n; i++) await repo.records.put(skill(`k${i}`, 's1'))
+    await repo.targets.put(target('t1'))
+    const seen: [number, number][] = []
+    await repo.wipe((done, total) => seen.push([done, total]))
+    expect(await store.list('records')).toEqual([])
+    expect(await repo.targets.all()).toEqual([])
+    const [last] = seen.slice(-1)
+    expect(last[0]).toBe(last[1])
+    expect(last[0]).toBe(n + 1 + 5) // every record, the job, and the five named documents
+    expect(seen.map(([d]) => d)).toEqual([...seen.map(([d]) => d)].sort((a, b) => a - b))
+  })
+
+  it('wipe fails, rather than saying it worked, when a document is still there after it was removed', async () => {
+    const store = localRuntime().store
+    const repo = createRepo({ ...store, remove: async (c, id) => (c === 'records' ? undefined : store.remove(c, id)) })
+    await repo.records.put(skill('k1', 's1'))
+    await expect(repo.wipe()).rejects.toThrow(/still there/)
+  })
+
+  it('wipe fails when a named document cannot be removed', async () => {
+    const store = localRuntime().store
+    const repo = createRepo({
+      ...store,
+      remove: async (c, id) => (c === 'meta' && id === 'direction' ? undefined : store.remove(c, id))
+    })
+    await repo.setDirection({ wants: 'x', limits: 'y', skipped: true })
+    await expect(repo.wipe()).rejects.toThrow(/meta\/direction/)
   })
 })

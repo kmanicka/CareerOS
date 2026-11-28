@@ -194,6 +194,19 @@ describe('assessFit check', () => {
       ]
       return run(fresh(), { target, records: RECORDS, direction: null, answers })
     }
+    it('are never sent to Claude: the prompt is the same with or without them (PRIVACY.md)', () => {
+      const req = TARGET.requirements.find((r) => r.id === 'req_gate')!
+      const answers: EligibilityAnswer[] = [
+        {
+          key: answerKey(req),
+          kind: gateKind(req.text),
+          asked: req.text,
+          answer: 'no',
+          updatedAt: '2026-11-27T00:00:00.000Z'
+        }
+      ]
+      expect(assessFit.prompt({ ...input(), answers })).toBe(assessFit.prompt(input()))
+    })
     it('meets it on "yes", and keeps the verdict', () => {
       const out = answered('yes')
       expect(item(out, 'req_gate')).toMatchObject({ result: 'met', note: SAID_YES })
