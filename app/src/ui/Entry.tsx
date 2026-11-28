@@ -12,6 +12,7 @@ export function Entry({
   tags,
   marked,
   defaultOpen = false,
+  aside,
   href,
   toggleLabel,
   children
@@ -25,6 +26,8 @@ export function Entry({
   tags?: ReactNode
   marked?: boolean
   defaultOpen?: boolean
+  /** Shown under the row whether or not the body is open. */
+  aside?: ReactNode
   children?: ReactNode
 }) {
   const [open, setOpen] = useState(defaultOpen)
@@ -67,6 +70,7 @@ export function Entry({
             )}
           </div>
         </div>
+        {aside && <div className="entry-aside">{aside}</div>}
         {expandable && open && <div className="entry-body">{children}</div>}
       </div>
     )
@@ -80,6 +84,7 @@ export function Entry({
       ) : (
         <div className="entry-row static">{head}</div>
       )}
+      {aside && <div className="entry-aside">{aside}</div>}
       {expandable && open && <div className="entry-body">{children}</div>}
     </div>
   )

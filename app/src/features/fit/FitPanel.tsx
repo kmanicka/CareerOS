@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FitRead, Rec, Requirement, Target } from '../../model/types'
 import { Button, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { READING } from '../messages'
+import { READING, REVIEW_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
   HIDE_SUPPORTS,
@@ -41,8 +41,12 @@ function Supports({ req, item, records }: { req: Requirement; item: Item; record
       {open && (
         <ul className="plain-list" aria-label={recordsBehind(req.text)}>
           {mine.map((r) => (
-            <li key={r.id}>
-              {KIND_LABEL[r.kind]}: {labelOf(r)}
+            <li key={r.id} className="fit-support">
+              <span>
+                {KIND_LABEL[r.kind]}: {labelOf(r)}
+              </span>{' '}
+              <Tag>{REVIEW_WORDS[r.prov.review]}</Tag>
+              {r.prov.quote && <blockquote className="fit-quote">{r.prov.quote}</blockquote>}
             </li>
           ))}
         </ul>

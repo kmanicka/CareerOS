@@ -4,12 +4,16 @@ import { Button, Entry, Tag } from '../../ui'
 import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
+import { wordsNotInQuote } from './review'
 import {
   CONFIRM,
   EDIT,
   REJECT,
+  REWORDED,
+  SOURCE_SAYS,
   TO_CONFIRM,
   WHERE_FROM,
+  notInSource,
   confirmLabel,
   editLabel,
   fromSource,
@@ -43,14 +47,35 @@ export function RecordRow({
   }
   const [showWhere, setShowWhere] = useState(false)
   const unreviewed = rec.prov.review === 'unreviewed'
+  const changed = unreviewed && !!rec.prov.changed
   const meta = metaOf(rec)
   const who = labelOf(rec)
+  const extra = changed ? wordsNotInQuote(rec) : []
   return (
     <Entry
       title={titleOf(rec)}
       marked={unreviewed}
-      tags={unreviewed ? <Tag>{TO_CONFIRM}</Tag> : undefined}
+      tags={
+        unreviewed ? (
+          <>
+            <Tag>{TO_CONFIRM}</Tag>
+            {changed && <Tag>{REWORDED}</Tag>}
+          </>
+        ) : undefined
+      }
       meta={meta.length ? meta.map((m, i) => <span key={i}>{m}</span>) : undefined}
+      aside={
+        unreviewed ? (
+          // A fact that is not confirmed shows its source words right away, so it can be checked without opening it.
+          <div className="where" data-testid="source-words">
+            <div className="hint">
+              <span>{SOURCE_SAYS}</span> · <span>{fromSource(source?.name)}</span>
+            </div>
+            <blockquote>{rec.prov.quote}</blockquote>
+            {extra.length > 0 && <div className="hint">{notInSource(extra.join(', '))}</div>}
+          </div>
+        ) : undefined
+      }
     >
       {editing ? (
         <RecordEditor
@@ -73,20 +98,22 @@ export function RecordRow({
             <Button ref={editButton} onClick={() => setEditing(true)} aria-label={editLabel(who)}>
               {EDIT}
             </Button>
-            <Button
-              variant="ghost"
-              onClick={() => setShowWhere((s) => !s)}
-              aria-expanded={showWhere}
-              aria-label={whereFromLabel(who)}
-            >
-              {WHERE_FROM}
-            </Button>
+            {!unreviewed && (
+              <Button
+                variant="ghost"
+                onClick={() => setShowWhere((s) => !s)}
+                aria-expanded={showWhere}
+                aria-label={whereFromLabel(who)}
+              >
+                {WHERE_FROM}
+              </Button>
+            )}
             <span className="spacer" />
             <Button variant="danger" disabled={busy} onClick={onReject} aria-label={rejectLabel(who)}>
               {REJECT}
             </Button>
           </div>
-          {showWhere && (
+          {showWhere && !unreviewed && (
             <div className="where" data-testid="where">
               <div className="hint">{fromSource(source?.name)}</div>
               <blockquote>{rec.prov.quote}</blockquote>

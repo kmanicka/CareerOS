@@ -21,7 +21,14 @@
   margin-left: 22px;
 }
 .profile .where {
-  margin-top: 14px;
+  margin: 10px 0 12px;
+}
+.profile-section .section-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
 }
 .profile .where blockquote {
   margin: 4px 0 0;
