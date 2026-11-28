@@ -8,6 +8,5 @@
   ],
   "gaps": ["req_gate"],
   "verdict": "apply-with-referral",
-  "reason": "You have the product background, but nothing shows payments software, so a person inside Acme would help.",
-  "nextStep": "Find someone at Acme who can refer you"
+  "reason": "You have the product background, but nothing shows payments software, so a person inside Acme would help."
 }

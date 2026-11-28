@@ -97,8 +97,7 @@ describe('reading the fit', () => {
       })),
       gaps: ['l1', 'c1', 'c2', 'c3'],
       verdict: 'apply-with-referral',
-      reason: 'Some of it fits.',
-      nextStep: ''
+      reason: 'Some of it fits.'
     }
     const { mount } = await setup({ ai: a, target: { requirements: reqs } })
     mount()
