@@ -57,6 +57,7 @@ describe('role words', () => {
   it('needs "head of" together', () => {
     good('Led pricing work to head off risk')
     bad('Head of pricing work')
+    bad('Head engineer on pricing work')
   })
 })
 

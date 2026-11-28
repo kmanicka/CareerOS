@@ -17,6 +17,30 @@ const ROLE_WORDS = new Set([
 ])
 const roleForm = (w: string) =>
   w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w
+// Seniority and ownership words that inflate a line as much as a title does. Each form maps to one word, so a record
+// that says "Led" supports a line that says "Lead", and one that says "Helped" supports neither.
+const SENIORITY: Record<string, string> = {
+  lead: 'lead',
+  led: 'lead',
+  leading: 'lead',
+  senior: 'senior',
+  sole: 'sole',
+  solely: 'sole',
+  owned: 'own',
+  owner: 'own',
+  owners: 'own',
+  architect: 'architect',
+  architects: 'architect',
+  architected: 'architect',
+  headed: 'head',
+  cofounded: 'cofounder',
+  founded: 'founder',
+  founding: 'founder'
+}
+
+// "Head off", "head up" or "head to" is a verb, not a title.
+const HEAD_VERB = new Set(['off', 'up', 'out', 'back', 'home', 'to', 'toward', 'towards', 'into', 'over', 'count'])
+
 function rolesIn(words: string[]): string[] {
   const out: string[] = []
   for (let i = 0; i < words.length; i++) {
@@ -32,6 +56,8 @@ function rolesIn(words: string[]): string[] {
     } else if (f === 'vp') out.push('vice president')
     else if (ROLE_WORDS.has(f)) out.push(f)
     else if (w === 'head' && words[i + 1] === 'of') out.push('head of')
+    else if (w === 'head' && !HEAD_VERB.has(words[i + 1] ?? '')) out.push('head')
+    else if (SENIORITY[w]) out.push(SENIORITY[w])
   }
   return out
 }
@@ -47,9 +73,14 @@ export function roleSpellings(words: string[]): string[] {
   return out
 }
 
+// "Sales-led", "product-led" and "self-owned" describe a thing, not the person's rank.
+const compounds = (text: string) =>
+  text.replace(/[-‐‑–](?:led|lead|leading|owned|founded|founding)(?![\p{L}\p{N}])/giu, ' ')
+const rolesOf = (text: string) => rolesIn(wordsOf(compounds(text)))
+
 /** Every title or seniority word in a line is one that the records it rests on, or its extra records (its position), have. */
 export const rolesRule: LineRule = (line, recs, extra) => {
-  const ownRoles = new Set([...recs, ...extra].flatMap((r) => rolesIn(wordsOf(recordText(r)))))
-  const role = rolesIn(wordsOf(line.text)).find((w) => !ownRoles.has(w))
+  const ownRoles = new Set([...recs, ...extra].flatMap((r) => rolesOf(recordText(r))))
+  const role = rolesOf(line.text).find((w) => !ownRoles.has(w))
   if (role) return { problem: 'term-not-in-records', term: role }
 }

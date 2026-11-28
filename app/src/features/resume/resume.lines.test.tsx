@@ -165,7 +165,7 @@ describe('the resume panel', () => {
       a.lines.splice(2, 0, {
         section: 'experience',
         positionId: 'rec_pos_senior',
-        text: 'Owned pricing and packaging for two plans.',
+        text: 'Ran pricing and packaging for two plans.',
         restsOn: ['rec_ach_pricing']
       })
       const { mount, repo } = await setup({ ai: a })
@@ -175,7 +175,7 @@ describe('the resume panel', () => {
       await waitFor(async () => {
         const doc = await latest(repo)
         const senior = doc.lines.filter((l) => l.positionId === 'rec_pos_senior').map((l) => l.text)
-        expect(senior[0]).toBe('Owned pricing and packaging for two plans.')
+        expect(senior[0]).toBe('Ran pricing and packaging for two plans.')
       })
       expect((await latest(repo)).lines.filter((l) => l.positionId === 'rec_pos_growth')).toHaveLength(1)
     })

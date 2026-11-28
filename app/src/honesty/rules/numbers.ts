@@ -6,9 +6,15 @@ const WORD_UNIT: Record<string, string> = { million: 'm', billion: 'b', thousand
 
 // number, then an optional unit: % (spaces allowed), a spelled unit, or one letter k/m/b/x not starting a word
 const NUMBER =
-  /(?<!\d)(\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|\.\d+)(?:\s*(%)|\s?(million|billion|thousand|percent)(?![a-z])|([xkmb])(?![a-z]))?/g
+  /(?<!\d)(\d+,\d{1,2}(?![\d,])|\d+(?:,\d{3}(?!\d))*(?:\.\d+)?|\.\d+)(?:\s*(%)|\s?(million|billion|thousand|percent)(?![a-z])|([xkmb])(?![a-z]))?/g
 
-export function numbersIn(text: string): string[] {
+const CURRENCY = /([$£€¥₹])\s?$/
+
+/**
+ * The figures in a text. A comma followed by one or two digits is a decimal comma ("1,5M" is 1.5m). With
+ * `currency`, a figure written right after a currency sign keeps it ("£2M" is "£2m"), so the sign can be compared.
+ */
+export function numbersIn(text: string, opts: { currency?: boolean } = {}): string[] {
   const s = plain(text).toLowerCase()
   const out: string[] = []
   for (const m of s.matchAll(NUMBER)) {
@@ -19,7 +25,9 @@ export function numbersIn(text: string): string[] {
     const lead = /[a-z]+$/.exec(s.slice(0, m.index))
     const times = lead?.[0] === 'x' && unit === ''
     if (lead && lead[0].length <= 2 && unit !== '%' && !times) continue
-    const tok = raw.replace(/,/g, '') + (times ? 'x' : unit)
+    const digits = /^\d+,\d{1,2}$/.test(raw) ? raw.replace(',', '.') : raw.replace(/,/g, '')
+    const sign = opts.currency ? (CURRENCY.exec(s.slice(Math.max(0, (m.index as number) - 2), m.index))?.[1] ?? '') : ''
+    const tok = sign + digits + (times ? 'x' : unit)
     if (!out.includes(tok)) out.push(tok)
   }
   return out
@@ -50,4 +58,8 @@ export const numbersRule: LineRule = (line, recs) => {
   const years = new Set(recs.flatMap(recordYears))
   const supported = (n: string) => have.has(n) || (/^\d{4}$/.test(n) && +n >= 1950 && +n <= 2099 && years.has(n))
   if (!numbersIn(line.text).every(supported)) return { problem: 'number-not-in-records' }
+  // A figure with a currency sign must have the same sign in the records: "£2M" does not support "$2M".
+  const signed = new Set(recs.flatMap((r) => numbersIn(recordText(r), { currency: true })))
+  const wrongSign = numbersIn(line.text, { currency: true }).some((n) => /^[$£€¥₹]/.test(n) && !signed.has(n))
+  if (wrongSign) return { problem: 'number-not-in-records' }
 }
