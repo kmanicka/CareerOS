@@ -4,7 +4,7 @@ CareerOS is built to keep what you tell it in your own hands. This note says wha
 
 ## What is stored, and where
 
-Everything you add is stored in your own Claude account, in storage that belongs to the CareerOS page. That means your profile, the jobs you add, your resumes and your notes.
+Everything you add is stored in your own Claude account, in storage that belongs to the CareerOS page. That means your profile, the jobs you add, your resumes, your notes, and what you answer when a job asks about a must-have such as work authorization or relocation. Those answers decide whether CareerOS tells you to skip a job. They are never put on a resume or into LinkedIn edits, and Claude is not sent them.
 
 The people who made CareerOS do not receive any of it. There is no CareerOS server and no CareerOS account.
 

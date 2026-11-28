@@ -5,6 +5,7 @@ import { SCHEMA_VERSION } from './types'
 export async function exportBackup(repo: Repo): Promise<string> {
   const snap = await repo.meta.get('linkedin')
   const edits = await repo.meta.get('linkedinEdits')
+  const answers = await repo.answers()
   return JSON.stringify({
     app: 'careeros',
     schema: SCHEMA_VERSION,
@@ -16,7 +17,8 @@ export async function exportBackup(repo: Repo): Promise<string> {
     resumes: await repo.resumes.all(),
     direction: await repo.direction(),
     ...(snap ? { linkedin: snap } : {}),
-    ...(edits ? { linkedinEdits: edits } : {})
+    ...(edits ? { linkedinEdits: edits } : {}),
+    ...(answers.length ? { eligibility: { answers } } : {})
   })
 }
 
@@ -56,7 +58,7 @@ export async function importBackup(
   const r = parseBackup(json)
   if (!r.ok) return r
   const d = r.data
-  const extra = [d.direction, d.linkedin, d.linkedinEdits].filter(Boolean).length
+  const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility].filter(Boolean).length
   const writes = d.sources.length + d.records.length + d.targets.length + d.fitReads.length + d.resumes.length + extra
   let wiped = 0
   await repo.wipe((done, total) => {
@@ -76,5 +78,6 @@ export async function importBackup(
   if (d.direction) await step(repo.setDirection(d.direction))
   if (d.linkedin) await step(repo.meta.put('linkedin', d.linkedin))
   if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
+  if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
   return { ok: true }
 }

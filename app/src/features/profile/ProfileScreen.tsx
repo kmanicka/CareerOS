@@ -5,6 +5,7 @@ import type { Position, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { Banner, Button, Empty, EntryList } from '../../ui'
 import { EditsPanel } from '../linkedin'
+import { AnswersPanel } from '../fit'
 import { AddSource } from './AddSource'
 import { LoadFailed } from '../LoadFailed'
 import { useBrowser } from '../useBrowser'
@@ -203,6 +204,7 @@ export function ProfileScreen({ repo, rt, pause }: { repo: Repo; rt: Runtime; pa
       {group(CREDENTIALS, of('credential'))}
       {group(SKILLS, of('skill'))}
       {group(LINKS, of('link'))}
+      <AnswersPanel repo={repo} />
       {toConfirm.map(({ src, ids, n }) => (
         <div className="source-row" key={src.id}>
           <span>{toConfirmLabel(src.name, n)}</span>

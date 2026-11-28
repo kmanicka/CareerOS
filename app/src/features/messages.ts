@@ -5,6 +5,7 @@ import { MIN_CHARS } from '../ingest/pageText'
 //   ai/errors.ts            what each Claude error code means for the person
 //   ingest/pageText.ts      page text too short or too long
 //   domain/profile.ts       no profile yet, job not found
+//   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)

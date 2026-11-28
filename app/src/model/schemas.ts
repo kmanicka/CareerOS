@@ -83,7 +83,34 @@ const FitReadSchema = z.object({
   gaps: z.array(str),
   verdict: z.enum(['apply', 'apply-with-referral', 'skip']),
   reason: str,
-  createdAt: str
+  createdAt: str,
+  baseVerdict: z.enum(['apply', 'apply-with-referral', 'skip']).optional(),
+  baseReason: str.optional(),
+  asks: z.array(str).optional()
+})
+
+const GATE_KINDS = [
+  'work-authorization',
+  'relocation',
+  'onsite',
+  'location',
+  'travel',
+  'clearance',
+  'licence',
+  'language',
+  'notice',
+  'other'
+] as const
+const EligibilitySchema = z.object({
+  answers: z.array(
+    z.object({
+      key: str,
+      kind: z.enum(GATE_KINDS),
+      asked: str,
+      answer: z.enum(['yes', 'no', 'with-sponsorship']),
+      updatedAt: str
+    })
+  )
 })
 
 const ResumeLineSchema = z.object({
@@ -123,5 +150,6 @@ export const BackupSchema = z.object({
   resumes: z.array(ResumeDocSchema),
   direction: DirectionSchema.nullable(),
   linkedin: LinkedInSnapshotSchema.optional(),
-  linkedinEdits: LinkedInEditsSchema.optional()
+  linkedinEdits: LinkedInEditsSchema.optional(),
+  eligibility: EligibilitySchema.optional()
 })
