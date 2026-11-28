@@ -26,6 +26,8 @@ export const WRITING = 'Claude is writing. This can take a minute.'
 /** The buttons on LoadFailed and SaveError. */
 export const TRY_AGAIN = 'Try again'
 export const DISMISS = 'Dismiss'
+/** A line or record in the person's own words for a fact ("your words", see honesty/bridge.ts). */
+export const YOUR_WORDS = 'Your words'
 /** How a record's review state reads, wherever a line or an edit lists what it rests on. */
 export const REVIEW_WORDS = { confirmed: 'Confirmed', unreviewed: 'Not confirmed yet', rejected: 'Rejected' } as const
 /** In a list of what a line or an edit rests on, for a record that has since been deleted. */

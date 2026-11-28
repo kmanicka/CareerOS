@@ -7,6 +7,8 @@ import { READING, REVIEW_WORDS } from '../messages'
 import { groupRequirements } from './fit'
 import {
   ANSWER_KEPT,
+  IN_YOUR_WORDS,
+  inYourWordsFor,
   ANSWER_WORDS,
   CAN_YOU_MEET,
   CHANGE_ANSWER,
@@ -28,6 +30,15 @@ import {
 } from './copy'
 
 type Item = FitRead['items'][number]
+
+/** The fact to describe in new words for a requirement: the first achievement it rests on, else its first position. */
+function bridgeTo(item: Item, records: Rec[]): string | undefined {
+  const mine = item.recordIds.map((id) => records.find((r) => r.id === id)).filter((r): r is Rec => !!r)
+  return (mine.find((r) => r.kind === 'achievement' && !r.bridgeOf) ?? mine.find((r) => r.kind === 'position'))?.id
+}
+/** Profile with "Describe in your own words" open on that fact (see router.ts). */
+const bridgeHref = (id: string, req: string) =>
+  `#/profile?bridge=${encodeURIComponent(id)}&for=${encodeURIComponent(req)}`
 
 function Supports({ req, item, records }: { req: Requirement; item: Item; records: Rec[] }) {
   const [open, setOpen] = useState(false)
@@ -112,6 +123,15 @@ function Line({
         {item && <Tag>{RESULT_LABELS[item.result]}</Tag>}
       </div>
       {item?.note && <p className="hint">{item.note}</p>}
+      {item && (item.result === 'transferable' || item.result === 'partly') && bridgeTo(item, records) && (
+        <a
+          className="fit-bridge"
+          href={bridgeHref(bridgeTo(item, records) as string, req.text)}
+          aria-label={inYourWordsFor(req.text)}
+        >
+          {IN_YOUR_WORDS}
+        </a>
+      )}
       {asked && <Ask req={req} busy={busy} onAnswer={onAnswer} />}
       {!asked && answered && (
         <Button variant="ghost" disabled={busy} aria-label={changeAnswerLabel(req.text)} onClick={onForget}>

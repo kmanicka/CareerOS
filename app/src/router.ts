@@ -5,6 +5,8 @@ export type Route =
   | { name: 'target'; id: string }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
+  /** Profile with "Describe in your own words" open on one record, for one job requirement. */
+  | { name: 'profile'; bridge: { id: string; for?: string } }
 
 const FIXED: Record<string, Route['name']> = {
   '#/today': 'today',
@@ -25,6 +27,16 @@ export function parseRoute(hash: string): Route {
   if (__RELEASE__ && hash === '#/gallery') return { name: 'today' }
   const fixed = FIXED[hash]
   if (fixed) return { name: fixed } as Route
+  const bridge = /^#\/profile\?bridge=([^&]+)(?:&for=(.*))?$/.exec(hash)
+  if (bridge) {
+    try {
+      const id = decodeURIComponent(bridge[1])
+      const req = bridge[2] ? decodeURIComponent(bridge[2]).slice(0, 300) : ''
+      return { name: 'profile', bridge: { id, ...(req.trim() ? { for: req } : {}) } }
+    } catch {
+      return { name: 'profile' }
+    }
+  }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {

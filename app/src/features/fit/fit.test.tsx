@@ -190,3 +190,13 @@ describe('asking about a must-have (#47)', () => {
     expect(screen.getByText('You said you can meet this.')).toBeTruthy()
   })
 })
+
+describe('your words from the fit read (#54)', () => {
+  it('links a transferable requirement to "Describe this in your own words" on the fact behind it', async () => {
+    const { mount } = await setup()
+    mount()
+    await readFit()
+    const link = screen.getByRole('link', { name: /^Describe this in your own words, for: / })
+    expect(link.getAttribute('href')).toMatch(/^#\/profile\?bridge=rec_ach_pricing&for=/)
+  })
+})

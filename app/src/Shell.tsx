@@ -115,10 +115,11 @@ export function Shell({
       case 'profile':
         return trusted && !toFlow ? (
           <ProfileScreen
-            key={'add' in shown ? shown.add : ''}
+            key={'add' in shown ? shown.add : 'bridge' in shown ? shown.bridge.id : ''}
             repo={repo}
             rt={rt}
             add={'add' in shown ? shown.add : undefined}
+            bridge={'bridge' in shown ? shown.bridge : undefined}
           />
         ) : null
       case 'targets':

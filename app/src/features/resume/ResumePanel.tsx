@@ -43,7 +43,8 @@ import {
   LINE_MOVED,
   LINE_REMOVED,
   UNDO,
-  unconfirmedCount
+  unconfirmedCount,
+  yourWordsCount
 } from './copy'
 
 function Lines({ store, section, lines }: { store: ResumeStore; section: ArrSection['section']; lines: ArrLine[] }) {
@@ -131,6 +132,10 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
   const page = useMemo(() => (doc ? layout(doc, records) : null), [doc, records])
   const before = useMemo(() => (previous ? pageText(layout(previous, records)) : ''), [previous, records])
   const toConfirm = useMemo(() => (doc ? needConfirming(doc, records) : 0), [doc, records])
+  const yourWords = useMemo(() => {
+    const bridges = new Set(records.filter((r) => r.kind === 'achievement' && r.bridgeOf).map((r) => r.id))
+    return doc ? doc.lines.filter((l) => l.restsOn.some((id) => bridges.has(id))).length : 0
+  }, [doc, records])
 
   if (!s.loaded) return null
   return (
@@ -174,6 +179,7 @@ export function ResumePanel({ repo, rt, target }: { repo: Repo; rt: Runtime; tar
             )}
           </div>
           {toConfirm > 0 && <p className="resume-count">{unconfirmedCount(toConfirm)}</p>}
+          {yourWords > 0 && <p className="hint">{yourWordsCount(yourWords)}</p>}
           {s.dropped !== null && s.dropped > 0 && <p className="hint">{droppedLines(s.dropped)}</p>}
           {s.left.length > 0 && <LeftOutList left={s.left} />}
           {compare && previous && <Redline before={before} after={pageText(page)} />}

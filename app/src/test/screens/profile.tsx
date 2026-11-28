@@ -15,10 +15,13 @@ export const resume = readFileSync(join(__dirname, '../../../fixtures/jordan/res
 export const N = fixture.records.length
 
 /** The Profile screen, open, over an empty store, with Claude's answer to readResume. */
-export function setup(ai: unknown = JSON.parse(JSON.stringify(fixture)), opts: { add?: string } = {}) {
+export function setup(
+  ai: unknown = JSON.parse(JSON.stringify(fixture)),
+  opts: { add?: string; bridge?: { id: string; for?: string } } = {}
+) {
   const rt = fakeRuntime({ ai: { readResume: ai } })
   return renderWithStore({ rt, repo: createRepo(rt.store) }, ({ repo, rt }) => (
-    <ProfileScreen repo={repo} rt={rt} add={opts.add} />
+    <ProfileScreen repo={repo} rt={rt} add={opts.add} bridge={opts.bridge} />
   ))
 }
 export const paste = async (text = resume) => {

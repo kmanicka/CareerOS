@@ -269,3 +269,42 @@ describe('undo and bringing back (#53)', () => {
     await waitFor(() => expect(within(region('Skills')).getByText('SQL', { selector: '.entry-title' })).toBeTruthy())
   })
 })
+
+describe('your words (#54)', () => {
+  it('saves a description of a fact in new words, linked to it, and refuses one that adds a figure', async () => {
+    const { repo } = setup()
+    await addPasted()
+    const ach = (await byKind(repo, 'achievement'))[0]
+    fireEvent.click(within(region('Experience')).getByRole('button', { name: /^Confirm all \d+$/ }))
+    await waitFor(() => expect(within(region('Experience')).queryByRole('button', { name: /^Confirm all/ })).toBeNull())
+    open(
+      new RegExp(`^${ach.kind === 'achievement' ? ach.text.slice(0, 20).replace(/[$.]/g, '\\$&') : ''}`),
+      region('Experience')
+    )
+    fireEvent.click(within(region('Experience')).getAllByRole('button', { name: /^Describe in your own words/ })[0])
+    const box = screen.getByLabelText('In your own words')
+    fireEvent.change(box, { target: { value: 'Moved 999 customers to a new billing model' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/number isn't in your profile/)
+    fireEvent.change(box, { target: { value: 'Moved customers to a new billing model' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () =>
+      expect((await byKind(repo, 'achievement')).some((r) => r.kind === 'achievement' && r.bridgeOf)).toBe(true)
+    )
+    expect(await screen.findByText('Your words')).toBeTruthy()
+  })
+  it('opens the editor straight from a fit read, with the requirement as a prompt', async () => {
+    const first = setup()
+    await addPasted()
+    const ach = (await byKind(first.repo, 'achievement'))[0]
+    cleanup()
+    // A second screen over the same store, opened at #/profile?bridge=…
+    const { renderWithStore } = await import('../../test/render')
+    const { ProfileScreen } = await import('./ProfileScreen')
+    renderWithStore({ rt: first.rt, repo: first.repo }, ({ repo, rt }) => (
+      <ProfileScreen repo={repo} rt={rt} bridge={{ id: ach.id, for: 'Payments software experience' }} />
+    ))
+    expect(await screen.findByText('Written for: Payments software experience')).toBeTruthy()
+    expect(screen.getByLabelText('In your own words')).toBeTruthy()
+  })
+})

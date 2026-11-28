@@ -291,3 +291,15 @@ describe('the header and the position headings are checked too (review A, findin
     )
   })
 })
+
+describe('a title in plain words (#54)', () => {
+  it('sits beside the real title in the heading, never instead of it', () => {
+    const recs = RESUME_RECORDS.map((r) =>
+      r.id === 'rec_pos_growth' && r.kind === 'position' ? { ...r, plainTitle: 'growth and pricing lead' } : r
+    ) as Rec[]
+    const exp = layout(DOC, recs).sections.find((s) => s.title === 'Experience')!
+    expect(exp.groups[1].heading).toBe(
+      'Product Manager, Growth (growth and pricing lead) · Northwind Labs · Mar 2023 – Dec 2024'
+    )
+  })
+})
