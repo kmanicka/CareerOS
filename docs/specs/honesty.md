@@ -45,6 +45,9 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 - Invisible characters (zero-width spaces and joiners, soft hyphen, word joiner, byte-order mark) are removed before any reading of a line, a record or a quote, so a name or figure split by one is read as the name or figure a reader sees. The first term that fails is reported.
 - When several problems apply, the first of: no basis, unknown record, rejected record, number not in records (a figure, then a spelled-out number), term not in records.
 
+## Your words
+- Text the person types to describe a fact in a new field's words, and a plain-words title, are checked like prose (every rule but basis) against the fact, its position and, for a position, its own achievements. So "Planned lessons for 120 students a term" supports "Designed training for 120 learners a term", but not "200 learners", "Led a team" or "Articulate courses". Once saved, such a record is evidence like any other, because its figures, names and ranks are already in the fact it describes.
+
 ## Prose about records
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
 - A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.

@@ -5,6 +5,8 @@ export const NEED_FIT_FIRST = 'Read the fit first.'
 
 // ResumePanel
 /** One count at the top of the resume, in place of a tag on every line. */
+export const yourWordsCount = (n: number) =>
+  `${n} ${n === 1 ? 'line rests' : 'lines rest'} on facts in your own words. Read ${n === 1 ? 'it' : 'them'} once more before you send.`
 export const unconfirmedCount = (n: number) =>
   `${n} ${n === 1 ? "line rests on a fact you haven't" : "lines rest on facts you haven't"} confirmed`
 export const TAILORED_RESUME = 'Tailored resume'

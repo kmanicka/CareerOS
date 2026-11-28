@@ -53,3 +53,5 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes lines.
 - Both files carry exactly the checked lines and the headings from the profile, in the order shown.
 
 - After "Remove" or "Move up" / "Move down" on a line, a message ("Line removed", "Line moved") offers "Undo", which puts the version's lines back as they were.
+- A position's heading shows a plain-words title in brackets after the real title: "First Sergeant (operations and logistics lead for 140 staff) · US Army · …".
+- A line resting on a fact in the person's own words is tagged "Your words", and the panel counts them before download ("2 lines rest on facts in your own words. Read them once more before you send.").

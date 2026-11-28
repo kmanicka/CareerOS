@@ -10,6 +10,8 @@ import { LINK_FAILED, READING_LINKEDIN, SAVE_FAILED } from '../messages'
 import { extractText } from '../../ingest/extractText'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { fieldsOf, lineOf, type Kind, type Values } from './recordFields'
+import { checkBridge, checkPlainTitle } from '../../honesty/bridge'
+import { PROBLEM_WORDS, wordsFor } from '../../export/resumeModel'
 import {
   LINKEDIN_NEEDS_APP,
   LINK_NEEDS_APP,
@@ -73,6 +75,10 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
   cancelImport(): void
   confirm(ids: Id[]): Promise<boolean>
   reject(id: Id): Promise<boolean>
+  /** Saves "your words" for a fact: null when saved, otherwise why not, in words (see honesty/bridge.ts). */
+  bridge(originalId: Id, text: string): Promise<string | null>
+  /** Saves a plain-words title beside a position's real title; empty text removes it. Null when saved, otherwise why not. */
+  plainTitle(positionId: Id, text: string): Promise<string | null>
   /** Puts records back to the review they had (undo, or bringing back a rejected record). */
   restore(prev: { id: Id; review: Review }[]): Promise<boolean>
   save(kind: Kind, values: Values, id?: Id): Promise<boolean>
@@ -283,6 +289,56 @@ export function createProfileStore(repo: Repo, rt: Runtime, opts: { pause?: () =
           for (const id of ids) await repo.setReview(id, 'confirmed')
         }),
       reject: (id) => write(() => repo.setReview(id, 'rejected' as Review)),
+      async bridge(originalId, text) {
+        const line = text.replace(/\s+/g, ' ').trim()
+        const records = await repo.records.all()
+        const byId = new Map(records.map((r) => [r.id, r]))
+        const original = byId.get(originalId)
+        if (!original || original.prov.review === 'rejected') return PROBLEM_WORDS['unknown-record']
+        if (!line) return PROBLEM_WORDS.empty
+        const bad = checkBridge(line, original, byId)
+        if (bad) return wordsFor(bad.problem, bad.term)
+        const ok = await write(async () => {
+          const src = await typedSource(line)
+          const positionId =
+            original.kind === 'position'
+              ? original.id
+              : original.kind === 'achievement'
+                ? original.positionId
+                : undefined
+          const rec: Achievement = {
+            id: newId('rec'),
+            kind: 'achievement',
+            text: line,
+            numbers: [],
+            bridgeOf: original.id,
+            ...(positionId ? { positionId } : {}),
+            updatedAt: new Date().toISOString(),
+            prov: { sourceId: src.id, quote: line, review: 'confirmed' }
+          }
+          await repo.records.put(rec)
+        })
+        return ok ? null : SAVE_FAILED
+      },
+      async plainTitle(positionId, text) {
+        const line = text.replace(/\s+/g, ' ').trim()
+        const records = await repo.records.all()
+        const byId = new Map(records.map((r) => [r.id, r]))
+        const pos = byId.get(positionId)
+        if (!pos || pos.kind !== 'position') return PROBLEM_WORDS['unknown-record']
+        const bad = line ? checkPlainTitle(line, pos, byId) : undefined
+        if (bad) return wordsFor(bad.problem, bad.term)
+        const ok = await write(async () => {
+          const { plainTitle: _old, ...rest } = pos
+          void _old
+          await repo.records.put({
+            ...rest,
+            ...(line ? { plainTitle: line } : {}),
+            updatedAt: new Date().toISOString()
+          })
+        })
+        return ok ? null : SAVE_FAILED
+      },
       restore: (prev) =>
         write(async () => {
           for (const p of prev) await repo.setReview(p.id, p.review)

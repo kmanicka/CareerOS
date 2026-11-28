@@ -25,6 +25,10 @@ export const findReferrer = (company: string) => `Find someone at ${company} who
 export const answerFirst = (company: string, n: number) =>
   n === 1 ? `Answer a question about a must-have at ${company}` : `Answer ${n} questions about must-haves at ${company}`
 
+// Your words, for a requirement the profile shows only partly or from another field
+export const IN_YOUR_WORDS = 'Describe this in your own words'
+export const inYourWordsFor = (req: string) => `Describe this in your own words, for: ${req}`
+
 // Must-have questions in the fit read
 export const CAN_YOU_MEET = 'Can you meet this?'
 export const ANSWER_WORDS = { yes: 'Yes', no: 'No', 'with-sponsorship': 'With sponsorship' } as const

@@ -37,6 +37,8 @@ export interface Position extends Base {
   start?: string
   end?: string
   location?: string
+  /** The title in plain words, typed by the person, shown beside the real title (never instead of it). */
+  plainTitle?: string
 } // dates 'YYYY' or 'YYYY-MM'; end 'present' allowed
 /** @internal test seam */
 export interface Education extends Base {
@@ -67,11 +69,13 @@ export interface Achievement extends Base {
   positionId?: Id
   text: string
   numbers: string[]
+  /** "Your words": the person describes the fact with this id in their own words, adding no new facts. */
+  bridgeOf?: Id
 }
 export type Rec = Person | Position | Education | Credential | Skill | Link | Achievement
 /** A record as Claude proposes it: no ids, no source, no review, and a quote. */
 type Draft<R> = R extends Rec
-  ? Omit<R, 'id' | 'updatedAt' | 'prov' | 'positionId'> & {
+  ? Omit<R, 'id' | 'updatedAt' | 'prov' | 'positionId' | 'bridgeOf' | 'plainTitle'> & {
       prov: { quote: string; changed?: boolean }
       positionRef?: number
     }

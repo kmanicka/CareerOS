@@ -114,6 +114,18 @@ export const SAVE = 'Save'
 
 // RecordRow
 export const TO_CONFIRM = 'To confirm'
+export const YOUR_WORDS = 'Your words'
+export const IN_YOUR_WORDS = 'Describe in your own words'
+export const inYourWordsLabel = (who: string) => `Describe in your own words: ${who}`
+export const describes = (what: string) => `Describes: ${what}`
+export const plainTitleMeta = (t: string) => `In plain words: ${t}`
+export const FACT_AS_IS = 'The fact as it stands'
+export const bridgeFor = (req: string) => `Written for: ${req}`
+export const BRIDGE_LABEL = 'In your own words'
+export const BRIDGE_HINT =
+  'Say what you did in the words of the field you are moving to. Add no new figures, names or titles: those must already be in the fact.'
+export const PLAIN_TITLE_LABEL = 'Your title in plain words'
+export const PLAIN_TITLE_HINT = 'Shown beside your real title, never instead of it. Leave it empty for none.'
 export const REWORDED = 'Reworded by Claude'
 export const SOURCE_SAYS = 'The source says'
 export const notInSource = (words: string) => `Words not in the source: ${words}`

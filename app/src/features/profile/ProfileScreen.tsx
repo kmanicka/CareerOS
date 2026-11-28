@@ -86,13 +86,16 @@ export function ProfileScreen({
   repo,
   rt,
   pause,
-  add
+  add,
+  bridge
 }: {
   repo: Repo
   rt: Runtime
   pause?: () => Promise<void>
   /** Open "Add by hand" on an achievement in these words. */
   add?: string
+  /** Open "Describe in your own words" on this record, for this job requirement (from a fit read). */
+  bridge?: { id: string; for?: string }
 }) {
   const [store] = useState(() => createProfileStore(repo, rt, { pause }))
   // Words to start "Add by hand" with: from a resume line or a fact the checks left out.
@@ -158,6 +161,10 @@ export function ProfileScreen({
       onConfirm={() => void confirmWithUndo([r.id])}
       onReject={() => void rejectWithUndo(r)}
       onSave={(k, v) => s.save(k, v, r.id)}
+      original={r.kind === 'achievement' && r.bridgeOf ? s.records.find((x) => x.id === r.bridgeOf) : undefined}
+      startBridge={bridge?.id === r.id ? (bridge.for ?? true) : undefined}
+      onBridge={(text) => s.bridge(r.id, text)}
+      onPlainTitle={(text) => s.plainTitle(r.id, text)}
     />
   )
   const group = (title: string, recs: Rec[], body: ReactNode = <EntryList>{recs.map(row)}</EntryList>) =>

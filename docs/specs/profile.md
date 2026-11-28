@@ -47,3 +47,8 @@ Plain-words behaviour for the cases the tests cover. Claude only proposes; code 
 ## Undo and the Rejected list (#53)
 - After "Confirm", "Confirm all", "Confirm <n> from this source" or "Reject", a message says what was done ("Confirmed 4 facts", "Rejected SQL") with "Undo", which puts each record back to the review it had. The message stays ten seconds, and waits while the pointer or keyboard focus is on it.
 - Rejected records are listed under "Rejected (<n>)", closed until opened, each with "Bring back", which makes it unreviewed again. Rejected records are used nowhere until brought back.
+
+## Your words (#54)
+- A confirmed achievement or position offers "Describe in your own words". It shows the fact as it stands and a box "In your own words"; a position also has "Your title in plain words". Opened from a fit read (`#/profile?bridge=<record id>&for=<requirement>`), it opens at once and says "Written for: <requirement>".
+- Saving checks the words against the fact and its position (and, for a position, its own achievements): ordinary words and the job's vocabulary are free, but every figure, spelled-out number, name and role or seniority word must already be there (see honesty.md). If not, it says why and saves nothing.
+- "Your words" are saved as a new confirmed achievement linked to the fact (`bridgeOf`) under the same position, tagged "Your words" and "Describes: <fact>". The fact itself is kept as it is. A plain-words title is kept on the position and shown as "In plain words: …"; it never replaces the real title.

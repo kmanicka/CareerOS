@@ -3,7 +3,7 @@ import { wordsFor, type ArrLine } from '../../export/resumeModel'
 import type { Id, Rec } from '../../model/types'
 import { Button, TextArea, Tag } from '../../ui'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { RECORD_GONE, REVIEW_WORDS } from '../messages'
+import { RECORD_GONE, REVIEW_WORDS, YOUR_WORDS } from '../messages'
 import {
   CHANGE_BACK,
   CONFIRM,
@@ -164,6 +164,9 @@ export function LineEditor({
             </button>
             {line.needsConfirm && <span className="sr-only">{NOT_CONFIRMED_LINE}</span>}
             {problem && <Tag tone="del">{NOT_IN_DOWNLOAD}</Tag>}
+            {line.restsOn.some((id) => records.find((r) => r.id === id && r.kind === 'achievement' && r.bridgeOf)) && (
+              <Tag>{YOUR_WORDS}</Tag>
+            )}
           </div>
           {problem && <p className="hint">{wordsFor(problem, term)}</p>}
           {open && <Basis ids={line.restsOn} records={records} busy={busy} onConfirm={onConfirm} />}

@@ -5,15 +5,21 @@ import { RecordEditor, type PositionChoice } from './RecordEditor'
 import { labelOf, titleOf } from '../../domain/labels'
 import { metaOf, valuesOf, type Kind, type Values } from './recordFields'
 import { wordsNotInQuote } from './review'
+import { BridgeEditor } from './BridgeEditor'
 import {
   CONFIRM,
   EDIT,
   REJECT,
+  IN_YOUR_WORDS,
   REWORDED,
   SOURCE_SAYS,
   TO_CONFIRM,
   WHERE_FROM,
+  YOUR_WORDS,
+  describes,
+  inYourWordsLabel,
   notInSource,
+  plainTitleMeta,
   confirmLabel,
   editLabel,
   fromSource,
@@ -28,7 +34,11 @@ export function RecordRow({
   busy,
   onConfirm,
   onReject,
-  onSave
+  onSave,
+  original,
+  startBridge,
+  onBridge = async () => null,
+  onPlainTitle = async () => null
 }: {
   rec: Rec
   source?: Source
@@ -37,6 +47,12 @@ export function RecordRow({
   onConfirm: () => void
   onReject: () => void
   onSave: (kind: Kind, values: Values) => Promise<boolean>
+  /** For "your words": the fact they describe. */
+  original?: Rec
+  /** Open "Describe in your own words" at once; a string is the job requirement it is for. */
+  startBridge?: string | true
+  onBridge?: (text: string) => Promise<string | null>
+  onPlainTitle?: (text: string) => Promise<string | null>
 }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
@@ -46,13 +62,21 @@ export function RecordRow({
     requestAnimationFrame(() => editButton.current?.focus())
   }
   const [showWhere, setShowWhere] = useState(false)
+  const [bridging, setBridging] = useState(!!startBridge)
+  const isBridge = rec.kind === 'achievement' && !!rec.bridgeOf
+  const canBridge = (rec.kind === 'achievement' || rec.kind === 'position') && !isBridge
   const unreviewed = rec.prov.review === 'unreviewed'
   const changed = unreviewed && !!rec.prov.changed
-  const meta = metaOf(rec)
+  const meta = [
+    ...metaOf(rec),
+    ...(isBridge && original ? [describes(titleOf(original))] : []),
+    ...(rec.kind === 'position' && rec.plainTitle ? [plainTitleMeta(rec.plainTitle)] : [])
+  ]
   const who = labelOf(rec)
   const extra = changed ? wordsNotInQuote(rec) : []
   return (
     <Entry
+      defaultOpen={!!startBridge}
       title={titleOf(rec)}
       marked={unreviewed}
       tags={
@@ -61,6 +85,8 @@ export function RecordRow({
             <Tag>{TO_CONFIRM}</Tag>
             {changed && <Tag>{REWORDED}</Tag>}
           </>
+        ) : isBridge ? (
+          <Tag>{YOUR_WORDS}</Tag>
         ) : undefined
       }
       meta={meta.length ? meta.map((m, i) => <span key={i}>{m}</span>) : undefined}
@@ -77,7 +103,16 @@ export function RecordRow({
         ) : undefined
       }
     >
-      {editing ? (
+      {bridging ? (
+        <BridgeEditor
+          rec={rec}
+          forRequirement={typeof startBridge === 'string' ? startBridge : undefined}
+          busy={busy}
+          onBridge={onBridge}
+          onPlainTitle={onPlainTitle}
+          onClose={() => setBridging(false)}
+        />
+      ) : editing ? (
         <RecordEditor
           kind={rec.kind}
           initial={valuesOf(rec)}
@@ -98,6 +133,11 @@ export function RecordRow({
             <Button ref={editButton} onClick={() => setEditing(true)} aria-label={editLabel(who)}>
               {EDIT}
             </Button>
+            {canBridge && !unreviewed && (
+              <Button variant="ghost" onClick={() => setBridging(true)} aria-label={inYourWordsLabel(who)}>
+                {IN_YOUR_WORDS}
+              </Button>
+            )}
             {!unreviewed && (
               <Button
                 variant="ghost"

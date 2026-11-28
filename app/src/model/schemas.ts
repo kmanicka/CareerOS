@@ -24,13 +24,21 @@ export const RecSchema = z.discriminatedUnion('kind', [
     title: str,
     start: opt,
     end: opt,
-    location: opt
+    location: opt,
+    plainTitle: opt
   }),
   z.object({ ...base, kind: z.literal('education'), school: str, degree: opt, field: opt, end: opt }),
   z.object({ ...base, kind: z.literal('credential'), name: str, issuer: opt, issued: opt }),
   z.object({ ...base, kind: z.literal('skill'), name: str }),
   z.object({ ...base, kind: z.literal('link'), label: str, url: str }),
-  z.object({ ...base, kind: z.literal('achievement'), positionId: opt, text: str, numbers: z.array(str) })
+  z.object({
+    ...base,
+    kind: z.literal('achievement'),
+    positionId: opt,
+    text: str,
+    numbers: z.array(str),
+    bridgeOf: opt
+  })
 ])
 
 const RequirementSchema = z.object({

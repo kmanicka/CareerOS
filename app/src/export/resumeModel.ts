@@ -89,7 +89,9 @@ function headingOf(p: Position): string {
   const end = p.end?.trim() ? dateWords(p.end) : ''
   const dates =
     start && end ? `${start} – ${end}` : start ? `From ${start}` : end === 'Present' ? end : end ? `Until ${end}` : ''
-  return [p.title, p.organization, dates].filter(Boolean).join(' · ')
+  // A plain-words title the person typed sits beside the real title, never instead of it.
+  const title = p.plainTitle?.trim() ? `${p.title} (${p.plainTitle.trim()})` : p.title
+  return [title, p.organization, dates].filter(Boolean).join(' · ')
 }
 
 /** Positions that are not rejected: a current role first, then the newest end, then the newest start. */
