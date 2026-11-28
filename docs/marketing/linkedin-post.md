@@ -4,7 +4,7 @@ I spent two days rebuilding my resume and my LinkedIn profile with Claude, in th
 
 What worked was a rule I kept giving Claude: say nothing about me that I have not said myself.
 
-So I turned that into a free tool. It is called CareerOS. It builds your profile from your resume, and every fact shows the exact words it came from until you confirm it. It reads a job and tells you plainly: apply, apply with a referral, or skip, with the reason. It writes a tailored resume, and code checks each line against your profile before you can download it.
+So I turned that into an open-source tool. It runs on your own Claude account, which may need a paid plan. It is called CareerOS. It builds your profile from your resume, and every fact shows the exact words it came from until you confirm it. It reads a job and tells you plainly: apply, apply with a referral, or skip, with the reason. It writes a tailored resume, and code checks each line against your profile before you can download it.
 
 It does not find jobs or apply for you.
 

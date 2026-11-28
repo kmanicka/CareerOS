@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CareerOS: a job search tool that won't lie for you</title>
-<meta name="description" content="CareerOS is a free, open-source job search tool for professionals in a career transition. It shows the words behind every fact, and it tells you when to skip a job.">
+<meta name="description" content="CareerOS is an open-source job search tool that runs on your own Claude account, for professionals in a career transition. It shows the words behind every fact, and it tells you when to skip a job.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Schibsted+Grotesk:wght@400;500;600&display=swap">
@@ -61,7 +61,7 @@ footer a { margin-right: 1.25rem; white-space: nowrap; }
 <main>
   <p class="name">CareerOS</p>
   <h1>A job search tool that won't lie for you.</h1>
-  <p class="lede">CareerOS is free and open source. It is for professionals in a career transition, whether you were laid off or are changing careers.</p>
+  <p class="lede">CareerOS is open source and costs nothing itself; it runs on your own Claude account, which may need a paid plan. It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.</p>
 
   <figure>
     <img src="screenshot-targets.png" width="1280" height="800" alt="The CareerOS jobs list showing one job, a short reason and a next step, with a fictional example profile.">
@@ -75,6 +75,15 @@ footer a { margin-right: 1.25rem; white-space: nowrap; }
     <li><strong>Your data stays in your Claude account.</strong> There is no CareerOS server and no tracking. Your browser loads fonts from Google Fonts and open-source code from jsDelivr; they see your internet address, never what you stored.</li>
   </ol>
   <p>These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". They cannot tell "led" from "helped", or see a "not". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.</p>
+
+  <h2>What you need</h2>
+  <ul>
+    <li><strong>A Claude account.</strong> CareerOS runs inside Claude, and reading a resume or a job uses your Claude account's usage, like any chat.</li>
+    <li><strong>A Claude plan that can add plugins.</strong> So far CareerOS has been tested only on the maker's own paid plan. Whether it works on the free plan has not been tested yet.</li>
+    <li><strong>The Claude desktop app</strong> to read job links and your LinkedIn profile, in a chat. Anywhere else, paste the text instead.</li>
+    <li><strong>Built first for tech professionals in the US:</strong> English-language resumes, on US Letter pages.</li>
+  </ul>
+  <p>CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude plan's.</p>
 
   <!-- install steps: confirm before launch -->
   <h2>Install</h2>
@@ -124,7 +133,7 @@ footer a { margin-right: 1.25rem; white-space: nowrap; }
     <a href="https://github.com/kmanicka/CareerOS">Repository</a>
     <a href="https://github.com/kmanicka/CareerOS/issues">Feedback and help</a>
     <a href="https://github.com/kmanicka/CareerOS/blob/main/PRIVACY.md">Privacy</a>
-    <p>MIT license. Free to use and change.</p>
+    <p>MIT license: the code is yours to use and change. Running it needs a Claude account (see What you need).</p>
   </footer>
 </main>
 </body>

@@ -4,7 +4,7 @@ These are drafts, written in the owner's voice, for the places CareerOS may be s
 
 Each file starts with a "Before posting:" line. Read it first. The community rules on self-promotion were not checked for any channel, so read each community's rules yourself.
 
-Square brackets mark a personal detail you may want to add or cut. Nothing in the drafts goes beyond the story that two days of rebuilding a resume and LinkedIn profile with Claude became a free tool.
+Square brackets mark a personal detail you may want to add or cut. Nothing in the drafts goes beyond the story that two days of rebuilding a resume and LinkedIn profile with Claude became an open-source tool that runs on the person's own Claude account. Wherever a draft says it costs nothing, say next to it that a Claude account is needed.
 
 | File | Where | Length |
 |---|---|---|

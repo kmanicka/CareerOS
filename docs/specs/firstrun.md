@@ -9,6 +9,7 @@ Plain-words behaviour for the cases the tests cover. A new person goes from noth
 
 ## The three steps
 - A stepper shows "What are you looking for?", "Add your resume", "Add one job", with one calm line under it: "This takes about ten minutes. You can stop and come back."
+- Step 1 also says who CareerOS is built for and what reading links needs: "Built first for tech professionals in the US: English-language resumes on US Letter pages. Reading job links and your LinkedIn profile needs a chat in the Claude desktop app; anywhere else, paste the text."
 - Step 1 has two free-text fields, "What kind of role do you want next?" and "Anything you won't accept? (pay, location, hours)", and the buttons "Continue" and "Skip for now". Both save the direction (skipped is true for "Skip for now") and move on.
 - Step 1 is done when a direction is saved, answered or skipped.
 - Step 2 is "Add your resume": a file and a paste box, the same as on the profile screen. It is done when a resume source exists or any record that is not rejected exists.

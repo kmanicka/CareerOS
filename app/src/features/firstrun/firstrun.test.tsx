@@ -57,6 +57,9 @@ describe('first run', () => {
     ])
     expect(steps[0].getAttribute('aria-current')).toBe('step')
     expect(screen.getByText('This takes about ten minutes. You can stop and come back.')).toBeTruthy()
+    expect(
+      screen.getByText(/Built first for tech professionals in the US: English-language resumes on US Letter pages/)
+    ).toBeTruthy()
     expect(screen.getByLabelText('What kind of role do you want next?')).toBeTruthy()
     expect(screen.getByLabelText("Anything you won't accept? (pay, location, hours)")).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy()

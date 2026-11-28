@@ -2,7 +2,7 @@
 
 A job search tool that won't lie for you.
 
-CareerOS is free and open source. It is for professionals in a career transition, whether you were laid off or are changing careers.
+CareerOS is open source and costs nothing itself; it runs on your own Claude account, which may need a paid plan (see [What you need](#what-you-need)). It is for professionals in a career transition, whether you were laid off or are changing careers, and is built first for tech professionals in the US.
 
 ![The CareerOS jobs list, with a fictional example profile](site/screenshot-targets.png)
 
@@ -13,6 +13,15 @@ CareerOS is free and open source. It is for professionals in a career transition
 3. **Your data stays in your Claude account.** There is no CareerOS server and no tracking.
 
 These checks are code, not a guarantee. A name written in lower case can slip past them. So can a company or product whose name is an ordinary word, such as "Scale" or "Drive". They cannot tell "led" from "helped", or see a "not". Claude is told not to write names that are not in your profile, and you see every line before you download. Please read the resume before you send it.
+
+## What you need
+
+- **A Claude account.** CareerOS runs inside Claude, and reading a resume or a job uses your Claude account's usage, like any chat.
+- **A Claude plan that can add plugins.** So far CareerOS has been tested only on the maker's own paid plan. Whether it works on the free plan has not been tested yet.
+- **The Claude desktop app** to read job links and your LinkedIn profile, in a chat. Anywhere else, paste the text instead.
+- **Built first for tech professionals in the US:** English-language resumes, on US Letter pages.
+
+CareerOS itself costs nothing and is open source (MIT). Any cost is your Claude plan's.
 
 ## Install
 

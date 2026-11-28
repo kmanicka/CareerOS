@@ -1,6 +1,6 @@
 Before posting: the install wording is still being finalised, so settle it first; also read r/ClaudeAI's current rules on self-promotion and flair (not checked), and make sure the repository is public.
 
-Title: Built with Claude: a free job search app that checks its own resume lines in code
+Title: Built with Claude: an open-source job search app that checks its own resume lines in code
 
 During my own career transition I spent two days rebuilding my resume and LinkedIn profile with Claude. The part that helped most was a rule: nothing about me goes in unless it came from me. I wanted that rule enforced by something other than a prompt, so I built CareerOS.
 
@@ -16,6 +16,6 @@ The checks have known limits. A name in lower case, or a company whose name is a
 
 It does not apply to jobs for you, find jobs, or run mock interviews yet.
 
-It is free and MIT licensed. I would like to hear what breaks or confuses you, especially the install.
+It is MIT licensed and costs nothing itself; it needs a Claude account with a plan that can add plugins (tested so far on a paid plan only), and the desktop app to read links. I would like to hear what breaks or confuses you, especially the install.
 
 https://github.com/kmanicka/CareerOS

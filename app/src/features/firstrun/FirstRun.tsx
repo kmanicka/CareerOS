@@ -18,6 +18,7 @@ import {
   SKIP_FOR_NOW,
   STEPS,
   TAKES_TEN_MINUTES,
+  BUILT_FOR,
   WANTS_LABEL
 } from './copy'
 import './firstrun.css'
@@ -216,6 +217,7 @@ export function FirstRun({ repo, rt, onAdded }: { repo: Repo; rt: Runtime; onAdd
       </h1>
       {error && <Banner tone="error">{SAVE_FAILED}</Banner>}
       {loadError && <LoadFailed onRetry={() => void where()} />}
+      {step === 0 && <p className="hint">{BUILT_FOR}</p>}
       {step === 0 && <DirectionStep repo={repo} onDone={() => void where()} />}
       {step === 1 && <ResumeStep key="resume" repo={repo} rt={rt} onDone={() => void where()} />}
       {step === 2 && <JobStep key="job" repo={repo} rt={rt} onAdded={finish} />}
