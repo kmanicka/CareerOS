@@ -152,7 +152,12 @@ export async function applyDrafts(repo: Repo, source: Source, drafts: DraftRec[]
       ...rest,
       id,
       updatedAt: now,
-      prov: { sourceId: source.id, quote: draft.prov.quote.trim(), review: 'unreviewed' as const }
+      prov: {
+        sourceId: source.id,
+        quote: draft.prov.quote.trim(),
+        review: 'unreviewed' as const,
+        ...(draft.prov.changed ? { changed: true } : {})
+      }
     } as unknown as Rec
     if (draft.kind === 'achievement') {
       const p = positionRef === undefined ? undefined : placed.get(positionRef)
