@@ -176,3 +176,12 @@ describe('the read summary', () => {
     expect(describeRead('r.pdf', { added: 3, dropped: 0, skipped: 0, fields: 0 })).not.toContain('detail')
   })
 })
+
+describe('what the profile says about facts that are not confirmed (#56)', () => {
+  it('never says unconfirmed facts are unused, because fit reads and resumes use them, marked', async () => {
+    setup()
+    await screen.findByText('Nothing here yet')
+    expect(screen.getByText(/Facts you haven't confirmed are marked wherever they're used/)).toBeTruthy()
+    expect(screen.queryByText(/Nothing (is used|counts) until you confirm/)).toBeNull()
+  })
+})
