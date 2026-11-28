@@ -3,7 +3,8 @@ import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import type { Position, Rec } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { Banner, Button, Empty, EntryList } from '../../ui'
+import { Banner, Button, Empty, Entry, EntryList, useToast } from '../../ui'
+import { labelOf, titleOf } from '../../domain/labels'
 import { EditsPanel } from '../linkedin'
 import { AnswersPanel } from '../fit'
 import { AddSource } from './AddSource'
@@ -28,6 +29,13 @@ import {
   PROFILE,
   SKILLS,
   SHOW_LEFT_OUT,
+  BRING_BACK,
+  REJECTED_HINT,
+  UNDO,
+  bringBackLabel,
+  confirmedToast,
+  rejectedList,
+  rejectedToast,
   addByHandLabel,
   confirmAll,
   confirmAllFromSource,
@@ -90,6 +98,25 @@ export function ProfileScreen({
   // Words to start "Add by hand" with: from a resume line or a fact the checks left out.
   const [prefill, setPrefill] = useState(add)
   const [showLeft, setShowLeft] = useState(false)
+  const [showRejected, setShowRejected] = useState(false)
+  const toast = useToast()
+  /** Confirms records, then offers to undo: each goes back to the review it had. */
+  const confirmWithUndo = async (ids: string[]) => {
+    const prev = ids.flatMap((id) => {
+      const r = s.records.find((x) => x.id === id)
+      return r ? [{ id, review: r.prov.review }] : []
+    })
+    const one = ids.length === 1 ? s.records.find((x) => x.id === ids[0]) : undefined
+    if (await s.confirm(ids))
+      toast.show(confirmedToast(ids.length, one && labelOf(one)), { label: UNDO, run: () => void s.restore(prev) })
+  }
+  const rejectWithUndo = async (r: Rec) => {
+    if (await s.reject(r.id))
+      toast.show(rejectedToast(labelOf(r)), {
+        label: UNDO,
+        run: () => void s.restore([{ id: r.id, review: r.prov.review }])
+      })
+  }
   const s = useStore(store)
   const browser = useBrowser(rt)
   const handButton = useRef<HTMLButtonElement>(null)
@@ -105,6 +132,7 @@ export function ProfileScreen({
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const visible = s.records.filter((r) => r.prov.review !== 'rejected')
+  const rejected = s.records.filter((r) => r.prov.review === 'rejected')
   const of = <K extends Kind>(k: K) => visible.filter((r): r is Extract<Rec, { kind: K }> => r.kind === k)
   const people = of('person')
   const positions = of('position').sort(newestFirst)
@@ -127,14 +155,14 @@ export function ProfileScreen({
       source={sourceOf(r)}
       positions={choices}
       busy={s.busy}
-      onConfirm={() => void s.confirm([r.id])}
-      onReject={() => void s.reject(r.id)}
+      onConfirm={() => void confirmWithUndo([r.id])}
+      onReject={() => void rejectWithUndo(r)}
       onSave={(k, v) => s.save(k, v, r.id)}
     />
   )
   const group = (title: string, recs: Rec[], body: ReactNode = <EntryList>{recs.map(row)}</EntryList>) =>
     recs.length > 0 && (
-      <Section title={title} recs={recs} onConfirmAll={(ids) => void s.confirm(ids)}>
+      <Section title={title} recs={recs} onConfirmAll={(ids) => void confirmWithUndo(ids)}>
         {body}
       </Section>
     )
@@ -249,11 +277,40 @@ export function ProfileScreen({
       {group(CREDENTIALS, of('credential'))}
       {group(SKILLS, of('skill'))}
       {group(LINKS, of('link'))}
+      {rejected.length > 0 && (
+        <section className="profile-section" aria-label={rejectedList(rejected.length)}>
+          <Button variant="ghost" aria-expanded={showRejected} onClick={() => setShowRejected((v) => !v)}>
+            {rejectedList(rejected.length)}
+          </Button>
+          {showRejected && (
+            <>
+              <p className="hint">{REJECTED_HINT}</p>
+              <EntryList>
+                {rejected.map((r) => (
+                  <Entry
+                    key={r.id}
+                    title={titleOf(r)}
+                    aside={
+                      <Button
+                        aria-label={bringBackLabel(labelOf(r))}
+                        disabled={s.busy}
+                        onClick={() => void s.restore([{ id: r.id, review: 'unreviewed' }])}
+                      >
+                        {BRING_BACK}
+                      </Button>
+                    }
+                  />
+                ))}
+              </EntryList>
+            </>
+          )}
+        </section>
+      )}
       <AnswersPanel repo={repo} />
       {toConfirm.map(({ src, ids, n }) => (
         <div className="source-row" key={src.id}>
           <span>{toConfirmLabel(src.name, n)}</span>
-          <Button onClick={() => void s.confirm(ids)}>{confirmAllFromSource(ids.length)}</Button>
+          <Button onClick={() => void confirmWithUndo(ids)}>{confirmAllFromSource(ids.length)}</Button>
         </div>
       ))}
       <EditsPanel

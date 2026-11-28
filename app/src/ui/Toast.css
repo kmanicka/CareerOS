@@ -20,6 +20,20 @@
   max-width: 100%;
   box-shadow: var(--shadow);
   animation: rise 0.2s ease-out;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+.toast-action {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  color: var(--paper);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 @keyframes rise {
   from {

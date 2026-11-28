@@ -240,3 +240,32 @@ describe('what a read left out (#52)', () => {
     expect(await screen.findByDisplayValue('Kubernetes')).toBeTruthy()
   })
 })
+
+describe('undo and bringing back (#53)', () => {
+  it('undoes a confirm from the toast', async () => {
+    const { repo } = setup()
+    await addPasted()
+    fireEvent.click(within(region('Skills')).getByRole('button', { name: /^Confirm all \d+$/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(async () =>
+      expect((await byKind(repo, 'skill')).every((r) => r.prov.review === 'unreviewed')).toBe(true)
+    )
+  })
+  it('undoes a reject, and brings a rejected fact back from the Rejected list', async () => {
+    const { repo } = setup()
+    await addPasted()
+    open(/^SQL/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Undo' }))
+    await waitFor(async () =>
+      expect((await byKind(repo, 'skill')).find((r) => r.kind === 'skill' && r.name === 'SQL')!.prov.review).toBe(
+        'unreviewed'
+      )
+    )
+    open(/^SQL/, region('Skills'))
+    fireEvent.click(screen.getByRole('button', { name: 'Reject SQL' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Rejected (1)' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Bring back SQL' }))
+    await waitFor(() => expect(within(region('Skills')).getByText('SQL', { selector: '.entry-title' })).toBeTruthy())
+  })
+})
