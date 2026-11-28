@@ -10,6 +10,8 @@ const read = (name: string) => readFileSync(join(dir, name), 'utf8')
 export const PROFILE_URL = 'https://www.linkedin.com/in/jordan-rivera-demo/'
 export const pages = {
   profile: read('profile.txt'),
+  /** The same profile as another member sees it: no owner controls. */
+  stranger: read('stranger.txt'),
   signin: read('signin.txt'),
   experience: { tree: read('experience.tree.txt'), text: read('experience.txt') },
   education: { tree: read('education.tree.txt'), text: read('education.txt') },

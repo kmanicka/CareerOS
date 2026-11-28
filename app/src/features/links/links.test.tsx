@@ -6,7 +6,7 @@ import { AiError, aiMessage } from '../../ai/errors'
 import { createRepo } from '../../model/repo'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readLink.github.json'
-import { PROFILE_URL, linkedInRuntime } from '../../test/fixtures/linkedinFixtures'
+import { PROFILE_URL, linkedInRuntime, pages } from '../../test/fixtures/linkedinFixtures'
 import { ProfileScreen } from '../profile'
 
 afterEach(cleanup)
@@ -230,6 +230,26 @@ describe('importing from LinkedIn', () => {
     expect(await repo.records.all()).toHaveLength(0)
     expect(rt.reads.length).toBeLessThan(7)
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull()
+  })
+
+  it("refuses someone else's profile, saving nothing", async () => {
+    const { repo, rt } = setupLinkedIn({ pages: { [PROFILE_URL]: pages.stranger } })
+    await addLink('https://www.linkedin.com/in/jordan-rivera-demo/')
+    expect(await screen.findByText(/That isn't your own LinkedIn profile, so CareerOS didn't read it/)).toBeTruthy()
+    expect(await repo.sources.all()).toHaveLength(0)
+    expect(await repo.records.all()).toHaveLength(0)
+    expect(rt.reads).toHaveLength(1)
+  })
+
+  it('says what is read and points to LinkedIn terms once a LinkedIn link is typed', async () => {
+    setupLinkedIn()
+    const note = /Claude reads only your own profile.*LinkedIn's terms restrict automated access/
+    fireEvent.change(await screen.findByLabelText('Add a link'), { target: { value: 'https://github.com/x' } })
+    expect(screen.queryByText(note)).toBeNull()
+    fireEvent.change(screen.getByLabelText('Add a link'), {
+      target: { value: 'https://www.linkedin.com/in/jordan-rivera-demo/' }
+    })
+    expect(screen.getByText(note)).toBeTruthy()
   })
 
   it('asks the person to sign in when LinkedIn shows a sign-in page', async () => {

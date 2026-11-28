@@ -12,6 +12,8 @@ export const READING_SECTION: Record<ListSection, string> = {
   certifications: 'Reading licenses and certifications…'
 }
 export const PROFILE_NOT_OPENED = "Couldn't open that LinkedIn profile. Check the link, then try again."
+export const NOT_YOUR_PROFILE =
+  "That isn't your own LinkedIn profile, so CareerOS didn't read it. It reads only your own: open LinkedIn in the Claude app's browser signed in as yourself, then add the link to your profile."
 export const LIST_TIMED_OUT = "LinkedIn didn't show this list in time."
 export const SOURCE_NAME = 'LinkedIn profile'
 

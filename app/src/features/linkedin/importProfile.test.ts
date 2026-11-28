@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { quoteInSource } from '../../honesty/checks'
 import { localRuntime } from '../../runtime/local'
 import { parseLinkedInUrl } from '../../ingest/linkedinUrl'
-import { SIGN_IN_MESSAGE, SignInError, Stopped, importLinkedIn, readLinkedIn } from './importProfile'
+import { LinkedInReadError, SIGN_IN_MESSAGE, SignInError, Stopped, importLinkedIn, readLinkedIn } from './importProfile'
 import { linkedInDrafts } from './toSource'
 import { PROFILE_URL, linkedInRuntime, pages } from '../../test/fixtures/linkedinFixtures'
 
@@ -109,23 +109,35 @@ describe('importing a profile', () => {
     for (const d of drafts) expect(quoteInSource(d.prov.quote, src.text), d.prov.quote).toBe(true)
   })
 
-  it('waits a human-paced 1.5 to 3 seconds by default', async () => {
+  it('waits the same one second between reads by default, never a random time', async () => {
     vi.useFakeTimers()
+    const random = vi.spyOn(Math, 'random')
     try {
       const rt = linkedInRuntime()
       const times: number[] = []
-      const { readPage } = rt.browser
+      const { readPage, readTree } = rt.browser
       rt.browser.readPage = async (u) => (times.push(Date.now()), readPage(u))
+      rt.browser.readTree = async (u) => (times.push(Date.now()), readTree(u))
       const done = readLinkedIn(rt, PROFILE_URL)
       await vi.advanceTimersByTimeAsync(60_000)
       await done
       const gaps = times.slice(1).map((t, i) => t - times[i])
-      expect(gaps.length).toBeGreaterThan(0)
-      for (const g of gaps) expect(g).toBeGreaterThanOrEqual(1500)
-      expect(rt.reads.length).toBe(7)
+      expect(gaps).toEqual(Array(6).fill(1000))
+      expect(random).not.toHaveBeenCalled()
     } finally {
+      random.mockRestore()
       vi.useRealTimers()
     }
+  })
+
+  it("refuses someone else's profile after its first page, reads nothing more, and says why", async () => {
+    const rt = linkedInRuntime({ pages: { [PROFILE_URL]: pages.stranger } })
+    const err = await readLinkedIn(rt, PROFILE_URL, { pause: none }).catch((e) => e)
+    expect(err).toBeInstanceOf(LinkedInReadError)
+    expect(err.message).toBe(
+      "That isn't your own LinkedIn profile, so CareerOS didn't read it. It reads only your own: open LinkedIn in the Claude app's browser signed in as yourself, then add the link to your profile."
+    )
+    expect(rt.reads).toEqual([`text ${PROFILE_URL}`])
   })
 
   it('stops with the sign-in message when LinkedIn shows a sign-in page', async () => {
@@ -236,10 +248,11 @@ describe('the reader only reads', () => {
     ['comp', 'uter'],
     ['form', '_input'],
     ['osas', 'cript'],
-    ['call', 'Tool']
+    ['call', 'Tool'],
+    ['Math.ran', 'dom']
   ].map((w) => w.join(''))
 
-  it('nothing under features/linkedin names a click, form or script tool', () => {
+  it('nothing under features/linkedin names a click, form or script tool, or varies its timing', () => {
     const list = files(here)
     expect(list.length).toBeGreaterThan(10)
     const bad: string[] = []

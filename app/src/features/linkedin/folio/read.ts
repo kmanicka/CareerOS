@@ -1,6 +1,6 @@
 // Adapted from Folio (same author), read path only.
 /**
- * Reads a person's own LinkedIn profile through the Claude app's browser, using
+ * Reads a person's own LinkedIn profile through the Claude app's browser, and refuses anyone else's, using
  * only the two read calls on Runtime['browser']: readPage (the page's text) and
  * readTree (its accessibility tree). Nothing here clicks, types, fills a form,
  * scrolls or saves, and nothing here writes to LinkedIn.
@@ -23,7 +23,14 @@ import {
 import { pageBody } from '../../../ingest/pageText'
 import { TextIndex, pageUrl, parseTree, subtree, type TreeNode } from './tree'
 import { emptyProfile, type FolioProfile, type ListSection } from './types'
-import { LIST_TIMED_OUT, PROFILE_NOT_OPENED, READING_SECTION, SIGN_IN_MESSAGE, STOPPED } from '../copy'
+import {
+  LIST_TIMED_OUT,
+  NOT_YOUR_PROFILE,
+  PROFILE_NOT_OPENED,
+  READING_SECTION,
+  SIGN_IN_MESSAGE,
+  STOPPED
+} from '../copy'
 import { READING_LINKEDIN } from '../../messages'
 
 const BASE = 'https://www.linkedin.com'
@@ -49,7 +56,7 @@ export class Stopped extends Error {
 }
 
 export interface ReadOptions {
-  /** Waits between two page reads. Defaults to a random 1.5 to 3 seconds. */
+  /** Waits between two page reads. Defaults to a fixed one second. */
   pause?: () => Promise<void>
   /** Plain-words progress, such as "Reading experience…". */
   onProgress?: (text: string) => void
@@ -60,21 +67,35 @@ const WALL_URL = /\/(login|authwall|checkpoint|uas\/login|signup)/
 const SECTIONS: ListSection[] = ['experience', 'education', 'skills', 'certifications']
 const SKILL_LINK = /\/details\/skills\/edit\/forms\/(\d+)/
 
-function humanPause(signal?: AbortSignal): Promise<void> {
-  const ms = 1500 + Math.random() * 1500
+/**
+ * The pages are read one at a time with the same short gap between them, so the import is not a burst of requests.
+ * The gap is fixed on purpose: nothing here varies its timing to look like a person.
+ */
+const PACE_MS = 1000
+
+function steadyPause(signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Stopped())
     const done = () => {
       signal?.removeEventListener('abort', stop)
       resolve()
     }
-    const t = setTimeout(done, ms)
+    const t = setTimeout(done, PACE_MS)
     const stop = () => {
       clearTimeout(t)
       reject(new Stopped())
     }
     signal?.addEventListener('abort', stop, { once: true })
   })
+}
+
+// LinkedIn shows these only to a profile's owner, signed in: "Add profile section" under the intro, and the Analytics
+// box marked "Private to you". Another member's profile shows Connect, Follow or Message instead.
+const OWNER_ONLY = /(^|\n)\s*(add profile section|private to you)\s*(\n|$)/i
+
+/** True when the profile page is shown to its owner, so it is the person's own profile. */
+function isOwnProfile(body: string): boolean {
+  return OWNER_ONLY.test(body)
 }
 
 /** True when the text of a page is LinkedIn asking the person to sign in. */
@@ -90,7 +111,7 @@ export async function readProfile(
   vanity: string,
   opts: ReadOptions = {}
 ): Promise<{ profile: FolioProfile; warnings: string[] }> {
-  const pause = opts.pause ?? (() => humanPause(opts.signal))
+  const pause = opts.pause ?? (() => steadyPause(opts.signal))
   const say = (t: string) => opts.onProgress?.(t)
   let reads = 0
   // Every page read waits first (except the very first) and honours cancel.
@@ -110,6 +131,8 @@ export async function readProfile(
   if (!/\nContact info\n/i.test(body)) {
     throw new ReadError(PROFILE_NOT_OPENED)
   }
+  // Only the person's own profile is read. Anyone else's is refused before any more of it is read, and nothing is saved.
+  if (!isOwnProfile(body)) throw new ReadError(NOT_YOUR_PROFILE)
   const profile = emptyProfile(vanity, url)
   const top = parseTop(body)
   const [first, ...rest] = top.name.split(/\s+/)

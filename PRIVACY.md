@@ -34,7 +34,7 @@ The trade-off: these libraries run inside CareerOS, so CareerOS relies on jsDeli
 
 If you give CareerOS a link, Claude reads that page in the Claude desktop app's browser, then reads the text. Nothing is written to the site.
 
-If you ask for a LinkedIn import, Claude reads your own profile, as you, when you ask. LinkedIn's terms restrict automated access to its site, so use this only for your own profile and decide for yourself whether you are comfortable with it.
+If you ask for a LinkedIn import, Claude reads your own profile, as you, when you ask: the profile page, then its experience, education, skills, and licenses and certifications pages, one at a time, a second apart. CareerOS checks first that the page shows the controls LinkedIn shows only to the profile's owner, and refuses anyone else's profile before reading more of it or saving anything. It never writes to LinkedIn. LinkedIn's terms restrict automated access to its site, so decide for yourself whether you are comfortable with it. You can paste your profile text instead.
 
 ## The honesty checks
 
