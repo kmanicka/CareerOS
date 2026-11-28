@@ -29,9 +29,10 @@ For the maintainer. Each release is one artifact in the maintainer's account, sh
 7. Run `node plugin/check.mjs` from the repo root. It fails while the placeholder URL is still there.
 8. Never open the release page's URL as your own CareerOS. Open your own copy by saying "open CareerOS" in a chat, like anyone else.
 
-Two rules for every release:
+Three rules for every release:
 
-- A release must not need capabilities beyond those the oldest supported plugin passes. People on an older plugin get the new `app.js` the next time they publish or update, with the capabilities their plugin declares.
+- Every app change needs a new plugin version. The plugin's page pins the SHA-256 of the `app.js` and `app.css` it was built with (`integrity` attributes, written by `npm run build:artifact`), and the browser refuses to run any other files. So the release artifact cannot change what runs without a new, reviewed plugin. Publish the release and the plugin from the same build. Someone whose plugin is older than the release gets a page that does not start, and it tells them to update the plugin and then ask Claude to update CareerOS. `node plugin/check.mjs` fails if the page's hashes differ from `release/`, and `npm run e2e:release` checks that a changed `app.js` does not run.
+- A release must not need capabilities beyond those the plugin of the same version passes.
 - A release must never be rolled back to an older data format. Once a newer app has stored data in someone's CareerOS, an older `app.js` may not read it.
 
 ## Generated files in the repository
@@ -42,7 +43,7 @@ Two rules for every release:
 |---|---|
 | `release/release.html`, `release/app.js`, `release/app.css` | Publishing a release reads them (step 4 above), and `npm run e2e:release` tests them |
 | `release/app.js.sha256` | `plugin/check.mjs` compares it with `app.js`, so a bundle that is out of date with the source fails the check |
-| `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page |
+| `plugin/careeros/app/careeros.html` | The plugin ships it. The skill publishes it as each person's own page. It pins the SHA-256 of `app.js` and `app.css` |
 | The capabilities block in `plugin/careeros/skills/careeros/SKILL.md` | The skill tells Claude which capabilities to declare |
 
 After any change in `app/src`, run `npm run build:artifact` and commit its output with the change. CI rebuilds and fails if the committed pages, styles or skill block differ from what it builds. `.gitattributes` marks these files as generated, so PR diffs collapse them. `app/out/` and `app/test-results/` are build scratch and are ignored.

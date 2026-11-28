@@ -18,7 +18,7 @@ const skillPath = join(plugin, 'skills/careeros/SKILL.md')
 const htmlPath = join(plugin, 'app/careeros.html')
 const releasePage = join(repo, 'release/release.html')
 const appVersion = json(join(repo, 'app/package.json')).version
-const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
+const LATE = 'This is taking longer than it should. Reload the page. If it stays like this, the app files may be missing or may not match this page: update the CareerOS plugin, then ask Claude to update CareerOS. Or tell us at github.com/kmanicka/CareerOS/issues.'
 const PLACEHOLDER = 'https://claude.ai/artifact/REPLACE_WITH_RELEASE_ARTIFACT'
 
 function files(dir) {
@@ -46,6 +46,21 @@ test('the plugin page is the small shell page', () => {
   assert.equal(meta[1], json(manifestPath).version, 'page version differs from plugin.json')
   const srcs = [...html.matchAll(/<script\b[^>]*\ssrc="([^"]*)"/g)].map((m) => m[1])
   assert.deepEqual(srcs, ['app.js'], 'the page must load exactly one script, app.js')
+})
+
+test('the plugin page pins the SHA-256 of release/app.js and release/app.css', () => {
+  // The release artifact's files can change without a new plugin version. The page runs only the files it was built
+  // with, so an app change needs a rebuilt page and a new plugin version.
+  const html = read(htmlPath)
+  for (const [f, re] of [
+    ['app.js', /<script type="module" src="app\.js" integrity="([^"]+)"><\/script>/],
+    ['app.css', /<link rel="stylesheet" href="app\.css" integrity="([^"]+)">/]
+  ]) {
+    const m = html.match(re)
+    assert.ok(m, `the plugin page does not pin ${f} with an integrity attribute: rebuild with npm run build:artifact`)
+    const want = 'sha256-' + createHash('sha256').update(readFileSync(join(repo, 'release', f))).digest('base64')
+    assert.equal(m[1], want, `the plugin page pins a different ${f} than release/${f}: rebuild with npm run build:artifact`)
+  }
 })
 
 test('the committed release bundle is current', () => {

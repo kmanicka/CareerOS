@@ -31,7 +31,7 @@ const MARKERS = {
 }
 
 const LATE =
-  'This is taking longer than it should. Reload the page. If it stays like this, the app files may not have been copied: ask Claude to update CareerOS, or tell us at github.com/kmanicka/CareerOS/issues.'
+  'This is taking longer than it should. Reload the page. If it stays like this, the app files may be missing or may not match this page: update the CareerOS plugin, then ask Claude to update CareerOS. Or tell us at github.com/kmanicka/CareerOS/issues.'
 
 test('the plugin page is a small shell page, and the release holds app.js, app.css and a plain release page', () => {
   execSync('npm run build:artifact', { cwd: app, stdio: 'pipe' })
@@ -49,7 +49,20 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
   assert.equal(withSrc.length, 1, 'exactly one script with a src')
   assert.match(withSrc[0], /\ssrc="app\.js"/)
   assert.equal(scripts.length, 2, 'only the manifest and app.js')
-  assert.ok(html.includes('<link rel="stylesheet" href="app.css">'))
+  // The page runs only the app.js and app.css it was built with.
+  const sri = (f) =>
+    'sha256-' +
+    createHash('sha256')
+      .update(readFileSync(join(release, f)))
+      .digest('base64')
+  assert.ok(
+    html.includes(`<script type="module" src="app.js" integrity="${sri('app.js')}"></script>`),
+    'app.js is not pinned to the built file'
+  )
+  assert.ok(
+    html.includes(`<link rel="stylesheet" href="app.css" integrity="${sri('app.css')}">`),
+    'app.css is not pinned to the built file'
+  )
   assert.ok(html.includes('<p class="boot">Opening CareerOS…</p>'))
   assert.ok(html.includes(`<p class="boot late">${LATE}</p>`), 'the late fallback paragraph is missing')
   assert.match(html, /\.late \{ visibility: hidden; animation: careeros-late 0s 8s forwards; \}/)

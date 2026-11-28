@@ -101,6 +101,30 @@ test('with app.js missing, the page explains after a while instead of waiting fo
   await expect(late).toHaveCSS('visibility', 'visible', { timeout: 15_000 })
 })
 
+test('with an app.js the page was not built with, the app does not run and the page explains', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(String(e)))
+  await page.route('**/app.js', async (r) => {
+    const res = await r.fetch()
+    r.fulfill({ response: res, body: (await res.text()) + '\n// changed\n' })
+  })
+  await page.goto('/')
+  const late = page.getByText('the app files may be missing or may not match this page', { exact: false })
+  await expect(late).toHaveCSS('visibility', 'visible', { timeout: 15_000 })
+  await expect(page.getByText('Opening CareerOS…')).toBeVisible()
+  await expect(h1(page, 'What are you looking for?')).toHaveCount(0)
+})
+
+test('with an app.css the page was not built with, the styles are not applied', async ({ page }) => {
+  await page.route('**/app.css', async (r) => {
+    const res = await r.fetch()
+    r.fulfill({ response: res, body: (await res.text()) + '\nbody { background: red !important; }\n' })
+  })
+  await page.goto('/')
+  await expect(h1(page, 'What are you looking for?')).toBeVisible()
+  await expect(page.locator('body')).not.toHaveCSS('background-color', 'rgb(255, 0, 0)')
+})
+
 test('in a working copy the late paragraph is gone once the app starts', async ({ page }) => {
   await page.goto('/')
   await expect(h1(page, 'What are you looking for?')).toBeVisible()
