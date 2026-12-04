@@ -822,7 +822,7 @@ All of them that touch another service, through the `mcp` capability with the pe
 
 Each connector and tool is declared in `capabilities.json`, kept minimal, and checked by `check.mjs`. CareerOS doesn't run its own MCP server. Doing so would mean hosting a service and holding tokens, which breaks A4.
 
-The CareerOS plugin's skill could later expose CareerOS actions to Claude Code or Cowork. That is a distribution feature, not an integration, and it should also only read and propose.
+The CareerOS plugin's skill could later expose CareerOS actions to Claude Code or Cowork. That is a distribution feature, not an integration, and it should also only read and propose. 2.5 does this in the host chat (PRD v2.5 5.2, #535): the skill's coach mode reads the collections a request needs with `ArtifactData`, never `private` or the account backups, and proposes only through the `inbox`, which the app checks before anything shows.
 
 ### 11.3 How do we handle third-party rate limits, failures, authentication and changing APIs?
 
