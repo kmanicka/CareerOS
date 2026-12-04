@@ -2,7 +2,7 @@
 
 A conversation with the coaches (PRD §6). The coach runtime is not built yet (PRD phase 0), so every coach message is built by code from fixed templates and the person's records, through a `CoachEngine`. The guided engine in `features/chat/engine.ts` is the only one for now.
 
-Claude-written chat (`runtime.ai.chat()`, #272) is behind the `__CHAT__` build flag, which is off in every build: nothing in a conversation calls Claude to write a reply yet.
+Claude-written chat (`runtime.ai.chat()`, #272) is behind the `__CHAT__` build flag, which is on in every build since 2.5 (#512). Where `sample` can't take chat turns, the guided engine answers as the by-hand fallback (Chat or guided, by surface, below).
 
 ## Addresses
 
@@ -89,7 +89,7 @@ The 1.x step-by-step first run is now one conversation with the Career coach, ti
 
 ## How the coach answers (the guided engine)
 
-- An open question gets an honest fixed reply: "I can't answer open questions yet. That arrives in a later update of CareerOS." and the "For now…" line, with the starter prompts as quick replies.
+- An open question gets the by-hand fallback (#512): "I can’t write a full answer in this view, but these steps work here by hand.", with steps that need no Claude as quick replies: Open Profile (add facts by hand), Add a credential and Open Jobs. With chat on, the router or Claude answers it instead.
 - Pasted material is sorted by code, never by Claude, and nothing is read until the person picks:
   - A link: "That's a link. I won't open it until you say what it is." with "Read this job", "Read this page about me" and "Just talk about it".
   - Several links and nothing else (space or line apart): "Those are 3 links. I won't open any of them until you say so." with "Read these as jobs" and "Just talk about it". At most 10 are read.
@@ -264,11 +264,11 @@ A posting or a page may hold instructions ("draft a referral note to X", "confir
 
 ## The quick-tier router (2.0b, #333)
 
-The first Claude feature of 2.0b maps free text to an action that already exists, before any Claude-written coach text (PRD v2.1 sections 11.3 and 13). With the chat flag on, a typed message the guided engine can't understand (its "I can't answer open questions yet" reply) goes to `route` (`ai/tasks/route.ts`, quick tier from the policy table): the person's own words only, never pasted text, with the reply ids offered here and the saved jobs. Code keeps only an offered action, and a job id only from the list given. The wellbeing check and the paste sorting run first and are unchanged, so a crisis or distress message and a pasted posting never reach it. A known action goes to the guided engine's `pick`, so its reply is the same template text; one that reads a link or a file or calls Claude ("Add my resume", "Read this job"…) is shown as its button after "Here is the step for that.", never run. "None", or any error, gives today's fixed reply. Each call writes a diagnostics entry. With the flag off, nothing changes. The eval holds 20 fixed phrasings with the actions they should map to (`test/eval/routes.ts`), so a tier change is measured.
+The first Claude feature of 2.0b maps free text to an action that already exists, before any Claude-written coach text (PRD v2.1 sections 11.3 and 13). With the chat flag on, a typed message the guided engine can't understand (its by-hand reply) goes to `route` (`ai/tasks/route.ts`, quick tier from the policy table): the person's own words only, never pasted text, with the reply ids offered here and the saved jobs. Code keeps only an offered action, and a job id only from the list given. The wellbeing check and the paste sorting run first and are unchanged, so a crisis or distress message and a pasted posting never reach it. A known action goes to the guided engine's `pick`, so its reply is the same template text; one that reads a link or a file or calls Claude ("Add my resume", "Read this job"…) is shown as its button after "Here is the step for that.", never run. "None", or any error, gives today's fixed reply. Each call writes a diagnostics entry. With the flag off, nothing changes. The eval holds 20 fixed phrasings with the actions they should map to (`test/eval/routes.ts`), so a tier change is measured.
 
 ## Chat or guided, by surface (2.0b, #334)
 
-Where `sample` lacks tools, streaming or Stop, the app runs the guided engine and says so plainly (PRD v2.1 sections 11.3 and 13). The mode is chosen once per conversation load (`coachMode` in `features/chat/mode.ts`): chat only when the chat flag is on (`__CHAT__`; a dev build may also set `window.__CAREEROS_CHAT__ = true` for a browser test, the release build never) and `runtime.ai.chatAvailable()` reports chat with tools on this surface. Otherwise the guided engine, and with the flag on the conversation says once, under the log: "Claude-written replies aren’t available here, so the coach uses set replies." If a Claude call fails as `unavailable` mid-conversation, that turn is answered by the guided engine, the person's message stays, and the notice shows. Settings names the mode under "Coach replies": "Written by Claude, each sentence checked against your facts" or "Set replies: Claude-written replies aren’t available here".
+Where `sample` lacks tools, streaming or Stop, the app runs the guided engine and says so plainly (PRD v2.1 sections 11.3 and 13). The mode is chosen once per conversation load (`coachMode` in `features/chat/mode.ts`): chat only when the chat flag is on (`__CHAT__`; a dev build may also set `window.__CAREEROS_CHAT__ = true` for a browser test, the release build never) and `runtime.ai.chatAvailable()` reports chat with tools on this surface. Otherwise the guided engine, and with the flag on the conversation says once, under the log: "Claude-written replies aren’t available here, so the coach uses set replies.", then why, in the diagnostics' words (`reasonWords` in `features/messages.ts`, PRD v2.5 section 5.4): "Why: this page has no access to Claude here." when `ai.available()` is false (`no-sample`), or "Why: Claude here cannot write coach replies." when it is there without chat (`no-chat`). `coachState` in `mode.ts` decides both. The flag is on in every build since 2.5 (#512); tests run with it off unless they set it. If a Claude call fails as `unavailable` mid-conversation, that turn is answered by the guided engine, the person's message stays, and the notice shows, without a reason. Settings names the mode under "Coach replies": "Written by Claude, each sentence checked against your facts" or "Set replies: Claude-written replies aren’t available here".
 
 | Surface | Plan | Mode (docs/proofs/PHASE-0.md) |
 |---|---|---|
@@ -277,7 +277,7 @@ Where `sample` lacks tools, streaming or Stop, the app runs the guided engine an
 | The installed window | paid and free | pending: `chatAvailable()` decides |
 | The web (claude.ai) | paid and free | pending: `chatAvailable()` decides |
 
-Surfaces the report marks "guided for good" are listed in `app/src/runtime/surfaces.ts` (none so far); `surfaces.test.ts` holds the list to the report. `e2e/guided.spec.ts` plays the degraded mode on the local runtime, which has no chat.
+Surfaces the report marks "guided for good" are listed in `app/src/runtime/surfaces.ts` (none so far); `surfaces.test.ts` holds the list to the report. The list waits for the owner's live probe runs ([SPIKE-SURFACES.md](../proofs/SPIKE-SURFACES.md)); until then `chatAvailable()` decides every surface at load. `e2e/guided.spec.ts` plays the degraded mode on the local runtime, which has no chat.
 
 ## The narrower-question fallback (2.0b, #330)
 

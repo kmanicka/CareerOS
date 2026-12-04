@@ -54,7 +54,7 @@ import {
   KEPT_AS_MATERIAL,
   ADD_BY_HAND_LATER,
   NO_LINK,
-  NOT_YET,
+  BY_HAND,
   THEN_WAY_IN,
   thisJobGap,
   PASTE_TEXT_INSTEAD,
@@ -90,7 +90,6 @@ import {
   closestWork,
   rethinkMost,
   stayTop,
-  OPEN_LATER,
   PASTE_A_JOB,
   READ_STOPPED,
   SAW_LINK,
@@ -252,6 +251,8 @@ function moodOf(conv?: Conversation | null): Mood | null {
 /** The welcome answer the person picked in Getting started, for the store to pass to other conversations. */
 export const welcomeOf = (conv?: Conversation | null): ReplyId | null => moodOf(conv)
 /** A new First-week plan, nothing ticked. */
+/** What works by hand where Claude can't write replies (PRD v2.5 section 5.4): add facts, a credential, the jobs. */
+const BY_HAND_STEPS: ReplyId[] = ['open-profile', 'add-credential', 'open-jobs']
 const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } }
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
@@ -644,10 +645,8 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
-    return {
-      kind: 'say',
-      blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
-    }
+    // The by-hand fallback (#512): steps that need no Claude in this view.
+    return { kind: 'say', blocks: [say(BY_HAND), replies(BY_HAND_STEPS)] }
   },
 
   pick(reply, about, ctx) {
@@ -693,7 +692,7 @@ export const guidedEngine: CoachEngine = {
         return {
           kind: 'say',
           blocks: [
-            say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
+            say(coachOf(ctx.coach).hello, FOR_NOW),
             replies(['look-at-job', 'add-resume', 'shortlist', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }

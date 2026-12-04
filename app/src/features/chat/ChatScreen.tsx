@@ -78,6 +78,7 @@ import {
   deleteThisMessage,
   TAKES_A_MINUTE,
   GUIDED_NOTICE,
+  guidedWhy,
   CHIP_HELP,
   TALK_TO
 } from './copy'
@@ -624,7 +625,12 @@ export function ChatScreen({
         <div className="chat-col">
           <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
           {s.notice && <Banner tone="error">{s.notice}</Banner>}
-          {s.modeNotice && <p className="hint">{GUIDED_NOTICE}</p>}
+          {s.modeNotice && (
+            <p className="hint">
+              {GUIDED_NOTICE}
+              {s.modeWhy && ` ${guidedWhy(s.modeWhy)}`}
+            </p>
+          )}
           {fresh && enabledCoaches().length > 1 && (
             // A new conversation can start with any coach that is on (#352); once saved, only a hand-over moves it.
             <div className="row-start chat-coach-pick" role="group" aria-label={TALK_TO}>

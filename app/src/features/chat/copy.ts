@@ -2,7 +2,7 @@ import type { Interviewer, ReplyId } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
-import { COACH_WORDS, KEPT, WORK_QUESTION } from '../messages'
+import { COACH_WORDS, KEPT, WORK_QUESTION, reasonWords } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -417,9 +417,15 @@ export const OFFER_HELLO =
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
-export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
+/**
+ * The set replies' answer to words they don't understand (#512): the by-hand fallback (PRD v2.5 section 5.4). With
+ * chat on, the router or Claude answers instead, so this shows where Claude-written replies can't run.
+ */
+export const BY_HAND = 'I can’t write a full answer in this view, but these steps work here by hand.'
 /** Once per conversation where Claude-written replies can't run (#334). */
 export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so the coach uses set replies.'
+/** After the notice: why, in the diagnostics' words (#512). */
+export const guidedWhy = (reason: string) => `Why: ${reasonWords(reason)}.`
 /** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
 export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =
@@ -427,7 +433,6 @@ export const ADD_RESUME_HOW =
 /** After a link couldn't be read: the way round it, which the reply below it does. */
 export const PASTE_TEXT_INSTEAD = "Copy the posting's text from the page and paste it here. I'll read it as a job."
 export const PASTE_A_JOB = "Paste the job's link or the posting text here. Nothing is read until you choose."
-export const OPEN_LATER = 'Open questions and advice from the coaches arrive in a later update.'
 export const SAW_LINK = "That's a link. I won't open it until you say what it is."
 export const SAW_POSTING = 'That looks like a job posting. I read it only if you ask.'
 export const SAW_RESUME = 'That looks like a resume. I add it to your profile only if you ask.'

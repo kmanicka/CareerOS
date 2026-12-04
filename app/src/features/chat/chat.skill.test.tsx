@@ -162,7 +162,7 @@ describe('one coach in 2.0 (#201)', () => {
   it('an open question that is not about learning still gets the honest reply, with no hand-over', async () => {
     await boot('#/c/new')
     type('Should I take the Acme offer?')
-    expect(await within(log()).findByText(/I can't answer open questions yet/)).toBeTruthy()
+    expect(await within(log()).findByText(/these steps work here by hand/)).toBeTruthy()
     expect(cards('Switch coach')).toHaveLength(0)
   })
 

@@ -3,11 +3,11 @@ import { runTask } from '../../ai/task'
 import { route } from '../../ai/tasks/route'
 import type { Message, ReplyId } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import { NOT_YET, REPLY_WORDS, ROUTE_OFFER } from './copy'
+import { BY_HAND, REPLY_WORDS, ROUTE_OFFER } from './copy'
 import { guidedEngine, type EngineContext, type Turn } from './engine'
 
 // The quick-tier router in the chat feature (#333). With the chat flag on, a typed message the guided engine can't
-// understand (its "I can't answer open questions yet" reply) goes to the router: the person's own words only, never
+// understand (its by-hand reply, `BY_HAND`) goes to the router: the person's own words only, never
 // pasted text, and a crisis or distress message never gets this far. A known action is answered by the guided engine,
 // so its reply is the same template text; one that reads a link or calls Claude is offered as its button instead.
 
@@ -45,7 +45,7 @@ const OFFER_ONLY = new Set<ReplyId>([
 export function notUnderstood(turn: Turn): boolean {
   if (turn.kind !== 'say') return false
   const first = turn.blocks[0]
-  return first?.kind === 'sentences' && first.items[0]?.text === NOT_YET
+  return first?.kind === 'sentences' && first.items[0]?.text === BY_HAND
 }
 
 /** The person's own typed words in a message, never its pasted blocks. */

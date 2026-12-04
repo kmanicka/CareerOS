@@ -9,7 +9,7 @@ import { JORDAN_CHAT } from '../../test/fixtures/chat/jordan'
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
 import { createChatStore } from './chatStore'
-import { BY_CLAUDE, CAREER_HELLO, NOT_YET, RATE_LIMITED, RETRY_WORDS, RULE_WORDS, TRY_AGAIN } from './copy'
+import { BY_CLAUDE, CAREER_HELLO, BY_HAND, RATE_LIMITED, RETRY_WORDS, RULE_WORDS, TRY_AGAIN } from './copy'
 import { MessageView } from './MessageView'
 
 afterEach(cleanup)
@@ -46,7 +46,7 @@ describe('a free question, with chat on', () => {
       'You list SQL as a skill.'
     ])
     expect(s.items[0].facts).toEqual(['rec_ach_pricing'])
-    expect(JSON.stringify(store.getState().conv)).not.toContain(NOT_YET)
+    expect(JSON.stringify(store.getState().conv)).not.toContain(BY_HAND)
     // The coach is sent the Career coach definition and the person's question.
     expect(rt.chatCalls[0].system).toContain('You are the Career coach.')
     expect(JSON.stringify(rt.chatCalls[0].messages)).toContain(QUESTION)
@@ -135,14 +135,14 @@ describe('with the flag off, or no chat here', () => {
     const { rt, store, last } = await storeWith(JORDAN_CHAT.cited, { flag: false })
     await ask(store)
     expect(rt.chatCalls).toHaveLength(0)
-    expect(JSON.stringify(last())).toContain(NOT_YET)
+    expect(JSON.stringify(last())).toContain(BY_HAND)
   })
 
   it('no chat on this surface: guided', async () => {
     const { rt, store, last } = await storeWith(null)
     await ask(store)
     expect(rt.chatCalls).toHaveLength(0)
-    expect(JSON.stringify(last())).toContain(NOT_YET)
+    expect(JSON.stringify(last())).toContain(BY_HAND)
   })
 })
 

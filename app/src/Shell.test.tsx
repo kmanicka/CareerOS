@@ -85,7 +85,7 @@ describe('the rail', () => {
     const link = within(convs).getByRole('link', { name: /Where do I start\?/ })
     expect(link.getAttribute('aria-current')).toBe('page')
     // The screen kept its place: the answer is there after the address changed.
-    expect(await screen.findByText(/I can't answer open questions yet/)).toBeTruthy()
+    expect(await screen.findByText(/these steps work here by hand/)).toBeTruthy()
   })
 })
 

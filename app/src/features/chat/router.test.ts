@@ -4,7 +4,7 @@ import type { Message } from '../../model/types'
 import { aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
 import { AiError } from '../../ai/errors'
 import { createChatStore } from './chatStore'
-import { CAREER_HELLO, NOT_YET, PASTE_A_JOB, ROUTE_OFFER } from './copy'
+import { CAREER_HELLO, BY_HAND, PASTE_A_JOB, ROUTE_OFFER } from './copy'
 import { guidedEngine } from './engine'
 import { notUnderstood, routed } from './router'
 
@@ -61,10 +61,10 @@ describe('the router, with a scripted answer', () => {
 describe('guided where chat can’t run (#334)', () => {
   it('flag on with no chat here: the guided engine, and the notice', async () => {
     const { rt, store, said } = await storeWith({ action: 'look-at-job' }, true, null)
-    expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: true })
+    expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: true, modeWhy: 'no-chat' })
     await store.getState().send([{ kind: 'words', text: 'can you read this job for me' }])
     expect(rt.asked.route).toHaveLength(0)
-    expect(said()).toContain(NOT_YET)
+    expect(said()).toContain(BY_HAND)
   })
 
   it('flag on with chat here: the chat engine, and no notice', async () => {
@@ -77,7 +77,7 @@ describe('guided where chat can’t run (#334)', () => {
     await store.getState().send([{ kind: 'words', text: 'can you read this job for me' }])
     const msgs = store.getState().conv!.messages
     expect(JSON.stringify(msgs.at(-2))).toContain('can you read this job for me')
-    expect(said()).toContain(NOT_YET)
+    expect(said()).toContain(BY_HAND)
     expect(store.getState()).toMatchObject({ mode: 'guided', modeNotice: true })
   })
 
@@ -111,6 +111,6 @@ describe('the router in a conversation', () => {
     const { rt, store, said } = await storeWith({ action: 'look-at-job' }, false)
     await store.getState().send([{ kind: 'words', text: 'can you read this job for me' }])
     expect(rt.asked.route).toHaveLength(0)
-    expect(said()).toContain(NOT_YET)
+    expect(said()).toContain(BY_HAND)
   })
 })

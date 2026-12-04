@@ -50,7 +50,7 @@ import type {
   Target
 } from '../../model/types'
 import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
-import type { Runtime } from '../../runtime/types'
+import type { AiReason, Runtime } from '../../runtime/types'
 import { createRunner, type Outcome } from '../../workflows/runner'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -166,7 +166,7 @@ import { INTERVIEWER_CARES, definitionOf } from '../coaches'
 import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { announce } from '../../ui'
-import { chatFlag, coachMode, type CoachMode } from './mode'
+import { chatFlag, coachState, type CoachMode } from './mode'
 import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
 import { countsThings, onBreak } from '../../domain/pace'
 import { longSearch, wellbeingOf } from './wellbeing'
@@ -183,6 +183,8 @@ export interface ChatState extends AsyncSlice {
   mode: CoachMode
   /** The flag is on but Claude-written replies can't run here, or stopped mid-conversation: say so, once (#334). */
   modeNotice: boolean
+  /** Why set replies, when known at load: a diagnostics reason code, shown with the notice (#512). */
+  modeWhy?: AiReason
   saved: boolean
   /** The address named a conversation that isn't stored. */
   missing: boolean
@@ -1533,8 +1535,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         set,
         refresh: async () => {
           const flag = opts.chat ?? chatFlag()
-          const mode = await coachMode(rt, flag)
-          set({ mode, modeNotice: flag && mode === 'guided' })
+          const { mode, why } = await coachState(rt, flag)
+          set({ mode, modeNotice: flag && mode === 'guided', modeWhy: why })
           await refresh()
           if (opts.job && !id) {
             await openJob(opts.job)
