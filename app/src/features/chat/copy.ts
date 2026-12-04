@@ -808,6 +808,37 @@ export const factsRead = (n: number) =>
 export const SOURCE_GONE = 'This is no longer in your profile.'
 export const REVIEW_IN_PROFILE = 'Review in Profile'
 
+// ───────── next steps (#516): each button's words are code's, from its kind and the record it names
+export const NEXT_TITLE = 'Next steps'
+export const NEXT_PICKED = 'You picked this.'
+/** A saved job, as a step names it. */
+export interface StepJob {
+  company: string
+  role: string
+}
+export const NEXT_JOB_LABEL = {
+  openJob: (j: StepJob) => `Open the ${j.role} job at ${j.company}`,
+  readFit: (j: StepJob) => `Read your fit for the ${j.role} job at ${j.company}`,
+  talkJob: (j: StepJob) => `Talk about the ${j.role} job at ${j.company}`,
+  prepInterview: (j: StepJob) => `Prepare for the ${j.company} interview`,
+  draftFollowUp: (j: StepJob) => `Draft a follow-up to ${j.company}`
+}
+/** What a job's step sends as the person's words, when Claude does it in the conversation. */
+export const NEXT_JOB_WORDS = {
+  prepInterview: (j: StepJob) => `Help me prepare for the interview for the ${j.role} job at ${j.company}.`,
+  draftFollowUp: (j: StepJob) => `Draft a follow-up about the ${j.role} job at ${j.company}.`
+}
+export const confirmStep = (fact: string) => `Confirm ${fact}`
+export const NEXT_LABEL = {
+  addResume: 'Add your resume',
+  reviewFacts: 'Review your facts on Profile',
+  rolesFit: 'See which roles fit your background',
+  skillMap: 'See which skills your jobs ask for',
+  shortlist: 'Pick three jobs for this week',
+  myPitch: 'Work on “Tell me about yourself”',
+  takeBreak: 'Take a break for today'
+}
+
 // ───────── the job conversation (one per job) and its cards
 export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`
 export const readingJob = (n: number, total: number) => `Reading job ${n} of ${total}…`

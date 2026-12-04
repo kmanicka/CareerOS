@@ -85,6 +85,8 @@ import {
 import { CHIP_HELP_ID } from './Chip'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
+import { drawStep, type StepEffect } from './nextSteps'
+import { localDay } from '../../domain/days'
 import { ChecksPanel, CoachInfo } from './Panels'
 import { ConversationMenu } from './ConversationMenu'
 import { splitDraft } from './paste'
@@ -332,6 +334,18 @@ export function ChatScreen({
       choose(reply)
       void s.ask(reply)
     },
+    lastMessage: conv.messages.at(-1)?.id ?? null,
+    onNext: (mid, i) => {
+      const block = conv.messages.find((m) => m.id === mid)?.blocks.find((b) => b.kind === 'next')
+      const step = block?.kind === 'next' ? block.steps[i] : undefined
+      const drawn = step && drawStep(step, { targets: s.targets, byId })
+      if (!drawn || busy) return
+      // "Add your resume" opens the file picker at once, while the press still counts as the person's own.
+      if (drawn.effect.do === 'ask') choose(drawn.effect.reply)
+      void s.pickNext(mid, i).then((ok) => {
+        if (ok) runStep(drawn.effect)
+      })
+    },
     onGo: navigate,
     onConfirm: (ids) =>
       void s.confirmFacts(ids).then((ok) => {
@@ -447,6 +461,28 @@ export function ChatScreen({
   const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
   const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
   const title = s.saved || start ? conv.title : NEW_CONVERSATION
+
+  /** What a next step does once its list is locked (#516). */
+  const runStep = (e: StepEffect) => {
+    switch (e.do) {
+      case 'open-job':
+        return a.onOpenJob(e.targetId)
+      case 'read-fit':
+        return a.onReadFit(e.targetId)
+      case 'talk':
+        return a.onTalk(e.targetId)
+      case 'fact':
+        return a.onFact(e.id)
+      case 'ask':
+        return void s.ask(e.reply)
+      case 'say':
+        // Sent as its own message: whatever the person has in the box stays there.
+        return void s.send([{ kind: 'words', text: e.words }])
+      case 'break':
+        announce(BREAK_STARTED)
+        return void s.setBreak(localDay(today))
+    }
+  }
 
   const send = async (text: string) => {
     const blocks = splitDraft(text, pasted.current)

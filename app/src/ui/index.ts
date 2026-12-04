@@ -24,6 +24,7 @@ export { CoachMessage, Bubble, UserMessage, PersonMessage, PastedBlock, FileMess
 export { Sentence, FactChip, FactNumber, FactStatus, CheckedLine, LeftOutLine, type FactState } from './Checks'
 export { StatusLine } from './StatusLine'
 export { QuickReplies, Suggestions } from './Replies'
+export { NextSteps } from './NextSteps'
 export {
   Card,
   Actions,

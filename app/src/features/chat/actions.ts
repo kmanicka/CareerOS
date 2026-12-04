@@ -50,6 +50,10 @@ export interface MessageActions {
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
   onPick(messageId: Id, reply: ReplyId): void
+  /** The conversation's last message: only its next steps can still be picked (#516). */
+  lastMessage: Id | null
+  /** A next step pressed, by its place in the message's list: the list locks, then the step runs. */
+  onNext(messageId: Id, step: number): void
   /** Quieter mode (#343): one card per answer, the rest behind More, and no counting sentences. */
   quiet?: boolean
   /** "Try again" on a Claude-written reply that failed (#335). */

@@ -36,6 +36,7 @@ import type {
   HandoverBrief,
   Id,
   Message,
+  NextStep,
   Notice,
   Offer,
   Plan,
@@ -254,6 +255,11 @@ export interface ChatState extends AsyncSlice {
   /** Sends a suggested message. */
   ask(id: ReplyId): Promise<void>
   pick(messageId: string, reply: ReplyId): Promise<void>
+  /**
+   * A next step pressed (#516): its list locks with the step marked, and the step comes back for the screen to run.
+   * Null when it can't be picked: the coach is busy, the list is already picked, or it isn't the last message.
+   */
+  pickNext(messageId: Id, step: number): Promise<NextStep | null>
   attach(file: File): Promise<void>
   switchCoach(coach: CoachId): Promise<void>
   rename(title: string): Promise<boolean>
@@ -1669,6 +1675,23 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await commit(locked))) return
         const about = block.about ? conv.messages.find((m) => m.id === block.about) : undefined
         await play(engine.pick(reply, about, engineCtx()))
+      },
+      async pickNext(messageId, step) {
+        const conv = get().conv
+        if (!conv || get().busy || get().step || conv.messages.at(-1)?.id !== messageId) return null
+        const block = conv.messages.at(-1)?.blocks.find((b) => b.kind === 'next')
+        const chosen = block?.kind === 'next' && block.picked === undefined ? block.steps[step] : undefined
+        if (!chosen) return null
+        const locked: Conversation = {
+          ...conv,
+          messages: conv.messages.map((m) =>
+            m.id !== messageId
+              ? m
+              : { ...m, blocks: m.blocks.map((b) => (b.kind === 'next' ? { ...b, picked: step } : b)) }
+          ),
+          updatedAt: now()
+        }
+        return (await commit(locked)) ? chosen : null
       },
       async attach(file) {
         if (get().busy || get().step) return

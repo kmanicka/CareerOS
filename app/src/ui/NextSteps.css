@@ -1,0 +1,76 @@
+/* ───────── next steps: the end of a coach turn, 1 to 5 steps, each a button with its one-line why (#516) */
+.ui-next {
+  container-type: inline-size;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.ui-next-title {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.ui-next-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  column-gap: var(--space-4);
+}
+.ui-next-step {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: var(--space-1);
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--rule);
+}
+.ui-next-step:first-child {
+  border-top: 0;
+  padding-top: var(--space-1);
+}
+.ui-next-step .ui-reply {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  max-width: 22rem;
+}
+.ui-next-why {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.ui-next.locked .ui-reply {
+  cursor: default;
+  opacity: 0.45;
+}
+.ui-next.locked .ui-reply[aria-pressed='true'] {
+  opacity: 1;
+  background: var(--coach-wash);
+  color: var(--coach);
+}
+.ui-next-picked {
+  font-weight: 600;
+  color: var(--text);
+}
+/* Narrow: each why drops under its button, and the buttons take the full width. */
+@container (max-width: 560px) {
+  .ui-next-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-next-step {
+    align-items: start;
+  }
+  .ui-next-step .ui-reply {
+    justify-self: stretch;
+    max-width: none;
+  }
+}

@@ -200,7 +200,22 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
   const said = shown.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' ')
   const notAdvice: OutBlock[] =
     conv.coach === 'offer' ? notAdviceFor(ownWords(message), said).map((text) => ({ kind: 'note', text })) : []
-  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
+  // Next steps close the turn (#516), drawn by code from each step's kind and record. A reply that fell back to the
+  // narrower questions shows those instead.
+  const fellBack = text.some((b) => b.kind === 'sentences' && b.quiet)
+  const next = fellBack ? [] : nextBlock(outcome.next)
+  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message)), ...next], outcome }
+}
+
+/** The turn's next steps as a block to store, or none; an unmarked why keeps only its text and records. */
+function nextBlock(steps: TurnOutcome['next']): OutBlock[] {
+  if (!steps.length) return []
+  return [
+    {
+      kind: 'next',
+      steps: steps.map(({ why, ...s }) => (why ? { ...s, why: { text: why.text, facts: why.facts } } : s))
+    }
+  ]
 }
 
 /**

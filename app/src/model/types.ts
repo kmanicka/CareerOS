@@ -440,6 +440,36 @@ export interface SentenceItem {
   /** The posting's words a template put in the sentence (a requirement's text): checked against, never evidence (#435). */
   posting?: string
 }
+/**
+ * The kinds of next step a coach turn may end with (PRD v2.5 section 5.1, #516), and the record each names: a saved
+ * job, a fact, or none. Claude picks kinds and record ids; code draws each button and runs it. M17 to M19 add kinds
+ * for contacts, learning and the inbox here, with their words and actions in the chat feature.
+ */
+export const NEXT_ACTIONS = {
+  openJob: 'job',
+  readFit: 'job',
+  talkJob: 'job',
+  prepInterview: 'job',
+  draftFollowUp: 'job',
+  confirmFact: 'fact',
+  addResume: 'none',
+  reviewFacts: 'none',
+  rolesFit: 'none',
+  skillMap: 'none',
+  shortlist: 'none',
+  myPitch: 'none',
+  takeBreak: 'none'
+} as const satisfies Record<string, 'job' | 'fact' | 'none'>
+export type NextAction = keyof typeof NEXT_ACTIONS
+export const NEXT_ACTION_NAMES = Object.keys(NEXT_ACTIONS) as [NextAction, ...NextAction[]]
+/** One next step: its kind, the record it names, and why, a sentence that passed the claim check (left out if not). */
+export interface NextStep {
+  action: NextAction
+  target?: Id
+  why?: { text: string; facts: Id[] }
+}
+/** At most this many next steps in one turn. */
+export const MAX_NEXT_STEPS = 5
 /** The items of the First-week plan, in order. Their words are in the chat feature's copy. */
 export const FIRST_WEEK_ITEMS = ['resume', 'tell', 'job', 'dates', 'money', 'proud', 'break'] as const
 export type FirstWeekItem = (typeof FIRST_WEEK_ITEMS)[number]
@@ -797,6 +827,8 @@ export type Block =
   | { kind: 'note'; text: string }
   /** Quick replies; `about` is the message they are about (a paste), `picked` the one chosen. */
   | { kind: 'replies'; options: ReplyId[]; picked?: ReplyId; about?: Id }
+  /** Next steps (#516): drawn by code from each step's kind and record; `picked` is the one chosen, by its place. */
+  | { kind: 'next'; steps: NextStep[]; picked?: number }
 export type Message =
   | { id: Id; at: string; from: 'person'; blocks: Block[] }
   /** `hash`: the coach definition Claude wrote it under, when Claude wrote any of it (#352). */
