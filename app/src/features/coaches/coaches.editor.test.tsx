@@ -237,15 +237,15 @@ describe('Schedule', () => {
     expect(within(card).getByText('Not scheduled.')).toBeTruthy()
     fireEvent.click(within(card).getByRole('button', { name: 'Weekly' }))
     const request = within(card).getByRole('group', { name: 'Request to give Claude' })
-    expect(request.textContent).toContain('“Schedule my CareerOS Networking coach every Monday at 9:00”')
+    expect(request.textContent).toContain('“Schedule my CareerOS Networking coach every Monday at 9:00 AM”')
     expect(request.textContent).toContain('Save this coach, so Claude can find it.')
     fireEvent.change(within(card).getByRole('combobox', { name: 'Day' }), { target: { value: 'Thursday' } })
-    fireEvent.change(within(card).getByRole('combobox', { name: 'Time' }), { target: { value: '8:00' } })
+    fireEvent.change(within(card).getByRole('combobox', { name: 'Time' }), { target: { value: '8:00 AM' } })
     const now = within(card).getByRole('group', { name: 'Request to give Claude' })
-    expect(now.textContent).toContain('“Schedule my CareerOS Networking coach every Thursday at 8:00”')
+    expect(now.textContent).toContain('“Schedule my CareerOS Networking coach every Thursday at 8:00 AM”')
     fireEvent.click(within(now).getByRole('button', { name: 'Copy' }))
     await waitFor(() =>
-      expect(writeText).toHaveBeenCalledWith('Schedule my CareerOS Networking coach every Thursday at 8:00')
+      expect(writeText).toHaveBeenCalledWith('Schedule my CareerOS Networking coach every Thursday at 8:00 AM')
     )
     expect(await within(card).findByRole('status')).toHaveProperty(
       'textContent',
@@ -265,7 +265,7 @@ describe('Schedule', () => {
     await open('coach_1', [own(1, { schedule: { every: 'daily', time: '07:00' } })])
     const card = screen.getByRole('group', { name: 'Schedule' })
     const request = within(card).getByRole('group', { name: 'Request to give Claude' })
-    expect(request.textContent).toContain('“Schedule my CareerOS Own coach 1 coach every day at 7:00”')
+    expect(request.textContent).toContain('“Schedule my CareerOS Own coach 1 coach every day at 7:00 AM”')
     expect(request.textContent).not.toContain('Save this coach')
     fireEvent.click(within(request).getByRole('button', { name: 'Copy' }))
     expect(await within(card).findByText("Couldn't copy. Select the request and copy it yourself.")).toBeTruthy()
@@ -284,13 +284,13 @@ describe('Schedule', () => {
       [{ id: 'b_1', at, via: 'open', coach: 'coach_1', kind: 'briefing', due: [], next: [], found: [] }]
     )
     const card = screen.getByRole('group', { name: 'Schedule' })
-    expect(card.textContent).toContain('Runs when you open CareerOS Mondays 9:00')
+    expect(card.textContent).toContain('Runs when you open CareerOS Mondays 9:00 AM')
     expect(
       within(card).getByText(
-        'Until Claude sets it up, this coach writes its briefing the first time you open CareerOS after 9:00 on Monday.'
+        'Until Claude sets it up, this coach writes its briefing the first time you open CareerOS after 9:00 AM on Monday.'
       )
     ).toBeTruthy()
-    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 11:42')).toBeTruthy()
+    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 11:42 AM')).toBeTruthy()
     expect(within(card).getByRole('group', { name: 'Request to give Claude' })).toBeTruthy()
     // Changed and not saved yet: only the request.
     fireEvent.click(within(card).getByRole('button', { name: 'Daily' }))
@@ -305,8 +305,8 @@ describe('Schedule', () => {
         own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' }, scheduledTaskId: 'task_1' })
       ])
       const card = screen.getByRole('group', { name: 'Schedule' })
-      expect(card.textContent).toContain('Scheduled Mondays 9:00')
-      expect(within(card).getByText('Next: Mon, Dec 7, 9:00')).toBeTruthy()
+      expect(card.textContent).toContain('Scheduled Mondays 9:00 AM')
+      expect(within(card).getByText('Next: Mon, Dec 7, 9:00 AM')).toBeTruthy()
       expect(within(card).getByText('No briefings yet')).toBeTruthy()
       expect(within(card).queryByRole('button', { name: 'Weekly' })).toBeNull()
       fireEvent.click(within(card).getByRole('button', { name: 'Stop schedule' }))
@@ -327,6 +327,6 @@ describe('Schedule', () => {
       [{ id: 'b_1', at, via: 'schedule', coach: 'coach_1', kind: 'briefing', due: [], next: [], found: [] }]
     )
     const card = screen.getByRole('group', { name: 'Schedule' })
-    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 9:04')).toBeTruthy()
+    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 9:04 AM')).toBeTruthy()
   })
 })

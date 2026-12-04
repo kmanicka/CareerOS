@@ -38,14 +38,14 @@ import {
   type FieldKey,
   type Template
 } from './editor'
-import { askedWords, briefingsFor, dateWords, ownCoaches, timeWords } from './list'
+import { askedWords, briefingsFor, dateWords, ownCoaches, timeValue, timeWords } from './list'
 import { createCoachesPageStore, type CoachesPageState } from './pageStore'
 import './coaches.css'
 
 /** A time as the editor writes it: "9:00", 24-hour as the schedule is (design question 3). */
 const timeOf = (iso: string) => {
   const d = new Date(iso)
-  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+  return timeWords(`${d.getHours()}:${d.getMinutes()}`)
 }
 
 const Back = ({ coach }: { coach?: Coach }) => (
@@ -594,7 +594,7 @@ function ScheduleCard({
                 value={timeWords(d.time)}
                 options={T.TIMES.map(timeWords)}
                 placeholder={null}
-                onChange={(v) => set({ time: v.padStart(5, '0') })}
+                onChange={(v) => set({ time: timeValue(v) })}
               />
             </div>
             {coach?.schedule && !unsaved && (

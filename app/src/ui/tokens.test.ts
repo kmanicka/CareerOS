@@ -34,7 +34,19 @@ function ratio(a: string, b: string): number {
 }
 
 const SURFACES = ['bg', 'surface', 'sunk']
-const TEXT = ['text', 'text-2', 'text-3', 'accent', 'coach-career', 'coach-skill', 'attention-ink', 'problem']
+const TEXT = [
+  'text',
+  'text-2',
+  'text-3',
+  'accent',
+  'coach-career',
+  'coach-skill',
+  'coach-interview',
+  'coach-networking',
+  'coach-offer',
+  'attention-ink',
+  'problem'
+]
 /** Text on its own fill: tags, chips, notices and filled buttons (including their hover fill). */
 const TEXT_ON_FILL: [string, string][] = [
   ['text-2', 'sunk'],
@@ -43,16 +55,33 @@ const TEXT_ON_FILL: [string, string][] = [
   ['accent', 'accent-wash'],
   ['coach-career', 'coach-career-wash'],
   ['coach-skill', 'coach-skill-wash'],
+  ['coach-interview', 'coach-interview-wash'],
+  ['coach-networking', 'coach-networking-wash'],
+  ['coach-offer', 'coach-offer-wash'],
   ['problem', 'problem-wash'],
   ['on-accent', 'accent'],
   ['on-accent', 'accent-hover'],
   ['on-coach-career', 'coach-career'],
   ['on-coach-career', 'coach-career-hover'],
   ['on-coach-skill', 'coach-skill'],
-  ['on-coach-skill', 'coach-skill-hover']
+  ['on-coach-skill', 'coach-skill-hover'],
+  ['on-coach-interview', 'coach-interview'],
+  ['on-coach-interview', 'coach-interview-hover'],
+  ['on-coach-networking', 'coach-networking'],
+  ['on-coach-networking', 'coach-networking-hover'],
+  ['on-coach-offer', 'coach-offer'],
+  ['on-coach-offer', 'coach-offer-hover']
 ]
 /** Boundaries that identify a control (inputs, the switch track, the select chevron), the focus ring and coach marks. */
-const NON_TEXT = ['control', 'accent', 'coach-skill', 'attention-ink']
+const NON_TEXT = [
+  'control',
+  'accent',
+  'coach-skill',
+  'coach-interview',
+  'coach-networking',
+  'coach-offer',
+  'attention-ink'
+]
 
 const pairs: [string, string, number][] = [
   ...TEXT.flatMap((fg) => SURFACES.map((bg): [string, string, number] => [fg, bg, 4.5])),

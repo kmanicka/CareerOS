@@ -50,7 +50,7 @@ async function setup(coaches: Coach[] = [], conversations = [aConversation()], i
   return { rt, repo }
 }
 
-// #538: a scheduled coach's briefings. Mondays at 9:00 since Nov 20; one briefing on Nov 30, none on Nov 23.
+// #538: a scheduled coach's briefings. Mondays at 9:00 AM since Nov 20; one briefing on Nov 30, none on Nov 23.
 const SCHEDULED = own(1, {
   schedule: { every: 'weekly', day: 1, time: '09:00' },
   scheduledTaskId: 'task_1',
@@ -66,7 +66,7 @@ const BRIEFED: InboxItem = {
   next: [{ action: 'reviewFacts', why: 'A few facts wait for your OK.' }],
   found: []
 }
-/** Runs the test on Friday, Dec 4, 2026, at 10:00 local. */
+/** Runs the test on Friday, Dec 4, 2026, at 10:00 AM local. */
 async function onDec4(run: () => Promise<void>) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 4, 10))
@@ -144,8 +144,8 @@ describe('the Coaches list', () => {
       { ...BUILT_IN.skill, schedule: weekly, scheduledTaskId: 'task_1', updatedAt: AT },
       { ...BUILT_IN.offer, schedule: weekly, updatedAt: AT }
     ])
-    expect(within(row('Skill coach')).getByText('Fridays 9:00')).toBeTruthy()
-    expect(within(row('Offer coach')).getByText('Fridays 9:00, when you open CareerOS')).toBeTruthy()
+    expect(within(row('Skill coach')).getByText('Fridays 9:00 AM')).toBeTruthy()
+    expect(within(row('Offer coach')).getByText('Fridays 9:00 AM, when you open CareerOS')).toBeTruthy()
   })
 
   it('shows a scheduled coach’s last briefing, and that a break pauses its briefings (#538)', () =>
@@ -262,7 +262,7 @@ describe('a coach’s page', () => {
   it('opens a coach of the person’s own, with a schedule', async () => {
     await page('coach_1', [own(1, { schedule: { every: 'daily', time: '08:30' }, scheduledTaskId: 'task_1' })])
     expect(screen.getByRole('heading', { level: 1, name: 'Own coach 1' })).toBeTruthy()
-    expect(screen.getByText('Every day 8:30')).toBeTruthy()
+    expect(screen.getByText('Every day 8:30 AM')).toBeTruthy()
     expect(screen.getByText('Interview prep, jobs')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Set a schedule' })).toBeNull()
   })
@@ -270,7 +270,7 @@ describe('a coach’s page', () => {
   it('says a schedule only asked for runs when CareerOS opens (#539)', async () => {
     await page('coach_1', [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' } })])
     expect(screen.getByText('Runs when you open CareerOS')).toBeTruthy()
-    expect(screen.getByText('Mondays 9:00')).toBeTruthy()
+    expect(screen.getByText('Mondays 9:00 AM')).toBeTruthy()
   })
 
   it('lists its briefings and the runs that left none, newest first, with no reason guessed (#538)', () =>

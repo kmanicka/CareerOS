@@ -7,8 +7,6 @@
   margin: 10px var(--space-2) var(--space-1);
   font-size: var(--text-sm);
   font-weight: 600;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
   color: var(--text-2);
 }
 .ui-rail-list {
