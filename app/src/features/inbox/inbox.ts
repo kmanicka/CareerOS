@@ -1,7 +1,8 @@
 import { checkInbox, type Inbox, type ShownItem } from '../../ai/inbox'
+import { missedToSay, periodBefore, runsOf, sinceLastTime, type Since } from '../../domain/briefings'
 import { localDay } from '../../domain/days'
 import type { Repo } from '../../model/repo'
-import type { Contact, Id, InboxItem, LearningPath, Rec, Target } from '../../model/types'
+import type { Coach, Contact, Id, InboxItem, LearningPath, Prefs, Rec, Target } from '../../model/types'
 import { LEARN_LIMITS, NETWORK_LIMITS } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { nextResourceId } from '../learn'
@@ -16,6 +17,8 @@ const GROUPS = ['job', 'contactStep', 'resource', 'note', 'event'] as const
 export type Kind = (typeof GROUPS)[number]
 export type Item<K extends Kind = Kind> = Extract<ShownItem, { kind: K }>
 
+export type Briefing = Extract<ShownItem, { kind: 'briefing' }>
+
 /** The inbox, checked, with what it names. */
 export interface View {
   inbox: Inbox
@@ -23,25 +26,87 @@ export interface View {
   contacts: Contact[]
   targets: Target[]
   paths: LearningPath[]
+  /** The coaches saved: a scheduled coach always is (PRD v2.5 9.2). */
+  coaches: Coach[]
+  prefs: Prefs
+  /** Since last time for each new briefing, by its id (#538): code's, from the activity log. */
+  since: Map<Id, Since>
 }
 
-/** Reads and checks the inbox; null when it is empty, and then nothing else is read. */
-export async function readView(repo: Repo, now: Date): Promise<View | null> {
-  const docs = await repo.inbox.all()
-  if (docs.length === 0) return null
+const isBriefing = (i: ShownItem): i is Briefing => i.kind === 'briefing'
+/** Every briefing that passed the shape check, accepted or not, newest first. */
+export const briefingsOf = (v: Pick<View, 'inbox'>) => v.inbox.items.filter(isBriefing)
+
+/**
+ * Reads and checks the inbox, with the coaches and the person's choices. With nothing in the inbox, nothing else is
+ * read; the activity log only when a briefing is new.
+ */
+export async function readView(repo: Repo, now: Date): Promise<View> {
+  const [docs, coaches, prefs] = await Promise.all([repo.inbox.all(), repo.coaches.all(), repo.prefs()])
+  const view: View = {
+    inbox: { items: [], dropped: [] },
+    records: [],
+    contacts: [],
+    targets: [],
+    paths: [],
+    coaches,
+    prefs,
+    since: new Map()
+  }
+  if (docs.length === 0) return view
   const [records, contacts, targets, paths] = await Promise.all([
     repo.records.all(),
     repo.contacts.all(),
     repo.targets.all(),
     repo.learningPaths.all()
   ])
-  return { inbox: checkInbox(docs, { records, contacts, targets, paths, now }), records, contacts, targets, paths }
+  Object.assign(view, {
+    inbox: checkInbox(docs, { records, contacts, targets, paths, now }),
+    records,
+    contacts,
+    targets,
+    paths
+  })
+  const all = briefingsOf(view)
+  // Since last time: from the coach's briefing before it, or one run back for its first.
+  const windows = all
+    .filter((b) => !b.accepted)
+    .map((b) => {
+      const prev = all.find((p) => p.coach === b.coach && p.at < b.at)
+      const s = coaches.find((c) => c.id === b.coach)?.schedule
+      return { id: b.id, from: prev?.at ?? periodBefore(s, b.at), to: b.at }
+    })
+  if (windows.length) {
+    const first = windows.reduce((a, w) => (w.from < a ? w.from : a), windows[0].from)
+    const [log, interactions] = await Promise.all([repo.activity.since(first.slice(0, 10)), repo.interactions.all()])
+    for (const w of windows) view.since.set(w.id, sinceLastTime(log, interactions, w.from, w.to))
+  }
+  return view
+}
+
+/** A scheduled coach's run that left no briefing, to say on Today, and how many in a row (PRD v2.5 9.4). */
+export interface Missed {
+  coach: Coach
+  at: Date
+  streak: number
+}
+
+/** The missed runs to say, one per coach, newest first; none on a break (runsOf). */
+export function missedOf(view: View, now: Date): Missed[] {
+  const all = briefingsOf(view)
+  return view.coaches
+    .flatMap((coach) => {
+      const runs = runsOf(coach, all, view.prefs, now)
+      const at = missedToSay(runs, view.prefs.missedSeen)
+      return at ? [{ coach, at, streak: runs.streak }] : []
+    })
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
 }
 
 const isGrouped = (i: ShownItem): i is Item => (GROUPS as readonly string[]).includes(i.kind)
 
 /** Each group with its items: the new ones, and the ones accepted today as a line. Empty groups are left out. */
-export function groupsOf(view: View, today: string): { kind: Kind; items: Item[] }[] {
+export function groupsOf(view: Pick<View, 'inbox'>, today: string): { kind: Kind; items: Item[] }[] {
   const shown = view.inbox.items
     .filter(isGrouped)
     .filter((i) => !i.accepted || localDay(new Date(i.accepted.at)) === today)

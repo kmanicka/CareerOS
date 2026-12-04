@@ -340,6 +340,10 @@ export interface Prefs {
   lastBackupAt?: string
   /** Today's "Back up your data" waits 30 days from this day, 'YYYY-MM-DD': first start, or the last "Not now" (#290). */
   backupRemindFrom?: string
+  /** When the person said Not now to a scheduled briefing that didn't run (#538), ISO: missed runs before it are seen. */
+  missedSeen?: string
+  /** Something has been in From Claude (#538): its "Nothing from Claude yet" shows only before then. */
+  inboxUsed?: boolean
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }

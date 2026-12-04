@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Briefcase, CalendarDays, ExternalLink, FileText, Users } from 'lucide-react'
+import { BookOpen, Briefcase, CalendarDays, Copy, ExternalLink, FileText, Users } from 'lucide-react'
 import { useStore } from 'zustand'
 import { localDay } from '../../domain/days'
 import { labelOf } from '../../domain/labels'
@@ -8,21 +8,24 @@ import type { Repo } from '../../model/repo'
 import type { Id, InboxItem, Rec, SentenceItem } from '../../model/types'
 import { NETWORK_HASH, contactHash, pathHash } from '../../router'
 import type { Runtime } from '../../runtime/types'
-import { Button, Card, FactChip, LeftOutLine, Select, Sentence, focusSoon, useToast } from '../../ui'
+import { Button, Card, Empty, FactChip, LeftOutLine, Select, Sentence, focusSoon, useToast } from '../../ui'
 import { useCanvas } from '../canvas'
 import { RULE_UNKNOWN, RULE_WORDS, coachOf } from '../chat'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
 import { networkStoreFor, useEvent } from '../network'
 import { SaveError } from '../SaveError'
 import { TargetError } from '../targets'
+import { BriefingCard, MissedNote, useCopy } from './Briefing'
 import {
   ACCEPT_WORDS,
   ADDED_EVENT,
   ADDED_STEP,
   CONFIRMED,
+  COPY_PROMPT,
   DISMISS,
   DISMISS_LEFT_OUT,
   DROP_WORDS,
+  EXAMPLE_PROMPT,
   FROM_CLAUDE,
   GONE,
   GROUP_WORDS,
@@ -31,6 +34,8 @@ import {
   KEPT_NOTE,
   LEDE,
   NO_PATH,
+  NOTHING_YET,
+  NOTHING_YET_BODY,
   OPEN_IT,
   PAGE_SAYS,
   PART_LEFT_OUT,
@@ -45,6 +50,7 @@ import {
   addedStep,
   addedTo,
   dismissed,
+  doneBriefing,
   forPath,
   fromWhere,
   hadJob,
@@ -60,10 +66,12 @@ import {
 import {
   addResource,
   addStep,
+  briefingsOf,
   dismissDropped,
   dismissItem,
   groupsOf,
   markAccepted,
+  missedOf,
   putBack,
   readView,
   saveJob,
@@ -154,6 +162,7 @@ export function FromClaude({
   onChange?: () => void
 }) {
   const [view, setView] = useState<View | null>(null)
+  const copy = useCopy()
   const [busy, setBusy] = useState<Id | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [itemError, setItemError] = useState<{ id: Id; text: string } | null>(null)
@@ -171,7 +180,11 @@ export function FromClaude({
   const day = localDay(today())
   const load = async () => {
     try {
-      setView(await readView(repo, today()))
+      const v = await readView(repo, today())
+      setView(v)
+      // From Claude's empty state shows only until something has been here (#538).
+      if (!v.prefs.inboxUsed && v.inbox.items.length + v.inbox.dropped.length > 0)
+        void repo.setPrefs({ inboxUsed: true }).catch(() => undefined)
     } catch {
       // Today says when its own reads fail; From Claude stays out of the way.
       setView(null)
@@ -245,6 +258,39 @@ export function FromClaude({
       setBusy(null)
     }
   }
+  /** Done with a briefing: marked accepted, so it leaves Today and stays on its coach's page. */
+  async function done(id: Id, coach: string | null) {
+    setBusy(id)
+    setError(null)
+    try {
+      const accepted = await markAccepted(repo, id, undefined, today())
+      setView(
+        (v) =>
+          v && {
+            ...v,
+            inbox: { ...v.inbox, items: v.inbox.items.map((i) => (i.id === id && accepted ? { ...i, accepted } : i)) }
+          }
+      )
+      if (coach) toast.show(doneBriefing(coach))
+      focusSoon(() => document.querySelector<HTMLElement>('main h1'))
+      onChange?.()
+    } catch (e) {
+      setError(failed(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+  /** Not now on a missed run: runs missed before now are seen (PRD v2.5 9.4). */
+  async function seen() {
+    const missedSeen = today().toISOString()
+    try {
+      await repo.setPrefs({ missedSeen })
+      setView((v) => v && { ...v, prefs: { ...v.prefs, missedSeen } })
+      focusSoon(() => document.querySelector<HTMLElement>('main h1'))
+    } catch (e) {
+      setError(failed(e))
+    }
+  }
   async function clearDropped(ids: Id[]) {
     setError(null)
     try {
@@ -268,7 +314,50 @@ export function FromClaude({
   const groups = groupsOf(view, day)
   const dropped = view.inbox.dropped
   const dropIds = dropped.flatMap((d) => (d.id ? [d.id] : []))
-  if (groups.length === 0 && dropped.length === 0) return event.drawer || null
+  const nameOf = (id: string | undefined) => view.coaches.find((c) => c.id === id)?.name ?? coachName(id)
+  // A coach's briefings and the runs that left none (#538) come before the groups, each its own card or note.
+  const top = (
+    <>
+      {missedOf(view, today()).map((m) => (
+        <MissedNote key={m.coach.id} m={m} onSeen={() => void seen()} />
+      ))}
+      {briefingsOf(view)
+        .filter((b) => !b.accepted)
+        .map((b) => (
+          <BriefingCard
+            key={b.id}
+            b={b}
+            view={view}
+            coach={nameOf(b.coach)}
+            busy={busy !== null}
+            onDone={() => void done(b.id, nameOf(b.coach))}
+          />
+        ))}
+    </>
+  )
+  if (groups.length === 0 && dropped.length === 0)
+    return (
+      <>
+        {top}
+        {!view.prefs.inboxUsed && view.inbox.items.length === 0 && (
+          <section className="today-section" aria-label={FROM_CLAUDE}>
+            <Empty
+              title={NOTHING_YET}
+              action={
+                <Button onClick={() => void copy(EXAMPLE_PROMPT)}>
+                  <Copy size={16} aria-hidden />
+                  {COPY_PROMPT}
+                </Button>
+              }
+            >
+              {NOTHING_YET_BODY}
+            </Empty>
+          </section>
+        )}
+        {error && <SaveError message={error} onDismiss={() => setError(null)} />}
+        {event.drawer}
+      </>
+    )
 
   const byId = new Map(view.records.map((r) => [r.id, r]))
   const contacts = new Map(view.contacts.map((c) => [c.id, c]))
@@ -482,41 +571,43 @@ export function FromClaude({
   }
 
   return (
-    <section className="today-section" aria-label={FROM_CLAUDE}>
-      <Card title={<span id={TITLE_ID}>{FROM_CLAUDE}</span>} titleAs="h2" className="ib">
-        <p className="ib-lede">{LEDE}</p>
-        <SaveError message={error} onDismiss={() => setError(null)} />
-        {/* #538: a coach's briefing gets its own card here, above the groups. */}
-        {groups.map(({ kind, items }) => {
-          const Icon = ICONS[kind]
-          const head = `ib-group-${kind}`
-          return (
-            <div key={kind} className="ib-group" role="group" aria-labelledby={head}>
-              <h3 className="ib-group-title" id={head}>
-                <Icon size={16} aria-hidden />
-                {GROUP_WORDS[kind].title}
-              </h3>
-              <p className="ib-does">{GROUP_WORDS[kind].does}</p>
-              <ul className="ib-list">{items.map(item)}</ul>
-            </div>
-          )
-        })}
-        {dropped.length > 0 && (
-          <LeftOutLine summary={itemsLeftOut(dropped.length)}>
-            <ul>
-              {dropped.map((d, i) => (
-                <li key={i}>{DROP_WORDS[d.why]}</li>
-              ))}
-            </ul>
-            {dropIds.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => void clearDropped(dropIds)}>
-                {DISMISS_LEFT_OUT}
-              </Button>
-            )}
-          </LeftOutLine>
-        )}
-      </Card>
-      {event.drawer}
-    </section>
+    <>
+      {top}
+      <section className="today-section" aria-label={FROM_CLAUDE}>
+        <Card title={<span id={TITLE_ID}>{FROM_CLAUDE}</span>} titleAs="h2" className="ib">
+          <p className="ib-lede">{LEDE}</p>
+          <SaveError message={error} onDismiss={() => setError(null)} />
+          {groups.map(({ kind, items }) => {
+            const Icon = ICONS[kind]
+            const head = `ib-group-${kind}`
+            return (
+              <div key={kind} className="ib-group" role="group" aria-labelledby={head}>
+                <h3 className="ib-group-title" id={head}>
+                  <Icon size={16} aria-hidden />
+                  {GROUP_WORDS[kind].title}
+                </h3>
+                <p className="ib-does">{GROUP_WORDS[kind].does}</p>
+                <ul className="ib-list">{items.map(item)}</ul>
+              </div>
+            )
+          })}
+          {dropped.length > 0 && (
+            <LeftOutLine summary={itemsLeftOut(dropped.length)}>
+              <ul>
+                {dropped.map((d, i) => (
+                  <li key={i}>{DROP_WORDS[d.why]}</li>
+                ))}
+              </ul>
+              {dropIds.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={() => void clearDropped(dropIds)}>
+                  {DISMISS_LEFT_OUT}
+                </Button>
+              )}
+            </LeftOutLine>
+          )}
+        </Card>
+        {event.drawer}
+      </section>
+    </>
   )
 }

@@ -46,8 +46,7 @@ export function TabBar({
               </span>
             )}
           </span>
-          <span>{t.label}</span>
-          {t.note && <span className="sr-only">{t.note}</span>}
+          <Label text={t.label} note={t.note} />
         </a>
       ))}
       {more && (
@@ -58,8 +57,7 @@ export function TabBar({
           label={
             <>
               <span className="tab-icon">{more.icon}</span>
-              <span>{more.label}</span>
-              {moreCurrent && more.note && <span className="sr-only">{more.note}</span>}
+              <Label text={more.label} note={moreCurrent ? more.note : undefined} />
             </>
           }
         >
@@ -78,5 +76,19 @@ export function TabBar({
         </Menu>
       )}
     </nav>
+  )
+}
+
+/** A tab's words; with a note, a screen reader hears both as one run of text ("Today, 3 new from Claude"). */
+function Label({ text, note }: { text: string; note?: string }) {
+  if (!note) return <span>{text}</span>
+  return (
+    <span>
+      <span aria-hidden>{text}</span>
+      <span className="sr-only">
+        {text}
+        {note}
+      </span>
+    </span>
   )
 }

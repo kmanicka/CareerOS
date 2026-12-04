@@ -119,6 +119,7 @@ upsell reactivate rebrand localize moderate wireframe liaise interface sequence 
 outperform plot accessibility governance savings churn bookings throughput latency uptime privacy
 nothing nobody pay salary wage wages limit limits location relocation onsite remote hybrid schedule hours
 say mention practise practice try pick aim name
+rest sleep break pause walk weekend slow quiet patience breathe pace energy routine gentle okay fine enough tired morning evening
 `
 
 export const COMMON: ReadonlySet<string> = new Set(

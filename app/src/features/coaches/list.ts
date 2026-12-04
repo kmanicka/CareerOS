@@ -1,4 +1,7 @@
-import { isBuiltInCoach, type Coach, type CoachId, type ConversationHead } from '../../model/types'
+import { runsOf } from '../../domain/briefings'
+import { localDay } from '../../domain/days'
+import { onBreak } from '../../domain/pace'
+import { isBuiltInCoach, type Coach, type CoachId, type ConversationHead, type Prefs } from '../../model/types'
 import { DAILY, GROUP_WORDS, READ_WORDS, WEEKDAYS } from './copy'
 
 /** "09:00" as "9:00" (design question 3 keeps the PRD's 24-hour times). */
@@ -38,3 +41,16 @@ export const alwaysOn = (id: CoachId) => id === 'career'
 /** The conversations whose next message goes to this coach, most recent first. */
 export const conversationsWith = (id: CoachId, heads: readonly ConversationHead[]) =>
   heads.filter((h) => h.coach === id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+
+/**
+ * A coach's briefings (#538): its newest, the runs that left none, and whether a break pauses them (PRD v2.5 9.4).
+ */
+export function briefingsFor(
+  c: Coach,
+  briefings: readonly { at: string; coach?: string }[],
+  prefs: Pick<Prefs, 'breakUntil' | 'backFrom'> | null,
+  now = new Date()
+) {
+  const p = prefs ?? {}
+  return { runs: runsOf(c, briefings, p, now), paused: !!scheduleWords(c) && onBreak(p, localDay(now)) }
+}

@@ -292,3 +292,19 @@ export const TEMPLATE_TEXT = {
     charter: ''
   }
 } as const
+
+// ───────── briefings (#538, PRD v2.5 9.3, 9.4)
+export const BRIEFINGS_PAUSED = 'Briefings paused while you take a break'
+export const lastOn = (when: string) => `Last briefing: ${when}`
+export const NEW = 'New'
+export const DIDNT_RUN = 'Didn’t run. It didn’t leave a reason.'
+export const IN_A_ROW =
+  'Its last three runs left no briefing. Check the task in Claude’s scheduled tasks, or stop the schedule.'
+/** A briefing's row: what it held, in counts. */
+export function briefingSummary(next: number, due: number, found: number): string {
+  const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`
+  const parts = [next && n(next, 'next step'), due && `${n(due, 'thing')} due`, found && `${found} found`].filter(
+    (p): p is string => !!p
+  )
+  return parts.length ? parts.join(', ') : 'Nothing new'
+}

@@ -379,7 +379,20 @@ export function Shell({
             <RailItem
               key={id}
               icon={<Icon size={18} aria-hidden />}
-              title={label}
+              title={
+                // The whole name is one hidden run of text, so it reads "Today, 3 new from Claude" with no stray space
+                // before the comma (#538).
+                id === 'today' && count ? (
+                  <>
+                    <span aria-hidden>{label}</span>
+                    <span className="sr-only">
+                      {label}, {count.said}
+                    </span>
+                  </>
+                ) : (
+                  label
+                )
+              }
               href={to}
               current={current === id}
               disabled={busy}
@@ -387,12 +400,9 @@ export function Shell({
                 id === 'targets' && data.targets > 0 ? (
                   String(data.targets)
                 ) : id === 'today' && count ? (
-                  <>
-                    <span className="nav-count" aria-hidden>
-                      {count.shown}
-                    </span>
-                    <span className="sr-only">, {count.said}</span>
-                  </>
+                  <span className="nav-count" aria-hidden>
+                    {count.shown}
+                  </span>
                 ) : undefined
               }
             />

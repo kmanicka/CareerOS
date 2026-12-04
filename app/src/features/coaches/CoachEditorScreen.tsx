@@ -38,9 +38,15 @@ import {
   type FieldKey,
   type Template
 } from './editor'
-import { askedWords, dateWords, ownCoaches, timeWords } from './list'
+import { askedWords, briefingsFor, dateWords, ownCoaches, timeWords } from './list'
 import { createCoachesPageStore, type CoachesPageState } from './pageStore'
 import './coaches.css'
+
+/** A time as the editor writes it: "9:00", 24-hour as the schedule is (design question 3). */
+const timeOf = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 const Back = ({ coach }: { coach?: Coach }) => (
   <a className="coach-back" href={coach ? coachHash(coach.id) : COACHES_HASH}>
@@ -361,7 +367,7 @@ function Editor({ s, coach, start }: { s: CoachesPageState; coach?: Coach; start
           {T.NEVER_READ}
         </p>
       </Card>
-      <ScheduleCard d={d} set={set} coach={coach} />
+      <ScheduleCard d={d} set={set} coach={coach} last={coach && briefingsFor(coach, s.briefings, s.prefs).runs.last} />
       <div className="editor-bar">
         <Button variant="primary" size="lg" disabled={s.busy} onClick={() => void save()}>
           {T.SAVE}
@@ -505,7 +511,18 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
  * card gives the request to paste into a Claude chat. It says Scheduled only once Claude has written the task's id
  * back to the coach (#537).
  */
-function ScheduleCard({ d, set, coach }: { d: Draft; set: (p: Partial<Draft>) => void; coach?: Coach }) {
+function ScheduleCard({
+  d,
+  set,
+  coach,
+  last
+}: {
+  d: Draft
+  set: (p: Partial<Draft>) => void
+  coach?: Coach
+  /** When its newest briefing came (#538). */
+  last?: string
+}) {
   const [stopping, setStopping] = useState(false)
   const [now] = useState(() => new Date())
   const name = coachWords(coach?.name ?? d.name)
@@ -519,6 +536,7 @@ function ScheduleCard({ d, set, coach }: { d: Draft; set: (p: Partial<Draft>) =>
           <Tag tone="new">{T.SCHEDULED}</Tag> {askedWords(s)}
         </p>
         <ul className="schedule-lines">
+          <li>{last ? T.lastOn(`${dateWords(last)}, ${timeOf(last)}`) : T.NO_BRIEFINGS_YET}</li>
           <li>{T.nextOn(`${dateWords(next.toISOString())}, ${timeWords(s.time)}`)}</li>
           <li>{T.CHANGE_SCHEDULE}</li>
         </ul>

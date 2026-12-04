@@ -16,7 +16,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 
 ## Pace (#343, PRD 9.6)
 - **Quieter mode** (a switch, "On"/"Off"): "One card at a time in each answer, no counts, and one thing on Today. The support lines always stay."
-- **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away."
+- **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions, follow-up reminders and scheduled coach briefings. Nothing is lost, and nothing piles up while you’re away." A scheduled run that finds the break on writes nothing (#537), and no missed briefing is said for a run during it (#538).
 - Both are prefs (`quiet`, `breakUntil`; `backFrom` is the day the person picked up again), saved in backups. The conversation's options menu has the same two choices ("Turn on quieter mode" / "Turn off quieter mode", "Take a break" / "Pick up again"). Neither changes the honesty, wellbeing or fairness rules, and neither hides the Wellbeing card or the support lines.
 
 ## Support

@@ -97,7 +97,9 @@ describe('the groups', () => {
 
   it('read nothing else while the inbox is empty', async () => {
     const { repo } = await setUp()
-    expect(await readView(repo, NOW)).toBeNull()
+    const v = await readView(repo, NOW)
+    expect(v.inbox.items).toEqual([])
+    expect(v.records).toEqual([])
   })
 })
 
