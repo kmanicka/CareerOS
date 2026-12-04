@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Ellipsis, Plus } from 'lucide-react'
+import { cleanInbox } from './ai/inbox'
 import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
@@ -54,10 +55,6 @@ const TABS = 'Main sections'
 const MORE = 'More'
 const showing = (page: string) => `, showing ${page}`
 
-// The number of new items from Claude, beside Today. The inbox (PRD 2.5 section 5.3) gives it; until then there is
-// none, and no count shows.
-const FROM_CLAUDE: number | null = null
-
 /**
  * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current
  * address in the main area, and the canvas, a side panel any screen can open through `useCanvas()`.
@@ -94,6 +91,8 @@ export function Shell({
           ...(!p.backupRemindFrom ? { backupRemindFrom: today } : {})
         }
         if (Object.keys(next).length) await repo.setPrefs(next).catch(() => undefined)
+        // The inbox's clean-up on open (PRD v2.5 5.3): old items no one accepted, and the oldest past the most.
+        await cleanInbox(repo).catch(() => undefined)
         const [latest] = await repo.backups.list().catch(() => [])
         if (alive && latest && latest.id !== p.updateSeen) setUpdated(latest.id)
       },
@@ -314,7 +313,7 @@ export function Shell({
                   ? 'learn'
                   : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null
-  const count = fromClaudeCount(FROM_CLAUDE)
+  const count = fromClaudeCount(data.fromClaude)
   const asTab = (n: NavItem) => ({
     id: n.id,
     label: n.label,
