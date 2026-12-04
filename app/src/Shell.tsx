@@ -7,7 +7,7 @@ import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canv
 import { ChatScreen, ConversationMenu, coachFrom, coachOf } from './features/chat'
 import { CoachEditorScreen, CoachScreen, CoachesScreen } from './features/coaches'
 import { LearnScreen } from './features/learn'
-import { ContactScreen, NetworkScreen } from './features/network'
+import { ContactScreen, ImportScreen, NetworkScreen } from './features/network'
 import { PermissionsScreen } from './features/permissions'
 import { SampleScreen } from './features/sample'
 import { TargetScreen } from './features/fit'
@@ -250,6 +250,8 @@ export function Shell({
         )
       case 'network':
         return <NetworkScreen repo={repo} rt={rt} />
+      case 'networkImport':
+        return <ImportScreen repo={repo} />
       case 'contact':
         return <ContactScreen key={shown.id} repo={repo} id={shown.id} />
       case 'learn':
@@ -304,7 +306,7 @@ export function Shell({
             ? 'settings'
             : shown.name === 'coach' || shown.name === 'coachEdit'
               ? 'coaches'
-              : shown.name === 'contact'
+              : shown.name === 'contact' || shown.name === 'networkImport'
                 ? 'network'
                 : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null

@@ -9,6 +9,7 @@ export type Route =
         | 'profile'
         | 'targets'
         | 'network'
+        | 'networkImport'
         | 'learn'
         | 'coaches'
         | 'settings'
@@ -67,6 +68,7 @@ const FIXED: Record<string, Route['name']> = {
   // Jobs is called Jobs on screen, so its address may be typed as #/jobs too.
   '#/jobs': 'targets',
   '#/network': 'network',
+  '#/network/import': 'networkImport',
   '#/learn': 'learn',
   '#/coaches': 'coaches',
   '#/settings': 'settings',
@@ -205,6 +207,8 @@ export const COACHES_HASH = '#/coaches'
 export const NEW_COACH_HASH = '#/coaches/new'
 /** The Network tab, and a contact's page there. */
 export const NETWORK_HASH = '#/network'
+/** Import LinkedIn connections (#528). */
+export const NETWORK_IMPORT_HASH = '#/network/import'
 export const contactHash = (id: string) => `#/network/${encodeURIComponent(id)}`
 export const coachHash = (id: string) => `#/coaches/${encodeURIComponent(id)}`
 export const coachEditHash = (id: string) => `#/coaches/${encodeURIComponent(id)}/edit`

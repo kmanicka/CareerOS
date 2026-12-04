@@ -49,7 +49,7 @@ import { Reading } from './NetworkScreen'
 import { JobLine, WarmthTag } from './Views'
 import './network.css'
 
-const Back = () => (
+export const Back = () => (
   <a className="net-back" href={NETWORK_HASH}>
     <ChevronLeft size={16} aria-hidden />
     {NETWORK}

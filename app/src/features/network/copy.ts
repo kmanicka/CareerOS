@@ -317,3 +317,75 @@ export const UNTIL_BEFORE = "The last day can't be before the first."
 export const ADD_EVENT = 'Add event'
 export const REMOVE_EVENT = 'Remove event'
 export const eventRemoved = (name: string) => `Removed ${name} from your events`
+
+// The LinkedIn connections import (PRD v2.5 7.4, #528; docs/design/2.5/network-import.html states 3 to 8)
+export const IMPORT_LINKEDIN = 'Import from LinkedIn'
+export const IMPORT_TITLE = 'Import LinkedIn connections'
+export const IMPORT_LEDE =
+  'Bring in the people you know from your own LinkedIn export, then pick the ones worth keeping.'
+export const ON_DEVICE = 'Read on this device only.'
+export const ON_DEVICE_MORE =
+  "The file isn't uploaded anywhere, and nothing in it is sent to Claude. Nothing is saved until you pick people and press Import. Email addresses in the file are never kept."
+export const ON_DEVICE_SHORT = 'Read on this device only. Nothing is saved until you press Import.'
+export const GET_THE_FILE = 'Get the file from LinkedIn'
+export const GET_STEPS = [
+  'On LinkedIn, open Settings, then Data privacy, then Get a copy of your data.',
+  'Pick Connections only, and request the archive. LinkedIn emails you a link, usually within a few minutes.',
+  'Download it, open the folder, and find Connections.csv.'
+]
+export const CHOOSE_CSV = 'Choose Connections.csv'
+export const OR_DROP = 'Or drop it here.'
+export const CHOOSE_FILE = 'Choose the file'
+export const CHOOSE_ANOTHER = 'Choose another file'
+export const CONNECTIONS_FILE = 'Connections file'
+export const readingFile = (file: string) => `Reading ${file} on this device…`
+export const STOP = 'Stop'
+export const readProblem = (problem: 'big' | 'columns' | 'empty' | 'unreadable', file: string) =>
+  ({
+    columns: `${file} isn't LinkedIn's connections file. CareerOS looks for the columns First Name, Last Name, Company and Position. In the LinkedIn download, it's the file named Connections.csv.`,
+    empty: `${file} has no connections in it. Check it's the Connections.csv from your LinkedIn download.`,
+    big: `${file} is bigger than a LinkedIn connections file can be. Choose the Connections.csv from your LinkedIn download.`,
+    unreadable: `CareerOS couldn't read ${file}. Choose it again, or another copy of Connections.csv.`
+  })[problem]
+export const PICK_TITLE = 'Pick who to import'
+const count = (n: number) => n.toLocaleString('en-US')
+export const pickLede = (n: number, noCompany: number) =>
+  `From Connections.csv: ${count(n)} ${n === 1 ? 'connection' : 'connections'}. Pick only the people you'd be glad to hear from.${noCompany ? ` ${count(noCompany)} without a company aren't listed: a contact needs one.` : ''}`
+export const SEARCH_ROWS = 'Search'
+export const SEARCH_ROWS_PLACEHOLDER = 'Name, company or position'
+export const ONLY_SAVED = 'Only companies of my saved jobs'
+const list = (names: string[], word = 'or') =>
+  names.length < 2 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ${word} ${names[names.length - 1]}`
+export const savedCount = (shown: number, n: number, companies: string[]) =>
+  companies.length
+    ? `${count(shown)} of ${count(n)} work at ${list(companies)}.`
+    : `None of the ${count(n)} work at a company of your saved jobs.`
+export const ROWS_CAPTION = 'Connections in the file'
+export const SAVED_CAPTION = 'Connections at companies of your saved jobs'
+export const COL_PICK = 'Pick'
+export const COL_POSITION = 'Position'
+export const COL_CONNECTED = 'Connected'
+export const ALREADY = 'Already a contact'
+export const pickLabel = (name: string, company: string) => `Pick ${name}, ${company}`
+export const hadLabel = (name: string, company: string) => `${name}, ${company}, already a contact`
+export const showing = (shown: number, n: number) => `Showing ${count(shown)} of ${count(n)}.`
+export const showMore = (n: number) => `Show ${count(n)} more`
+export const IMPORT_REGION = 'Import'
+export const picked = (n: number) => (n ? `${count(n)} picked` : 'None picked')
+export const PICK_SOME = 'Pick people above to import them.'
+export const SET_LATER = 'Set how you know each one afterwards, when you have a minute.'
+export const IMPORT = 'Import'
+export const importN = (n: number) => `Import ${count(n)} ${n === 1 ? 'person' : 'people'}`
+export const overLimit = (have: number, n: number) => {
+  const room = Math.max(0, MAX_CONTACTS - have)
+  return `You have ${count(have)} contacts, and CareerOS keeps up to ${MAX_CONTACTS}, so ${count(room)} more fit. Unpick ${count(n - room)} to import.`
+}
+export const added = (n: number) => `Added ${count(n)} ${n === 1 ? 'person' : 'people'} to your network`
+export const NONE_ADDED = 'No one was added'
+export const notAdded = (names: string[]) =>
+  `Not added: ${list(names, 'and')}, already ${names.length === 1 ? 'one of your contacts' : 'in your contacts'}.`
+export const NEXT_SET =
+  'Next, set the relationship and warmth for each. The Networking coach uses them to suggest who to ask, and when.'
+export const NOT_KEPT = "Connections.csv was read on this device and isn't kept."
+export const openName = (name: string) => `Open ${name}`
+export const SEE_ALL = 'See all contacts'

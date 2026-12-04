@@ -11,6 +11,7 @@ describe('parseRoute', () => {
     ['#/targets', { name: 'targets' }],
     ['#/jobs', { name: 'targets' }],
     ['#/network', { name: 'network' }],
+    ['#/network/import', { name: 'networkImport' }],
     ['#/network/contact_a1', { name: 'contact', id: 'contact_a1' }],
     ['#/network/a%20b', { name: 'contact', id: 'a b' }],
     ['#/network/%E0%A4%A', { name: 'network' }],

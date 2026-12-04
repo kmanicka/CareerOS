@@ -240,6 +240,37 @@ for (const [label, viewport] of [
     await expect(page.getByRole('button', { name: 'Edit Berkeley EECS alumni mixer' })).toBeVisible()
     await inBothThemes(page, 'Network: Events')
   })
+
+  // Import LinkedIn connections (#528): choosing the file, a wrong file, the pick list with one picked, and the result.
+  test(`the LinkedIn import passes the axe check at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+    await page.goto('/#/network')
+    await page.getByRole('link', { name: 'Import from LinkedIn' }).click()
+    await expect(h1(page, 'Import LinkedIn connections')).toBeVisible()
+    const file = page.getByLabel('Connections file')
+    await file.setInputFiles({ name: 'Messages.csv', mimeType: 'text/csv', buffer: Buffer.from('From,To\nme,you') })
+    await expect(page.getByRole('alert')).toContainText("Messages.csv isn't LinkedIn's connections file.")
+    await inBothThemes(page, 'LinkedIn import: the wrong file')
+    const csv = [
+      'Notes:',
+      '"Some email addresses may be missing."',
+      '',
+      'First Name,Last Name,URL,Email Address,Company,Position,Connected On',
+      'Ana,Ruiz,https://www.linkedin.com/in/ana,,Airbnb,Senior Backend Engineer,15 Jul 2024',
+      'Grace,Liu,https://www.linkedin.com/in/grace,,Acme,"Engineering Manager, Payments",04 Apr 2022'
+    ].join('\n')
+    await file.setInputFiles({ name: 'Connections.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+    await expect(h1(page, 'Pick who to import')).toBeVisible()
+    await inBothThemes(page, 'LinkedIn import: nothing picked')
+    await page.getByRole('checkbox', { name: 'Pick Grace Liu, Acme' }).check()
+    await expect(page.getByRole('button', { name: 'Import 1 person' })).toBeVisible()
+    await inBothThemes(page, 'LinkedIn import: one picked')
+    await page.getByRole('button', { name: 'Import 1 person' }).click()
+    await expect(h1(page, 'Added 1 person to your network')).toBeFocused()
+    await expectAccessible(page, 'LinkedIn import: imported')
+  })
 }
 
 // The coach editor (#521): a template's editor with Weekly picked (the request to give Claude), its error summary,

@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Upload } from 'lucide-react'
 import { useStore } from 'zustand'
 import { spellingsOf } from '../../domain/contacts'
 import type { Repo } from '../../model/repo'
 import type { Runtime } from '../../runtime/types'
 import { MAX_CONTACTS } from '../../runtime/limits'
 import { localDay } from '../../domain/days'
-import { coachChatHash, contactHash, navigate } from '../../router'
+import { NETWORK_IMPORT_HASH, coachChatHash, contactHash, navigate } from '../../router'
 import { Banner, Button, Empty, PageHeader, Segmented, StatusLine, useLayout } from '../../ui'
 import { TRY_AGAIN } from '../messages'
 import { SaveError } from '../SaveError'
@@ -16,6 +16,7 @@ import { EventsView } from './EventsView'
 import {
   ADD_CONTACT,
   AT_LIMIT,
+  IMPORT_LINKEDIN,
   NETWORK,
   NETWORK_FAILED,
   NETWORK_LEDE,
@@ -76,6 +77,10 @@ function useAdd(s: NetworkState) {
         <Plus size={16} aria-hidden />
         {ADD_CONTACT}
       </Button>
+      <a className={`btn${size ? ` ${size}` : ''}`} href={NETWORK_IMPORT_HASH}>
+        <Upload size={16} aria-hidden />
+        {IMPORT_LINKEDIN}
+      </a>
       {full && (
         <span className="hint" id="net-full">
           {AT_LIMIT}

@@ -30,7 +30,8 @@ import type { AiReason, Runtime } from '../../runtime/types'
 import { MAX_CONTACTS } from '../../runtime/limits'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
-import { AT_LIMIT } from './copy'
+import { AT_LIMIT, overLimit } from './copy'
+import { contactOf, isHad, type Connection } from './linkedin'
 import {
   cleanForm,
   cleanLog,
@@ -90,6 +91,11 @@ export interface NetworkState extends AsyncSlice {
   removeEvent(id: Id): Promise<NetworkEvent | null>
   /** Undo: puts a removed event back. */
   putBackEvent(e: NetworkEvent): Promise<boolean>
+  /**
+   * Adds the picked LinkedIn connections as contacts (#528): the new contacts, and the picked ones already in the
+   * contacts by then (not added again); null when nothing was saved. Past MAX_CONTACTS nothing is added, and it says so.
+   */
+  importPeople(rows: Connection[]): Promise<{ added: Contact[]; had: Connection[] } | null>
 }
 
 /** The Network tab and a contact's page (PRD v2.5 7.1, 7.4). */
@@ -232,7 +238,29 @@ function createNetworkStore(repo: Repo) {
           const { rev: _r, ...event } = e
           void _r
           await repo.events.put(event)
+        }),
+      async importPeople(rows) {
+        let out = null as { added: Contact[]; had: Connection[] } | null
+        const ok = await runSave(ctx, async () => {
+          const now = await repo.contacts.all()
+          const spellings = spellingsOf(get().records)
+          const had = rows.filter((r) => isHad(r, now, spellings))
+          const fresh = rows.filter((r) => !had.includes(r))
+          if (now.length + fresh.length > MAX_CONTACTS) {
+            set({ saveError: overLimit(now.length, fresh.length) })
+            return false
+          }
+          const at = new Date().toISOString()
+          const added: Contact[] = []
+          for (const r of fresh) {
+            const c = contactOf(r, newId('contact'), at)
+            await repo.contacts.put(c)
+            added.push(c)
+          }
+          out = { added, had }
         })
+        return ok ? out : null
+      }
     }
   })
 }
