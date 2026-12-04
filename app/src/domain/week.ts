@@ -16,12 +16,13 @@ export interface WeekStep {
   contactId?: Id
   /** A referral ask's job, or the saved job an event's host matches. */
   targetId?: Id
+  /** The event to go to, or the one the person listed the contact to follow up with after (#527). */
   eventId?: Id
   /**
-   * What the step rests on: a message with no reply, a next step whose day passed, an intro or a referral with no
-   * thank-you. Missing for a referral ask, a reconnect and an event.
+   * What the step rests on: a message with no reply, an event the person listed them to follow up with after, a next
+   * step whose day passed, an intro or a referral with no thank-you. Missing for a referral ask, a reconnect and an event.
    */
-  basis?: 'messaged' | 'step' | 'intro' | 'referral'
+  basis?: 'messaged' | 'event' | 'step' | 'intro' | 'referral'
   /** That day, 'YYYY-MM-DD': the message, the next step's day, the intro or referral, the last contact, the event. */
   day?: string
 }
@@ -42,7 +43,7 @@ const WARM: ReadonlySet<Warmth | undefined> = new Set(['close', 'know-well'])
 const RECONNECT_DAYS = 60
 /** A message with no reply after this many days is worth a follow-up (PRD 7.5). */
 const NO_REPLY_DAYS = 7
-/** An event this many days ahead or fewer is upcoming. */
+/** An event this many days ahead or fewer is upcoming; one over this many days ago or fewer is worth a follow-up. */
 const EVENT_DAYS = 14
 /** The most steps code picks, before Claude orders them. */
 const MAX_PICKED = 8
@@ -52,8 +53,11 @@ const ago = (day: string | undefined, today: string) => daysBetween(day, today) 
 /** The person's latest line of a kind with a contact, from the newest first. */
 const latest = (lines: Interaction[], kinds: InteractionKind[]) => lines.find((i) => kinds.includes(i.kind))
 
-/** The one step for a contact, the most pressing first: a thank-you, a follow-up, then a reconnect. */
-function contactStep(c: Contact, lines: Interaction[], today: string): WeekStep | null {
+/**
+ * The one step for a contact, the most pressing first: a thank-you, a follow-up (a message with no reply, an event
+ * they're on the follow-up list of, a next step's day), then a reconnect.
+ */
+function contactStep(c: Contact, lines: Interaction[], events: NetworkEvent[], today: string): WeekStep | null {
   const after = (day: string, kinds: InteractionKind[]) => lines.some((i) => i.date >= day && kinds.includes(i.kind))
   const help = latest(lines, ['intro', 'referral'])
   if (help && ago(help.date, today) <= RECONNECT_DAYS && !after(help.date, ['thanks']))
@@ -73,6 +77,16 @@ function contactStep(c: Contact, lines: Interaction[], today: string): WeekStep 
     !after(sent.date, ['replied', 'call', 'intro', 'referral'])
   )
     return { key: `follow-up:${c.id}`, kind: 'follow-up', contactId: c.id, basis: 'messaged', day: sent.date }
+  // An event over in the last two weeks that lists them to follow up with, and nothing logged with them since it began.
+  const met = events.find((e) => {
+    const end = e.until ?? e.date
+    const days = ago(end, today)
+    return e.followUp.includes(c.id) && days >= 1 && days <= EVENT_DAYS && !lines.some((i) => i.date >= e.date!)
+  })
+  if (met) {
+    const day = (met.until ?? met.date)!
+    return { key: `follow-up:${c.id}`, kind: 'follow-up', contactId: c.id, eventId: met.id, basis: 'event', day }
+  }
   const due = c.nextStep?.due
   if (due && due < today)
     return { key: `follow-up:${c.id}`, kind: 'follow-up', contactId: c.id, basis: 'step', day: due }
@@ -141,7 +155,7 @@ export function weekSteps(input: WeekInput): WeekStep[] {
   for (const i of newest) byContact.set(i.contactId, [...(byContact.get(i.contactId) ?? []), i])
   const steps: WeekStep[] = []
   for (const c of input.contacts) {
-    const s = contactStep(c, byContact.get(c.id) ?? [], input.today)
+    const s = contactStep(c, byContact.get(c.id) ?? [], input.events, input.today)
     if (s && s.kind !== 'reconnect') steps.push(s)
   }
   const taken = new Set(steps.map((s) => s.contactId!))
@@ -149,7 +163,7 @@ export function weekSteps(input: WeekInput): WeekStep[] {
   // A reconnect only for a warm contact with nothing more pressing, and no referral ask this week.
   for (const c of input.contacts) {
     if (taken.has(c.id)) continue
-    const s = contactStep(c, byContact.get(c.id) ?? [], input.today)
+    const s = contactStep(c, byContact.get(c.id) ?? [], input.events, input.today)
     if (s?.kind === 'reconnect') steps.push(s)
   }
   steps.push(...eventSteps(input))

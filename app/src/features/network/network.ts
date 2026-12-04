@@ -5,8 +5,8 @@ import { foldName } from '../../honesty/text'
 import { NETWORK_LIMITS } from '../../runtime/limits'
 import type { Contact, Id, Interaction, InteractionKind, Relationship, Status, Target, Warmth } from '../../model/types'
 
-/** The views in the switch. Events comes as a fifth (#527, design question 5). */
-export type View = 'due' | 'warm' | 'company' | 'all'
+/** The views in the switch; Events is the fifth (#527, design question 5). */
+export type View = 'due' | 'warm' | 'company' | 'all' | 'events'
 /** How All is sorted: last contact (the default), name, company or next step date. */
 export type Sort = 'last' | 'name' | 'company' | 'next'
 

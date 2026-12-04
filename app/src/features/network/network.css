@@ -223,6 +223,89 @@
   overflow-wrap: anywhere;
 }
 
+/* Events and communities (docs/design/2.5/network-import.html): an event's name is a button drawn as a link */
+.ev-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.ev-add {
+  display: grid;
+  gap: var(--space-1);
+  justify-items: start;
+}
+.net-link {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.jobs-table tbody th .net-link {
+  color: var(--text);
+  font-weight: 600;
+}
+.ev-people a {
+  white-space: nowrap;
+}
+.ev-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.ev-list li {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-3) var(--space-4);
+}
+.ev-list li + li {
+  border-top: 1px solid var(--rule);
+}
+.ev-list .ev-name {
+  min-height: var(--target-min);
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* The follow-up picker: the people picked as tags, a combobox, then the matches */
+.net-picker {
+  display: grid;
+  gap: var(--space-2);
+}
+.net-options {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+.net-options [role='option'] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+.net-options [role='option'][aria-selected='true'],
+.net-options [role='option']:hover {
+  background: var(--sunk);
+}
+
 /* Phone: contact lists are lists of links, not tables; buttons and the view switch are full-size targets */
 .net-list {
   list-style: none;

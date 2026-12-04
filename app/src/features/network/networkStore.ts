@@ -41,6 +41,7 @@ import {
   type LogProblem,
   type Problem
 } from './network'
+import { cleanEvent, withEventFields, type EventForm, type EventProblem } from './events'
 
 /** This week's order (#526): Claude's, with its checked why for some steps, or code's (`reason`: why not Claude's). */
 interface WeekOrder {
@@ -83,6 +84,12 @@ export interface NetworkState extends AsyncSlice {
   rankWeek(rt: Runtime, steps: WeekStep[], today: string): Promise<void>
   /** Sets whether the person is going to an event: Done on an event step, and its Undo. */
   setGoing(eventId: Id, going: NetworkEvent['going']): Promise<boolean>
+  /** Adds an event, or saves one with `id` (#527): its id when saved, what's wrong, or null when the save failed. */
+  saveEvent(form: EventForm, id?: Id): Promise<{ id: Id } | { problem: EventProblem } | null>
+  /** Removes an event: the event as it was, for Undo, or null. */
+  removeEvent(id: Id): Promise<NetworkEvent | null>
+  /** Undo: puts a removed event back. */
+  putBackEvent(e: NetworkEvent): Promise<boolean>
 }
 
 /** The Network tab and a contact's page (PRD v2.5 7.1, 7.4). */
@@ -199,6 +206,32 @@ function createNetworkStore(repo: Repo) {
           const { going: _g, ...rest } = e
           void _g
           await repo.events.put({ ...rest, ...(going ? { going } : {}), updatedAt: new Date().toISOString() })
+        }),
+      async saveEvent(form, id) {
+        const s = get()
+        const clean = cleanEvent(
+          form,
+          s.contacts.map((c) => c.id)
+        )
+        if (!clean.ok) return { problem: clean.problem }
+        const at = new Date().toISOString()
+        const had = id ? s.events.find((e) => e.id === id) : undefined
+        const event: NetworkEvent = had
+          ? withEventFields(had, clean.fields, at)
+          : { id: newId('event'), ...clean.fields, addedAt: at, updatedAt: at }
+        const ok = await runSave(ctx, () => repo.events.put(event))
+        return ok ? { id: event.id } : null
+      },
+      async removeEvent(id) {
+        const e = get().events.find((x) => x.id === id)
+        if (!e) return null
+        return (await runSave(ctx, () => repo.events.remove(id))) ? e : null
+      },
+      putBackEvent: (e) =>
+        runSave(ctx, async () => {
+          const { rev: _r, ...event } = e
+          void _r
+          await repo.events.put(event)
         })
     }
   })

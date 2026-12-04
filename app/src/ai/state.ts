@@ -236,6 +236,7 @@ const WEEK_WORDS: Record<WeekKind, string> = {
 }
 const BASIS_WORDS = {
   messaged: 'messaged, no reply logged',
+  event: 'listed to follow up with after an event, nothing logged since',
   step: 'the next step they set is past its day',
   intro: 'an intro made, no thank-you logged',
   referral: 'a referral made, no thank-you logged'
@@ -244,15 +245,16 @@ const BASIS_WORDS = {
 function networkText(n: NetworkItem): string {
   if (n.kind === 'note-follow-up') return `contact ${n.contactId}: follow up on the note copied for job ${n.targetId}`
   if (n.kind === 'next-step') return `contact ${n.contactId}: the next step they set is due ${days(n.inDays)}`
-  const who = n.eventId
-    ? `event ${n.eventId}`
-    : `contact ${n.contactId} (${[
-        n.relationship,
-        n.warmth,
-        n.lastContactDaysAgo !== undefined ? `last contact ${days(-n.lastContactDaysAgo)}` : 'no last contact'
-      ]
-        .filter(Boolean)
-        .join(', ')})`
+  const who =
+    n.kind === 'event'
+      ? `event ${n.eventId}`
+      : `contact ${n.contactId} (${[
+          n.relationship,
+          n.warmth,
+          n.lastContactDaysAgo !== undefined ? `last contact ${days(-n.lastContactDaysAgo)}` : 'no last contact'
+        ]
+          .filter(Boolean)
+          .join(', ')})`
   const what = [
     WEEK_WORDS[n.kind],
     n.basis && BASIS_WORDS[n.basis],

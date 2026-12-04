@@ -26,6 +26,7 @@ import {
   doneLabel,
   draftNoteTo,
   draftReferralTo,
+  followUpAfter,
   followUpMessage,
   followUpStep,
   goTo,
@@ -62,6 +63,12 @@ interface Drawn {
 }
 type Row = { k: string; done: Done } | { k: string; step: WeekStep; d: Drawn }
 
+/** A follow-up after an event the person listed the contact on (#527); none when the event is gone. */
+function afterEvent(c: Contact, step: WeekStep, s: NetworkState, today: string) {
+  const e = s.events.find((x) => x.id === step.eventId)
+  return e && followUpAfter(c.name, c.company, e.name, step.day!, today)
+}
+
 /** A step drawn live from the records it names, or null when one of them is gone. */
 function drawn(step: WeekStep, s: NetworkState, today: string): Drawn | null {
   const c = s.contacts.find((x) => x.id === step.contactId)
@@ -81,7 +88,9 @@ function drawn(step: WeekStep, s: NetworkState, today: string): Drawn | null {
           ? thankFor(c.name, step.basis === 'referral' ? 'referral' : 'intro', step.day!, today)
           : step.basis === 'step'
             ? followUpStep(c.name, c.company, c.nextStep?.text ?? '', step.day!, today)
-            : followUpMessage(c.name, c.company, step.day!, today)
+            : step.basis === 'event'
+              ? afterEvent(c, step, s, today)
+              : followUpMessage(c.name, c.company, step.day!, today)
   return text ? { name: c.name, text } : null
 }
 

@@ -37,6 +37,7 @@ const KIND: Record<WeekStepSeen['kind'], string> = {
 }
 const BASIS: Record<NonNullable<WeekStepSeen['basis']>, string> = {
   messaged: 'they were messaged, no reply logged',
+  event: 'the person listed them to follow up with after an event, nothing logged since',
   step: 'the next step the person set is past its day',
   intro: 'they made an introduction, no thank-you logged',
   referral: 'they made a referral, no thank-you logged'
@@ -75,7 +76,7 @@ export function keepWhy(why: string | undefined): string | undefined {
 
 export const rankWeek: Task<RankWeekInput, RankWeekAnswer> = {
   name: 'rankWeek',
-  version: 1,
+  version: 2,
   tier: tierOf('rankWeek'),
   prompt: ({ steps }) => `${RULES}\n\n${asData('the steps', steps.map(line).join('\n'))}`,
   schema: Answer as unknown as z.ZodType<RankWeekAnswer>,

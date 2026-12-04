@@ -147,7 +147,7 @@ describe('the views', () => {
       within(views())
         .getAllByRole('button')
         .map((b) => b.textContent)
-    ).toEqual(['Due this week', 'Warm', 'By company', 'All'])
+    ).toEqual(['Due this week', 'Warm', 'By company', 'All', 'Events'])
     const table = screen.getByRole('table', { name: 'Next steps due this week' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((r) => r.textContent)).toEqual([

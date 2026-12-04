@@ -11,6 +11,8 @@ import { Banner, Button, Empty, PageHeader, Segmented, StatusLine, useLayout } f
 import { TRY_AGAIN } from '../messages'
 import { SaveError } from '../SaveError'
 import { ContactForm } from './ContactForm'
+import { useEvent } from './EventForm'
+import { EventsView } from './EventsView'
 import {
   ADD_CONTACT,
   AT_LIMIT,
@@ -33,8 +35,8 @@ import { ThisWeek } from './ThisWeek'
 import { AllView, CompanyView, DueView, WarmView } from './Views'
 import './network.css'
 
-// Events joins them as a fifth view (#527, design question 5).
-const VIEWS: View[] = ['due', 'warm', 'company', 'all']
+// Events is the fifth view (#527, design question 5).
+const VIEWS: View[] = ['due', 'warm', 'company', 'all', 'events']
 // The view picked last, so coming back from a contact's page shows the same one.
 let lastView: View = 'due'
 /** @internal test seam: the next page opens on Due this week again. */
@@ -85,8 +87,8 @@ function useAdd(s: NetworkState) {
 }
 
 /**
- * The Network tab (PRD v2.5 7.4, docs/design/2.5/network.html): the people the person added, in four views. With no
- * one yet, no views: ways to start instead.
+ * The Network tab (PRD v2.5 7.3, 7.4, docs/design/2.5/network.html): the people the person added, in four views, and
+ * their events in a fifth. With no one yet, no views: ways to start instead.
  */
 export function NetworkScreen({
   repo,
@@ -105,6 +107,7 @@ export function NetworkScreen({
   const [view, setView] = useState<View>(lastView)
   const add = useAdd(s)
   const log = useLog(s, localDay(today))
+  const event = useEvent(s)
   useEffect(() => {
     void s.load()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -160,10 +163,12 @@ export function NetworkScreen({
           {view === 'warm' && <WarmView s={s} today={today} narrow={narrow} />}
           {view === 'company' && <CompanyView s={s} today={today} />}
           {view === 'all' && <AllView s={s} today={today} narrow={narrow} />}
+          {view === 'events' && <EventsView s={s} today={today} narrow={narrow} onOpen={event.open} />}
         </>
       )}
       {form}
       {log.drawer}
+      {event.drawer}
     </main>
   )
 }

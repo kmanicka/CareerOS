@@ -131,6 +131,29 @@ describe('This week’s steps', () => {
     expect(kinds({ targets, events: [event({ host: 'Hosted by Initech' })] })).toEqual([])
   })
 
+  it('follows up with the people listed after an event in the last two weeks, until something is logged with them', () => {
+    const mixer: NetworkEvent = {
+      id: 'e2',
+      name: 'Alumni mixer',
+      kind: 'alumni',
+      date: '2026-11-20',
+      going: 'went',
+      followUp: ['c1'],
+      addedAt: AT,
+      updatedAt: AT
+    }
+    const contacts = [person('c1'), person('c2')]
+    expect(week({ contacts, events: [mixer] })).toEqual([
+      { key: 'follow-up:c1', kind: 'follow-up', contactId: 'c1', eventId: 'e2', basis: 'event', day: '2026-11-20' }
+    ])
+    // Something logged with them since the event began, an event still on, or one over more than two weeks ago: none.
+    expect(kinds({ contacts, events: [mixer], interactions: [line('c1', 'call', '2026-11-20')] })).toEqual([])
+    expect(kinds({ contacts, events: [{ ...mixer, until: '2026-12-04' }] })).toEqual([])
+    expect(kinds({ contacts, events: [{ ...mixer, date: '2026-11-10' }] })).toEqual([])
+    // Claude is given the basis, never the event's name.
+    expect(JSON.stringify(weekSeen(week({ contacts, events: [mixer] }), contacts, TODAY))).not.toContain('mixer')
+  })
+
   it('orders by the day each rests on, oldest first, and picks at most eight', () => {
     const contacts = Array.from({ length: 10 }, (_, i) => person(`c${i}`))
     const interactions = contacts.map((c, i) => line(c.id, 'messaged', `2026-11-${String(20 - i).padStart(2, '0')}`))

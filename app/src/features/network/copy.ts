@@ -1,8 +1,9 @@
 // Every user-facing string the Network tab and a contact's page show (docs/design/2.5/network.html).
-import type { InteractionKind, Relationship, Warmth } from '../../model/types'
-import { MAX_CONTACTS, NETWORK_LIMITS } from '../../runtime/limits'
+import type { InteractionKind, NetworkEvent, Relationship, Warmth } from '../../model/types'
+import { MAX_CONTACTS, MAX_EVENTS, NETWORK_LIMITS } from '../../runtime/limits'
 import type { WeekKind } from '../../domain/week'
 import { INTERACTION_WORDS, monthDay, reasonWords } from '../messages'
+import type { EventKind, Going } from './events'
 import type { Sort, View } from './network'
 
 export const NETWORK = 'Network'
@@ -18,7 +19,8 @@ export const VIEW_WORDS: Record<View, string> = {
   due: 'Due this week',
   warm: 'Warm',
   company: 'By company',
-  all: 'All'
+  all: 'All',
+  events: 'Events'
 }
 
 // No one yet
@@ -217,6 +219,8 @@ export const reconnectWith = (name: string, company: string, last: string | unde
   `Reconnect with ${name} at ${company}. ${last ? `Last contact ${monthDay(last, today)}.` : 'No contact logged yet.'}`
 export const followUpMessage = (name: string, company: string, day: string, today: string) =>
   `Follow up with ${name} at ${company}. You messaged on ${monthDay(day, today)} and haven't logged a reply.`
+export const followUpAfter = (name: string, company: string, event: string, day: string, today: string) =>
+  `Follow up with ${name} at ${company} after ${event} on ${monthDay(day, today)}.`
 export const followUpStep = (name: string, company: string, step: string, day: string, today: string) =>
   `Follow up with ${name} at ${company}: “${step}” was due ${monthDay(day, today)}.`
 export const thankFor = (name: string, what: 'intro' | 'referral', day: string, today: string) =>
@@ -246,3 +250,70 @@ export const BY_CLAUDE =
 export const BY_CODE = 'Written by CareerOS from your contacts and jobs.'
 export const noClaude = (reason: string | undefined) =>
   `${reason ? `Claude isn't available because ${reasonWords(reason)}.` : "Claude couldn't put these in order just now."} These are in date order, in CareerOS's own words.`
+
+// Events and communities (PRD v2.5 7.3, #527; docs/design/2.5/network-import.html states 1, 2 and 8)
+export const EVENTS_LEDE = 'Meetups, conferences, online communities and alumni events.'
+export const ADD_AN_EVENT = 'Add an event'
+export const EVENTS_FULL = `You have ${MAX_EVENTS} events, the most CareerOS keeps. Remove one to add another.`
+export const NO_EVENTS =
+  "No events yet. Add a meetup, a conference or a community you're part of, and who to follow up with after it."
+export const COMING_UP = 'Coming up'
+export const COMMUNITIES = 'Communities'
+export const PAST = 'Past'
+export const COMING_CAPTION = 'Events coming up'
+export const PAST_CAPTION = 'Past events'
+export const COL_EVENT = 'Event'
+export const COL_COMMUNITY = 'Community'
+export const COL_WHEN = 'When'
+export const COL_YOU = 'You'
+export const COL_KIND = 'Kind'
+export const FOLLOW_UP_WITH = 'Follow up with'
+export const EVENT_KIND_WORDS: Record<EventKind, string> = {
+  meetup: 'Meetup',
+  conference: 'Conference',
+  community: 'Online community',
+  alumni: 'Alumni event',
+  other: 'Other'
+}
+export const GOING_WORDS: Record<Going, string> = { maybe: 'Thinking about it', going: 'Going', went: 'Went' }
+/** "6:30 pm". */
+const clock = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`
+}
+/** When an event is: "Thu, Dec 10, 6:30 pm", or over several days "Nov 10 to 13" (with the year when not this year's). */
+export const eventWhen = (e: NetworkEvent, today: string) => {
+  if (!e.date) return NONE
+  const year = e.date.slice(0, 4) !== today.slice(0, 4) ? ({ year: 'numeric' } as const) : {}
+  if (e.until) {
+    const sameMonth = e.until.slice(0, 7) === e.date.slice(0, 7)
+    return `${say(e.date, { month: 'short', day: 'numeric' })} to ${say(e.until, sameMonth ? { day: 'numeric', ...year } : { month: 'short', day: 'numeric', ...year })}`
+  }
+  const day = say(e.date, { weekday: 'short', month: 'short', day: 'numeric', ...year })
+  return e.time ? `${day}, ${clock(e.time)}` : day
+}
+/** The event's name opens it to edit; its name says so. */
+export const editEvent = (name: string) => `Edit ${name}`
+// The event form
+export const EVENT_KIND = 'Kind'
+export const DATE = 'Date'
+export const DATE_OPTIONAL = 'Date (optional)'
+export const TIME_FIELD = 'Time (optional)'
+export const UNTIL_FIELD = 'Last day (optional)'
+export const LINK_FIELD = 'Link (optional)'
+export const HOST_FIELD = 'Host or place (optional)'
+export const HOST_PLACEHOLDER = 'Such as: hosted by Datadog'
+export const HOST_HINT = "Name the company that hosts it, and This week can tie it to the jobs you've saved."
+export const YOU = 'You'
+export const FOLLOW_UP_HINT = 'Only people in your contacts. Met someone new? Add them as a contact first.'
+export const FOLLOW_UP_FULL = `Up to ${NETWORK_LIMITS.followUp} people for one event.`
+export const YOUR_CONTACTS = 'Your contacts'
+export const removePerson = (name: string) => `Remove ${name}`
+export const noContactMatches = (typed: string) => `None of your contacts matches “${typed.trim()}”.`
+export const EVENT_NEEDS_NAME = 'An event needs a name.'
+export const EVENT_NEEDS_DATE = "Pick the day it's on. Only an online community can go without one."
+export const LINK_HTTPS = 'A link needs to start with https://'
+export const UNTIL_BEFORE = "The last day can't be before the first."
+export const ADD_EVENT = 'Add event'
+export const REMOVE_EVENT = 'Remove event'
+export const eventRemoved = (name: string) => `Removed ${name} from your events`
