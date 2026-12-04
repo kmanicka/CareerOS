@@ -39,6 +39,22 @@ export const MAX_PASTE_BYTES = 150_000
 export const MAX_CONTACTS = 500
 export const CONTACT_LIMITS = { name: 120, company: 120, role: 120, how: 300, note: 600, edit: 4000 } as const
 
+// The network (PRD v2.5 7). How many tags, linked jobs and people to follow up with, and how long each field may be,
+// in characters. Interactions and events each stay under one read (LIST_LIMIT); a new one past its most is refused.
+export const NETWORK_LIMITS = {
+  tags: 5,
+  tag: 40,
+  nextStep: 200,
+  linkedJobs: 20,
+  interactionNote: 280,
+  eventName: 120,
+  eventHost: 120,
+  link: 500,
+  followUp: 20
+} as const
+export const MAX_INTERACTIONS = 900
+export const MAX_EVENTS = 200
+
 // Coaches (PRD v2.5 6.2, 6.4). The most coaches of the person's own (built-in ones not counted), and how long each
 // field may be, in characters.
 export const MAX_OWN_COACHES = 10

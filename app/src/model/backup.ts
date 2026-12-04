@@ -33,6 +33,8 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const stories = await repo.stories.all()
   const offers = await repo.offers.all()
   const coaches = await repo.coaches.all()
+  const interactions = await repo.interactions.all()
+  const events = await repo.events.all()
   return {
     app: 'careeros',
     schema,
@@ -58,7 +60,9 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     ...(activity.length ? { activity } : {}),
     ...(stories.length ? { stories } : {}),
     ...(offers.length ? { offers } : {}),
-    ...(coaches.length ? { coaches } : {})
+    ...(coaches.length ? { coaches } : {}),
+    ...(interactions.length ? { interactions } : {}),
+    ...(events.length ? { events } : {})
   }
 }
 
@@ -84,7 +88,9 @@ const FILE_COLLECTIONS = [
   'activity',
   'stories',
   'offers',
-  'coaches'
+  'coaches',
+  'interactions',
+  'events'
 ] as const
 
 /** The steps an older file still needs. */
@@ -172,6 +178,8 @@ async function replaceWith(
   const stories = d.stories ?? []
   const offers = d.offers ?? []
   const coaches = d.coaches ?? []
+  const interactions = d.interactions ?? []
+  const events = d.events ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -189,6 +197,8 @@ async function replaceWith(
     stories.length +
     offers.length +
     coaches.length +
+    interactions.length +
+    events.length +
     extra
   let wiped = 0
   await repo.wipe(
@@ -235,6 +245,8 @@ async function replaceWith(
   for (const x of stories) await step(repo.stories.put(x))
   for (const x of offers) await step(repo.offers.put(x))
   for (const x of coaches) await step(repo.coaches.put(x))
+  for (const x of interactions) await step(repo.interactions.put(x))
+  for (const x of events) await step(repo.events.put(x))
   for (const c of conversations) await step(repo.chats.save(c as Conversation))
   for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
   // Kept as stored, with an older answer to "Where are you searching?" (#505) for the format 4 migration (#510).

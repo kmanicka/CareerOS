@@ -1,10 +1,13 @@
 import { z } from 'zod'
-import { COACH_LIMITS, CONTACT_LIMITS } from '../runtime/limits'
+import { COACH_LIMITS, CONTACT_LIMITS, MAX_EVENTS, MAX_INTERACTIONS, NETWORK_LIMITS } from '../runtime/limits'
 import { AI_REASONS } from '../runtime/types'
 import {
   ACTIVITY_KINDS,
   DIAGNOSTIC_CODES,
   ALIAS_KINDS,
+  EVENT_GOING,
+  EVENT_KINDS,
+  INTERACTION_KINDS,
   BREAK_LABELS,
   COACH_READS,
   COACH_TOOL_GROUPS,
@@ -18,10 +21,12 @@ import {
   RSU_SCHEDULES,
   VEST_EVERY,
   PAY_PERIODS,
+  RELATIONSHIPS,
   RUN_STATUSES,
   SCHEMA_VERSION,
   STEP_STATUSES,
   VOICE_PRESETS,
+  WARMTHS,
   isBuiltInCoach,
   type Interviewer
 } from './types'
@@ -29,6 +34,8 @@ import {
 const str = z.string()
 const opt = z.string().optional()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+/** 'HH:MM', 24-hour. */
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const review = z.enum(['unreviewed', 'confirmed', 'rejected'])
 /** The task that made a document (model/types.ts `Generated`); missing on what was added by hand and on older documents. */
 const gen = z
@@ -311,10 +318,50 @@ export const ContactSchema = z.object({
   id: str,
   ...contactFields,
   quote: z.string().max(MAX_OWN_WORDS).optional(),
+  // The network fields (PRD v2.5 7.1), each optional: a contact from before 2.5 has none.
+  relationship: z.enum(RELATIONSHIPS).optional(),
+  warmth: z.enum(WARMTHS).optional(),
+  lastContact: day.optional(),
+  nextStep: z.object({ text: z.string().min(1).max(NETWORK_LIMITS.nextStep), due: day.optional() }).optional(),
+  targetIds: z.array(str).max(NETWORK_LIMITS.linkedJobs).optional(),
+  tags: z.array(z.string().min(1).max(NETWORK_LIMITS.tag)).max(NETWORK_LIMITS.tags).optional(),
   addedAt: str,
   updatedAt: str,
   rev
 })
+/** A line of the network log (PRD v2.5 7.2). */
+export const InteractionSchema = z.object({
+  id: str,
+  contactId: z.string().min(1),
+  kind: z.enum(INTERACTION_KINDS),
+  date: day,
+  note: z.string().max(NETWORK_LIMITS.interactionNote).optional(),
+  addedAt: str,
+  updatedAt: str,
+  rev
+})
+/** An event or community (PRD v2.5 7.3). A link starts with https://; the last day is never before the first. */
+export const NetworkEventSchema = z
+  .object({
+    id: str,
+    name: z.string().min(1).max(NETWORK_LIMITS.eventName),
+    kind: z.enum(EVENT_KINDS),
+    link: z
+      .string()
+      .max(NETWORK_LIMITS.link)
+      .regex(/^https:\/\/\S+$/)
+      .optional(),
+    date: day.optional(),
+    until: day.optional(),
+    time: time.optional(),
+    host: z.string().max(NETWORK_LIMITS.eventHost).optional(),
+    going: z.enum(EVENT_GOING).optional(),
+    followUp: z.array(str).max(NETWORK_LIMITS.followUp),
+    addedAt: str,
+    updatedAt: str,
+    rev
+  })
+  .refine((e) => !e.until || (!!e.date && e.until >= e.date), { message: 'an event ends on or after its first day' })
 
 /** The mock interviewers 2.5 dropped with their personas (#507, PRD v2.5 Appendix A). */
 const OLD_INTERVIEWERS = [
@@ -351,7 +398,6 @@ const PrefsSchema = z.object({
 
 /** A coach's id (PRD v2.5 6.4): a built-in one, or a person's own coach's. */
 const coach = z.string().min(1).max(64)
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 /**
  * A coach (PRD v2.5 6.4). The built-in ids are reserved: a document under one is that coach, edited (`builtIn`), and a
  * person's own coach never takes one.
@@ -844,5 +890,8 @@ export const BackupSchema = z.object({
   stories: z.array(StorySchema).optional(),
   offers: z.array(OfferSchema).optional(),
   /** Built-in coaches the person edited, and their own (format 4, PRD v2.5 6.4); a backup without them has none. */
-  coaches: z.array(CoachSchema).optional()
+  coaches: z.array(CoachSchema).optional(),
+  /** The network log and events (format 4, PRD v2.5 7.2, 7.3); a backup without them has none. */
+  interactions: z.array(InteractionSchema).max(MAX_INTERACTIONS).optional(),
+  events: z.array(NetworkEventSchema).max(MAX_EVENTS).optional()
 })

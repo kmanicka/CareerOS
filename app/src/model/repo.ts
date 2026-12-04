@@ -3,6 +3,8 @@ import {
   CAPS,
   DIAGNOSTICS_KEEP,
   DIAGNOSTICS_KEEP_DAYS,
+  MAX_EVENTS,
+  MAX_INTERACTIONS,
   MAX_OWN_COACHES,
   PAGE_BYTES,
   SHARDS,
@@ -29,7 +31,9 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  Interaction,
   KeptPlans,
+  NetworkEvent,
   Offer,
   Message,
   Plan,
@@ -141,6 +145,10 @@ export interface Repo {
    * their own past MAX_OWN_COACHES is refused (FullError).
    */
   coaches: Col<Coach>
+  /** The network log (PRD v2.5 7.2): a new line past MAX_INTERACTIONS is refused (FullError). */
+  interactions: Col<Interaction>
+  /** Events and communities (PRD v2.5 7.3): a new one past MAX_EVENTS is refused (FullError). */
+  events: Col<NetworkEvent>
   /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
@@ -255,6 +263,8 @@ export const COLLECTIONS: readonly string[] = [
   'stories',
   'offers',
   'coaches',
+  'interactions',
+  'events',
   'private',
   'runs',
   'activity',
@@ -460,6 +470,39 @@ export function createRepo(store: Runtime['store']): Repo {
       return coachCol.put(doc)
     }
   }
+  // How many documents a capped collection held at its last full read; none until the first.
+  const capCounts = new Map<string, number>()
+  /**
+   * A collection that refuses a new document past `max` (FullError); saving one already kept is not new. It counts
+   * from its last full read, reading once before its first new document, so a restore doesn't read it again per write.
+   */
+  const capped = <T extends { id: Id }>(name: string, max: number): Col<T> => {
+    const base = col<T>(name)
+    const all = async () => {
+      const docs = await base.all()
+      capCounts.set(name, docs.length)
+      return docs
+    }
+    return {
+      ...base,
+      all,
+      async put(doc) {
+        if (!capCounts.has(name)) await all()
+        const rev = await checked(name, doc.id, doc, () => {
+          if ((capCounts.get(name) ?? 0) >= max) throw new FullError(name)
+        })
+        if (rev === 1) capCounts.set(name, (capCounts.get(name) ?? 0) + 1)
+        return rev
+      },
+      async remove(id) {
+        const had = await base.get(id)
+        await base.remove(id)
+        if (had && capCounts.has(name)) capCounts.set(name, Math.max(0, capCounts.get(name)! - 1))
+      }
+    }
+  }
+  const interactions = capped<Interaction>('interactions', MAX_INTERACTIONS)
+  const events = capped<NetworkEvent>('events', MAX_EVENTS)
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -693,6 +736,8 @@ export function createRepo(store: Runtime['store']): Repo {
     stories,
     offers,
     coaches,
+    interactions,
+    events,
     aliases,
     runs,
     activity,
@@ -801,6 +846,7 @@ export function createRepo(store: Runtime['store']): Repo {
         )
         flatEmpty.add(name)
       }
+      for (const name of capCounts.keys()) capCounts.set(name, 0)
     },
     counts() {
       const out: Partial<Record<Sharded, number>> = {}
