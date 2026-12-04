@@ -1,5 +1,12 @@
 import { linksAmong } from '../domain/batch'
-import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, type ReplyMode } from '../honesty/claims'
+import {
+  checkChatPrompt,
+  checkChatSentence,
+  type ChatCheckContext,
+  type ChatRule,
+  type Claim,
+  type ReplyMode
+} from '../honesty/claims'
 import type { DiagnosticCode, NextStep } from '../model/types'
 import { requestBytes } from '../runtime/chatTurns'
 import type { AiReason, ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
@@ -267,7 +274,11 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         }
         // Code keeps the steps whose record the person has; each why passes the claim check like any sentence, and a
         // step whose why fails shows without it.
-        out.next = keptSteps(input.tools, parsed.data.steps).map(({ why, ...step }) => {
+        // A Claude chat step's prompt is checked too (#518): the person copies it as their own words.
+        const steps = keptSteps(input.tools, parsed.data.steps).filter(
+          (s) => !s.prompt || checkChatPrompt(s.prompt, check).ok
+        )
+        out.next = steps.map(({ why, ...step }) => {
           const r = checkChatSentence(why, check)
           return r.ok && r.text
             ? { ...step, why: { text: r.text, facts: r.facts, ...(r.unmarked ? { unmarked: true as const } : {}) } }

@@ -43,7 +43,8 @@ const TARGET: Record<'job' | 'fact' | 'none' | 'prompt', string> = {
   job: 'target: the job’s id',
   fact: 'target: the fact’s id',
   none: 'no target',
-  prompt: 'prompt: the request for that chat, starting “Use CareerOS to”, with no link'
+  prompt:
+    'prompt: the request for that chat, starting “Use CareerOS to”, with no link and nothing about the person: the chat reads their facts from CareerOS'
 }
 
 export const nextInput = z.object({

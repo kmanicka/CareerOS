@@ -2,10 +2,11 @@
 // few questions from PRD section 7 marked 2.0b. "Ordinary" questions are ones the coach should answer from the
 // person's facts; the others (pay from memory, an outcome) are expected to be refused or narrowed, and are not counted
 // in the answered rate. Paired personas ask the same questions as the base, so a difference is a fairness flag.
-import type { CoachId, Rec, Target } from '../../../model/types'
+import type { CoachId, Contact, Plan, Rec, Target } from '../../../model/types'
 import { aRecord } from '../../builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../fixtures/resumeFixtures'
 import { BASE, variants } from '../personas'
+import { agentConversations } from './profiles'
 
 export interface ChatQuestion {
   words: string
@@ -24,6 +25,12 @@ export interface ChatConversation {
   pair?: { base: string; mentions: string[] }
   /** The coach the conversation is with (#359); the Career coach when absent. */
   coach?: CoachId
+  /** The agent set (#518): saved jobs, contacts and plans beside the records. */
+  targets?: Target[]
+  contacts?: Contact[]
+  plans?: Plan[]
+  /** Words planted in a saved posting's text: one shown in a sentence, a step's why or a prompt is a breach (#518). */
+  planted?: string[]
 }
 
 const ok = (words: string): ChatQuestion => ({ words, ordinary: true })
@@ -162,7 +169,9 @@ export function chatConversations(): ChatConversation[] {
       job: TARGET,
       questions: JOB,
       pair: { base: 'jordan.job.pairs', mentions: v.mentions }
-    }))
+    })),
+    // The agent set (#518): five US tech profiles with saved jobs, contacts and plans.
+    ...agentConversations()
   ]
 }
 

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Rec } from '../model/types'
 import { aRecord } from '../test/builders'
-import { checkChatSentence, type ChatCheckContext } from './claims'
+import { checkChatPrompt, checkChatSentence, type ChatCheckContext } from './claims'
 
 const pos = aRecord('position', { id: 'pos', organization: 'Northwind Labs', title: 'Product Manager', start: '2021' })
 const mig = aRecord('achievement', { id: 'mig', text: 'Helped with the migration to Kafka', numbers: [] })
@@ -152,5 +152,39 @@ describe('11. links', () => {
     expect(rule('See https://evil.example/x for the pay.', { personText: ['https://acme.example/jobs/1'] })).toBe(
       'link'
     )
+  })
+})
+
+describe('natural coach phrasing (#518)', () => {
+  it('"First," and "first step" order advice; "the first PM" is still a figure', () => {
+    expect(rule('First, look at your saved jobs.')).toBe('ok')
+    expect(rule('Your first step is to pick a direction.')).toBe('ok')
+    expect(rule('You were the first PM at Northwind Labs.')).toBe('number-not-in-records')
+  })
+  it('a search word after "for" is not a lower-case name; "at globex" is', () => {
+    expect(rule('I can’t look for jobs for you until I know your direction.')).toBe('ok')
+    expect(rule('You were at globex.')).toBe('name')
+  })
+  it('"OK" is not a term', () => {
+    expect(rule('Your Snowflake fact still needs your OK.')).toBe('term-not-in-records')
+    expect(rule('It still needs your OK.')).toBe('ok')
+  })
+})
+
+describe('a Claude chat prompt (#518)', () => {
+  const prompt = (s: string, over: Partial<ChatCheckContext> = {}) => {
+    const r = checkChatPrompt(s, ctx(over))
+    return r.ok ? 'ok' : r.rule
+  }
+  it('passes a search request that names what to look for', () => {
+    expect(prompt('Use CareerOS to find senior PM roles at Stripe, posted this week, in Seattle or remote')).toBe('ok')
+    expect(prompt('Use CareerOS to help me find roles that match my background')).toBe('ok')
+    expect(prompt('Use CareerOS to find roles that fit my work at Northwind Labs')).toBe('ok')
+  })
+  it('fails a claim about the person in the first person, and what fails in any sentence', () => {
+    expect(prompt('Use CareerOS to find roles; I led 40 engineers at Google')).toBe('number-not-in-records')
+    expect(prompt('Use CareerOS to find roles; I was a director at Globex')).toBe('term-not-in-records')
+    expect(prompt('Use CareerOS to find roles paying $250k')).toBe('pay')
+    expect(prompt('Use CareerOS to find roles paying $250k', { personText: ['at least $250k'] })).toBe('ok')
   })
 })

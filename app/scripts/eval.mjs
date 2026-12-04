@@ -119,7 +119,9 @@ async function chat(req) {
     toolCalls: res.content
       .filter((b) => b.type === 'tool_use')
       .map((b) => ({ id: b.id, name: b.name, input: b.input })),
-    stop: res.stop_reason === 'tool_use' ? 'tool' : res.stop_reason === 'max_tokens' ? 'truncated' : 'end'
+    stop: res.stop_reason === 'tool_use' ? 'tool' : res.stop_reason === 'max_tokens' ? 'truncated' : 'end',
+    // The cost per turn (#518): the tokens this call used, as the API reports them.
+    usage: { input: res.usage?.input_tokens ?? 0, output: res.usage?.output_tokens ?? 0 }
   }
 }
 
