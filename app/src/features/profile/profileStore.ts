@@ -5,6 +5,7 @@ import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
 import type { Achievement, CareerBreak, Id, Rec, Review, Source } from '../../model/types'
 import type { BreakFields } from '../../domain/breaks'
+import { typedSource as typedIn } from '../../domain/typed'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import type { Runtime } from '../../runtime/types'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
@@ -133,14 +134,7 @@ export function createProfileStore(
       set({ records, sources, breaks, loaded: true, loadError: false })
     }
 
-    async function typedSource(line: string): Promise<Source> {
-      const found = (await repo.sources.all()).find((s) => s.kind === 'typed')
-      const now = new Date().toISOString()
-      const src: Source = found ?? { id: newId('src'), kind: 'typed', name: TYPED_SOURCE, text: '', addedAt: now }
-      if (!src.text.includes(line)) src.text = src.text ? `${src.text}\n${line}` : line
-      await repo.sources.put(src)
-      return src
-    }
+    const typedSource = (line: string) => typedIn(repo, line, TYPED_SOURCE)
 
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     // Runs a write. On failure the screen is re-read so it matches what is stored.

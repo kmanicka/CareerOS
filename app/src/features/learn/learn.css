@@ -287,6 +287,78 @@
   padding-top: var(--space-3);
 }
 
+/* The learning log */
+.learn-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.learn-log-item {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+.learn-log-item:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.learn-log-when {
+  display: grid;
+  align-content: start;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.learn-log-when time {
+  font-weight: 600;
+  color: var(--text);
+}
+.learn-log-main {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.learn-log-main p {
+  margin: 0;
+}
+.learn-log-from,
+.learn-log-bit,
+.learn-confirmed {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  overflow-wrap: anywhere;
+}
+.learn-proposed-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.learn-proposed-note {
+  font-size: var(--text-sm);
+}
+.learn-proposed-words textarea {
+  color: var(--text);
+}
+
+/* Add to the log */
+.learn-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  gap: var(--space-3);
+}
+.learn-form .check {
+  align-items: flex-start;
+  min-height: var(--target);
+}
+
 @container learn (max-width: 560px) {
   .learn-figures {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -296,5 +368,13 @@
   }
   .learn-week-body {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .learn-log-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .learn-log-when {
+    display: flex;
+    gap: var(--space-2);
   }
 }

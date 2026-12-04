@@ -13,7 +13,7 @@ export const resumeTooShort = (min: number) =>
   `${COULD_NOT_READ}. Paste the whole resume: it needs at least ${min} characters.`
 export const STOPPED = 'Stopped. Nothing was added.'
 export const someNotRead = (sections: string) => ` Some parts could not be read: ${sections}.`
-export const TYPED_SOURCE = 'Typed by you'
+export { TYPED_SOURCE } from '../messages'
 export const PASTED_RESUME = 'Pasted resume'
 export const PASTED_PAGE = 'Pasted page'
 const YOUR_RESUME = 'your resume'

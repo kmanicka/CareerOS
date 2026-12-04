@@ -1,16 +1,17 @@
 import { useEffect } from 'react'
-import { ChevronLeft } from 'lucide-react'
+import { ChevronLeft, Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import { localDay } from '../../domain/days'
 import { pathDone, pathFigures, weekNow } from '../../domain/paths'
 import type { Repo } from '../../model/repo'
 import type { LearningPath, Target } from '../../model/types'
 import { LEARN_HASH, coachChatHash, pathHash } from '../../router'
-import { Card, Empty, PageHeader } from '../../ui'
+import { Button, Card, Empty, PageHeader } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
 import { SaveError } from '../SaveError'
 import { searchSteps } from '../chat'
 import {
+  ADD_TO_LOG,
   ASK_SKILL,
   DONE,
   EMPTY_BODY,
@@ -30,6 +31,7 @@ import {
   progressWords,
   targetOn
 } from './copy'
+import { LearnLog, useAddToLog } from './LearnLog'
 import { learnStoreFor, type LearnState } from './learnStore'
 import './learn.css'
 
@@ -99,7 +101,8 @@ function PathLine({ path, s, today }: { path: LearningPath; s: LearnState; today
 
 /**
  * The Learn page (PRD v2.5 8, docs/design/2.5/learn.html): the person's learning paths, each with its progress, its
- * target date and this week's search step. What to learn next (#532) and the learning log (#531) join it.
+ * target date and this week's search step, and the learning log (#531), where a finished outcome can be offered as a
+ * fact that waits for the person's OK. What to learn next (#532) joins it.
  */
 export function LearnScreen({ repo, today: clock = () => new Date() }: { repo: Repo; today?: () => Date }) {
   const s = useStore(learnStoreFor(repo))
@@ -109,10 +112,19 @@ export function LearnScreen({ repo, today: clock = () => new Date() }: { repo: R
   const today = localDay(clock())
   const going = s.paths.filter((p) => !pathDone(p))
   const done = s.paths.filter(pathDone)
+  const add = useAddToLog(s, today)
   return (
     <main className="page learn">
-      {/* #531 adds "Add to the log" to the header. */}
-      <PageHeader title={LEARN} lede={LEDE} />
+      <PageHeader
+        title={LEARN}
+        lede={LEDE}
+        actions={
+          <Button onClick={add.open}>
+            <Plus size={16} aria-hidden />
+            {ADD_TO_LOG}
+          </Button>
+        }
+      />
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {!s.loaded && !s.loadError && <p className="learn-sub">{READING}</p>}
@@ -160,7 +172,8 @@ export function LearnScreen({ repo, today: clock = () => new Date() }: { repo: R
           </ul>
         </Card>
       )}
-      {/* #531: Your learning log goes here. */}
+      {s.loaded && <LearnLog s={s} onAdd={add.open} />}
+      {add.drawer}
     </main>
   )
 }

@@ -358,8 +358,8 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
 })
 
 // Learn (#530): a 2.2 learning plan comes up as a path after the format 4 migration. Its page, with Change hours a week
-// and Add a link each showing a problem, its card in the conversation, and Learn with the path in progress pass the
-// axe check in both themes, used from the keyboard.
+// and Add a link each showing a problem, its card in the conversation, Learn with the path in progress, and Add to the
+// log and a fact it offers (#531) pass the axe check in both themes, used from the keyboard.
 test('Learn and a learning path pass the axe check', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -399,6 +399,27 @@ test('Learn and a learning path pass the axe check', async ({ page }) => {
   await add.getByLabel('Link').fill('https://example.com/notes')
   await add.getByRole('button', { name: 'Add the link' }).click()
   await expect(page.getByRole('link', { name: /example.com\/notes/ })).toBeVisible()
+
+  // The learning log (#531): Add to the log from the keyboard, with a link to fix, then a finished outcome offered as
+  // a fact, which waits for the person's OK.
+  await page.goto('/#/learn')
+  await expect(h1(page, 'Learn')).toBeVisible()
+  await page.getByRole('button', { name: 'Add to the log' }).first().click()
+  const add2 = page.getByRole('dialog', { name: 'Add to the log' })
+  await expect(add2.getByLabel('Date')).toBeFocused()
+  await add2.getByLabel('Hours').fill('2.5')
+  await add2.getByLabel('What you learned or built').fill('Built a dashboard of my job search in SQL.')
+  await add2.getByLabel('Link (optional)').fill('github.com/me/dash')
+  await add2.getByRole('checkbox', { name: /offer it as a fact/ }).check()
+  await add2.getByRole('button', { name: 'Save to the log' }).click()
+  await expect(add2.getByText('A link needs to start with https://')).toBeVisible()
+  await expect(add2.getByLabel('Link (optional)')).toBeFocused()
+  await inBothThemes(page, 'Add to the log with a problem')
+  await add2.getByLabel('Link (optional)').fill('https://github.com/me/dash')
+  await page.keyboard.press('Enter')
+  const offered = page.getByRole('group', { name: 'Offered as a fact, needs your OK' })
+  await expect(offered.getByRole('button', { name: 'Confirm the fact' })).toBeVisible()
+  await inBothThemes(page, 'Learn with a fact that needs your OK')
 
   // Today shows the path's week, with the tick made on its page.
   await page.goto('/#/today')

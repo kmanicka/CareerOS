@@ -89,6 +89,48 @@ export const UNDO = 'Undo'
 export const PATH_GONE = 'This path isn’t here'
 export const PATH_GONE_BODY = 'It may have been removed. Your other paths are in Learn.'
 
+// The learning log (PRD v2.5 8.2, #531), and a finished outcome offered as a fact.
+export const ADD_TO_LOG = 'Add to the log'
+export const LOG = 'Your learning log'
+export const logSince = (hours: number, since: string) =>
+  `What you learned or built: ${hoursWords(hours)} since ${monthDay(since)}.`
+export const LOG_EMPTY =
+  'Learned or built something already? Add it to the log. A finished project or a passed exam can become a fact on your profile, once you confirm it.'
+export const DATE = 'Date'
+export const HOURS = 'Hours'
+export const WHAT = 'What you learned or built'
+export const LOG_LINK = 'Link (optional)'
+export const LOG_LINK_HINT = 'A repo, a write-up or a certificate. It starts with https://'
+export const PATH = 'Path'
+export const NO_PATH = 'None'
+export const OFFER = 'It’s a finished outcome: offer it as a fact for my profile'
+export const OFFER_HINT =
+  'A finished project, a passed exam or a certificate. You confirm the words next; until then it’s never used in a resume or a claim.'
+export const SAVE_TO_LOG = 'Save to the log'
+export const NOT_SAVED = 'Not saved yet: fix what’s marked. Everything else is kept.'
+export const LOG_PROBLEMS = {
+  date: 'Enter the day, no later than today.',
+  hours: 'Enter the hours, from 0.5 to 24, in halves such as 2.5.',
+  what: 'Say what you learned or built, in up to 300 characters.',
+  link: 'A link needs to start with https://'
+} as const
+export const ADDED = 'Added to your log.'
+export const ADDED_OFFERED = 'Added to your log. The fact waits for your OK there.'
+export const OFFERED = 'Offered as a fact, needs your OK'
+export const NEEDS_OK = 'Needs your OK'
+export const OFFERED_HEAD = 'Offered as a fact for your profile'
+export const UNTIL_CONFIRMED = 'Until you confirm it, it’s never used in a resume or a claim.'
+export const CONFIRM_FACT = 'Confirm the fact'
+export const EDIT_WORDS = 'Edit the words'
+export const KEEP_IN_LOG = 'Keep it in the log only'
+export const THE_WORDS = 'The fact, in your words'
+export const SAVE_WORDS = 'Save the words'
+export const WORDS_BAD = 'Write the fact in up to 300 characters.'
+export const CONFIRMED = 'Confirmed'
+export const ON_PROFILE = 'On your profile'
+export const FACT_CONFIRMED = 'Confirmed. It’s on your profile now.'
+export const KEPT_IN_LOG = 'Kept in the log only. It isn’t offered as a fact.'
+
 /** A day 'YYYY-MM-DD' as "Dec 24". */
 export function monthDay(day: string): string {
   const t = Date.parse(`${day}T00:00:00Z`)
