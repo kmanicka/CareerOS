@@ -163,7 +163,7 @@ import { rankFacts } from '../../ai/context'
 import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
 import { OFFER_TERMS, offerProblem } from '../../domain/offers'
-import { INTERVIEWER_CARES, definitionOf } from '../coaches'
+import { INTERVIEWER_CARES, definitionOf, loadCoaches, storedCoaches } from '../coaches'
 import { toolDone, toolStep } from './toolSteps'
 import { announce } from '../../ui'
 import { chatFlag, coachState, type CoachMode } from './mode'
@@ -546,7 +546,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         id === START_ID ? null : repo.chats.get(START_ID).catch(() => null),
         readRecords(),
         repo.stories.all(),
-        repo.offers.all()
+        repo.offers.all(),
+        loadCoaches(repo)
       ])
       set({
         showChecks: prefs.showChecks,
@@ -634,7 +635,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (docs.length) unsaved.set(id, docs)
       // A message Claude wrote any of keeps the definition it was written under (#352).
       const byClaude = msg.from === 'coach' && msg.blocks.some((x) => x.kind === 'sentences' && x.by === 'claude')
-      return byClaude ? { ...msg, hash: definitionOf(coach).hash } : msg
+      return byClaude ? { ...msg, hash: definitionOf(coach, storedCoaches()).hash } : msg
     }
 
     /** Saves the new plans and drafts of these messages, each before the card that points at it is saved. */

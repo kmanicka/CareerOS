@@ -1,5 +1,5 @@
 import { useId, type ReactNode } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { AlertCircle, RotateCcw } from 'lucide-react'
 import './Field.css'
 
 interface Base {
@@ -8,6 +8,33 @@ interface Base {
   onRevert?: () => void
   className?: string
   hint?: ReactNode
+  /** What to fix, under the field: the field is marked invalid and says it (aria-describedby). */
+  error?: string
+  /** The control's id, when something else must point at it (an error summary's link). */
+  id?: string
+}
+
+/** The control's aria-describedby and aria-invalid, and the lines under it: the error, then the hint. */
+export function useNotes(hint: ReactNode, error?: string, given?: string) {
+  const made = useId()
+  const id = given ?? made
+  const describedBy = [error && `${id}-err`, hint && `${id}-hint`].filter(Boolean).join(' ') || undefined
+  const notes = (
+    <>
+      {error && (
+        <div className="field-error" id={`${id}-err`}>
+          <AlertCircle size={14} aria-hidden />
+          {error}
+        </div>
+      )}
+      {hint && (
+        <div className="hint" id={`${id}-hint`}>
+          {hint}
+        </div>
+      )}
+    </>
+  )
+  return { id, aria: { 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined }, notes }
 }
 
 export function Counter({ n, max }: { n: number; max: number }) {
@@ -59,10 +86,12 @@ export function Field({
   placeholder,
   className,
   hint,
+  error,
+  id: given,
   max,
   type = 'text'
 }: Base & { value: string; onChange: (v: string) => void; placeholder?: string; max?: number; type?: string }) {
-  const id = useId()
+  const { id, aria, notes } = useNotes(hint, error, given)
   return (
     <div className={fieldClass(modified, className)}>
       <LabelRow
@@ -79,13 +108,9 @@ export function Field({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...aria}
       />
-      {hint && (
-        <div className="hint" id={`${id}-hint`}>
-          {hint}
-        </div>
-      )}
+      {notes}
     </div>
   )
 }

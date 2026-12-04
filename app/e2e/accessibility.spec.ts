@@ -119,11 +119,15 @@ for (const [label, viewport] of [
     await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
 
-    // The 2.5 pages, each a placeholder until its phase lands (#511).
+    // The 2.5 pages: Network and Learn are placeholders until their phase lands (#511); Coaches and a coach's page
+    // are built (#520), and the coach editor and its templates (#521).
     for (const [hash, name] of [
       ['#/network', 'Network'],
       ['#/learn', 'Learn'],
-      ['#/coaches', 'Coaches']
+      ['#/coaches', 'Coaches'],
+      ['#/coaches/networking', 'Networking coach'],
+      ['#/coaches/networking/edit', 'Networking coach Built-in'],
+      ['#/coaches/new', 'New coach']
     ] as const) {
       await page.goto(`/${hash}`)
       await expect(h1(page, name)).toBeVisible()
@@ -139,6 +143,26 @@ for (const [label, viewport] of [
     }
   })
 }
+
+// The coach editor (#521): a template's editor with Weekly picked (the request to give Claude), its error summary,
+// and a built-in coach's Reset to default confirm pass the axe check in both themes.
+test('the coach editor passes the axe check', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/#/coaches/new')
+  await page.getByRole('button', { name: 'Start from System design prep' }).click()
+  await page.getByRole('button', { name: 'Weekly' }).click()
+  await expect(page.getByRole('group', { name: 'Request to give Claude' })).toBeVisible()
+  await page.getByRole('textbox', { name: 'Name' }).fill('')
+  await page.getByRole('button', { name: 'Save coach' }).click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await inBothThemes(page, 'The coach editor with Weekly and problems')
+  await page.goto('/#/coaches/networking/edit')
+  await page.getByRole('button', { name: 'Reset to default' }).click()
+  await expect(page.getByRole('button', { name: 'Keep my changes' })).toBeFocused()
+  await inBothThemes(page, 'A built-in coach with Reset to default')
+})
 
 // The 2.1 cards (#359): a story, a mock interview, interview prep, an outreach plan and offers pass the axe check in
 // both themes, reached the way a person reaches them with set replies.

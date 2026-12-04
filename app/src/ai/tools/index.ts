@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { asData } from '../../honesty/checks'
+import type { CoachToolGroup } from '../../model/types'
 import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
@@ -126,7 +127,7 @@ export const TOOL_GROUPS = {
   plans: ['firstWeekPlan', 'firstNinetyDays', 'routes'],
   drafts: ['draftMessage', 'draftPitch'],
   browser: ['readResume', 'readLink', 'readPosting', 'batchRead']
-} as const satisfies Record<string, readonly string[]>
+} as const satisfies Record<CoachToolGroup, readonly string[]>
 
 export type ToolGroup = keyof typeof TOOL_GROUPS
 export const GROUP_NAMES = Object.keys(TOOL_GROUPS) as ToolGroup[]

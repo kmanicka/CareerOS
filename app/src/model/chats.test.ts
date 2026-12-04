@@ -81,7 +81,8 @@ describe('conversation schema', () => {
   })
 
   it.each([
-    ['an unknown coach', (c: Conversation) => ({ ...c, coach: 'mentor' })],
+    // A coach's id is open since 2.5 (PRD v2.5 6.4): a person's own coach has one of its own, but never an empty one.
+    ['an empty coach id', (c: Conversation) => ({ ...c, coach: '' })],
     ['an unknown block', (c: Conversation) => ({ ...c, messages: [{ ...c.messages[0], blocks: [{ kind: 'html' }] }] })],
     [
       'an unknown reply',

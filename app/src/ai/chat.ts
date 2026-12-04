@@ -13,6 +13,7 @@ import type { AiReason, ChatMessage, ChatResult, Runtime, ToolCall } from '../ru
 import { classifierGate } from '../honesty/classifierGate'
 import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
+import { mayRead, withReads } from './reads'
 import { inTurn, report } from './diagnostics'
 import { keptSteps, nextInput, nextTool, SUGGEST_NEXT } from './next'
 import { AiError } from './errors'
@@ -133,8 +134,10 @@ export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {})
 
 async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable', undefined, 'chat-off')
+  // The coach gets only the data it may read (PRD v2.5 6.2, #522): the digest, the job, the state and every tool.
+  const own = withReads(req)
   // Where the search stands (#513), built by code once a message; a distress reply gets no counts or nudges.
-  const input: TurnRequest = req.state || opts.mode === 'distress' ? req : { ...req, state: stateSummary(req.tools) }
+  const input: TurnRequest = own.state || opts.mode === 'distress' ? own : { ...own, state: stateSummary(own.tools) }
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
@@ -150,8 +153,10 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         ? input.job?.target.status === 'Accepted'
         : input.tools.targets.some((t) => t.status === 'Accepted')
   }
-  const loaded = new Set(startGroups(input.conversationType, input.coach.groups, offer))
-  const may = groupsAllowed(input.coach.tools, offer)
+  // A group is loaded or loadable only when the coach may read what it works on (ai/reads.ts).
+  const readable = (g: ToolGroup) => mayRead(g, input.coach.reads)
+  const loaded = new Set(startGroups(input.conversationType, input.coach.groups, offer).filter(readable))
+  const may = groupsAllowed(input.coach.tools, offer).filter(readable)
   const offered = () => toolsFor(input.conversationType, { ...offer, coach: input.coach.tools, groups: [...loaded] })
   let all: Tool[] = offered()
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool

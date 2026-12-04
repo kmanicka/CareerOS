@@ -1,5 +1,5 @@
-import { useId, useLayoutEffect, useRef } from 'react'
-import { Counter, LabelRow, fieldClass } from './Field'
+import { useLayoutEffect, useRef } from 'react'
+import { Counter, LabelRow, fieldClass, useNotes } from './Field'
 import type { ReactNode } from 'react'
 import './TextArea.css'
 
@@ -12,6 +12,8 @@ export function TextArea({
   placeholder,
   className,
   hint,
+  error,
+  id: given,
   max,
   prose,
   minRows = 3
@@ -24,11 +26,13 @@ export function TextArea({
   placeholder?: string
   className?: string
   hint?: ReactNode
+  error?: string
+  id?: string
   max?: number
   prose?: boolean
   minRows?: number
 }) {
-  const id = useId()
+  const { id, aria, notes } = useNotes(hint, error, given)
   const ref = useRef<HTMLTextAreaElement>(null)
   useLayoutEffect(() => {
     const el = ref.current
@@ -53,13 +57,9 @@ export function TextArea({
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        {...aria}
       />
-      {hint && (
-        <div className="hint" id={`${id}-hint`}>
-          {hint}
-        </div>
-      )}
+      {notes}
     </div>
   )
 }

@@ -8,34 +8,33 @@ import { COACH_WORDS, KEPT, WORK_QUESTION, reasonWords } from '../messages'
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
 
 // ───────── coaches
-export const CAREER = 'Career coach'
-export const SKILL = 'Skill coach'
-export const INTERVIEW = 'Interview coach'
-export const NETWORKING = 'Networking coach'
-export const OFFER = 'Offer coach'
-export const CAREER_SCOPE = 'Jobs, networking, resume, the first week'
-export const SKILL_SCOPE = 'Skills, gaps across jobs, learning plans'
-/** Starter prompts in an empty conversation with each coach (#352): sent as the person's own words. */
-export const SKILL_STARTERS = [
-  'What should I learn first for my saved jobs?',
-  'Make me a learning plan',
-  'Which of my skills transfer?'
-]
-export const INTERVIEW_STARTERS = [
-  'Build me a story about a conflict',
-  'Give me a mock interview for a saved job',
-  'What will they ask in the system design round?'
-]
-export const NETWORKING_STARTERS = [
-  'Make me an outreach plan',
-  'Who should I ask about my saved jobs?',
-  'Draft an informational interview request'
-]
-export const OFFER_STARTERS = [
-  'What should I ask about my offer?',
-  'Help me word a counter',
-  'I’d like to accept my offer as it is'
-]
+// The built-in coaches' names and screen lines are their default records' (features/coaches/copy.ts, PRD v2.5 6.4).
+export {
+  CAREER,
+  SKILL,
+  INTERVIEW,
+  NETWORKING,
+  OFFER,
+  CAREER_SCOPE,
+  SKILL_SCOPE,
+  SKILL_STARTERS,
+  INTERVIEW_STARTERS,
+  NETWORKING_STARTERS,
+  OFFER_STARTERS,
+  INTERVIEW_SCOPE,
+  NETWORKING_SCOPE,
+  OFFER_SCOPE,
+  INTERVIEW_LEADS,
+  NETWORKING_LEADS,
+  OFFER_LEADS,
+  CAREER_LEADS,
+  SKILL_LEADS,
+  CAREER_HELLO,
+  SKILL_HELLO,
+  INTERVIEW_HELLO,
+  NETWORKING_HELLO,
+  OFFER_HELLO
+} from '../coaches'
 // ───────── interview stories (#354, docs/specs/interviews.md)
 export const STORY_KIND = 'Story'
 export const STORY_PARTS = { situation: 'Situation', task: 'Task', action: 'Action', result: 'Result' } as const
@@ -351,22 +350,6 @@ export const OFFER_PROBLEMS = {
 } as const
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
-export const INTERVIEW_SCOPE = 'Stories, mock interviews, prep for one job'
-export const NETWORKING_SCOPE = 'Outreach plans, contacts, drafts'
-export const OFFER_SCOPE = 'Your offers, questions to ask, a counter'
-export const INTERVIEW_LEADS = [
-  'Leads: stories from your facts, mock interviews and prep for one job.',
-  'Hands back to the Career coach for the resume, fit reads and offers.'
-]
-export const NETWORKING_LEADS = [
-  'Leads: an outreach plan for your saved jobs, one step at a time, your contacts and the drafts to them.',
-  'Never sets a quota, and never finds people for you: only contacts you add.'
-]
-export const OFFER_LEADS = [
-  'Leads: your offers side by side, what to ask the employer, and how to word a counter or say yes.',
-  'Uses only your own figures and the job posting’s. It has no market pay data, and accepting as it is is always a choice.',
-  'It’s for your new offers, not for reviewing a severance deal.'
-]
 export const aboutCoach = (name: string) => `About the ${name}`
 /**
  * The info panel: who writes what (design decision 4). Until the coach runtime ships, the coach's words are templates
@@ -378,26 +361,12 @@ export const YOU = 'You'
 /** The quiet footer on each coach message: who wrote it. */
 export const BY_CAREEROS = 'Written by CareerOS from your facts'
 export const BY_CLAUDE = 'Claude wrote this, and CareerOS checked it against your facts'
-export const CAREER_LEADS = [
-  'Leads: the first week, jobs and fit, networking, follow-ups, resume and LinkedIn, screen prep and stories, and your first 90 days in a new job.',
-  'Also: skills, gaps across your jobs and learning plans.'
-]
-export const SKILL_LEADS = [
-  'Leads: skills, gaps across jobs and learning plans.',
-  'Never recommends a course or link it has no source for, and keeps a search step in every week.'
-]
 export const CHECKED_FIRST = 'Everything it says about you is checked against your facts first.'
 export const joined = (name: string) => `${name} joined. It sees this conversation.`
 /** A coach that joined by a hand-over (#352) is told a short brief by code, never the transcript. */
 export const joinedWithBrief = (name: string) => `${name} joined. It sees a short brief, not the conversation so far.`
 
 // ───────── what the coaches say (general sentences cite no facts; the one that does is filled from a record)
-export const CAREER_HELLO = "I'm the Career coach. I help with jobs, your resume and the people who can help."
-export const SKILL_HELLO = "I'm the Skill coach. I help with your skills, the gaps across your jobs and learning plans."
-export const INTERVIEW_HELLO =
-  "I'm the Interview coach. I help you build stories from your facts, practise answers and get ready for one job's interview."
-export const NETWORKING_HELLO =
-  "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
 /**
  * After an Offer coach turn about legal, severance, benefits, visa or tax topics, in the person's words or Claude's
  * reply (#360, PRD 9.8): added by code, never by Claude.
@@ -412,8 +381,6 @@ export const NOT_VISA_ADVICE =
   'This is general information, not immigration advice. An immigration lawyer can tell you what applies to your visa or work permit.'
 export const NOT_TAX_ADVICE =
   'This is general information, not tax advice. CareerOS doesn’t work out tax. A tax adviser or accountant can tell you what applies to you.'
-export const OFFER_HELLO =
-  "I'm the Offer coach. I help you read an offer, ask the right questions, and word a counter if you want one. Saying yes as it is is fine too."
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'

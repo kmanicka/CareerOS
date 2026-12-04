@@ -2,21 +2,22 @@ import { runTurn, type TurnOutcome } from '../../ai/chat'
 import { AiError } from '../../ai/errors'
 import type { CardRef, ToolContext } from '../../ai/tools'
 import type { Claim, ReplyMode } from '../../honesty/claims'
-import type {
-  Block,
-  CoachId,
-  Conversation,
-  Direction,
-  FitRead,
-  HandoverBrief,
-  Id,
-  Message,
-  Rec,
-  Target
+import {
+  isBuiltInCoach,
+  type Block,
+  type CoachId,
+  type Conversation,
+  type Direction,
+  type FitRead,
+  type HandoverBrief,
+  type Id,
+  type Message,
+  type Rec,
+  type Target
 } from '../../model/types'
 import type { AiReason, Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
-import { definitionOf } from '../coaches'
+import { definitionOf, storedCoaches } from '../coaches'
 import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
@@ -137,8 +138,13 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
   // A coach that joined by a hand-over sees only what came after it joined, and code's brief (#352).
   const { history, brief } = sinceJoined(before, conv.coach)
   const job = conv.topic.kind === 'job' ? input.targets.get(conv.topic.targetId) : undefined
-  const base = definitionOf(conv.coach)
+  const base = definitionOf(conv.coach, storedCoaches())
   const coach = input.extraRules?.length ? { ...base, rules: [...input.extraRules, ...base.rules] } : base
+  const on = enabledCoaches()
+  // The person's own coaches that are on, so this coach may hand over to one (#522); built-in ones are in the tool.
+  const others = on
+    .filter((c) => !isBuiltInCoach(c.id) && c.id !== conv.coach)
+    .map((c) => ({ id: c.id, name: c.name, purpose: c.scope }))
   let outcome: TurnOutcome
   try {
     const maxBytes = await rt.ai.maxPromptBytes()
@@ -151,6 +157,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         ...(job ? { job: { target: job, fit: input.fits.get(job.id) ?? null } } : {}),
         messages: history,
         ...(brief ? { brief } : {}),
+        ...(others.length ? { others } : {}),
         message: { words: ownWords(message), pasted: pastedOf(message) },
         maxBytes,
         flagged,
@@ -162,7 +169,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
           fits: input.fits,
           direction: input.direction,
           coach: conv.coach,
-          coaches: enabledCoaches().map((c) => c.id)
+          coaches: on.map((c) => c.id)
         }
       },
       {
@@ -327,8 +334,9 @@ function cardBlock(
     }
     case 'handover': {
       // Only the person's Switch moves the conversation (#352); the card names the coach, nothing else.
+      // A built-in coach or one of the person's own, and only one that is on (#522).
       const to = str('to')
-      return to && ['career', 'skill', 'interview', 'networking', 'offer'].includes(to)
+      return to && enabledCoaches().some((x) => x.id === to)
         ? { kind: 'card', card: { type: 'handover', to: to as CoachId } }
         : null
     }

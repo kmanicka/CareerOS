@@ -1,11 +1,13 @@
 import { z } from 'zod'
-import { CONTACT_LIMITS } from '../runtime/limits'
+import { COACH_LIMITS, CONTACT_LIMITS } from '../runtime/limits'
 import { AI_REASONS } from '../runtime/types'
 import {
   ACTIVITY_KINDS,
   DIAGNOSTIC_CODES,
   ALIAS_KINDS,
   BREAK_LABELS,
+  COACH_READS,
+  COACH_TOOL_GROUPS,
   FIRST_WEEK_ITEMS,
   INTERVIEWERS,
   MAX_NEXT_STEPS,
@@ -19,6 +21,8 @@ import {
   RUN_STATUSES,
   SCHEMA_VERSION,
   STEP_STATUSES,
+  VOICE_PRESETS,
+  isBuiltInCoach,
   type Interviewer
 } from './types'
 
@@ -345,7 +349,41 @@ const PrefsSchema = z.object({
   rev
 })
 
-const coach = z.enum(['career', 'skill', 'interview', 'networking', 'offer'])
+/** A coach's id (PRD v2.5 6.4): a built-in one, or a person's own coach's. */
+const coach = z.string().min(1).max(64)
+const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+/**
+ * A coach (PRD v2.5 6.4). The built-in ids are reserved: a document under one is that coach, edited (`builtIn`), and a
+ * person's own coach never takes one.
+ */
+export const CoachSchema = z
+  .object({
+    id: coach,
+    builtIn: z.literal(true).optional(),
+    name: z.string().min(2).max(COACH_LIMITS.name),
+    purpose: z.string().min(1).max(COACH_LIMITS.purpose),
+    voice: z.object({
+      preset: z.enum(VOICE_PRESETS),
+      words: z.string().max(COACH_LIMITS.voice).optional()
+    }),
+    charter: z.string().max(COACH_LIMITS.charter),
+    toolGroups: z.array(z.enum(COACH_TOOL_GROUPS)).min(1).max(COACH_TOOL_GROUPS.length),
+    reads: z.array(z.enum(COACH_READS)).max(COACH_READS.length),
+    enabled: z.boolean(),
+    schedule: z
+      .discriminatedUnion('every', [
+        z.object({ every: z.literal('daily'), time }),
+        z.object({ every: z.literal('weekly'), day: z.number().int().min(0).max(6), time })
+      ])
+      .optional(),
+    scheduledTaskId: z.string().min(1).max(200).optional(),
+    hello: z.string().min(1).max(COACH_LIMITS.hello).optional(),
+    starters: z.array(z.string().min(1).max(COACH_LIMITS.starter)).max(3).optional(),
+    updatedAt: str,
+    rev
+  })
+  .refine((c) => isBuiltInCoach(c.id) === (c.builtIn === true), { message: 'built-in coach ids are reserved' })
+  .refine((c) => c.id !== 'career' || c.enabled, { message: 'the Career coach is always on' })
 const REPLY_IDS = [
   'add-resume',
   'look-at-job',
@@ -804,5 +842,7 @@ export const BackupSchema = z.object({
   activity: z.array(ActivityDaySchema).optional(),
   /** Interview stories and offers (schema 3); a backup without them restores none. */
   stories: z.array(StorySchema).optional(),
-  offers: z.array(OfferSchema).optional()
+  offers: z.array(OfferSchema).optional(),
+  /** Built-in coaches the person edited, and their own (format 4, PRD v2.5 6.4); a backup without them has none. */
+  coaches: z.array(CoachSchema).optional()
 })

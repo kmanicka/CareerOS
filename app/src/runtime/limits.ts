@@ -39,6 +39,11 @@ export const MAX_PASTE_BYTES = 150_000
 export const MAX_CONTACTS = 500
 export const CONTACT_LIMITS = { name: 120, company: 120, role: 120, how: 300, note: 600, edit: 4000 } as const
 
+// Coaches (PRD v2.5 6.2, 6.4). The most coaches of the person's own (built-in ones not counted), and how long each
+// field may be, in characters.
+export const MAX_OWN_COACHES = 10
+export const COACH_LIMITS = { name: 40, purpose: 120, voice: 300, charter: 1500, hello: 300, starter: 200 } as const
+
 // Split collections (docs/specs/model.md, "Reading and size limits"). Records, sources, jobs, fit reads and resumes
 // are each kept in SHARDS collections, so one read of each stays under LIST_LIMIT. A bucket holds at most SHARD_CAP,
 // and each kind at most its cap in CAPS; a new one past either is refused (model/errors.ts, FullError).

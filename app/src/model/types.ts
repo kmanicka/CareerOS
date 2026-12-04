@@ -351,8 +351,15 @@ export type Theme = 'system' | 'light' | 'dark'
 
 // ───────── 2.0 conversations (docs/specs/chat.md)
 
-/** A coach a message can come from. Later coaches add their id here and to the chat feature's registry. */
-export type CoachId = 'career' | 'skill' | 'interview' | 'networking' | 'offer'
+/** The coaches CareerOS ships (PRD v2.5 6.1). Their ids are reserved: a person's own coach never takes one. */
+export const BUILT_IN_COACHES = ['career', 'skill', 'interview', 'networking', 'offer'] as const
+export type BuiltInCoachId = (typeof BUILT_IN_COACHES)[number]
+/**
+ * A coach a message can come from (PRD v2.5 6.4): a built-in id, or a person's own coach's id (`coach_<random>`). A
+ * stored id whose coach is gone is answered by the Career coach.
+ */
+export type CoachId = string
+export const isBuiltInCoach = (id: string): id is BuiltInCoachId => (BUILT_IN_COACHES as readonly string[]).includes(id)
 /**
  * What a coach that joins by a hand-over is told, written by code (docs/specs/coaches.md): the conversation's job, if
  * any, and the records the earlier coaches' sentences cited. Never a sentence of the transcript.
@@ -979,6 +986,59 @@ export interface Offer {
  * plans into `plans`; nothing new is written here, and the documents stay readable until 3.0.
  */
 export type KeptPlans = Conversation
+
+/** A coach's voice preset (PRD v2.5 6.2). */
+export const VOICE_PRESETS = ['warm', 'direct', 'peer', 'senior'] as const
+/** What a coach may read (PRD v2.5 6.2). Never the `private` collection. */
+export const COACH_READS = ['profile', 'jobs', 'network', 'learning', 'offers'] as const
+export type CoachRead = (typeof COACH_READS)[number]
+/**
+ * The tool groups a coach may use (PRD v2.5 5.1): the names of `TOOL_GROUPS` in ai/tools/index.ts, which takes its
+ * keys from here.
+ */
+export const COACH_TOOL_GROUPS = [
+  'profile',
+  'jobs',
+  'fit',
+  'resume',
+  'interview',
+  'network',
+  'learn',
+  'offers',
+  'plans',
+  'drafts',
+  'browser'
+] as const
+export type CoachToolGroup = (typeof COACH_TOOL_GROUPS)[number]
+/** When a coach runs on its own (PRD v2.5 9): daily, or weekly on a day (0 Sunday to 6 Saturday), at 'HH:MM'. */
+type CoachSchedule = { every: 'daily'; time: string } | { every: 'weekly'; day: number; time: string }
+/**
+ * A coach (collection `coaches`, PRD v2.5 6.4): a built-in coach the person edited (`builtIn`, under its own id), or one
+ * of their own. A built-in coach not edited has no document: its default comes from the Coaches feature.
+ */
+export interface Coach {
+  id: CoachId
+  builtIn?: true
+  name: string
+  /** What it's for, in one line: shown on the list and sent to Claude. */
+  purpose: string
+  voice: { preset: (typeof VOICE_PRESETS)[number]; words?: string }
+  /** What it cares about and how it works, in the person's words; empty for a built-in coach's default. */
+  charter: string
+  toolGroups: CoachToolGroup[]
+  reads: CoachRead[]
+  /** Off, it isn't offered for a new conversation. The Career coach is always on. */
+  enabled: boolean
+  schedule?: CoachSchedule
+  /** The host's scheduled task, once Claude has made it (PRD v2.5 9.2). */
+  scheduledTaskId?: string
+  /** Its first line in a conversation; its purpose when none. */
+  hello?: string
+  /** Up to three things to ask, sent as the person's own words, in an empty conversation with it. */
+  starters?: string[]
+  updatedAt: string
+  rev?: number
+}
 
 /** The version of the data format; a backup file says which it was written in (docs/specs/model.md). */
 export const SCHEMA_VERSION = 4

@@ -19,7 +19,8 @@ export function Select({
   modified?: boolean
   onRevert?: () => void
   className?: string
-  placeholder?: string
+  /** The empty choice's words; null for a select that always has a value. */
+  placeholder?: string | null
 }) {
   const id = useId()
   const opts = value && !options.includes(value) ? [value, ...options] : options
@@ -27,7 +28,7 @@ export function Select({
     <div className={fieldClass(modified, className)}>
       <LabelRow id={id} label={label} modified={modified} onRevert={onRevert} />
       <select id={id} className="select" value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{placeholder}</option>
+        {placeholder !== null && <option value="">{placeholder}</option>}
         {opts.map((o) => (
           <option key={o} value={o}>
             {o}

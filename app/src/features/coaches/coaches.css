@@ -1,0 +1,402 @@
+/* The Coaches list (docs/design/2.5/coaches.html) */
+.coaches {
+  display: grid;
+  gap: var(--space-7);
+  align-content: start;
+}
+.coaches-section {
+  display: grid;
+  gap: var(--space-3);
+}
+.coaches-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+.coaches-section-head .type-display {
+  margin: 0;
+  font-size: var(--text-xl);
+  line-height: var(--leading-tight);
+}
+.coaches-section-head p {
+  margin: 0;
+  flex: 1 1 auto;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.coaches-retry {
+  margin-top: var(--space-2);
+}
+.coach-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+.coach-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-4);
+  align-items: start;
+  padding: var(--space-4) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.coach-row .ui-avatar {
+  margin-top: 2px;
+}
+.coach-row-name {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+  color: var(--text);
+  text-decoration: none;
+}
+.coach-row-name:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.coach-row-purpose {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+.coach-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.coach-row-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.coach-row-meta .quiet {
+  color: var(--text-3);
+}
+.coach-row-meta svg {
+  flex: none;
+}
+.coach-row .switch,
+.coach-facts dd .switch {
+  min-height: var(--target);
+  align-items: center;
+  gap: var(--space-2);
+}
+.coach-row .switch-word,
+.coach-facts dd .switch-word {
+  margin-left: 0;
+  min-width: 2em;
+  text-align: left;
+}
+.coach-always {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.coach-new-limit {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+/* A coach's page */
+.coach-page {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+.coach-back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target);
+  margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-3)) calc(-1 * var(--space-1));
+  padding: 0 var(--space-1);
+  border-radius: var(--r-sm);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+.coach-back:hover {
+  text-decoration: underline;
+}
+.coach-head {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+}
+.coach-head .ui-page-header {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.coach-head .ui-avatar.lg {
+  width: 56px;
+  height: 56px;
+  font-size: var(--text-2xl);
+}
+.coach-hint {
+  margin: 0;
+}
+.coach-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0 var(--space-5);
+  margin: 0;
+  border-top: 1px solid var(--rule);
+}
+.coach-facts dt,
+.coach-facts dd {
+  margin: 0;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+}
+.coach-facts dt {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.coach-facts dd .switch {
+  flex: 1;
+}
+.coach-page .entries {
+  border-top: 1px solid var(--rule);
+}
+.coach-page .entry-meta {
+  font-size: var(--text-sm);
+}
+@media (max-width: 600px) {
+  .coach-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coach-facts dt {
+    border-bottom: 0;
+    padding-bottom: 0;
+    min-height: 0;
+  }
+  .coach-row {
+    gap: var(--space-1) var(--space-3);
+  }
+}
+
+/* The coach editor (docs/design/2.5/coach-editor.html): one card per part, as in Settings */
+.coach-editor .ui-card h2 {
+  margin: 0;
+}
+.coach-editor .ui-card {
+  display: grid;
+  gap: var(--space-4);
+}
+.coach-editor .ui-card p {
+  margin: 0;
+}
+.coach-editor .btn,
+.coach-editor .ui-segmented button {
+  min-height: var(--target);
+}
+.coach-editor .ui-segmented {
+  align-self: flex-start;
+}
+.coach-editor-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.editor-head .ui-page-header {
+  flex: 1 1 300px;
+}
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.editor-bar .push {
+  margin-left: auto;
+}
+.coach-error-summary ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+.coach-error-summary a {
+  color: var(--problem);
+  font-weight: 600;
+}
+.template-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.template-card {
+  display: grid;
+  grid-template-columns: var(--target-min) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  cursor: pointer;
+}
+.template-card:hover {
+  border-color: var(--control);
+}
+.template-card input {
+  grid-row: 1 / span 3;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.template-card input:focus-visible {
+  outline: none;
+}
+.template-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.template-card:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-wash);
+}
+.template-card:has(input:disabled) {
+  cursor: default;
+  background: var(--bg);
+  color: var(--text-2);
+}
+.template-card > span {
+  grid-column: 2;
+  min-width: 0;
+}
+.template-card-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+.template-card-desc,
+.template-card-meta {
+  color: var(--text-2);
+}
+.template-card-meta {
+  font-size: var(--text-sm);
+}
+.coach-groups .ui-checklist {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+.coach-groups label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.coach-groups .ui-checklist-meanwhile {
+  font-weight: 400;
+}
+.never-read {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.never-read svg,
+.copy-request .field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.schedule-when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: var(--space-4);
+}
+.schedule-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-weight: 600;
+}
+.schedule-lines,
+.copy-request-steps {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.schedule-lines {
+  padding: 0;
+  list-style: none;
+}
+.copy-request-steps {
+  padding-left: var(--space-5);
+}
+.copy-request,
+.inline-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.inline-confirm {
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.inline-confirm p {
+  margin: 0;
+  font-weight: 600;
+}
+.copy-request-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.copy-request-text {
+  flex: 1 1 240px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .template-picker,
+  .coach-groups .ui-checklist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedule-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

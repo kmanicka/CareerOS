@@ -13,6 +13,11 @@ describe('parseRoute', () => {
     ['#/network', { name: 'network' }],
     ['#/learn', { name: 'learn' }],
     ['#/coaches', { name: 'coaches' }],
+    ['#/coaches/networking', { name: 'coach', id: 'networking' }],
+    ['#/coaches/coach_a1', { name: 'coach', id: 'coach_a1' }],
+    ['#/coaches/coach_a1/edit', { name: 'coachEdit', id: 'coach_a1' }],
+    ['#/coaches/new', { name: 'coachEdit', id: null }],
+    ['#/coaches/%E0%A4%A', { name: 'coaches' }],
     ['#/feedback', { name: 'settings', feedback: true }],
     ['#/settings?diagnostics', { name: 'settings', diagnostics: true }],
     ['#/settings', { name: 'settings' }],
@@ -30,6 +35,7 @@ describe('parseRoute', () => {
     ['#/profile?add=%E0%A4%A', { name: 'profile' }],
     ['#/c/new', { name: 'chat', id: null }],
     ['#/c/new?coach=skill', { name: 'chat', id: null, coach: 'skill' }],
+    ['#/c/new?coach=coach_Ab9_x', { name: 'chat', id: null, coach: 'coach_Ab9_x' }],
     ['#/c/conv_abc', { name: 'chat', id: 'conv_abc' }],
     ['#/c/a%20b', { name: 'chat', id: 'a b' }],
     ['#/c/new?job=tgt_1', { name: 'chat', id: null, job: 'tgt_1' }],
@@ -53,7 +59,8 @@ describe('parseRoute', () => {
     '#/profile/x',
     '#/c/',
     '#/c/%E0%A4%A',
-    '#/c/a/b'
+    '#/c/a/b',
+    '#/coaches/a/b'
   ])('resolves %s to Today without throwing', (hash) => {
     expect(parseRoute(hash)).toEqual({ name: 'today' })
   })
