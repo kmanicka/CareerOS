@@ -20,6 +20,7 @@ import type {
   SentenceItem,
   Target
 } from '../../model/types'
+import { MAX_PROMPT } from '../../model/types'
 import { currentRole } from '../../domain/profile'
 import { coachOf, prepHandsOverTo } from './coaches'
 import {
@@ -56,6 +57,8 @@ import {
   ADD_BY_HAND_LATER,
   NO_LINK,
   BY_HAND,
+  ASK_IN_CHAT_WHY,
+  askInChat,
   THEN_WAY_IN,
   thisJobGap,
   PASTE_TEXT_INSTEAD,
@@ -649,8 +652,25 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
-    // The by-hand fallback (#512): steps that need no Claude in this view.
-    return { kind: 'say', blocks: [say(BY_HAND), replies(BY_HAND_STEPS)] }
+    // The by-hand fallback (#512): steps that need no Claude in this view, and the same words in Claude chat (#517).
+    const words = ownWords(message).slice(0, MAX_PROMPT - 40)
+    return {
+      kind: 'say',
+      blocks: [
+        say(BY_HAND),
+        replies(BY_HAND_STEPS),
+        ...(words
+          ? [
+              {
+                kind: 'next' as const,
+                steps: [
+                  { action: 'askInChat' as const, why: { text: ASK_IN_CHAT_WHY, facts: [] }, prompt: askInChat(words) }
+                ]
+              }
+            ]
+          : [])
+      ]
+    }
   },
 
   pick(reply, about, ctx) {

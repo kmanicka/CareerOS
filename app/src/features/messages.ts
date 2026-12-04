@@ -56,7 +56,9 @@ export const WRITING = 'Claude is writing. This can take a minute.'
 const REASON_WORDS: Record<string, string> = {
   'no-sample': 'this page has no access to Claude here',
   'no-chat': 'Claude here cannot write coach replies',
-  'chat-off': 'coach replies are turned off in this version'
+  'chat-off': 'coach replies are turned off in this version',
+  not_granted: 'you haven’t allowed this page to use Claude',
+  'signed-out': 'you’re not signed in to Claude'
 }
 export const reasonWords = (reason: string): string => REASON_WORDS[reason] ?? `Claude said ${reason}`
 export const TRY_AGAIN = 'Try again'

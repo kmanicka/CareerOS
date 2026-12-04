@@ -164,7 +164,7 @@ import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
 import { OFFER_TERMS, offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
-import { toolStep } from './toolSteps'
+import { toolDone, toolStep } from './toolSteps'
 import { announce } from '../../ui'
 import { chatFlag, coachState, type CoachMode } from './mode'
 import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
@@ -243,6 +243,8 @@ export interface ChatState extends AsyncSlice {
   step: string | null
   /** The checked sentences of the Claude-written reply being written (#335), shown as they pass; null otherwise. */
   live: Claim[] | null
+  /** What the reply being written has done so far, in the past tense (#517): the trail under it. */
+  trail: string[]
   /** A read that can be stopped is running. */
   stoppable: boolean
   /** The runs started from this conversation, by id, which their cards draw live (model/runs.ts). */
@@ -260,6 +262,8 @@ export interface ChatState extends AsyncSlice {
    * Null when it can't be picked: the coach is busy, the list is already picked, or it isn't the last message.
    */
   pickNext(messageId: Id, step: number): Promise<NextStep | null>
+  /** Do this in Claude chat (#517): the coach adds the card with the prompt to copy. */
+  handOff(prompt: string): Promise<void>
   attach(file: File): Promise<void>
   switchCoach(coach: CoachId): Promise<void>
   rename(title: string): Promise<boolean>
@@ -1090,8 +1094,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv) return false
       const ctl = new AbortController()
       claudeRun = ctl
-      set({ step: WRITING, stoppable: true, live: [], hushed: get().hear === 'as-it-arrives' })
+      set({ step: WRITING, stoppable: true, live: [], trail: [], hushed: get().hear === 'as-it-arrives' })
       held = []
+      // The tool running now: when the next round or tool starts, it joins the trail (#517).
+      let tool: string | null = null
       // The links Claude asked to read as jobs (batchRead): a readJobs run, started once the reply is stored (#515).
       let batch = null as string | null
       let reply
@@ -1130,7 +1136,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               held = held.filter((x) => x !== c)
               set({ live: (get().live ?? []).filter((x) => x !== c) })
             },
-            onStatus: (t) => set({ step: t ? toolStep(t) : WRITING }),
+            onStatus: (t) => {
+              const done = tool ? toolDone(tool) : null
+              tool = t
+              set({
+                step: t ? toolStep(t) : WRITING,
+                ...(done && !get().trail.includes(done) ? { trail: [...get().trail, done] } : {})
+              })
+            },
             startRun: (text) => {
               batch = text
             }
@@ -1138,7 +1151,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         )
       } finally {
         claudeRun = null
-        set({ step: null, stoppable: false, live: null })
+        set({ step: null, stoppable: false, live: null, trail: [] })
       }
       // Heard as it arrives: the held sentences that survived the second opinion are said now, in order (#448). A reply
       // that fell back says only its fallback, in afterHeard.
@@ -1152,12 +1165,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         set({ notice: RATE_LIMITED })
         return false
       }
-      if (reply.error === 'unavailable') set({ mode: 'guided', modeNotice: true })
+      // Claude went away, or its permission was taken back: set replies from here, with why when the runtime said (#517).
+      const gone = reply.error === 'unavailable' || reply.reason === 'not_granted'
+      if (gone) set({ mode: 'guided', modeNotice: true, modeWhy: reply.reason })
       if (!reply.blocks.length) {
         // Stopped before anything was said: nothing to keep.
         if (reply.error === 'cancelled' || reply.outcome?.end === 'cancelled') return true
         // Claude went away mid-conversation: the set replies answer, the message stays, and the notice shows (#334).
-        if (reply.error === 'unavailable') {
+        if (gone) {
           await play(engine.answer(msg, engineCtx()))
           return true
         }
@@ -1551,6 +1566,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       missingJob: false,
       step: null,
       live: null,
+      trail: [],
       stoppable: false,
       runs: new Map(),
       load: withLoad({
@@ -1692,6 +1708,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           updatedAt: now()
         }
         return (await commit(locked)) ? chosen : null
+      },
+      async handOff(prompt) {
+        if (get().busy || get().step) return
+        await coachSays(card({ type: 'claude-chat', prompt }))
       },
       async attach(file) {
         if (get().busy || get().step) return

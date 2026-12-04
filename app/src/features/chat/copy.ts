@@ -426,8 +426,11 @@ export const ASK_ME = 'Ask me about your search in your own words, or paste a jo
 export const BY_HAND = 'I can’t write a full answer in this view, but these steps work here by hand.'
 /** Once per conversation where Claude-written replies can't run (#334). */
 export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so the coach uses set replies.'
-/** After the notice: why, in the diagnostics' words (#512). */
+/** The note that opens such a conversation (#517), with why in the diagnostics' words (#512) and where to see more. */
+export const GUIDED_NOTE =
+  'Claude isn’t available in this view, so the coach uses set replies and you can do things by hand.'
 export const guidedWhy = (reason: string) => `Why: ${reasonWords(reason)}.`
+export const SEE_DIAGNOSTICS = 'See Diagnostics in Settings'
 /** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
@@ -780,6 +783,7 @@ export const WRITING = 'Writing…'
 /** Said once when the person stops a Claude-written reply (#345). */
 export const STOPPED = 'Stopped.'
 export const usingTool = (what: string) => `Looking at ${what}…`
+export const usedTool = (what: string) => `Looked at ${what}`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
 export const UNCONFIRMED = 'waiting for your OK'
@@ -836,8 +840,35 @@ export const NEXT_LABEL = {
   skillMap: 'See which skills your jobs ask for',
   shortlist: 'Pick three jobs for this week',
   myPitch: 'Work on “Tell me about yourself”',
-  takeBreak: 'Take a break for today'
+  takeBreak: 'Take a break for today',
+  inChat: 'Do this in Claude chat',
+  askInChat: 'Ask this in Claude chat',
+  keepGoing: 'Continue'
 }
+/** Continue at a limit (#517): the notice, and the words Continue sends. */
+export const LIMIT_REACHED = 'This reply reached the most steps one reply can take. What’s above is checked and kept.'
+export const CONTINUE_WHY = 'Continue sends “Keep going” and picks up from here.'
+export const KEEP_GOING = 'Keep going'
+/** The by-hand fallback's Claude chat step (#517): the person's own words, as a prompt. */
+export const ASK_IN_CHAT_WHY = 'Claude in a chat can still answer it.'
+export const askInChat = (words: string) => `Use CareerOS to help me with this: ${words}`
+
+// ───────── Do this in Claude chat (#517): a card drawn by code with the prompt to copy
+export const IN_CHAT_LEAD =
+  'Claude in a chat can search the web and read pages. This page can’t, so copy this prompt into a Claude chat.'
+export const THE_PROMPT = 'The prompt'
+export const COPY_PROMPT = 'Copy the prompt'
+export const PROMPT_IS_COPIED = 'Copied'
+export const COPIED_NOW = 'Copied. Now paste it in a Claude chat.'
+export const NOT_COPIED = 'That didn’t copy. Select the prompt above and copy it yourself.'
+export const PROMPT_COPIED = 'Prompt copied.'
+export const IN_CHAT_STEPS = [
+  'Open a Claude chat, in another tab or the Claude app. A new chat is fine.',
+  'Paste the prompt and send it.',
+  'Come back here. Nothing is saved in CareerOS until you add it.'
+]
+/** The trail under a Claude-written reply as it works (#517): what this turn has done, in the past tense. */
+export const DONE_SO_FAR = 'Done so far'
 
 // ───────── the job conversation (one per job) and its cards
 export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`

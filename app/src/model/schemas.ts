@@ -9,6 +9,7 @@ import {
   FIRST_WEEK_ITEMS,
   INTERVIEWERS,
   MAX_NEXT_STEPS,
+  MAX_PROMPT,
   MAX_OWN_WORDS,
   NEXT_ACTION_NAMES,
   OFFER_ITEM_KINDS,
@@ -536,7 +537,8 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('aliases'), recordId: str }),
   z.object({ type: z.literal('work-questions') }),
   z.object({ type: z.literal('career-break'), breakId: opt, dismissed: z.boolean().optional() }),
-  z.object({ type: z.literal('retry'), code: str, done: z.boolean().optional() })
+  z.object({ type: z.literal('retry'), code: str, done: z.boolean().optional() }),
+  z.object({ type: z.literal('claude-chat'), prompt: z.string().min(1).max(MAX_PROMPT) })
 ])
 const doneSteps = z.array(z.number().int().nonnegative())
 const draftFields = {
@@ -656,7 +658,8 @@ const BlockSchema = z.discriminatedUnion('kind', [
         z.object({
           action: z.enum(NEXT_ACTION_NAMES),
           target: opt,
-          why: z.object({ text: z.string().min(1).max(300), facts: z.array(str) }).optional()
+          why: z.object({ text: z.string().min(1).max(300), facts: z.array(str) }).optional(),
+          prompt: z.string().min(1).max(MAX_PROMPT).optional()
         })
       )
       .min(1)

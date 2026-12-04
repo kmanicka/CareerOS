@@ -1,4 +1,4 @@
-import type { AiReason, Runtime } from '../../runtime/types'
+import { AiError, type AiReason, type Runtime } from '../../runtime/types'
 
 /** How the coach answers here: Claude-written replies (2.0b), or the guided engine's set replies. */
 export type CoachMode = 'chat' | 'guided'
@@ -19,15 +19,16 @@ export const chatFlag = (): boolean =>
 /**
  * The mode, chosen once per conversation load (#334): chat only when the flag is on and the runtime reports chat with
  * tools, streaming and Stop on this surface (`chatAvailable`). Otherwise the guided engine, with the reason: no
- * `sample` at all, or a `sample` that can't take chat turns (#512).
+ * `sample` at all, or a `sample` that can't take chat turns (#512), or the runtime's own reason (#517).
  */
 export async function coachState(rt: Runtime, flag: boolean = chatFlag()): Promise<CoachState> {
   if (!flag) return { mode: 'guided', why: 'chat-off' }
   try {
     if (await rt.ai.chatAvailable()) return { mode: 'chat' }
     return { mode: 'guided', why: (await rt.ai.available()) ? 'no-chat' : 'no-sample' }
-  } catch {
-    return { mode: 'guided', why: 'no-chat' }
+  } catch (e) {
+    // The runtime's own reason when it gave one: signed out, or a permission declined (#517).
+    return { mode: 'guided', why: (e instanceof AiError && e.reason) || 'no-chat' }
   }
 }
 

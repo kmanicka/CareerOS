@@ -5,7 +5,8 @@ import { localRuntime } from '../../runtime/local'
 import type { Runtime } from '../../runtime/types'
 import { aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
 import { ChatScreen } from './ChatScreen'
-import { CAREER_HELLO, GUIDED_NOTICE, guidedWhy } from './copy'
+import { AiError } from '../../runtime/types'
+import { CAREER_HELLO, GUIDED_NOTE, SEE_DIAGNOSTICS, guidedWhy } from './copy'
 import { coachMode, coachState } from './mode'
 
 afterEach(() => {
@@ -42,6 +43,16 @@ describe('coachState', () => {
     })
     expect(await coachState(rt, true)).toEqual({ mode: 'guided', why: 'no-chat' })
   })
+  it('a runtime that gives its reason: that reason, such as not_granted or signed-out (#517)', async () => {
+    for (const why of ['not_granted', 'signed-out'] as const) {
+      const rt = withAi({
+        chatAvailable: async () => {
+          throw new AiError('unavailable', undefined, why)
+        }
+      })
+      expect(await coachState(rt, true)).toEqual({ mode: 'guided', why })
+    }
+  })
 })
 
 describe('the set-replies notice', () => {
@@ -52,7 +63,11 @@ describe('the set-replies notice', () => {
       conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]
     })
     render(<ChatScreen repo={repo} rt={rt} id="c1" />)
-    const line = await screen.findByText((_, el) => el?.textContent === `${GUIDED_NOTICE} ${guidedWhy('no-chat')}`)
-    expect(line.textContent).toContain('Why: Claude here cannot write coach replies.')
+    // The note opens the log: what is off, why, and a link to Diagnostics (#517).
+    const note = await screen.findByRole('note')
+    expect(note.textContent).toBe(`${GUIDED_NOTE} ${guidedWhy('no-chat')} ${SEE_DIAGNOSTICS}`)
+    expect(note.textContent).toContain('Why: Claude here cannot write coach replies.')
+    expect(screen.getByRole('link', { name: SEE_DIAGNOSTICS }).getAttribute('href')).toBe('#/settings?diagnostics')
+    expect(screen.getByRole('log').firstElementChild?.querySelector('[role="note"]')).toBe(note)
   })
 })

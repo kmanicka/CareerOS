@@ -28,6 +28,7 @@ import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
 import { BreakCard } from './BreakCards'
 import { PitchCard } from './PitchCard'
+import { ClaudeChatCard } from './ClaudeChatCard'
 import { countsThings } from '../../domain/pace'
 import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
@@ -227,6 +228,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <BreakCard msg={msg} card={card} a={a} />
         case 'work-questions':
           return <WorkQuestionsCard a={a} />
+        case 'claude-chat':
+          return <ClaudeChatCard prompt={card.prompt} />
         case 'retry':
           return (
             <Card

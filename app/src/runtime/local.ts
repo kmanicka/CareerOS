@@ -3,6 +3,7 @@ import { LIST_LIMIT, markListFull } from './limits'
 import {
   AiError,
   type AiErrorCode,
+  type AiReason,
   type ChatMessage,
   type ChatRequest,
   type ChatResult,
@@ -18,7 +19,7 @@ export type ChatStep =
   | { text: string }
   | { delayMs: number }
   | { toolCall: { name: string; input: Record<string, unknown> } }
-  | { error: AiErrorCode }
+  | { error: AiErrorCode; reason?: AiReason }
   | { truncated: true }
 
 /** One scripted answer. Each `chat` call plays the next turn; a turn with tool calls ends `stop: 'tool'`. */
@@ -94,7 +95,7 @@ async function play(turn: ChatTurn, req: ChatRequest, nextId: () => string): Pro
     } else if ('delayMs' in step) await pause(step.delayMs, req.signal)
     else if ('toolCall' in step)
       toolCalls.push({ id: nextId(), name: step.toolCall.name, input: clone(step.toolCall.input) })
-    else if ('error' in step) throw new AiError(step.error)
+    else if ('error' in step) throw new AiError(step.error, undefined, step.reason)
     else return { text, toolCalls: [], stop: 'truncated' }
   }
   if (req.signal?.aborted) return { text, toolCalls: [], stop: 'cancelled' }

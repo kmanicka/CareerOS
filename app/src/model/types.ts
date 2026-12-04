@@ -442,8 +442,9 @@ export interface SentenceItem {
 }
 /**
  * The kinds of next step a coach turn may end with (PRD v2.5 section 5.1, #516), and the record each names: a saved
- * job, a fact, or none. Claude picks kinds and record ids; code draws each button and runs it. M17 to M19 add kinds
- * for contacts, learning and the inbox here, with their words and actions in the chat feature.
+ * job, a fact, none, or a prompt for Claude chat (#517). Claude picks kinds and record ids; code draws each button and
+ * runs it. M17 to M19 add kinds for contacts, learning and the inbox here, with their words and actions in the chat
+ * feature. `askInChat` and `keepGoing` are code's own (the by-hand fallback and Continue at a limit), never Claude's.
  */
 export const NEXT_ACTIONS = {
   openJob: 'job',
@@ -458,15 +459,24 @@ export const NEXT_ACTIONS = {
   skillMap: 'none',
   shortlist: 'none',
   myPitch: 'none',
-  takeBreak: 'none'
-} as const satisfies Record<string, 'job' | 'fact' | 'none'>
+  takeBreak: 'none',
+  inChat: 'prompt',
+  askInChat: 'prompt',
+  keepGoing: 'none'
+} as const satisfies Record<string, 'job' | 'fact' | 'none' | 'prompt'>
 export type NextAction = keyof typeof NEXT_ACTIONS
 export const NEXT_ACTION_NAMES = Object.keys(NEXT_ACTIONS) as [NextAction, ...NextAction[]]
+/** The kinds only code adds: never offered to Claude. */
+export const CODE_STEPS: readonly NextAction[] = ['askInChat', 'keepGoing']
+/** The longest prompt a Claude chat step carries. */
+export const MAX_PROMPT = 500
 /** One next step: its kind, the record it names, and why, a sentence that passed the claim check (left out if not). */
 export interface NextStep {
   action: NextAction
   target?: Id
   why?: { text: string; facts: Id[] }
+  /** For a Claude chat step: the prompt the person copies (#517). */
+  prompt?: string
 }
 /** At most this many next steps in one turn. */
 export const MAX_NEXT_STEPS = 5
@@ -631,6 +641,8 @@ type Card =
    * `done` once the person tried again.
    */
   | { type: 'retry'; code: string; done?: boolean }
+  /** Do this in Claude chat (#517): a ready prompt to copy into a Claude chat, which has tools this page lacks. */
+  | { type: 'claude-chat'; prompt: string }
 /**
  * The kinds of draft message (PRD 9.10). `school` asks the person's school, alumni group or career office for a name.
  * `accept`, `counter` and `questions` are replies to an offer (#360): accepting it as it is, one ask, or questions first.

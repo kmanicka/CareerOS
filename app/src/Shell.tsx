@@ -244,6 +244,7 @@ export function Shell({
             onBusy={hold}
             toYourData={'data' in shown}
             toFeedback={'feedback' in shown}
+            toDiagnostics={'diagnostics' in shown}
           />
         )
       case 'network':

@@ -152,6 +152,14 @@ describe('Settings', () => {
     )
   })
 
+  it('opened from the set-replies note, puts focus on Diagnostics (#517)', async () => {
+    const rt = localRuntime()
+    render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toDiagnostics />)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Diagnostics' }))
+    )
+  })
+
   describe('the backup from before the update (#281)', () => {
     it('downloads the latest one kept in the account, named for its day', async () => {
       const rt = localRuntime()

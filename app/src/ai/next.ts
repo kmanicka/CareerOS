@@ -1,5 +1,12 @@
 import { z } from 'zod'
-import { MAX_NEXT_STEPS, NEXT_ACTION_NAMES, NEXT_ACTIONS, type NextAction } from '../model/types'
+import {
+  CODE_STEPS,
+  MAX_NEXT_STEPS,
+  MAX_PROMPT,
+  NEXT_ACTION_NAMES,
+  NEXT_ACTIONS,
+  type NextAction
+} from '../model/types'
 import type { ChatTool } from '../runtime/types'
 import type { ToolContext } from './tools'
 
@@ -10,8 +17,11 @@ import type { ToolContext } from './tools'
 
 export const SUGGEST_NEXT = 'suggestNext'
 
+/** The kinds Claude may pick: every kind but code's own. */
+const CLAUDE_KINDS = NEXT_ACTION_NAMES.filter((k) => !CODE_STEPS.includes(k)) as [NextAction, ...NextAction[]]
+
 /** What each kind does, for Claude. Its button's words are code's (features/chat/nextSteps.ts). */
-const KINDS: Record<NextAction, string> = {
+const KINDS: Partial<Record<NextAction, string>> = {
   openJob: 'open a saved job to look at it',
   readFit: 'read how the person fits a saved job',
   talkJob: 'start a conversation about one saved job',
@@ -24,22 +34,26 @@ const KINDS: Record<NextAction, string> = {
   skillMap: 'see which skills their saved jobs ask for',
   shortlist: 'pick three saved jobs to work on this week',
   myPitch: 'work on “Tell me about yourself”',
-  takeBreak: 'take a break from the search for today'
+  takeBreak: 'take a break from the search for today',
+  inChat:
+    'do something that needs the Claude chat’s own tools, such as searching job boards or the web, in a Claude chat the person opens'
 }
 
-const TARGET: Record<'job' | 'fact' | 'none', string> = {
+const TARGET: Record<'job' | 'fact' | 'none' | 'prompt', string> = {
   job: 'target: the job’s id',
   fact: 'target: the fact’s id',
-  none: 'no target'
+  none: 'no target',
+  prompt: 'prompt: the request for that chat, starting “Use CareerOS to”, with no link'
 }
 
 export const nextInput = z.object({
   steps: z
     .array(
       z.object({
-        action: z.enum(NEXT_ACTION_NAMES),
+        action: z.enum(CLAUDE_KINDS),
         why: z.string().trim().min(1).max(200),
-        target: z.string().optional()
+        target: z.string().optional(),
+        prompt: z.string().trim().max(MAX_PROMPT).optional()
       })
     )
     .min(1)
@@ -49,7 +63,7 @@ export type NextInput = z.infer<typeof nextInput>
 
 /** suggestNext in the shape `sample` takes. */
 export function nextTool(): ChatTool {
-  const kinds = NEXT_ACTION_NAMES.map((k) => `${k} (${KINDS[k]}; ${TARGET[NEXT_ACTIONS[k]]})`).join('; ')
+  const kinds = CLAUDE_KINDS.map((k) => `${k} (${KINDS[k]}; ${TARGET[NEXT_ACTIONS[k]]})`).join('; ')
   const { $schema: _drop, ...schema } = z.toJSONSchema(nextInput, { io: 'input' }) as Record<string, unknown>
   void _drop
   return {
@@ -66,13 +80,14 @@ export function nextTool(): ChatTool {
 /**
  * The steps whose record the person has: a saved job for a job's step, and for confirmFact a fact still waiting for
  * their OK. A step that names a missing record is dropped, the same kind and record twice is kept once, and a step
- * with no record of its kind drops any id Claude gave it.
+ * with no record of its kind drops any id Claude gave it. A Claude chat step keeps its prompt, and is dropped without
+ * one or with a link or an email address in it (#517).
  */
 export function keptSteps(
   ctx: Pick<ToolContext, 'targets' | 'records'>,
   steps: NextInput['steps']
-): { action: NextAction; target?: string; why: string }[] {
-  const out: { action: NextAction; target?: string; why: string }[] = []
+): { action: NextAction; target?: string; why: string; prompt?: string }[] {
+  const out: { action: NextAction; target?: string; why: string; prompt?: string }[] = []
   const seen = new Set<string>()
   for (const s of steps) {
     const kind = NEXT_ACTIONS[s.action]
@@ -82,10 +97,17 @@ export function keptSteps(
       const r = ctx.records.find((x) => x.id === target)
       if (!r || r.kind === 'person' || r.prov.review === 'rejected' || r.prov.review === 'confirmed') continue
     }
-    const key = `${s.action}:${kind === 'none' ? '' : target}`
+    const prompt = s.prompt?.trim()
+    if (kind === 'prompt' && (!prompt || /https?:|www\.|\S@\S/i.test(prompt))) continue
+    const key = `${s.action}:${kind === 'job' || kind === 'fact' ? target : ''}`
     if (seen.has(key)) continue
     seen.add(key)
-    out.push({ action: s.action, ...(kind !== 'none' && target ? { target } : {}), why: s.why.trim() })
+    out.push({
+      action: s.action,
+      ...((kind === 'job' || kind === 'fact') && target ? { target } : {}),
+      why: s.why.trim(),
+      ...(kind === 'prompt' ? { prompt } : {})
+    })
   }
   return out.slice(0, MAX_NEXT_STEPS)
 }

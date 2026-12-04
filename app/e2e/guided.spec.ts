@@ -11,10 +11,15 @@ test('no chat here: set replies, the notice once with why, by-hand steps, and Se
 }) => {
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
-  const notice = page.getByText(
-    'Claude-written replies aren’t available here, so the coach uses set replies. Why: Claude here cannot write coach replies.'
-  )
+  // The note opens the conversation: what is off, why in the diagnostics' words, and where to see more (#517).
+  const notice = log(page).getByRole('note')
   await expect(notice).toHaveCount(1)
+  await expect(notice).toHaveText(
+    'Claude isn’t available in this view, so the coach uses set replies and you can do things by hand. Why: Claude here cannot write coach replies. See Diagnostics in Settings'
+  )
+  await expect(
+    page.getByText('Claude-written replies aren’t available here, so the coach uses set replies.')
+  ).toHaveCount(1)
   await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
 
   // A question the set replies don't understand gets the by-hand fallback, and Claude is never asked.
@@ -27,6 +32,16 @@ test('no chat here: set replies, the notice once with why, by-hand steps, and Se
     await expect(log(page).getByRole('button', { name: step }).last()).toBeVisible()
   await expect(notice).toHaveCount(1)
   await expectAccessible(page, 'the guided notice')
+
+  // The same words in Claude chat: the card with the prompt to copy (#517).
+  await log(page).getByRole('button', { name: 'Ask this in Claude chat' }).click()
+  const prompt = log(page).getByRole('textbox', { name: 'The prompt' })
+  await expect(prompt).toHaveValue('Use CareerOS to help me with this: can you read this job for me')
+  await expectAccessible(page, 'the Claude chat card')
+
+  // See Diagnostics opens Settings with focus on Diagnostics.
+  await notice.getByRole('link', { name: 'See Diagnostics in Settings' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'Diagnostics' })).toBeFocused()
 
   await page
     .getByRole('navigation', { name: 'Main' })

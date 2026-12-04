@@ -33,7 +33,7 @@ import type { Repo } from '../../model/repo'
 import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
 import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
-import { chatHash, jobChatHash, navigate, redirect } from '../../router'
+import { DIAGNOSTICS_HASH, chatHash, jobChatHash, navigate, redirect } from '../../router'
 import { titleOf } from '../../domain/targets'
 import { labelOf } from '../../domain/labels'
 import { TargetScreen } from '../fit'
@@ -78,6 +78,9 @@ import {
   deleteThisMessage,
   TAKES_A_MINUTE,
   GUIDED_NOTICE,
+  GUIDED_NOTE,
+  DONE_SO_FAR,
+  SEE_DIAGNOSTICS,
   guidedWhy,
   CHIP_HELP,
   TALK_TO
@@ -481,6 +484,8 @@ export function ChatScreen({
       case 'break':
         announce(BREAK_STARTED)
         return void s.setBreak(localDay(today))
+      case 'chat':
+        return void s.handOff(e.prompt)
     }
   }
 
@@ -608,6 +613,13 @@ export function ChatScreen({
           <p id={CHIP_HELP_ID} hidden>
             {CHIP_HELP}
           </p>
+          {s.modeNotice && (
+            // Where Claude can't write here, a quiet note opens the conversation: what is off, why, and where to see more.
+            <Banner>
+              {GUIDED_NOTE}
+              {s.modeWhy && ` ${guidedWhy(s.modeWhy)}`} <a href={DIAGNOSTICS_HASH}>{SEE_DIAGNOSTICS}</a>
+            </Banner>
+          )}
           {shown.map((m) => (
             <div key={m.id} className={pruning ? 'chat-prune' : undefined}>
               <MessageView msg={m} a={a} explainTags={m.id === firstTagged} />
@@ -649,6 +661,17 @@ export function ChatScreen({
               />
             </div>
           )}
+          {s.trail.length > 0 && (
+            // What this reply has done, in the past tense (#517). The status line says each step once; this isn't read.
+            <div className="chat-trail" aria-live="off">
+              {DONE_SO_FAR}
+              <ul>
+                {s.trail.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {s.step && (
             <StatusLine onStop={s.stoppable ? stop : undefined} stopLabel={STOP} slowHint={TAKES_A_MINUTE}>
               {s.step}
@@ -661,12 +684,7 @@ export function ChatScreen({
         <div className="chat-col">
           <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
           {s.notice && <Banner tone="error">{s.notice}</Banner>}
-          {s.modeNotice && (
-            <p className="hint">
-              {GUIDED_NOTICE}
-              {s.modeWhy && ` ${guidedWhy(s.modeWhy)}`}
-            </p>
-          )}
+          {s.modeNotice && <p className="hint">{GUIDED_NOTICE}</p>}
           {fresh && enabledCoaches().length > 1 && (
             // A new conversation can start with any coach that is on (#352); once saved, only a hand-over moves it.
             <div className="row-start chat-coach-pick" role="group" aria-label={TALK_TO}>

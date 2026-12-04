@@ -1,7 +1,7 @@
 import { labelOf } from '../../domain/labels'
 import type { Id, NextStep, Rec, ReplyId, Target } from '../../model/types'
 import { short } from './Chip'
-import { NEXT_JOB_LABEL, NEXT_JOB_WORDS, NEXT_LABEL, confirmStep } from './copy'
+import { KEEP_GOING, NEXT_JOB_LABEL, NEXT_JOB_WORDS, NEXT_LABEL, confirmStep } from './copy'
 
 // Next steps (#516): what each kind of step says and does, drawn live from the records it names. Claude picks the
 // kind and the record; the words and the action are code's. A step whose record is gone isn't drawn.
@@ -17,6 +17,8 @@ export type StepEffect =
   /** Code's words sent as the person's message, for the coach to do in this conversation. */
   | { do: 'say'; words: string }
   | { do: 'break' }
+  /** Do this in Claude chat (#517): a card with the prompt to copy. */
+  | { do: 'chat'; prompt: string }
 
 /** The records a step may name, as they are now. */
 export interface StepLook {
@@ -66,6 +68,11 @@ export function drawStep(step: NextStep, look: StepLook): DrawnStep | null {
       return { label: NEXT_LABEL.myPitch, effect: { do: 'ask', reply: 'my-pitch' } }
     case 'takeBreak':
       return { label: NEXT_LABEL.takeBreak, effect: { do: 'break' } }
+    case 'inChat':
+    case 'askInChat':
+      return step.prompt ? { label: NEXT_LABEL[step.action], effect: { do: 'chat', prompt: step.prompt } } : null
+    case 'keepGoing':
+      return { label: NEXT_LABEL.keepGoing, effect: { do: 'say', words: KEEP_GOING } }
     default:
       // A kind from a later version that this one doesn't know.
       return null

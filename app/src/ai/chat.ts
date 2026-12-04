@@ -93,6 +93,8 @@ export interface TurnOutcome {
   end: TurnEnd
   /** The error that ended it, if any. A `rate-limited` one is never retried here. */
   error?: AiError['code']
+  /** Why Claude was unavailable or declined, when the runtime said (#517). */
+  reason?: AiReason
   /** Claude calls this message made, and their request bytes, for the budget test. */
   calls: { bytes: number }[]
 }
@@ -231,9 +233,10 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
       res = await rt.ai.chat({ ...request, onText: (d) => take(split.push(d)) })
     } catch (e) {
       const code = e instanceof AiError ? e.code : 'failed'
-      diagnose(started, bytes, 0, code, e instanceof AiError ? e.reason : undefined)
+      const reason = e instanceof AiError ? e.reason : undefined
+      diagnose(started, bytes, 0, code, reason)
       // Stop keeps what was shown; a rate limit stops at once and is never retried in a loop.
-      return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code }
+      return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code, ...(reason ? { reason } : {}) }
     }
     diagnose(started, bytes, byteLength(res.text), res.stop === 'cancelled' ? 'cancelled' : 'ok')
     if (res.stop === 'cancelled') return { ...out, end: 'cancelled' }

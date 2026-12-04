@@ -171,7 +171,8 @@ export function SettingsScreen({
   onBusy,
   today = () => new Date(),
   toYourData = false,
-  toFeedback = false
+  toFeedback = false,
+  toDiagnostics = false
 }: {
   repo: Repo
   rt: Runtime
@@ -181,6 +182,8 @@ export function SettingsScreen({
   toYourData?: boolean
   /** Opened at the old Feedback address: focus goes to the Feedback heading. */
   toFeedback?: boolean
+  /** Opened from the set-replies note in a conversation (#517): focus goes to the Diagnostics heading. */
+  toDiagnostics?: boolean
 }) {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
@@ -237,6 +240,10 @@ export function SettingsScreen({
   useEffect(() => {
     if (toFeedback) focusSoon(() => feedback.current?.querySelector('h2'))
   }, [toFeedback])
+  const diagnostics = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (toDiagnostics) focusSoon(() => diagnostics.current?.querySelector('h2'))
+  }, [toDiagnostics])
   const alive = useRef(true)
   useEffect(
     () => () => {
@@ -741,7 +748,7 @@ export function SettingsScreen({
         <FeedbackForm rt={rt} />
       </Section>
 
-      <Section title={DIAGNOSTICS}>
+      <Section title={DIAGNOSTICS} sectionRef={diagnostics}>
         <p className="hint">{DIAGNOSTICS_LEAD}</p>
         {week && (
           <>
