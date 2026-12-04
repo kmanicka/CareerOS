@@ -96,7 +96,7 @@
   </section>
 
   <section>
-    <div class="head"><h2>7. Chat (sample messages, streaming, Stop, tools)</h2></div>
+    <div class="head"><h2>7. Chat (sample messages, streaming, Stop, tools, tool rounds)</h2></div>
     <p>Each button asks Claude something short. Press them one at a time and wait for each to finish. The tools test makes two calls and can take a minute.</p>
 
     <div class="head"><h2>7a. Messages</h2><span class="chip" id="chip-messages">Not run</span></div>
@@ -120,6 +120,16 @@
     <div class="head"><h2>7e. Limits</h2><span class="chip" id="chip-limits">Not run</span></div>
     <div class="row"><button id="b-limits" type="button">Read sample.limits()</button></div>
     <pre id="d-limits"></pre>
+
+    <div class="head"><h2>7f. Tool rounds</h2><span class="chip" id="chip-rounds">Not run</span></div>
+    <p>Asks Claude to keep calling one tool, to count how many rounds this view allows in one call. The second call fails on purpose. Can take a minute or two.</p>
+    <div class="row"><button id="b-rounds" type="button">Count tool rounds</button></div>
+    <pre id="d-rounds"></pre>
+
+    <div class="head"><h2>7g. Stop at the first tool call</h2><span class="chip" id="chip-feed">Not run</span></div>
+    <p>How CareerOS runs tools today: the page stops the call at Claude's first tool call and runs the tool itself.</p>
+    <div class="row"><button id="b-feed" type="button">Stop at the first tool call</button></div>
+    <pre id="d-feed"></pre>
   </section>
 
   <section>
@@ -596,10 +606,73 @@ async function runLimits() {
   } catch (e) { failed("limits", r, "limits()", e, t0); }
 }
 
+// 7f. tool rounds: one tool Claude is told to keep calling; counts the rounds the platform allows in one call
+// (sample.d.ts: "The platform allows a handful of rounds and makes the last one an answer"), and checks that a thrown
+// error goes back to Claude and the call carries on (#503).
+const ROUNDS_PROMPT = 'This is a test of tool rounds. Call the tool step with n=1. Each time step returns, write one short sentence saying which n you got, then call step again with the n it tells you. Never stop on your own; keep going until you are not allowed to call tools any more. Then reply with the last n you received.';
+async function runRounds() {
+  const t0 = now(); const r = begin("rounds");
+  const sample = await sampleOrNull("rounds", r, t0); if (!sample) return;
+  const calls = []; let deltas = 0, threw = false;
+  const step = {
+    name: "step",
+    description: "Test tool. Returns {next} for the n you send. Call it again with that next value.",
+    inputSchema: { type: "object", properties: { n: { type: "number", description: "The step number." } }, required: ["n"] },
+    execute: (input) => {
+      const n = Number(input && input.n);
+      calls.push(n + " at " + ms(t0) + " ms");
+      if (calls.length === 2) { threw = true; throw new Error("step " + n + " failed on purpose; call step with n=" + (n + 1)); }
+      return { next: n + 1 };
+    },
+  };
+  try {
+    const res = await sample(ROUNDS_PROMPT, { modelTier: "quick", tools: [step], onText: () => { deltas++; } });
+    line(r, "tool calls (rounds with a tool): " + calls.length);
+    line(r, "  " + calls.join("; "));
+    line(r, "a thrown error went back and the call carried on: " + (threw && calls.length > 2));
+    line(r, "onText calls: " + deltas + ", blank lines between rounds in the text: " + ((res.text.match(/\n\s*\n/g) || []).length));
+    line(r, 'answer ends: "' + clip(res.text.slice(-60), 60) + '"');
+    line(r, "truncated: " + res.truncated + ", total " + ms(t0) + " ms");
+    finish("rounds", calls.length ? "granted" : "error", calls.length ? "" : "no_tool_calls", t0);
+  } catch (e) {
+    line(r, "tool calls before failure: " + calls.length + (calls.length ? " (" + calls.join("; ") + ")" : ""));
+    failed("rounds", r, "sample(tools)", e, t0);
+  }
+}
+
+// 7g. the app's own loop (app/src/runtime/artifact.ts, chatOver): stop the call at the first tool call, keep the calls
+// and the text so far. Checks the rejection code, the text kept and the time to stop (#503, #504).
+async function runFeed() {
+  const t0 = now(); const r = begin("feed");
+  const sample = await sampleOrNull("feed", r, t0); if (!sample) return;
+  const ctl = new AbortController(); const calls = []; let firstCall = null, executeAborted = false;
+  const tools = echoTools(3, calls, t0).map((t) => ({
+    ...t,
+    execute: (input, context) => {
+      t.execute(input);
+      if (firstCall == null) { firstCall = now(); setTimeout(() => ctl.abort(), 0); }
+      return new Promise((_, reject) => context.signal.addEventListener("abort", () => { executeAborted = true; reject(new Error("stopped")); }, { once: true }));
+    },
+  }));
+  try {
+    const res = await sample(TOOL_PROMPT, { modelTier: "quick", tools, signal: ctl.signal });
+    line(r, "finished without stopping: " + clip(res.text, 60) + ", tool calls: " + calls.length);
+    finish("feed", "error", "not_stopped", t0);
+  } catch (e) {
+    const i = errInfo(e);
+    line(r, "rejected with: " + i.code + (firstCall != null ? ", " + Math.round(now() - firstCall) + " ms after the first tool call" : ""));
+    line(r, "tool calls kept: " + (calls.length ? calls.join("; ") : "none"));
+    line(r, "execute saw its signal abort: " + executeAborted);
+    line(r, "text kept on the error: " + (e && e.text ? e.text.length + " chars" : "none"));
+    const ok = i.code === "cancelled" && calls.some((c) => c.startsWith("echo_3("));
+    finish("feed", ok ? "granted" : "error", ok ? "" : i.code, t0);
+  }
+}
+
 // ---- results block
 function block() {
   const out = ["CareerOS probe results", "taken: " + new Date().toISOString(), ""];
-  for (const id of ["env", "sample", "user", "db", "desktop", "downloads", "browser", "messages", "stream", "stop", "tools", "limits"]) {
+  for (const id of ["env", "sample", "user", "db", "desktop", "downloads", "browser", "messages", "stream", "stop", "tools", "limits", "rounds", "feed"]) {
     const r = R[id];
     out.push("== " + id + " ==");
     if (!r) { out.push("outcome: not run", ""); continue; }
@@ -632,6 +705,7 @@ wire("b-desktop", runDesktop); wire("b-install", runInstall); wire("b-downloads"
 wire("b-browser", runBrowser); wire("b-copy", copy);
 wire("b-messages", runMessages); wire("b-stream", runStream); wire("b-stop", runStop);
 wire("b-tools", runTools); wire("b-limits", runLimits);
+wire("b-rounds", runRounds); wire("b-feed", runFeed);
 updateOut();
 runEnv();
 </script>
