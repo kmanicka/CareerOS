@@ -46,6 +46,7 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'proposeCredential',
     'proposeEdit',
     'proposeFact',
+    'proposeInteraction',
     'readLink',
     'readPosting',
     'readResume',
@@ -73,5 +74,5 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'first-90',
     'handover'
   ],
-  hash: '7abd2a1b8ad129c7'
+  hash: '501c75285fa40fc5'
 }

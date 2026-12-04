@@ -5,7 +5,7 @@ import { MAX_EVENTS, MAX_INTERACTIONS, NETWORK_LIMITS } from '../runtime/limits'
 import { localRuntime } from '../runtime/local'
 import { exportBackup, importBackup } from './backup'
 import { FullError } from './errors'
-import { putBackContact, removeContact } from './network'
+import { logInteraction, putBackContact, removeContact, unlogInteraction } from './network'
 import { createRepo } from './repo'
 import { ContactSchema, InteractionSchema, NetworkEventSchema } from './schemas'
 import type { Contact, Interaction, NetworkEvent } from './types'
@@ -238,6 +238,19 @@ describe('removing a contact', () => {
     expect(await removeContact(repo, 'contact_none')).toBeNull()
   })
 
+  it('takes the log lines’ private notes with them, and Undo puts the notes back', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await repo.contacts.put(PRIYA)
+    await repo.interactions.put(COFFEE)
+    const gone = (await removeContact(repo, PRIYA.id))!
+    expect(gone.interactions).toEqual([{ ...COFFEE, rev: 1 }])
+    const notes = (await rt.store.list<{ notes?: Record<string, string> }>('private')).map((d) => d.notes ?? {})
+    expect(notes.some((n) => COFFEE.id in n)).toBe(false)
+    await putBackContact(repo, gone)
+    expect(await repo.interactions.get(COFFEE.id)).toMatchObject({ note: COFFEE.note })
+  })
+
   it('Undo puts back the contact with its note, its log lines, and its place in each list', async () => {
     const repo = await seeded()
     const gone = (await removeContact(repo, PRIYA.id))!
@@ -261,5 +274,99 @@ describe('removing a contact', () => {
     await putBackContact(repo, gone)
     expect(await repo.events.get(MIXER.id)).toBeFalsy()
     expect(await repo.contacts.get(PRIYA.id)).toBeTruthy()
+  })
+})
+
+// An interaction's note is private (the owner's decision, #525): kept in `private`, never on the line itself.
+describe('a log line’s note', () => {
+  it('is kept in private, in a few bucket documents, and read back in', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await repo.interactions.put(COFFEE)
+    expect(await rt.store.get<Interaction>('interactions', COFFEE.id)).not.toHaveProperty('note')
+    const kept = await rt.store.list<{ id: string; notes?: Record<string, string> }>('private')
+    expect(kept).toHaveLength(1)
+    expect(kept[0].id).toMatch(/^log:\d$/)
+    expect(kept[0].notes).toEqual({ [COFFEE.id]: COFFEE.note })
+    expect(await repo.interactions.get(COFFEE.id)).toEqual({ ...COFFEE, rev: 1 })
+    expect(await repo.interactions.all()).toEqual([{ ...COFFEE, rev: 1 }])
+    // Saving it without a note takes the note away; removing a line takes its note.
+    const { note: _n, ...bare } = COFFEE
+    void _n
+    await repo.interactions.put({ ...bare, rev: 1 })
+    expect(await repo.interactions.get(COFFEE.id)).not.toHaveProperty('note')
+    await repo.interactions.put({ ...COFFEE, rev: 2 })
+    await repo.interactions.remove(COFFEE.id)
+    const after = await rt.store.list<{ notes?: Record<string, string> }>('private')
+    expect(after.every((d) => !d.notes || !(COFFEE.id in d.notes))).toBe(true)
+  })
+
+  it('keeps one read of private under the list limit with every contact note and every log note', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    for (let n = 0; n < MAX_INTERACTIONS; n++) await repo.interactions.put(line(n))
+    expect((await rt.store.list('private')).length).toBeLessThanOrEqual(8)
+    expect((await repo.interactions.all()).every((i) => i.note === COFFEE.note)).toBe(true)
+  })
+
+  it('is in a backup, and a restore keeps it in private', async () => {
+    const from = createRepo(localRuntime().store)
+    await from.contacts.put(PRIYA)
+    await from.interactions.put(COFFEE)
+    const json = await exportBackup(from)
+    expect(JSON.parse(json).interactions).toEqual([{ ...COFFEE, rev: 1 }])
+    const rt = localRuntime()
+    expect(await importBackup(createRepo(rt.store), json)).toEqual({ ok: true })
+    expect(await rt.store.get<Interaction>('interactions', COFFEE.id)).not.toHaveProperty('note')
+    expect(await createRepo(rt.store).interactions.get(COFFEE.id)).toMatchObject({ note: COFFEE.note })
+  })
+})
+
+describe('logging an interaction', () => {
+  const at = (repo: ReturnType<typeof createRepo>) => repo.contacts.get(PRIYA.id)
+
+  it('adds the line, moves Last contact to its day, and sets or keeps the next step', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.contacts.put(PRIYA)
+    const c = (await at(repo))!
+    const done = await logInteraction(repo, c, { kind: 'messaged', date: '2026-12-03', note: 'About Payments.' })
+    expect(done.was).toBe(c)
+    expect(await repo.interactions.get(done.line.id)).toMatchObject({
+      contactId: PRIYA.id,
+      kind: 'messaged',
+      date: '2026-12-03',
+      note: 'About Payments.'
+    })
+    expect(await at(repo)).toMatchObject({ lastContact: '2026-12-03', nextStep: PRIYA.nextStep })
+    // An older day leaves Last contact where it is; a next step given replaces it, and null clears it.
+    await logInteraction(repo, (await at(repo))!, { kind: 'call', date: '2026-11-01' }, { text: 'Check in' })
+    expect(await at(repo)).toMatchObject({ lastContact: '2026-12-03', nextStep: { text: 'Check in' } })
+    await logInteraction(repo, (await at(repo))!, { kind: 'replied', date: '2026-12-03' }, null)
+    expect(await at(repo)).not.toHaveProperty('nextStep')
+  })
+
+  it('takes the line back when the contact can’t be saved', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.contacts.put(PRIYA)
+    const stale = (await at(repo))!
+    await repo.contacts.put({ ...stale, warmth: 'close' })
+    await expect(logInteraction(repo, stale, { kind: 'call', date: '2026-12-03' })).rejects.toThrow()
+    expect(await repo.interactions.all()).toEqual([])
+  })
+
+  it('Undo takes the line back and gives the contact its Last contact and next step as they were', async () => {
+    const repo = createRepo(localRuntime().store)
+    await repo.contacts.put(PRIYA)
+    const done = await logInteraction(repo, (await at(repo))!, { kind: 'call', date: '2026-12-03' }, null)
+    // A change made meanwhile is kept.
+    await repo.contacts.put({ ...(await at(repo))!, warmth: 'close' })
+    await unlogInteraction(repo, done)
+    expect(await repo.interactions.all()).toEqual([])
+    expect(await at(repo)).toMatchObject({ lastContact: '2026-10-02', nextStep: PRIYA.nextStep, warmth: 'close' })
+    // A contact removed meanwhile stays removed.
+    const again = await logInteraction(repo, (await at(repo))!, { kind: 'call', date: '2026-12-03' })
+    await repo.contacts.remove(PRIYA.id)
+    await unlogInteraction(repo, again)
+    expect(await at(repo)).toBeFalsy()
   })
 })

@@ -178,6 +178,19 @@ for (const [label, viewport] of [
     await expect(page.getByRole('group', { name: 'Private note' })).toContainText('Prefers email.')
     await inBothThemes(page, "A contact's page")
 
+    // Log an interaction (#525): the drawer with a problem, then saved, and the log on the page.
+    await page.getByRole('button', { name: 'Log an interaction' }).click()
+    const log = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await log.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(log.getByText('Pick what happened.')).toBeVisible()
+    await expect(log.getByRole('radio', { name: 'Messaged' })).toBeFocused()
+    await inBothThemes(page, 'Log an interaction with a problem')
+    await log.getByRole('radio', { name: 'Call or coffee' }).check()
+    await log.getByRole('textbox', { name: 'Short note (optional)' }).fill('Coffee near the office.')
+    await log.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(page.getByRole('group', { name: 'Interactions' })).toContainText('Coffee near the office.')
+    await expectAccessible(page, "A contact's page with a log")
+
     await page.getByRole('link', { name: 'Network' }).first().click()
     await expect(h1(page, 'Network')).toBeVisible()
     for (const view of ['Due this week', 'Warm', 'By company', 'All']) {

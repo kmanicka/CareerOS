@@ -609,6 +609,14 @@ const CardSchema = z.discriminatedUnion('type', [
     dismissed: z.boolean().optional()
   }),
   z.object({
+    type: z.literal('interaction'),
+    contactId: str,
+    kind: z.enum(INTERACTION_KINDS),
+    date: day,
+    lineId: opt,
+    dismissed: z.boolean().optional()
+  }),
+  z.object({
     type: z.literal('flags'),
     notes: z.array(z.object({ key: str, text: z.string().max(CONTACT_LIMITS.note) }))
   }),

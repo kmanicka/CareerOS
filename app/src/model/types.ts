@@ -620,6 +620,11 @@ type Card =
       contactId?: Id
       dismissed?: boolean
     }
+  /**
+   * A log entry from the person's own words (PRD v2.5 7.2, #525): what happened with a contact they added, on a day.
+   * Drawn live from the contact. `lineId` once saved to the log; `dismissed` when the person chose not to.
+   */
+  | { type: 'interaction'; contactId: Id; kind: InteractionKind; date: string; lineId?: Id; dismissed?: boolean }
   /** Flags a recruiter will see, found by code from the dates and titles; `notes` are the person's own explanations. */
   | { type: 'flags'; notes: { key: string; text: string }[] }
   /**
@@ -831,7 +836,7 @@ export const WARMTHS = ['close', 'know-well', 'met-once', 'not-met'] as const
 export type Warmth = (typeof WARMTHS)[number]
 /** What happened, in an interactions log line (PRD v2.5 7.2). */
 export const INTERACTION_KINDS = ['messaged', 'replied', 'call', 'intro', 'referral', 'thanks'] as const
-type InteractionKind = (typeof INTERACTION_KINDS)[number]
+export type InteractionKind = (typeof INTERACTION_KINDS)[number]
 
 /**
  * One line of the network log (collection `interactions`, PRD v2.5 7.2): what happened with a contact, on a day, with

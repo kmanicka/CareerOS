@@ -70,7 +70,9 @@ describe('a contact', () => {
     // note ever comes out of them (#326). The state summary (ai/state.ts) names a contact by id; state.test.ts shows
     // no name or note comes out of it (#513). What a coach may read (ai/reads.ts) only takes contacts out of a turn;
     // reads.test.ts and redteam.charter.test.ts show none goes to a coach that may not read the network (#522).
+    // Nor the network log, whose notes are private (#525): proposeInteraction (ai/tools/) reads only the contacts, and
+    // gives back an id and what happened.
     for (const f of files.filter(notToolRegistry))
-      expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId/)
+      expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId|\binteractions\b|\bInteraction\b/)
   })
 })

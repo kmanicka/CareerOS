@@ -29,6 +29,7 @@ import { profileStatus } from './profileStatus'
 import { proposeBridge } from './proposeBridge'
 import { proposeCareerBreak } from './proposeCareerBreak'
 import { proposeContact } from './proposeContact'
+import { proposeInteraction } from './proposeInteraction'
 import { proposeCredential } from './proposeCredential'
 import { proposeEdit } from './proposeEdit'
 import { proposeFact } from './proposeFact'
@@ -81,6 +82,7 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   proposeBridge,
   proposeCareerBreak,
   proposeContact,
+  proposeInteraction,
   proposeCredential,
   proposeEdit,
   proposeFact,
@@ -121,7 +123,7 @@ export const TOOL_GROUPS = {
   fit: ['getFitRead', 'assessFit', 'recruiterFlags', 'proposeBridge'],
   resume: ['writeResume', 'explainLine', 'leaveOut', 'writeLinkedInEdits'],
   interview: ['prepSheet', 'interviewPrep', 'mockInterview', 'buildStory', 'listStories'],
-  network: ['listContacts', 'proposeContact', 'saveOutreachPlan'],
+  network: ['listContacts', 'proposeContact', 'proposeInteraction', 'saveOutreachPlan'],
   learn: ['skillMap', 'gapsAcrossJobs', 'savePlan'],
   offers: ['compareOffers', 'draftOfferReply'],
   plans: ['firstWeekPlan', 'firstNinetyDays', 'routes'],

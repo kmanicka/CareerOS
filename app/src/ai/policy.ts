@@ -66,6 +66,7 @@ export const POLICY = {
   proposeBridge: { tier: 'default', evidence: 'runs suggestBridge (#336)' },
   proposeCareerBreak: { tier: null, evidence: 'code only: no Claude call' },
   proposeContact: { tier: null, evidence: 'code only: no Claude call' },
+  proposeInteraction: { tier: null, evidence: 'code only: no Claude call' },
   proposeCredential: { tier: null, evidence: 'code only: no Claude call' },
   proposeEdit: { tier: null, evidence: 'code only: no Claude call' },
   proposeFact: { tier: null, evidence: 'code only: no Claude call' },

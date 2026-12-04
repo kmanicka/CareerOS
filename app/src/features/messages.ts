@@ -2,7 +2,7 @@ import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
 import type { Action } from '../domain/nextActions'
 import type { Meeting, NextStep } from '../domain/nextStep'
-import type { Block, DraftKind, FitResult, Notice, Target, Verdict } from '../model/types'
+import type { Block, DraftKind, FitResult, InteractionKind, Notice, Target, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -531,6 +531,7 @@ export const NEVER_SENT = [
   'Your answers to deal-breaker and must-have questions',
   'Your notice period',
   'Your contacts: their names, companies, roles and private notes',
+  'The notes in your network log',
   'The reason for a career break',
   'A message where you write words of crisis'
 ] as const
@@ -566,3 +567,21 @@ export const BREAK_TODAY_LINE =
 export const BACK_ONE_THING = 'One thing to start with. The rest can wait.'
 export const MORE_CARDS = 'More'
 export const moreCardsLabel = 'Show the rest of this answer'
+
+/** What happened, in a line of the network log (PRD v2.5 7.2): the Network tab and the chat's Log card. */
+export const INTERACTION_WORDS: Record<InteractionKind, string> = {
+  messaged: 'Messaged',
+  replied: 'They replied',
+  call: 'Call or coffee',
+  intro: 'Intro made',
+  referral: 'Referral submitted',
+  thanks: 'Thank-you sent'
+}
+/** A 'YYYY-MM-DD' day as "December 3", with the year when it isn't this year's. */
+export const monthDay = (day: string, today: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'UTC',
+    ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {})
+  })

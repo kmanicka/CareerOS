@@ -1,15 +1,18 @@
 // The Network tab's views and the contact form's rules (#524, PRD v2.5 7.1, 7.4).
 import { describe, expect, it } from 'vitest'
-import type { Contact } from '../../model/types'
+import type { Contact, Interaction } from '../../model/types'
 import { AT, aTarget } from '../../test/builders'
 import {
   addTag,
   byCompany,
   cleanForm,
+  cleanLog,
   dueThisWeek,
   formOf,
   jobsAt,
   jobsFor,
+  logFormOf,
+  logOf,
   search,
   sortContacts,
   warmContacts,
@@ -193,5 +196,66 @@ describe('the contact form', () => {
       rev: 3
     })
     expect(formOf(had)).toMatchObject({ role: 'SRE', warmth: 'close', tags: ['x'], relationship: '', nextDue: '' })
+  })
+})
+
+// Log an interaction (#525, PRD v2.5 7.2).
+describe('the log form', () => {
+  const TODAY = '2026-12-03'
+  const c = person('Priya', { nextStep: { text: 'Ask about Payments', due: '2026-12-05' } })
+
+  it('starts at today with the contact’s next step, and what happened when it is given', () => {
+    expect(logFormOf(c, TODAY)).toEqual({
+      kind: '',
+      date: TODAY,
+      note: '',
+      nextStep: 'Ask about Payments',
+      nextDue: '2026-12-05'
+    })
+    expect(logFormOf(person('Lee'), TODAY, 'thanks')).toMatchObject({ kind: 'thanks', nextStep: '', nextDue: '' })
+  })
+
+  it('cleans what was typed: a trimmed note, and a cleared next step is null', () => {
+    const f = { ...logFormOf(c, TODAY, 'call' as const), note: '  Coffee.  ', nextStep: ' ', nextDue: '' }
+    expect(cleanLog(f, TODAY)).toEqual({
+      ok: true,
+      entry: { kind: 'call', date: TODAY, note: 'Coffee.' },
+      nextStep: null
+    })
+    expect(cleanLog({ ...f, note: '', nextStep: 'Check in', nextDue: '2026-12-09' }, TODAY)).toEqual({
+      ok: true,
+      entry: { kind: 'call', date: TODAY },
+      nextStep: { text: 'Check in', due: '2026-12-09' }
+    })
+  })
+
+  it.each([
+    ['nothing picked', { kind: '' }, 'kind'],
+    ['no day', { date: '' }, 'date'],
+    ['a day still to come', { date: '2026-12-04' }, 'date'],
+    ['a note over 280 characters', { note: 'x'.repeat(281) }, 'note'],
+    ['a next step date with no words', { nextStep: '', nextDue: '2026-12-09' }, 'step']
+  ])('says what is wrong: %s', (_, bad, problem) => {
+    expect(cleanLog({ ...logFormOf(c, TODAY, 'call'), ...bad } as never, TODAY)).toEqual({ ok: false, problem })
+  })
+})
+
+describe('a contact’s log', () => {
+  it('is theirs only, newest first, and by when it was logged on the same day', () => {
+    const line = (id: string, contactId: string, date: string, addedAt = AT): Interaction => ({
+      id,
+      contactId,
+      kind: 'messaged',
+      date,
+      addedAt,
+      updatedAt: addedAt
+    })
+    const lines = [
+      line('a', 'p', '2026-09-10'),
+      line('b', 'p', '2026-10-02'),
+      line('c', 'q', '2026-12-01'),
+      line('d', 'p', '2026-10-02', '2026-12-31T00:00:00.000Z')
+    ]
+    expect(logOf(lines, 'p').map((i) => i.id)).toEqual(['d', 'b', 'a'])
   })
 })

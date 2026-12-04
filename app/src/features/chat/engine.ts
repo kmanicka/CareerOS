@@ -22,6 +22,7 @@ import type {
 } from '../../model/types'
 import { MAX_PROMPT } from '../../model/types'
 import { currentRole } from '../../domain/profile'
+import { localDay } from '../../domain/days'
 import { coachOf, prepHandsOverTo } from './coaches'
 import {
   ADD_RESUME_HOW,
@@ -76,6 +77,7 @@ import {
   TYPE_THE_NAME,
   WHO_INTRO,
   contactFromWords,
+  LOG_FROM_WORDS,
   contactKnown,
   referralFor,
   SAW_LINKS,
@@ -144,6 +146,8 @@ interface EngineContext {
   welcome?: ReplyId | null
   /** True where Claude-written replies run: the welcome says the coach answers the person's own words (#515). */
   chat?: boolean
+  /** Now, for the day a log entry from the person's words is on. */
+  today?: Date
 }
 
 /** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
@@ -451,6 +455,15 @@ function contactTurn(words: string, ctx: EngineContext): Turn | null {
   }
 }
 
+/** The person told of something done with a contact they added, in their own words: a card to log it (#525). */
+function interactionTurn(words: string, ctx: EngineContext): Turn | null {
+  const today = localDay(ctx.today ?? new Date())
+  const p = CAPABILITIES.proposeInteraction.run({ words, contacts: ctx.contacts ?? [], today })
+  return p
+    ? { kind: 'say', blocks: [say(LOG_FROM_WORDS), { kind: 'card', card: { type: 'interaction', ...p } }] }
+    : null
+}
+
 /** "Tell me about yourself" (#337): the pitch by code from confirmed facts, or how to get one. */
 function pitchTurn(ctx: EngineContext): Turn {
   const doc = templatePitchDoc(ctx.records, ctx.direction ?? null, jobOf(ctx))
@@ -634,6 +647,8 @@ export const guidedEngine: CoachEngine = {
     // Someone the person named, in their own words only: never from anything pasted.
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
+    const logged = interactionTurn(ownWords(message), ctx)
+    if (logged) return logged
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)

@@ -4,6 +4,7 @@ import { useStore } from 'zustand'
 import { spellingsOf } from '../../domain/contacts'
 import type { Repo } from '../../model/repo'
 import { MAX_CONTACTS } from '../../runtime/limits'
+import { localDay } from '../../domain/days'
 import { coachChatHash, contactHash, navigate } from '../../router'
 import { Banner, Button, Empty, PageHeader, Segmented, StatusLine, useLayout } from '../../ui'
 import { TRY_AGAIN } from '../messages'
@@ -24,6 +25,7 @@ import {
   TELL_COACH_AFTER,
   VIEW_WORDS
 } from './copy'
+import { useLog } from './LogForm'
 import type { View } from './network'
 import { networkStoreFor, type NetworkState } from './networkStore'
 import { AllView, CompanyView, DueView, WarmView } from './Views'
@@ -91,6 +93,7 @@ export function NetworkScreen({ repo, today: clock = () => new Date() }: { repo:
   const narrow = useLayout() === 'narrow'
   const [view, setView] = useState<View>(lastView)
   const add = useAdd(s)
+  const log = useLog(s, localDay(today))
   useEffect(() => {
     void s.load()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -141,13 +144,14 @@ export function NetworkScreen({ repo, today: clock = () => new Date() }: { repo:
             />
           </div>
           {/* The Networking coach's This week list leads Due this week (#526). */}
-          {view === 'due' && <DueView s={s} today={today} narrow={narrow} />}
+          {view === 'due' && <DueView s={s} today={today} narrow={narrow} onLog={log.open} />}
           {view === 'warm' && <WarmView s={s} today={today} narrow={narrow} />}
           {view === 'company' && <CompanyView s={s} today={today} />}
           {view === 'all' && <AllView s={s} today={today} narrow={narrow} />}
         </>
       )}
       {form}
+      {log.drawer}
     </main>
   )
 }

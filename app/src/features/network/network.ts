@@ -3,7 +3,7 @@ import { cleanContact, sameCompany } from '../../domain/contacts'
 import { localDay } from '../../domain/days'
 import { foldName } from '../../honesty/text'
 import { NETWORK_LIMITS } from '../../runtime/limits'
-import type { Contact, Id, Relationship, Status, Target, Warmth } from '../../model/types'
+import type { Contact, Id, Interaction, InteractionKind, Relationship, Status, Target, Warmth } from '../../model/types'
 
 /** The views in the switch. Events comes as a fifth (#527, design question 5). */
 export type View = 'due' | 'warm' | 'company' | 'all'
@@ -220,3 +220,57 @@ export function withFields(had: Contact, fields: Fields, at: string): Contact {
   void [_r, _h, _n, _q, _rel, _w, _l, _s, _t, _g]
   return { ...rest, ...fields, updatedAt: at }
 }
+
+/** What the Log an interaction drawer holds, as the person typed it ('' for not set). */
+export interface LogForm {
+  kind: InteractionKind | ''
+  date: string
+  note: string
+  nextStep: string
+  nextDue: string
+}
+/** What's wrong with a log form, by field. */
+export type LogProblem = 'kind' | 'date' | 'note' | 'step'
+
+/** The drawer for a contact: the day starts at today, the next step at theirs, so it can be changed while here. */
+export const logFormOf = (c: Contact, today: string, kind: InteractionKind | '' = ''): LogForm => ({
+  kind,
+  date: today,
+  note: '',
+  nextStep: c.nextStep?.text ?? '',
+  nextDue: c.nextStep?.due ?? ''
+})
+
+/**
+ * The log form cleaned: what happened, a day no later than today, the note within its limit, and the next step (null
+ * when the person cleared it); or what's wrong.
+ */
+export function cleanLog(
+  f: LogForm,
+  today: string
+):
+  | {
+      ok: true
+      entry: { kind: InteractionKind; date: string; note?: string }
+      nextStep: Contact['nextStep'] | null
+    }
+  | { ok: false; problem: LogProblem } {
+  if (!f.kind) return { ok: false, problem: 'kind' }
+  if (!DAY.test(f.date) || f.date > today) return { ok: false, problem: 'date' }
+  const note = f.note.trim()
+  if (note.length > NETWORK_LIMITS.interactionNote) return { ok: false, problem: 'note' }
+  const step = f.nextStep.replace(/\s+/g, ' ').trim().slice(0, NETWORK_LIMITS.nextStep)
+  const due = DAY.test(f.nextDue) ? f.nextDue : ''
+  if (due && !step) return { ok: false, problem: 'step' }
+  return {
+    ok: true,
+    entry: { kind: f.kind, date: f.date, ...(note ? { note } : {}) },
+    nextStep: step ? { text: step, ...(due ? { due } : {}) } : null
+  }
+}
+
+/** A contact's interactions log: newest first (by day, then by when it was logged). */
+export const logOf = (lines: Interaction[], contactId: Id): Interaction[] =>
+  lines
+    .filter((i) => i.contactId === contactId)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.addedAt.localeCompare(a.addedAt))

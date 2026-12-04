@@ -145,7 +145,10 @@ export interface Repo {
    * their own past MAX_OWN_COACHES is refused (FullError).
    */
   coaches: Col<Coach>
-  /** The network log (PRD v2.5 7.2): a new line past MAX_INTERACTIONS is refused (FullError). */
+  /**
+   * The network log (PRD v2.5 7.2): a new line past MAX_INTERACTIONS is refused (FullError). A line's note is kept in
+   * `private`, read back in here.
+   */
   interactions: Col<Interaction>
   /** Events and communities (PRD v2.5 7.3): a new one past MAX_EVENTS is refused (FullError). */
   events: Col<NetworkEvent>
@@ -212,8 +215,10 @@ export interface Repo {
 /**
  * The fields that must never reach Claude (PRD v2.5 10.3) are kept in one collection, `private`, which the skill never
  * reads in the host chat: the must-have answers (`eligibility`), the notice period (`notice`), and one document per
- * contact note (`note:<contact id>`) and per career-break reason (`reason:<break id>`). The repo joins them back in, so
- * the rest of the app reads a contact, a break and the prefs as before.
+ * contact note (`note:<contact id>`) and per career-break reason (`reason:<break id>`), and the interactions log's notes
+ * in SHARDS documents (`log:<n>`, by shardOf the line's id), so one read of `private` stays under LIST_LIMIT with 500
+ * contact notes and 900 log notes. The repo joins them back in, so the rest of the app reads a contact, a break, a log
+ * line and the prefs as before.
  */
 const PRIVATE = 'private'
 const ELIGIBILITY = 'eligibility'
@@ -224,6 +229,13 @@ interface PrivateText {
   text: string
 }
 type Eligibility = { id?: Id; answers: EligibilityAnswer[]; rev?: number }
+/** The notes of the log lines whose ids fall in one bucket, by line id. */
+interface PrivateLog {
+  id: Id
+  notes: Record<Id, string>
+  rev?: number
+}
+const logId = (id: Id) => `log:${shardOf(id)}`
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped, `schema` the data's
 // version (model/migrate.ts).
@@ -501,7 +513,49 @@ export function createRepo(store: Runtime['store']): Repo {
       }
     }
   }
-  const interactions = capped<Interaction>('interactions', MAX_INTERACTIONS)
+  /**
+   * Sets or clears one log line's note in its bucket. Two windows writing the same bucket at once: the later one
+   * reads it again and tries again, so neither note is lost.
+   */
+  const setLogNote = async (id: Id, text: string | undefined) => {
+    for (let tries = 0; ; tries++) {
+      const cur = await store.get<PrivateLog>(PRIVATE, logId(id))
+      if (!text && !cur?.notes[id]) return
+      const notes = { ...cur?.notes }
+      if (text) notes[id] = text
+      else delete notes[id]
+      try {
+        await checked<PrivateLog>(PRIVATE, logId(id), { id: logId(id), notes, rev: cur?.rev })
+        return
+      } catch (e) {
+        if (!(e instanceof ConflictError) || tries >= 2) throw e
+      }
+    }
+  }
+  const withNote = (doc: Interaction, note: string | undefined): Interaction => (note ? { ...doc, note } : doc)
+  const lines = capped<Interaction>('interactions', MAX_INTERACTIONS)
+  const interactions: Col<Interaction> = {
+    async all() {
+      const [docs, kept] = await Promise.all([lines.all(), store.list<PrivateLog>(PRIVATE)])
+      const logs = kept.filter((k) => typeof k.id === 'string' && k.id.startsWith('log:'))
+      const notes: Record<Id, string> = Object.assign({}, ...logs.map((k) => k.notes))
+      return docs.map((d) => withNote(d, notes[d.id]))
+    },
+    async get(id) {
+      const [doc, log] = await Promise.all([lines.get(id), store.get<PrivateLog>(PRIVATE, logId(id))])
+      return doc && withNote(doc, log?.notes[id])
+    },
+    async put(doc) {
+      const { note, ...rest } = doc
+      const rev = await lines.put(rest)
+      await setLogNote(doc.id, note)
+      return rev
+    },
+    async remove(id) {
+      await lines.remove(id)
+      await setLogNote(id, undefined)
+    }
+  }
   const events = capped<NetworkEvent>('events', MAX_EVENTS)
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')

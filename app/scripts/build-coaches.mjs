@@ -224,6 +224,7 @@ export const NETWORKING_TOOLS = [
   'profileStatus',
   'listContacts',
   'proposeContact',
+  'proposeInteraction',
   'draftMessage',
   'listJobs',
   'getJob',
@@ -248,7 +249,7 @@ export function networkingCoach(agentMd, tools) {
     tools: known(NETWORKING_TOOLS, tools),
     // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
     groups: ['network', 'drafts'],
-    cards: ['outreach', 'draft', 'contact', 'handover']
+    cards: ['outreach', 'draft', 'contact', 'interaction', 'handover']
   })
 }
 

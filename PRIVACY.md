@@ -22,7 +22,7 @@ What it keeps:
 - **Stories:** interview stories CareerOS built from your confirmed facts, with the blanks you filled in your own words.
 - **Offers:** offers you added: the company, the role and each figure you typed (base, bonus, target bonus, equity, sign-on, other), with its currency and how often it is paid, an equity grant's strike price and share class, and any severance, change-of-control or retention terms, in your words. CareerOS has no salary data, and never adds a figure of its own.
 - **Drafts:** messages for one job, a note about your search to one of your contacts, or a reply to one of your offers (saying yes, questions, or a counter with your own ask in your words), built by code from fixed templates and your facts, with your edits. CareerOS never sends them: you do.
-- **Contacts:** people you added: a name, a company, a role, how you know them and an optional private note.
+- **Contacts:** people you added: a name, a company, a role, how you know them and an optional private note, and a log of what happened with each (messaged, a call or coffee, a thank-you and the like) with an optional short note.
 - **Other spellings:** other ways a company, school or credential is written, such as a short form or a former name.
 - **Career breaks:** dates, a label you choose and an optional reason.
 - **Activity:** what you did and when, such as confirming a fact or changing a job's status, for Today's "Done so far". It holds ids and fixed values only, never words. Days older than two years are removed.
@@ -74,6 +74,7 @@ These, as you saved them in CareerOS, are never sent to Claude. If you type one 
 - Your answers to deal-breaker and must-have questions
 - Your notice period
 - Your contacts: their names, companies, roles and private notes
+- The notes in your network log
 - The reason for a career break
 - A message where you write words of crisis
 

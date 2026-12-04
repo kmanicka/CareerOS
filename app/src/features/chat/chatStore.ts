@@ -18,7 +18,12 @@ import { titleOf } from '../../domain/targets'
 import { checkChatSentence, checkClaims } from '../../honesty/claims'
 import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
-import { putBackContact, removeContact as removeContactAndLog, type RemovedContact } from '../../model/network'
+import {
+  logInteraction as logLine,
+  putBackContact,
+  removeContact as removeContactAndLog,
+  type RemovedContact
+} from '../../model/network'
 import type { Repo } from '../../model/repo'
 import type {
   Block,
@@ -319,6 +324,9 @@ export interface ChatState extends AsyncSlice {
   removeContact(id: Id): Promise<void>
   undoRemoveContact(id: Id): Promise<void>
   dismissContact(messageId: Id): Promise<void>
+  /** The Log card (#525): saves what it read to the network log, which updates the contact's Last contact; or not. */
+  logInteraction(messageId: Id): Promise<void>
+  dismissInteraction(messageId: Id): Promise<void>
   /**
    * The Credential card (PRD 6.5), through the profile store: saves the "Add a credential" form (null when saved, else
    * why not), closes it unsaved, removes the credential (it is rejected, so it can come back) and puts it back.
@@ -583,7 +591,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       drafts: get().drafts,
       direction: get().direction,
       welcome: get().welcomeAnswer,
-      chat: get().mode === 'chat'
+      chat: get().mode === 'chat',
+      today: today()
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -2504,6 +2513,29 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         rest.delete(bid)
         set({ removedBreaks: rest })
       },
+      async logInteraction(messageId) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'interaction')
+        if (block?.kind !== 'card' || block.card.type !== 'interaction' || block.card.lineId || get().busy) return
+        const { contactId, kind, date } = block.card
+        const c = get().contacts.find((x) => x.id === contactId)
+        if (!c) return
+        let lineId = ''
+        const ok = await runSave(ctx, async () => {
+          lineId = (await logLine(repo, c, { kind, date })).line.id
+        })
+        if (!ok) return
+        await changeCard(messageId, (b) =>
+          b.card.type === 'interaction' ? { kind: 'card', card: { ...b.card, lineId } } : null
+        )
+      },
+      dismissInteraction: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'interaction' && !b.card.lineId
+            ? { kind: 'card', card: { ...b.card, dismissed: true } }
+            : null
+        ),
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'contact' && !b.card.contactId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null

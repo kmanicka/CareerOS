@@ -3,13 +3,14 @@ import { localDay } from '../../domain/days'
 import { jobVerdict } from '../../domain/dealBreakers'
 import type { Contact, Target } from '../../model/types'
 import { contactHash } from '../../router'
-import { Card, Select, Tag } from '../../ui'
+import { Button, Card, Select, Tag } from '../../ui'
 import { VERDICT_WORDS } from '../messages'
 import type { NetworkState } from './networkStore'
 import {
   ALL_CAPTION,
   ALONE_HINT,
   ALONE_TITLE,
+  COL_ACTIONS,
   COL_BY,
   COL_COMPANY_ROLE,
   COL_CONTACT,
@@ -20,6 +21,7 @@ import {
   COL_TAGS,
   COL_WARMTH,
   DUE_CAPTION,
+  LOG_IT,
   NEXT_STEPS_SET,
   NONE,
   NOTHING_DUE,
@@ -36,6 +38,7 @@ import {
   allCount,
   byDay,
   companyRole,
+  logItFor,
   matchCaption,
   matchCount,
   noJobsAt,
@@ -79,7 +82,8 @@ function People({
   narrow,
   columns,
   cells,
-  sub
+  sub,
+  action
 }: {
   rows: Contact[]
   caption: string
@@ -88,6 +92,8 @@ function People({
   cells: (c: Contact) => ReactNode[]
   /** The line under the name: in the table's first cell, and in the phone's list. */
   sub?: (c: Contact) => ReactNode
+  /** A button for the row: the table's last column (its header for screen readers only), or after the phone's link. */
+  action?: (c: Contact) => ReactNode
 }) {
   if (narrow)
     return (
@@ -100,6 +106,7 @@ function People({
                 {sub ? sub(c) : companyRole(c.company, c.role)} <WarmthTag c={c} />
               </span>
             </a>
+            {action?.(c)}
           </li>
         ))}
       </ul>
@@ -115,6 +122,11 @@ function People({
                 {h}
               </th>
             ))}
+            {action && (
+              <th scope="col">
+                <span className="sr-only">{COL_ACTIONS}</span>
+              </th>
+            )}
           </tr>
         </thead>
         <tbody>
@@ -127,6 +139,7 @@ function People({
               {cells(c).map((cell, i) => (
                 <td key={i}>{cell}</td>
               ))}
+              {action && <td>{action(c)}</td>}
             </tr>
           ))}
         </tbody>
@@ -135,8 +148,21 @@ function People({
   )
 }
 
-/** Due this week: the next steps the person set, due by Sunday. The coach's This week list comes above it (#526). */
-export function DueView({ s, today, narrow }: { s: NetworkState; today: Date; narrow: boolean }) {
+/**
+ * Due this week: the next steps the person set, due by Sunday, each with Log it. The coach's This week list comes above
+ * it (#526).
+ */
+export function DueView({
+  s,
+  today,
+  narrow,
+  onLog
+}: {
+  s: NetworkState
+  today: Date
+  narrow: boolean
+  onLog: (c: Contact) => void
+}) {
   const day = localDay(today)
   const due = dueThisWeek(s.contacts, today)
   return (
@@ -152,6 +178,11 @@ export function DueView({ s, today, narrow }: { s: NetworkState; today: Date; na
           columns={[COL_CONTACT, COL_NEXT_STEP, COL_BY]}
           sub={(c) => (narrow ? stepBy(c.nextStep!.text, c.nextStep!.due, day) : roleAt(c.role, c.company))}
           cells={(c) => [c.nextStep!.text, byDay(c.nextStep!.due!, day)]}
+          action={(c) => (
+            <Button size="sm" aria-label={logItFor(c.name)} onClick={() => onLog(c)}>
+              {LOG_IT}
+            </Button>
+          )}
         />
       )}
     </div>

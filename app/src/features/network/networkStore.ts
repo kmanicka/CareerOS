@@ -1,18 +1,36 @@
 import { createStore } from 'zustand'
 import { spellingsOf } from '../../domain/contacts'
 import { newId } from '../../model/ids'
-import { putBackContact, removeContact, type RemovedContact } from '../../model/network'
+import {
+  logInteraction,
+  putBackContact,
+  removeContact,
+  unlogInteraction,
+  type Logged,
+  type RemovedContact
+} from '../../model/network'
 import type { Repo } from '../../model/repo'
-import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, Target } from '../../model/types'
+import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Interaction, Rec, Target } from '../../model/types'
 import { MAX_CONTACTS } from '../../runtime/limits'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
 import { AT_LIMIT } from './copy'
-import { cleanForm, jobsAt, withFields, type ContactForm, type Problem } from './network'
+import {
+  cleanForm,
+  cleanLog,
+  jobsAt,
+  withFields,
+  type ContactForm,
+  type LogForm,
+  type LogProblem,
+  type Problem
+} from './network'
 
 export interface NetworkState extends AsyncSlice {
   loadError: boolean
   contacts: Contact[]
+  /** The network log, every contact's, with the notes (shown only on the contact's page). */
+  interactions: Interaction[]
   /** The saved jobs, with what each one's verdict is drawn from: its latest fit read, the records, answers and direction. */
   targets: Target[]
   fits: Map<Id, FitRead>
@@ -26,14 +44,19 @@ export interface NetworkState extends AsyncSlice {
   remove(id: Id): Promise<RemovedContact | null>
   /** Undo: puts back all a removal took. */
   putBack(removed: RemovedContact): Promise<boolean>
+  /** Logs an interaction with a contact (#525): what was done, for Undo; what's wrong; or null when the save failed. */
+  log(contactId: Id, form: LogForm, today: string): Promise<{ logged: Logged } | { problem: LogProblem } | null>
+  /** Undo: takes the line back, and the contact's Last contact and next step as they were. */
+  unlog(logged: Logged): Promise<boolean>
 }
 
 /** The Network tab and a contact's page (PRD v2.5 7.1, 7.4). */
 function createNetworkStore(repo: Repo) {
   return createStore<NetworkState>()((set, get) => {
     const refresh = async () => {
-      const [contacts, targets, reads, records, answers, direction] = await Promise.all([
+      const [contacts, interactions, targets, reads, records, answers, direction] = await Promise.all([
         repo.contacts.all(),
+        repo.interactions.all(),
         repo.targets.all(),
         repo.fitReads.all(),
         repo.records.all(),
@@ -45,13 +68,14 @@ function createNetworkStore(repo: Repo) {
         const had = fits.get(f.targetId)
         if (!had || f.createdAt > had.createdAt) fits.set(f.targetId, f)
       }
-      set({ contacts, targets, fits, records, answers, direction, loaded: true, loadError: false })
+      set({ contacts, interactions, targets, fits, records, answers, direction, loaded: true, loadError: false })
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     return {
       ...asyncSlice(set),
       loadError: false,
       contacts: [],
+      interactions: [],
       targets: [],
       fits: new Map(),
       records: [],
@@ -85,7 +109,19 @@ function createNetworkStore(repo: Repo) {
         })
         return ok ? gone : null
       },
-      putBack: (removed) => runSave(ctx, () => putBackContact(repo, removed))
+      putBack: (removed) => runSave(ctx, () => putBackContact(repo, removed)),
+      async log(contactId, form, today) {
+        const clean = cleanLog(form, today)
+        if (!clean.ok) return { problem: clean.problem }
+        const c = get().contacts.find((x) => x.id === contactId)
+        if (!c) return null
+        let logged = null as Logged | null
+        const ok = await runSave(ctx, async () => {
+          logged = await logInteraction(repo, c, clean.entry, clean.nextStep)
+        })
+        return ok && logged ? { logged } : null
+      },
+      unlog: (logged) => runSave(ctx, () => unlogInteraction(repo, logged))
     }
   })
 }

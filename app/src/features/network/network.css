@@ -190,6 +190,39 @@
   outline-offset: 1px;
 }
 
+/* The interactions log: newest first, the date, what happened in words, the short note */
+.net-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.net-log li {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.net-log li:first-child {
+  border-top: 0;
+}
+.net-log time {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.net-log b {
+  font-weight: 600;
+}
+.net-log p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
 /* Phone: contact lists are lists of links, not tables; buttons and the view switch are full-size targets */
 .net-list {
   list-style: none;
@@ -200,8 +233,19 @@
   border-radius: var(--r-lg);
   background: var(--surface);
 }
+.net-list li {
+  display: flex;
+  align-items: center;
+}
 .net-list li + li {
   border-top: 1px solid var(--rule);
+}
+.net-list li > a {
+  flex: 1;
+  min-width: 0;
+}
+.net-list li > .btn {
+  margin-right: var(--space-3);
 }
 .net-list a {
   display: grid;

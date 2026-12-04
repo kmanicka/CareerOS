@@ -31,6 +31,7 @@ const TOOLS_2_0A = {
     'proposeCredential',
     'proposeCareerBreak',
     'proposeContact',
+    'proposeInteraction',
     'leaveOut',
     'setDirection'
   ]

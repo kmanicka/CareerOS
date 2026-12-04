@@ -15,9 +15,13 @@ import {
   DRAFT_A_NOTE,
   EDIT,
   HOW,
+  INTERACTIONS,
+  KIND_WORDS,
   LAST_CONTACT,
+  LOG_AN_INTERACTION,
   NETWORK,
   NEXT_STEP,
+  NOTHING_LOGGED,
   NOT_SET,
   RELATIONSHIP,
   RELATIONSHIP_WORDS,
@@ -35,9 +39,11 @@ import {
   noJobForNote,
   noJobsAt,
   roleAt,
+  shortDay,
   stepByLong
 } from './copy'
-import { jobsFor } from './network'
+import { useLog } from './LogForm'
+import { jobsFor, logOf } from './network'
 import { networkStoreFor } from './networkStore'
 import { Reading } from './NetworkScreen'
 import { JobLine, WarmthTag } from './Views'
@@ -62,9 +68,9 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name
 
 /**
  * A contact's page (PRD v2.5 7.1, docs/design/2.5/network.html state 5): who they are and how the person knows them,
- * relationship and warmth, last contact, the next step, tags, the private note (marked, never sent to Claude) and the
- * saved jobs at their company. Draft a note and Edit; Remove is in the menu, with Undo. The interactions log and Log
- * an interaction come with #525.
+ * relationship and warmth, last contact, the next step, tags, the private note (marked, never sent to Claude), the
+ * saved jobs at their company and the interactions log, newest first. Log an interaction leads (#525); then Draft a
+ * note and Edit; Remove is in the menu, with Undo.
  */
 export function ContactScreen({
   repo,
@@ -80,6 +86,7 @@ export function ContactScreen({
   const today = clock()
   const toast = useToast()
   const [editing, setEditing] = useState(false)
+  const log = useLog(s, localDay(today))
   useEffect(() => {
     void s.load()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -96,6 +103,7 @@ export function ContactScreen({
   const spellings = spellingsOf(s.records)
   const job = jobForContact(c, s.targets, spellings)
   const jobs = jobsFor(c, s.targets, spellings)
+  const lines = logOf(s.interactions, c.id)
   const remove = async () => {
     const gone = await s.remove(c.id)
     if (!gone) return
@@ -114,7 +122,9 @@ export function ContactScreen({
         lede={roleAt(c.role, c.company)}
         actions={
           <>
-            {/* Log an interaction leads here once the log comes (#525). */}
+            <Button variant="primary" onClick={() => log.open(c)}>
+              {LOG_AN_INTERACTION}
+            </Button>
             {job ? (
               <a
                 className="btn"
@@ -184,7 +194,25 @@ export function ContactScreen({
           <p className="net-sub">{noJobsAt(c.company)}</p>
         )}
       </Card>
+      <Card title={INTERACTIONS} titleAs="h2">
+        {lines.length ? (
+          <ol className="net-log" reversed>
+            {lines.map((i) => (
+              <li key={i.id}>
+                <time dateTime={i.date}>{shortDay(i.date, day)}</time>
+                <div>
+                  <b>{KIND_WORDS[i.kind]}</b>
+                  {i.note && <p>{i.note}</p>}
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="net-sub">{NOTHING_LOGGED}</p>
+        )}
+      </Card>
       <p className="ui-msg-source">{claudeSees(first)}</p>
+      {log.drawer}
       {editing && (
         <ContactForm
           contact={c}

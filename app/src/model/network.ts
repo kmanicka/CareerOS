@@ -1,7 +1,8 @@
 // Removing a contact (PRD v2.5 7, #524, the owner's decision): its interactions go with it, and so does its id in
 // every event's follow-up list. Undo puts all of it back.
+import { newId } from './ids'
 import type { Repo } from './repo'
-import type { Contact, Id, Interaction } from './types'
+import type { Contact, Id, Interaction, InteractionKind } from './types'
 
 /** What removing a contact took away, kept for Undo. */
 export interface RemovedContact {
@@ -49,4 +50,60 @@ export async function putBackContact(repo: Repo, removed: RemovedContact): Promi
     for (const x of now.followUp) if (!followUp.includes(x)) followUp.push(x)
     await repo.events.put({ ...now, followUp })
   }
+}
+
+/** What logging an interaction did, kept for Undo: the new line, and the contact as it was. */
+export interface Logged {
+  line: Interaction
+  was: Contact
+}
+
+/**
+ * Logs an interaction (PRD v2.5 7.2, #525): the line, with its note (kept in `private` by the repo), then the contact's
+ * Last contact moved to its day when that is later, and the next step set to `nextStep` (null clears it; undefined
+ * leaves it). When the contact can't be saved, the line is taken back, so the log and Last contact never disagree.
+ */
+export async function logInteraction(
+  repo: Repo,
+  contact: Contact,
+  entry: { kind: InteractionKind; date: string; note?: string },
+  nextStep?: Contact['nextStep'] | null
+): Promise<Logged> {
+  const at = new Date().toISOString()
+  const line: Interaction = { id: newId('interaction'), contactId: contact.id, ...entry, addedAt: at, updatedAt: at }
+  await repo.interactions.put(line)
+  try {
+    const { nextStep: step, ...rest } = contact
+    const next = nextStep === undefined ? step : (nextStep ?? undefined)
+    const later = !contact.lastContact || entry.date > contact.lastContact
+    await repo.contacts.put({
+      ...rest,
+      lastContact: later ? entry.date : contact.lastContact,
+      ...(next ? { nextStep: next } : {}),
+      updatedAt: at
+    })
+  } catch (e) {
+    await repo.interactions.remove(line.id)
+    throw e
+  }
+  return { line, was: contact }
+}
+
+/**
+ * Undo: removes the line, and gives the contact back its Last contact and next step as they were, keeping any other
+ * change made since. A contact removed since stays removed.
+ */
+export async function unlogInteraction(repo: Repo, logged: Logged): Promise<void> {
+  await repo.interactions.remove(logged.line.id)
+  const now = await repo.contacts.get(logged.was.id)
+  if (!now) return
+  const { lastContact: _l, nextStep: _s, ...rest } = now
+  void [_l, _s]
+  const { lastContact, nextStep } = logged.was
+  await repo.contacts.put({
+    ...rest,
+    ...(lastContact ? { lastContact } : {}),
+    ...(nextStep ? { nextStep } : {}),
+    updatedAt: new Date().toISOString()
+  })
 }

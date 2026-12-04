@@ -443,6 +443,8 @@ export function ChatScreen({
     onRemoveContact: (cid) => void s.removeContact(cid),
     onUndoContact: (cid) => void s.undoRemoveContact(cid),
     onDismissContact: (mid) => void s.dismissContact(mid),
+    onLogInteraction: (mid) => s.logInteraction(mid),
+    onDismissInteraction: (mid) => void s.dismissInteraction(mid),
     onLeaveOut: (mid, k) => void s.leaveOut(mid, k),
     onEditDraft: (mid, text) => void s.editDraft(mid, text),
     onAnswerDraft: (mid, field, v) => void s.answerDraft(mid, field, v),

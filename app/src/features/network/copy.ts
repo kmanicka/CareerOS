@@ -1,6 +1,7 @@
 // Every user-facing string the Network tab and a contact's page show (docs/design/2.5/network.html).
-import type { Relationship, Warmth } from '../../model/types'
+import type { InteractionKind, Relationship, Warmth } from '../../model/types'
 import { MAX_CONTACTS, NETWORK_LIMITS } from '../../runtime/limits'
+import { INTERACTION_WORDS, monthDay } from '../messages'
 import type { Sort, View } from './network'
 
 export const NETWORK = 'Network'
@@ -81,6 +82,10 @@ export const NOTHING_DUE = "No next steps due by Sunday. Set one with Edit on a 
 export const COL_CONTACT = 'Contact'
 export const COL_NEXT_STEP = 'Next step'
 export const COL_BY = 'By'
+export const COL_ACTIONS = 'Actions'
+export const LOG_IT = 'Log it'
+/** Log it's name: its words, then who (the name holds what it shows). */
+export const logItFor = (name: string) => `Log it for ${name}`
 
 // Warm
 export const WARM_CAPTION = 'Warm contacts'
@@ -140,7 +145,7 @@ export const stepByLong = (text: string, due: string | undefined, today: string)
 export const jobsAtTitle = (company: string) => `Saved jobs at ${company}`
 /** What Claude is given about a contact today (domain/contacts.ts coachSees): its id and company. */
 export const claudeSees = (first: string) =>
-  `Claude sees ${first} only as a contact number and a company. Never their name, role, tags or note.`
+  `Claude sees ${first} only as a contact number and a company. Never their name, role, tags or notes.`
 
 // The contact form
 export const editTitle = (name: string) => `Edit ${name}`
@@ -168,3 +173,25 @@ export const NEEDS_STEP = 'Say what the next step is, or clear its date.'
 export const ADD = 'Add contact'
 export const SAVE = 'Save'
 export const CANCEL = 'Cancel'
+
+// Log an interaction (PRD v2.5 7.2, #525; docs/design/2.5/network.html state 6)
+export const LOG_AN_INTERACTION = 'Log an interaction'
+export const logWith = (name: string) => `Log an interaction with ${name}`
+export const WHAT_HAPPENED = 'What happened'
+export const KIND_WORDS = INTERACTION_WORDS
+export const WHEN = 'When'
+export const SHORT_NOTE = 'Short note (optional)'
+export const LOG_NOTE_HINT = 'Kept with the log. Never sent to Claude.'
+export const SAVE_TO_LOG = 'Save to the log'
+export const setsLast = (first: string, day: string, today: string) =>
+  `Saving sets ${first}'s last contact to ${monthDay(day, today)}.`
+export const keepsLast = (first: string, day: string, today: string) =>
+  `${first}'s last contact stays ${monthDay(day, today)}.`
+export const NEEDS_KIND = 'Pick what happened.'
+export const NEEDS_DATE = 'Pick the day it happened: today or earlier.'
+export const NOTE_TOO_LONG = `Keep the note to ${NETWORK_LIMITS.interactionNote} characters.`
+export const logged = (name: string, kind: InteractionKind, day: string, today: string) =>
+  `Logged for ${name}: ${KIND_WORDS[kind]}, ${monthDay(day, today)}`
+// The interactions log on a contact's page
+export const INTERACTIONS = 'Interactions'
+export const NOTHING_LOGGED = 'Nothing logged yet. Log an interaction after you message, call or meet them.'

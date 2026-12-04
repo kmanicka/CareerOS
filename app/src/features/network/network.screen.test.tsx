@@ -151,8 +151,8 @@ describe('the views', () => {
     const table = screen.getByRole('table', { name: 'Next steps due this week' })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((r) => r.textContent)).toEqual([
-      'Lena OrtizRecruiter at FigmaSend the two case studies she asked forToday',
-      'Priya ShahStaff Engineer at StripeAsk about the Payments roleSat, Dec 5'
+      'Lena OrtizRecruiter at FigmaSend the two case studies she asked forTodayLog it',
+      'Priya ShahStaff Engineer at StripeAsk about the Payments roleSat, Dec 5Log it'
     ])
     expect(within(table).getByRole('link', { name: 'Priya Shah' }).getAttribute('href')).toBe('#/network/contact_priya')
   })
