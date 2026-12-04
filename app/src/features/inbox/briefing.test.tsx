@@ -14,8 +14,21 @@ afterEach(cleanup)
 // Friday, Dec 4, 2026, 10:00 local; the Networking coach runs on Mondays at 9:00 and was scheduled on Nov 20.
 const NOW = new Date(2026, 11, 4, 10)
 const iso = (d: number, h = 9, m = 4, mo = 11) => new Date(2026, mo, d, h, m).toISOString()
-const DATADOG = aTarget({ id: 'tgt_dd', company: 'Datadog', role: 'Platform Engineer', status: 'Interviewing' })
-const SAM: Contact = { id: 'contact_sam', name: 'Sam Patel', company: 'Datadog', addedAt: AT, updatedAt: AT }
+const DATADOG = aTarget({
+  id: 'tgt_dd',
+  company: 'Datadog',
+  role: 'Platform Engineer',
+  status: 'Interviewing',
+  dueOn: '2026-12-10'
+})
+const SAM: Contact = {
+  id: 'contact_sam',
+  name: 'Sam Patel',
+  company: 'Datadog',
+  nextStep: { text: 'Follow up', due: '2026-12-07' },
+  addedAt: AT,
+  updatedAt: AT
+}
 const COACH: Coach = {
   id: 'networking',
   builtIn: true,
@@ -24,7 +37,7 @@ const COACH: Coach = {
   voice: { preset: 'warm' },
   charter: '',
   toolGroups: ['network'],
-  reads: ['network'],
+  reads: ['network', 'jobs'],
   enabled: true,
   schedule: { every: 'weekly', day: 1, time: '09:00' },
   scheduledTaskId: 'careeros-networking',
@@ -90,7 +103,8 @@ describe('a briefing on Today', () => {
     // Claude's own since never shows: CareerOS writes it from the activity log.
     expect(within(card).getByText('You saved 1 job and moved Datadog to Interviewing.')).toBeTruthy()
     expect(within(card).queryByText(/40 engineers/)).toBeNull()
-    // Due: dates, never a count of days; a contact the person doesn't have is left out.
+    // Due is code's (#541): dates, never a count of days, from the job's day and the contact's next step; Claude's rows,
+    // such as one for a contact the person doesn't have, never show.
     const due = within(card).getByRole('list', { name: 'Due' })
     expect(within(due).getAllByRole('listitem')).toHaveLength(2)
     expect(within(due).getByRole('link', { name: 'Follow up with Sam Patel at Datadog' })).toBeTruthy()

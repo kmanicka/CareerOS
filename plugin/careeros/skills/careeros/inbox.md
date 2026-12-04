@@ -25,11 +25,11 @@ Read this in full before coach mode writes anything. CareerOS checks every item 
 - `resource`, something to learn from: `title`, `link`, and if known `says` (the page's own words), `pathId` (the `id` of a learning path from `learningPaths`) and `why`.
 - `note`, advice in a few sentences: `text`.
 - `event`, a meetup, conference or community: `name`, `eventKind` (one of `meetup`, `conference`, `community`, `alumni`, `other`), `link`, and if known `date` (`YYYY-MM-DD`), `time` (`HH:MM`, 24-hour) and `place`.
-- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (rows of `kind` `follow-up` with a `contactId`, or `interview` or `deadline` with a `targetId`, each with a `date` and maybe a `time`), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences). A scheduled run leaves `since` out: CareerOS writes "Since last time" itself, from its activity log.
+- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (leave it `[]`: CareerOS shows what is due itself, rows of `kind` `follow-up`, `interview` or `deadline`, from the saved jobs' days and the contacts' next steps, and ignores any you write), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences). A scheduled run leaves `since` out: CareerOS writes "Since last time" itself, from its activity log.
 
 A `next` step is `{ "action", "why", "target" }`. `action` is one of `openJob`, `readFit`, `talkJob`, `prepInterview`, `draftFollowUp` (each with `target` a saved job's `id`), `confirmFact` (with `target` the `id` of a fact still unreviewed), `addResume`, `reviewFacts`, `rolesFit`, `skillMap`, `shortlist`, `myPitch`, `takeBreak` (no `target`), or `inChat` (no `target`, and a `prompt` starting "Use CareerOS to", with no link and nothing about the person). `why` is one sentence.
 
-Every `id` you name must be one the person has. A contact step, a Due row or a step naming a contact or job they don't have is left out.
+Every `id` you name must be one the person has. A contact step or a step naming a contact or job they don't have is left out.
 
 ## Limits
 
@@ -136,7 +136,7 @@ These assume a person whose facts include `rec_oncall` (a position: "On-call lea
     "coach": "career",
     "kind": "briefing",
     "since": "New senior backend postings came out this week.",
-    "due": [{ "kind": "interview", "targetId": "tgt_stripe", "date": "2026-12-08", "time": "10:00" }],
+    "due": [],
     "next": [
       { "action": "prepInterview", "target": "tgt_stripe", "why": "Prepare for the Stripe interview." },
       {

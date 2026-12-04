@@ -450,6 +450,12 @@ for (const [label, viewport] of [
     const at = new Date().toISOString()
     const base = { at, via: 'chat' }
     const backup = JSON.parse(fixture('backups/careeros-2.2-learning.json'))
+    // A briefing's Due is code's (#541): Sam's next step, due in two days, is its row.
+    const soon = new Date(Date.now() + 2 * 86_400_000)
+    const day = [soon.getFullYear(), soon.getMonth() + 1, soon.getDate()]
+      .map((n) => String(n).padStart(2, '0'))
+      .join('-')
+    for (const c of backup.contacts ?? []) if (c.id === 'contact_sam') c.nextStep = { text: 'Follow up', due: day }
     backup.inbox = [
       {
         ...base,
@@ -486,7 +492,7 @@ for (const [label, viewport] of [
         id: 'sched-briefing-1',
         kind: 'briefing',
         coach: 'networking',
-        due: [{ kind: 'follow-up', contactId: 'contact_sam', date: '2026-12-09' }],
+        due: [],
         next: [{ action: 'openJob', target: 'tgt_acme', why: 'A short look keeps the Acme role moving.' }],
         found: ['job_1']
       }

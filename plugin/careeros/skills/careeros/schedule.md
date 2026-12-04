@@ -95,7 +95,7 @@ Rules for the whole run:
    - offers: offers
    Also list inbox, to leave out what is already waiting.
 5. Work out the briefing, from what you read:
-   - due: follow-ups with contacts, interviews and deadlines for saved jobs in the next 7 days, only for contacts and jobs you read.
+   - due: leave it as []. CareerOS works out what is due itself, from the saved jobs' days and the contacts' next steps.
    - next: 1 to 5 next steps, the most useful first.
    - Found, only if the coach may look on the web: up to 5 new postings that match the jobs the person is aiming for, resources for a learning path they are on, or events, each its own inbox item, and never one already in the inbox.
    - Leave out since: CareerOS writes "Since last time" itself, from its own activity log.
@@ -116,7 +116,7 @@ What a run of the Networking coach might write, for a person who has the contact
   "via": "schedule",
   "coach": "networking",
   "kind": "briefing",
-  "due": [{ "kind": "follow-up", "contactId": "contact_priya", "date": "2026-12-09" }],
+  "due": [],
   "next": [
     { "action": "draftFollowUp", "target": "tgt_stripe", "why": "A short follow-up keeps the Stripe application moving." },
     {

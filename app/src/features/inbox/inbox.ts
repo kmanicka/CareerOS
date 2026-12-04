@@ -5,6 +5,7 @@ import type { Repo } from '../../model/repo'
 import type { Coach, Contact, Id, InboxItem, LearningPath, Prefs, Rec, Target } from '../../model/types'
 import { LEARN_LIMITS, NETWORK_LIMITS } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
+import { coachesWith } from '../coaches'
 import { nextResourceId } from '../learn'
 import { addTarget, normalizeUrl } from '../targets'
 
@@ -61,7 +62,7 @@ export async function readView(repo: Repo, now: Date): Promise<View> {
     repo.learningPaths.all()
   ])
   Object.assign(view, {
-    inbox: checkInbox(docs, { records, contacts, targets, paths, now }),
+    inbox: checkInbox(docs, { records, contacts, targets, paths, now, coaches: coachesWith(coaches) }),
     records,
     contacts,
     targets,

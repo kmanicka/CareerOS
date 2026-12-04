@@ -1,7 +1,9 @@
 import { checkChatPrompt, checkChatSentence, type ChatCheckContext, type ChatRule } from '../honesty/claims'
 import type { Repo } from '../model/repo'
 import { InboxItemSchema } from '../model/schemas'
-import type { Contact, Id, InboxItem, LearningPath, NextStep, Rec, SentenceItem, Target } from '../model/types'
+import { dueRows } from '../domain/briefings'
+import { localDay } from '../domain/days'
+import type { Coach, Contact, Id, InboxItem, LearningPath, NextStep, Rec, SentenceItem, Target } from '../model/types'
 import { INBOX_LIMITS, MAX_INBOX } from '../runtime/limits'
 import { keptSteps } from './next'
 import { sentenceSplitter } from './sentences'
@@ -42,9 +44,12 @@ export interface InboxContext {
   targets: Target[]
   paths: LearningPath[]
   now: Date
+  /** The coaches, for what each reads: a briefing's Due rows come from what its coach reads (all, for one not here). */
+  coaches?: readonly Pick<Coach, 'id' | 'reads'>[]
 }
 
 const DAY = 86_400_000
+const ALL_READS = ['profile', 'jobs', 'network', 'learning', 'offers']
 const bytes = (s: string) => new TextEncoder().encode(s).length
 const sentences = (text: string) => {
   const split = sentenceSplitter()
@@ -147,10 +152,11 @@ export function checkInbox(docs: unknown[], ctx: InboxContext): Inbox {
     } else if (item.kind === 'event') {
       items.push({ ...item, leftOut })
     } else {
-      // A briefing keeps the rows and steps that name what the person has; a step whose why fails shows without it.
-      const due = item.due.filter((d) =>
-        d.kind === 'follow-up' ? !!d.contactId && contacts.has(d.contactId) : !!d.targetId && targets.has(d.targetId)
-      )
+      // A briefing's Due is code's (#541), from the saved jobs' days and the contacts' next steps as far as its coach
+      // reads, as on open (#539): Claude's rows, and any date in them, never show. It keeps the steps that name what
+      // the person has; a step whose why fails shows without it.
+      const reads = ctx.coaches?.find((c) => c.id === item.coach)?.reads ?? ALL_READS
+      const due = dueRows(reads, ctx.targets, ctx.contacts, localDay(ctx.now))
       const next = keptSteps({ targets: ctx.targets, records: ctx.records }, item.next)
         .filter((s) => !s.prompt || checkChatPrompt(s.prompt, base).ok)
         .map(({ why: w, ...step }): NextStep => ({ ...step, ...why(w) }))
@@ -167,13 +173,14 @@ export function checkInbox(docs: unknown[], ctx: InboxContext): Inbox {
 export async function loadInbox(repo: Repo, now = new Date()): Promise<Inbox> {
   const docs = await repo.inbox.all()
   if (docs.length === 0) return { items: [], dropped: [] }
-  const [records, contacts, targets, paths] = await Promise.all([
+  const [records, contacts, targets, paths, coaches] = await Promise.all([
     repo.records.all(),
     repo.contacts.all(),
     repo.targets.all(),
-    repo.learningPaths.all()
+    repo.learningPaths.all(),
+    repo.coaches.all()
   ])
-  return checkInbox(docs, { records, contacts, targets, paths, now })
+  return checkInbox(docs, { records, contacts, targets, paths, now, coaches })
 }
 
 /** How many new items From Claude has: shown and not yet accepted. Dismissed ones are gone. */
