@@ -255,7 +255,7 @@ export function Shell({
       case 'contact':
         return <ContactScreen key={shown.id} repo={repo} id={shown.id} />
       case 'learn':
-        return <LearnScreen repo={repo} />
+        return <LearnScreen repo={repo} rt={rt} />
       case 'path':
         return <PathScreen key={shown.id} repo={repo} id={shown.id} />
       case 'coaches':

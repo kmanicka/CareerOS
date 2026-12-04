@@ -40,7 +40,8 @@ export interface WordReader {
   properTerms(text: string): string[]
 }
 
-const gapKey = (text: string) =>
+/** A requirement's words as a gap's key: lower case, punctuation and spacing folded. */
+export const gapKey = (text: string) =>
   text
     .toLowerCase()
     .replace(/[^\p{L}\p{N}+#]+/gu, ' ')

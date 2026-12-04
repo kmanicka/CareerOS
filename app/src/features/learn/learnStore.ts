@@ -1,10 +1,17 @@
 import { createStore } from 'zustand'
+import { AiError } from '../../ai/errors'
+import { assertFits } from '../../ai/size'
+import { runTask } from '../../ai/task'
+import { explainTopics } from '../../ai/tasks/explainTopics'
 import { localDay } from '../../domain/days'
+import { hoursPerWeekOf, learnNext, topicsSeen, type Topic } from '../../domain/learnNext'
 import { typedSource } from '../../domain/typed'
 import { newId } from '../../model/ids'
-import { tickStep } from '../../model/learning'
+import { pathFrom, tickStep } from '../../model/learning'
 import type { Repo } from '../../model/repo'
-import type { Achievement, Id, LearnLogEntry, LearningPath, Rec, Target } from '../../model/types'
+import type { Achievement, FitRead, Id, LearnLogEntry, LearningPath, Rec, Target } from '../../model/types'
+import type { AiReason, Runtime } from '../../runtime/types'
+import { CAPABILITIES } from '../../workflows/capabilities'
 import { LEARN_LIMITS } from '../../runtime/limits'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { factDone, logActivity } from '../../state/activity'
@@ -21,6 +28,16 @@ import {
   type LogProblem
 } from './learn'
 
+/** Claude's why for each topic it was asked about, by topic key; 'code' when Claude couldn't, with the reason. */
+interface TopicWords {
+  why: Record<string, string>
+  asked: string[]
+  by: 'claude' | 'code'
+  reason?: AiReason
+  /** The person pressed Stop. */
+  stopped?: true
+}
+
 /** A proposed fact put back to the log only, for Undo. */
 interface KeptInLog {
   entryId: Id
@@ -34,6 +51,22 @@ export interface LearnState extends AsyncSlice {
   targets: Target[]
   /** Some saved job has a fit read: what to learn comes from those (#532). */
   hasFits: boolean
+  /** What to learn next (PRD v2.5 8.3, #532): every topic, ranked by code, best first. */
+  topics: Topic[]
+  /** The person's hours a week, from their paths. */
+  hoursPerWeek: number
+  /** Topics put aside with Not now, until the page is read again from scratch. */
+  notNow: string[]
+  setNotNow(key: string): void
+  words: TopicWords | null
+  /** Claude is putting the topics in plain words. */
+  explaining: boolean
+  /** Asks Claude why each of these topics is worth learning, unless it was asked already; code's words alone when it can't. */
+  explain(rt: Runtime, keys: string[]): Promise<void>
+  /** Stops asking: the topics stay, in code's words. */
+  stopExplain(): void
+  /** Make a path for a topic: the new path's id, or null when it wasn't saved. */
+  makePath(key: string): Promise<Id | null>
   load(): Promise<void>
   /** Ticks or unticks a step: the same saved change as a tick on Today or in the conversation. */
   tick(pathId: Id, stepId: string, done: boolean): Promise<boolean>
@@ -72,16 +105,30 @@ const noRev = <T extends { rev?: number }>({ rev: _r, ...rest }: T): T => {
 /** Learn and a path's page (PRD v2.5 8.1). */
 function createLearnStore(repo: Repo) {
   return createStore<LearnState>()((set, get) => {
+    let stop: AbortController | null = null
     const refresh = async () => {
-      const [paths, targets, reads, log, records] = await Promise.all([
+      const [paths, targets, reads, log, records, answers, direction] = await Promise.all([
         repo.learningPaths.all(),
         repo.targets.all(),
         repo.fitReads.all(),
         repo.learnLog.all(),
-        repo.records.all()
+        repo.records.all(),
+        repo.answers(),
+        repo.direction()
       ])
       const offered = new Set(log.flatMap((e) => (e.factId ? [e.factId] : [])))
+      const fits = new Map<Id, FitRead>()
+      for (const f of reads) {
+        const had = fits.get(f.targetId)
+        if (!had || f.createdAt > had.createdAt) fits.set(f.targetId, f)
+      }
+      const live = records.filter((r) => r.prov.review !== 'rejected')
+      const { gaps } = CAPABILITIES.gapsAcrossJobs.run({ targets, fits, records: live, answers, direction })
+      const hoursPerWeek = hoursPerWeekOf(paths)
+      liveRecords = live
       set({
+        topics: learnNext({ gaps, targets, fits, paths, hoursPerWeek, today: localDay(new Date()) }),
+        hoursPerWeek,
         log: logOrder(log),
         facts: new Map(records.flatMap((r) => (offered.has(r.id) ? [[r.id, r] as const] : []))),
         paths: [...paths].sort((a, b) => a.addedAt.localeCompare(b.addedAt) || (a.id < b.id ? -1 : 1)),
@@ -91,6 +138,7 @@ function createLearnStore(repo: Repo) {
         loadError: false
       })
     }
+    let liveRecords: Rec[] = []
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     /** Saves the path `change` makes of the one stored, shown at once; read again after, so a failure puts it back. */
     const change = (pathId: Id, fn: (p: LearningPath, at: string) => LearningPath) => {
@@ -107,6 +155,52 @@ function createLearnStore(repo: Repo) {
       targets: [],
       hasFits: false,
       load: withLoad(ctx),
+      topics: [],
+      hoursPerWeek: 0,
+      notNow: [],
+      setNotNow: (key) => set({ notNow: [...get().notNow, key] }),
+      words: null,
+      explaining: false,
+      async explain(rt, keys) {
+        const had = get().words
+        const ask = get().topics.filter((t) => keys.includes(t.key) && !had?.asked.includes(t.key))
+        if (get().explaining || !ask.length) return
+        const keep = (more: Partial<TopicWords> & Pick<TopicWords, 'by'>): TopicWords => ({
+          why: { ...had?.why, ...more.why },
+          asked: [...(had?.asked ?? []), ...ask.map((t) => t.key)],
+          by: more.by,
+          ...(more.reason ? { reason: more.reason } : {}),
+          ...(more.stopped ? { stopped: true as const } : {})
+        })
+        set({ explaining: true })
+        stop = new AbortController()
+        try {
+          if (!(await rt.ai.available())) return set({ words: keep({ by: 'code', reason: 'no-sample' }) })
+          const input = { topics: topicsSeen(ask, get().targets, get().hoursPerWeek), records: liveRecords }
+          await assertFits(rt, explainTopics.prompt(input))
+          const out = await runTask(rt, explainTopics, input, stop.signal)
+          const why: Record<string, string> = {}
+          for (const x of out.topics) if (x.why) why[x.key] = x.why
+          set({ words: keep({ why, by: 'claude' }) })
+        } catch (e) {
+          if (stop?.signal.aborted) set({ words: keep({ by: 'code', stopped: true }) })
+          else set({ words: keep({ by: 'code', ...(e instanceof AiError && e.reason ? { reason: e.reason } : {}) }) })
+        } finally {
+          stop = null
+          set({ explaining: false })
+        }
+      },
+      stopExplain: () => stop?.abort(),
+      async makePath(key) {
+        const t = get().topics.find((x) => x.key === key)
+        if (!t || t.pathId) return null
+        const at = new Date().toISOString()
+        const targetIds = t.askers.map((a) => a.targetId)
+        const companies = targetIds.flatMap((id) => get().targets.find((x) => x.id === id)?.company ?? [])
+        const made = pathFrom({ gap: t.text, targetIds, weeks: t.planWeeks }, companies, { id: newId('path'), at })
+        const path = { ...made, hoursPerWeek: get().hoursPerWeek }
+        return (await runSave(ctx, () => repo.learningPaths.put(path))) ? path.id : null
+      },
       async tick(pathId, stepId, done) {
         const ok = await change(pathId, (p, at) => tickStep(p, stepId, done, at))
         if (ok)

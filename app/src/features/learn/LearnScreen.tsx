@@ -5,6 +5,7 @@ import { localDay } from '../../domain/days'
 import { pathDone, pathFigures, weekNow } from '../../domain/paths'
 import type { Repo } from '../../model/repo'
 import type { LearningPath, Target } from '../../model/types'
+import type { Runtime } from '../../runtime/types'
 import { LEARN_HASH, coachChatHash, pathHash } from '../../router'
 import { Button, Card, Empty, PageHeader } from '../../ui'
 import { LoadFailed } from '../LoadFailed'
@@ -32,6 +33,7 @@ import {
   targetOn
 } from './copy'
 import { LearnLog, useAddToLog } from './LearnLog'
+import { LearnNext } from './LearnNext'
 import { learnStoreFor, type LearnState } from './learnStore'
 import './learn.css'
 
@@ -102,9 +104,17 @@ function PathLine({ path, s, today }: { path: LearningPath; s: LearnState; today
 /**
  * The Learn page (PRD v2.5 8, docs/design/2.5/learn.html): the person's learning paths, each with its progress, its
  * target date and this week's search step, and the learning log (#531), where a finished outcome can be offered as a
- * fact that waits for the person's OK. What to learn next (#532) joins it.
+ * fact that waits for the person's OK. What to learn next (#532) leads it: the Skill coach's topics, ranked by code.
  */
-export function LearnScreen({ repo, today: clock = () => new Date() }: { repo: Repo; today?: () => Date }) {
+export function LearnScreen({
+  repo,
+  rt,
+  today: clock = () => new Date()
+}: {
+  repo: Repo
+  rt?: Runtime
+  today?: () => Date
+}) {
   const s = useStore(learnStoreFor(repo))
   useEffect(() => {
     void s.load()
@@ -128,9 +138,10 @@ export function LearnScreen({ repo, today: clock = () => new Date() }: { repo: R
       {s.loadError && <LoadFailed onRetry={() => void s.load()} />}
       <SaveError message={s.saveError} onDismiss={s.dismissSaveError} />
       {!s.loaded && !s.loadError && <p className="learn-sub">{READING}</p>}
-      {/* #532: What to learn next, the Skill coach's ranked topics, goes here, above the paths. */}
+      {s.loaded && <LearnNext s={s} rt={rt} />}
       {s.loaded &&
         !s.paths.length &&
+        !s.topics.length &&
         (s.hasFits ? (
           <Empty
             title={NO_PATHS_TITLE}

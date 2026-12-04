@@ -1,3 +1,5 @@
+import { reasonWords } from '../messages'
+
 // Every user-facing string the Learn page and a learning path's page show (docs/design/2.5/learn.html).
 
 export const LEARN = 'Learn'
@@ -20,6 +22,50 @@ export const DONE = 'Done'
 export const progressWords = (hoursDone: number, hours: number, stepsDone: number, steps: number, done = true) =>
   `${num(hoursDone)} of ${num(hours)} hours · ${stepsDone} of ${steps} steps${done ? ' done' : ''}`
 export const HOURS_DONE = 'Hours done'
+
+// What to learn next (PRD v2.5 8.3, #532): the Skill coach's topics, ranked by code.
+export const NEXT = 'What to learn next'
+export const SKILL_COACH = 'Skill coach'
+export const rankedFrom = (of: number, jobs: number, perWeek: number) =>
+  `Ranked from ${of === jobs ? `your ${of} saved ${of === 1 ? 'job' : 'jobs'}` : `the ${of} of your saved jobs with a fit read`}: how many ask for it (a job at Interviewing counts more), how big the gap is, and how long it takes at ${hoursAWeek(perWeek)}.`
+export const ASKING = 'Jobs asking'
+export const GAP_SIZE = 'Gap'
+export const TIME_TO_LEARN = 'Time to learn'
+export function jobsAsking(must: number, nice: number, of: number, near?: { company: string; stage: string }): string {
+  const ask =
+    must && nice
+      ? `Must-have in ${must} of ${of}, nice to have in ${nice}`
+      : must
+        ? `Must-have in ${must} of ${of}`
+        : `Nice to have in ${nice} of ${of}`
+  return near ? `${ask}, with ${near.company} at ${near.stage}` : ask
+}
+const reads = (n: number) => `${n} fit ${n === 1 ? 'read' : 'reads'}`
+export const gapSize = (fresh: number, partly: number) =>
+  fresh && partly
+    ? `New to you in ${reads(fresh)}, partly met in ${partly}`
+    : fresh
+      ? `New to you in ${reads(fresh)}`
+      : `Partly met in ${reads(partly)}`
+export const timeToLearn = (hours: number, weeks: number, perWeek: number, left: boolean) =>
+  `About ${num(hours)} hours${left ? ' left' : ''}: ${weeks} ${weeks === 1 ? 'week' : 'weeks'} at ${perWeek} a week`
+export const PATH_IN_PROGRESS = 'Path in progress'
+export const LEARNABLE = 'Learnable in weeks'
+export const OPEN_PATH = 'Open the path'
+export const MAKE_PATH = 'Make a path'
+export const makePathFor = (topic: string) => `Make a path for ${topic}`
+export const NOT_NOW = 'Not now'
+export const notNowFor = (topic: string) => `Not now: ${topic}`
+export const WHY_WAITING = 'The why is on its way.'
+export const EXPLAINING = 'Putting the top three in plain words…'
+export const STOP_EXPLAINING = 'Stop putting these in plain words'
+export const NEXT_REASSURE =
+  'A gap is about the postings’ wording, not about your worth. Topics only: courses and links come from you, or from Claude chat with a link.'
+export const NEXT_BY_CLAUDE = 'Code ranked these from your jobs’ fit reads. Claude wrote the why, then code checked it.'
+export const NEXT_BY_CODE = 'Code ranked these from your jobs’ fit reads, and wrote the reasons.'
+export const nextNoClaude = (reason: string | undefined) =>
+  `${reason ? `Claude isn't available because ${reasonWords(reason)}.` : "Claude couldn't put these in plain words just now."} They're ranked by code, with its reasons.`
+export const ALL_PUT_ASIDE = 'You’ve put these aside for now. They come back the next time you open CareerOS.'
 
 // Learn home with no path yet: one next step.
 export const EMPTY_TITLE = 'Learning starts from your jobs'

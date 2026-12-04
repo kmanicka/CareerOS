@@ -43,6 +43,11 @@ export const POLICY = {
   draftPitch: { tier: 'default', evidence: 'none yet: "would a reader act on it?" sample in the chat eval (#337)' },
   // 2.5 network (M17)
   rankWeek: { tier: 'quick', evidence: 'none yet: orders code-picked steps; each why checked by keepWhy (#526)' },
+  // 2.5 learn (M18)
+  explainTopics: {
+    tier: 'quick',
+    evidence: 'none yet: words code-ranked topics; each why checked by keepTopicWhy (#532)'
+  },
   // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
   // and call no Claude, so they have no tier.
   batchRead: { tier: null, evidence: 'code only: no Claude call' },

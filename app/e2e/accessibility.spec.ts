@@ -359,7 +359,8 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
 
 // Learn (#530): a 2.2 learning plan comes up as a path after the format 4 migration. Its page, with Change hours a week
 // and Add a link each showing a problem, its card in the conversation, Learn with the path in progress, and Add to the
-// log and a fact it offers (#531) pass the axe check in both themes, used from the keyboard.
+// log and a fact it offers (#531), and What to learn next with Make a path (#532) pass the axe check in both themes,
+// used from the keyboard.
 test('Learn and a learning path pass the axe check', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
@@ -373,6 +374,8 @@ test('Learn and a learning path pass the axe check', async ({ page }) => {
   await expect(h1(page, 'Learn')).toBeVisible()
   const paths = page.getByRole('group', { name: 'Paths in progress' })
   await expect(paths.getByText(/Search step this week:/)).toBeVisible()
+  const next = page.getByRole('group', { name: 'What to learn next' })
+  await expect(next.getByRole('heading', { level: 3, name: 'Kubernetes' })).toBeVisible()
   await inBothThemes(page, 'Learn with a path')
   await paths.getByRole('link', { name: 'Comfort with SQL and dashboards' }).click()
   await expect(h1(page, 'Comfort with SQL and dashboards')).toBeVisible()
@@ -426,4 +429,10 @@ test('Learn and a learning path pass the axe check', async ({ page }) => {
   await expect(h1(page, 'Today')).toBeVisible()
   await expect(page.getByText('Learning path')).toBeVisible()
   await inBothThemes(page, 'Today with a learning path')
+
+  // What to learn next (#532): Make a path from the keyboard opens the new path.
+  await page.goto('/#/learn')
+  await page.getByRole('button', { name: 'Make a path for Kubernetes' }).focus()
+  await page.keyboard.press('Enter')
+  await expect(h1(page, 'Kubernetes')).toBeVisible()
 })

@@ -75,7 +75,10 @@
       "sourceId": "src_tgt_acme",
       "company": "Acme",
       "role": "Senior Product Manager, Payments",
-      "requirements": [],
+      "requirements": [
+        { "id": "req_k8s", "text": "Kubernetes", "tier": "core", "quote": "Kubernetes" },
+        { "id": "req_tf", "text": "Terraform", "tier": "listed", "quote": "Terraform" }
+      ],
       "knockouts": [],
       "tier": 3,
       "tierSetBy": "app",
@@ -86,7 +89,21 @@
       "rev": 1
     }
   ],
-  "fitReads": [],
+  "fitReads": [
+    {
+      "id": "fit_acme",
+      "targetId": "tgt_acme",
+      "items": [
+        { "requirementId": "req_k8s", "result": "new", "recordIds": [], "note": "Not in your profile yet." },
+        { "requirementId": "req_tf", "result": "new", "recordIds": [], "note": "Not in your profile yet." }
+      ],
+      "gaps": ["req_k8s", "req_tf"],
+      "verdict": "apply",
+      "reason": "Most of what it asks is in your profile.",
+      "createdAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ],
   "resumes": [],
   "direction": {
     "wants": "Senior product manager in payments",

@@ -32,6 +32,93 @@
   color: var(--text-2);
 }
 
+.learn-coach {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--coach);
+}
+.learn-foot {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-3);
+}
+
+/* What to learn next: ranked topics, each with its reasons in words */
+.learn-topics {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.learn-topic {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--rule);
+}
+.learn-topic:first-child {
+  border-top: 0;
+  padding-top: var(--space-1);
+}
+.learn-topic > :not(.learn-rank) {
+  grid-column: 2;
+}
+.learn-rank {
+  grid-row: 1 / span 4;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid var(--coach);
+  color: var(--coach);
+  font: 600 var(--text-md) / 1 var(--font-display);
+}
+.learn-topic-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+}
+.learn .learn-topic-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+  font-weight: 500;
+}
+.learn-why {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+.learn-why div {
+  min-width: 0;
+}
+.learn-why dt {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.learn-why dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+.learn-say {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 3px solid var(--coach);
+}
+.learn-say.waiting {
+  border-left-color: var(--rule);
+  color: var(--text-3);
+}
+
 /* A path's progress: a bar, and always the same thing in words beside it */
 .learn-progress {
   display: grid;
@@ -360,6 +447,15 @@
 }
 
 @container learn (max-width: 560px) {
+  .learn-why {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1);
+  }
+  .learn-why div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: var(--space-2);
+  }
   .learn-figures {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
