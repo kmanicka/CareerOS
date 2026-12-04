@@ -30,6 +30,22 @@
 .field .meta .over {
   color: var(--problem);
 }
+/* A field in error: the problem ink on its border and a line under it, said by aria-describedby. */
+.field [aria-invalid='true'] {
+  border-color: var(--problem);
+}
+.field-error {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--problem);
+}
+.field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
 .revert {
   border: 0;
   background: none;

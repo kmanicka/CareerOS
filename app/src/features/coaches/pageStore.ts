@@ -16,6 +16,10 @@ export interface CoachesPageState extends AsyncSlice {
   load(): Promise<void>
   /** Turns a coach on or off. The Career coach stays on. */
   setEnabled(id: CoachId, on: boolean): Promise<boolean>
+  /** Saves a coach from the editor (#521). A new one past the most CareerOS keeps says so (FullError). */
+  save(c: Coach): Promise<boolean>
+  /** Deletes one of the person's own coaches. */
+  remove(id: CoachId): Promise<boolean>
 }
 
 /** The Coaches list and a coach's page (PRD v2.5 6.1). */
@@ -42,7 +46,9 @@ export function createCoachesPageStore(repo: Repo) {
           if (!c || alwaysOn(id) || c.enabled === on) return false
           // A built-in coach not edited yet is stored from its default, as an edit would.
           await repo.coaches.put({ ...c, enabled: on, updatedAt: new Date().toISOString() })
-        })
+        }),
+      save: (c) => runSave(ctx, () => repo.coaches.put(c)),
+      remove: (id) => runSave(ctx, () => repo.coaches.remove(id))
     }
   })
 }

@@ -1,13 +1,12 @@
 // The Coaches tab (#520, PRD v2.5 6.1): the list, a coach's page, on and off with Undo, and the empty and error states.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { createRepo } from '../../model/repo'
 import type { Coach } from '../../model/types'
 import { MAX_OWN_COACHES } from '../../runtime/limits'
 import { aConversation, fakeRuntime, failPuts, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
 import { BUILT_IN } from './coaches'
-import { CoachEditorScreen, CoachScreen } from './CoachScreen'
+import { CoachScreen } from './CoachScreen'
 import { CoachesScreen } from './CoachesScreen'
 import { coachesStore, storedCoaches } from './coachesStore'
 import {
@@ -111,9 +110,14 @@ describe('the Coaches list', () => {
     expect((screen.getByRole('switch', { name: 'Skill coach' }) as HTMLInputElement).checked).toBe(true)
   })
 
-  it('shows the schedule a coach has', async () => {
-    await list([{ ...BUILT_IN.skill, schedule: { every: 'weekly', day: 5, time: '09:00' }, updatedAt: AT }])
+  it('shows the schedule a coach has once Claude has set it up, and not one only asked for (#521)', async () => {
+    const weekly = { every: 'weekly', day: 5, time: '09:00' } as const
+    await list([
+      { ...BUILT_IN.skill, schedule: weekly, scheduledTaskId: 'task_1', updatedAt: AT },
+      { ...BUILT_IN.offer, schedule: weekly, updatedAt: AT }
+    ])
     expect(within(row('Skill coach')).getByText('Fridays 9:00')).toBeTruthy()
+    expect(within(row('Offer coach')).getByText(NOT_SCHEDULED)).toBeTruthy()
   })
 
   it('has an empty state for the person’s own coaches, with New coach', async () => {
@@ -215,26 +219,20 @@ describe('a coach’s page', () => {
   })
 
   it('opens a coach of the person’s own, with a schedule', async () => {
-    await page('coach_1', [own(1, { schedule: { every: 'daily', time: '08:30' } })])
+    await page('coach_1', [own(1, { schedule: { every: 'daily', time: '08:30' }, scheduledTaskId: 'task_1' })])
     expect(screen.getByRole('heading', { level: 1, name: 'Own coach 1' })).toBeTruthy()
     expect(screen.getByText('Every day 8:30')).toBeTruthy()
     expect(screen.getByText('Interview prep, jobs')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Set a schedule' })).toBeNull()
   })
 
+  it('says a schedule only asked for is waiting for Claude', async () => {
+    await page('coach_1', [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' } })])
+    expect(screen.getByText('Not scheduled yet: waiting for Claude to set up Mondays 9:00')).toBeTruthy()
+  })
+
   it('says when the coach is gone', async () => {
     renderWithStore(await setup(), ({ repo }) => <CoachScreen repo={repo} id="coach_gone" />)
     expect(await screen.findByRole('heading', { level: 1, name: COACH_GONE })).toBeTruthy()
-  })
-})
-
-describe('the editor’s address, until the editor is built (#521)', () => {
-  it('names the coach being edited, or a new one', async () => {
-    const repo = createRepo(fakeRuntime().store)
-    renderWithStore({ rt: fakeRuntime(), repo }, ({ repo }) => <CoachEditorScreen repo={repo} id="skill" />)
-    expect(await screen.findByRole('heading', { level: 1, name: 'Edit Skill coach' })).toBeTruthy()
-    cleanup()
-    renderWithStore({ rt: fakeRuntime(), repo }, ({ repo }) => <CoachEditorScreen repo={repo} id={null} />)
-    expect(screen.getByRole('heading', { level: 1, name: 'New coach' })).toBeTruthy()
   })
 })

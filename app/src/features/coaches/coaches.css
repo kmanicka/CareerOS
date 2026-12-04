@@ -191,3 +191,212 @@
     gap: var(--space-1) var(--space-3);
   }
 }
+
+/* The coach editor (docs/design/2.5/coach-editor.html): one card per part, as in Settings */
+.coach-editor .ui-card h2 {
+  margin: 0;
+}
+.coach-editor .ui-card {
+  display: grid;
+  gap: var(--space-4);
+}
+.coach-editor .ui-card p {
+  margin: 0;
+}
+.coach-editor .btn,
+.coach-editor .ui-segmented button {
+  min-height: var(--target);
+}
+.coach-editor .ui-segmented {
+  align-self: flex-start;
+}
+.coach-editor-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.editor-head .ui-page-header {
+  flex: 1 1 300px;
+}
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.editor-bar .push {
+  margin-left: auto;
+}
+.coach-error-summary ul {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-5);
+}
+.coach-error-summary a {
+  color: var(--problem);
+  font-weight: 600;
+}
+.template-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.template-card {
+  display: grid;
+  grid-template-columns: var(--target-min) minmax(0, 1fr);
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  cursor: pointer;
+}
+.template-card:hover {
+  border-color: var(--control);
+}
+.template-card input {
+  grid-row: 1 / span 3;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.template-card input:focus-visible {
+  outline: none;
+}
+.template-card:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.template-card:has(input:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--accent-wash);
+}
+.template-card:has(input:disabled) {
+  cursor: default;
+  background: var(--bg);
+  color: var(--text-2);
+}
+.template-card > span {
+  grid-column: 2;
+  min-width: 0;
+}
+.template-card-title {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+.template-card-desc,
+.template-card-meta {
+  color: var(--text-2);
+}
+.template-card-meta {
+  font-size: var(--text-sm);
+}
+.coach-groups .ui-checklist {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-5);
+}
+.coach-groups label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.coach-groups .ui-checklist-meanwhile {
+  font-weight: 400;
+}
+.never-read {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.never-read svg,
+.copy-request .field-error svg {
+  flex: none;
+  margin-top: 2px;
+}
+.schedule-when {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 200px));
+  gap: var(--space-4);
+}
+.schedule-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-weight: 600;
+}
+.schedule-lines,
+.copy-request-steps {
+  margin: 0;
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.schedule-lines {
+  padding: 0;
+  list-style: none;
+}
+.copy-request-steps {
+  padding-left: var(--space-5);
+}
+.copy-request,
+.inline-confirm {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-lg);
+  background: var(--bg);
+}
+.inline-confirm {
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.inline-confirm p {
+  margin: 0;
+  font-weight: 600;
+}
+.copy-request-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+.copy-request-text {
+  flex: 1 1 240px;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .template-picker,
+  .coach-groups .ui-checklist {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .schedule-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

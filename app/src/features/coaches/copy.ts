@@ -42,9 +42,8 @@ export const NO_CONVERSATIONS = 'No conversations with this coach yet.'
 export const lastMessage = (date: string) => `Last message ${date}`
 export const COACH_GONE = 'This coach is no longer here'
 export const COACH_GONE_BODY = 'It may have been removed in another window.'
-/** Until the editor is built (#521). */
-export const editCoach = (name: string) => `Edit ${name}`
-export const EDITOR_SOON = 'Editing and making coaches comes in a later phase.'
+/** A schedule picked in the editor that Claude hasn't set up yet (PRD v2.5 9.1). */
+export const waitingFor = (when: string) => `Not scheduled yet: waiting for Claude to set up ${when}`
 
 /** A schedule in words (PRD v2.5 6.1): "Mondays 9:00", or "Every day 9:00". */
 export const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'] as const
@@ -132,3 +131,164 @@ export const NETWORKING_HELLO =
   "I'm the Networking coach. I help you reach people at the jobs you saved, one step at a time."
 export const OFFER_HELLO =
   "I'm the Offer coach. I help you read an offer, ask the right questions, and word a counter if you want one. Saying yes as it is is fine too."
+
+// ───────── the editor (#521, PRD v2.5 6.2 and 9.1; docs/design/2.5/coach-editor.html)
+export const NEW_COACH_LEDE =
+  'Start from a template for a US tech search, or a blank one. You can change everything after.'
+export const START_FROM = 'Start from'
+export const ownUsed = (n: number, max: number) => `You have ${n} of ${max} coaches of your own.`
+export const OWN_FULL_HOW = (max: number) =>
+  `You have ${max} coaches of your own, the most CareerOS keeps. To add another, delete one you no longer use, from its Edit page.`
+export const startFrom = (name: string) => `Start from ${name}`
+export const START_BLANK = 'Start blank'
+export const START_TEMPLATE = 'Start from a template'
+export const CANCEL = 'Cancel'
+export const fromTemplate = (name: string) => `From the ${name} template.`
+export const savedOn = (date: string) => `Saved ${date}.`
+export const BUILT_IN_TAG = 'Built-in'
+export const BUILT_IN_LEDE = 'Changes here change how it coaches you. Its schedule, briefings and conversations stay.'
+export const RESET = 'Reset to default'
+export const resetAsk = (name: string) =>
+  `Reset the ${name} to how CareerOS ships it? Its name, what it's for, voice, charter, tools and what it reads go back to the default, and your changes to them are gone. Its schedule, briefings and conversations stay.`
+export const KEEP_CHANGES = 'Keep my changes'
+export const RESET_DONE = 'Reset to default.'
+export const SAVE = 'Save coach'
+export const DELETE = 'Delete coach'
+export const deleteAsk = (name: string, scheduled: boolean) =>
+  `Delete ${name}? Its conversations stay, and the Career coach answers them.${scheduled ? ' Its schedule keeps running until you ask Claude to stop it.' : ''}`
+export const KEEP_COACH = 'Keep it'
+export const SAVED = 'Coach saved.'
+
+export const ABOUT = 'About this coach'
+export const NAME = 'Name'
+export const NAME_HINT = '2 to 40 characters.'
+export const PURPOSE = "What it's for"
+export const PURPOSE_HINT = 'One line. It shows on the Coaches list and is sent to Claude.'
+export const VOICE = 'Voice'
+export const PRESET = 'Preset'
+export const PRESETS = { warm: 'Warm', direct: 'Direct', peer: 'Peer', senior: 'Senior leader' } as const
+export const PRESET_HINTS = {
+  warm: 'Warm: kind and encouraging, and still plain about what to do next.',
+  direct: 'Direct: short and plain. Says what to do first.',
+  peer: 'Peer: like a colleague a level up. Casual, and straight about trade-offs.',
+  senior: 'Senior leader: like a hiring manager. Asks why, and what came of it.'
+} as const
+export const OWN_WORDS = 'In your own words (optional)'
+export const OWN_WORDS_EG = 'For example: no pep talks, just the next thing to fix.'
+export const CHARTER = 'Charter'
+export const CHARTER_HINT = 'What this coach cares about and how it works, in your words. Up to 1,500 characters.'
+export const CHARTER_BUILT_IN =
+  'Empty, it coaches as CareerOS ships it. What you write here is added to that, in your words.'
+export const CHARTER_CANT =
+  "A charter can't turn off the checks. Every sentence about you is still checked against your facts, drafts still wait for facts you've confirmed, the wellbeing check still runs, and the coach can use only the tools you tick below. Those are code, not words."
+export const TOOLS_TITLE = 'Tools it may use'
+export const TOOLS_HINT = 'A tool can look things up or suggest a card. Nothing is saved until you accept the card.'
+export const READS_TITLE = 'What it may read'
+export const READS_HINT = 'What this coach sees of your CareerOS data, here and when it runs on a schedule.'
+export const NEVER_READ =
+  'Never read, by any coach: your deal-breaker and must-have answers, your notice period, private notes on contacts, and the reason for a career break.'
+/** Each tool group's name and line (PRD v2.5 5.1). */
+export const GROUP_LINES = {
+  profile: ['Profile', 'Your facts, and suggesting new ones'],
+  jobs: ['Jobs', 'Your saved jobs and their stages'],
+  fit: ['Fit', 'Reading a job against your facts'],
+  resume: ['Resume', 'Tailoring a resume for one job'],
+  interview: ['Interview', 'Stories, mock interviews, prep for a job'],
+  network: ['Network', 'Contacts, interactions, outreach plans'],
+  learn: ['Learn', 'Learning paths and the learning log'],
+  offers: ['Offers', 'Your offers and questions to ask'],
+  plans: ['Plans', 'Weekly and first-week plans'],
+  drafts: ['Drafts', 'Notes and messages, from templates'],
+  browser: ['Browser', 'Reading a page you point it to']
+} as const
+export const READ_LINES = {
+  profile: ['Profile', 'Facts, roles, skills, credentials'],
+  jobs: ['Jobs', 'Saved jobs, stages, fit reads'],
+  network: ['Network', 'Contacts, interactions, events'],
+  learning: ['Learning', 'Learning paths and the log'],
+  offers: ['Offers', 'Offers and what you asked']
+} as const
+export const templateMeta = (tools: string, reads: string) =>
+  tools ? `Tools: ${tools}. Reads: ${reads || 'nothing'}.` : 'No tools picked yet.'
+
+/** What stops a save: the line under the field, and the summary's short form. */
+export const fixCount = (n: number) => `Fix ${n === 1 ? '1 thing' : `${n} things`} before saving:`
+export const PROBLEM = {
+  nameLength: ['Give it a name of 2 to 40 characters.', '2 to 40 characters'],
+  nameTaken: ['You already have a coach called that. Pick another name.', 'you already have a coach called that'],
+  purposeEmpty: ["Say what it's for, in one line.", 'empty'],
+  purposeLong: ['Keep it to one line, up to 120 characters.', 'over one line or 120 characters'],
+  wordsLong: ['Keep your own words to 300 characters.', 'over 300 characters'],
+  charterLong: ['Keep the charter to 1,500 characters.', 'over 1,500 characters'],
+  toolsNone: ['Pick at least one tool group.', 'none picked']
+} as const
+
+// Schedule (PRD v2.5 9.1)
+export const SCHEDULE_INTRO =
+  "A scheduled coach leaves you a briefing: what changed, what's due, and up to five next steps. It never acts for you."
+export const HOW_OFTEN = 'How often'
+export const HOW = { off: 'Off', daily: 'Daily', weekly: 'Weekly' } as const
+export const DAY = 'Day'
+export const TIME = 'Time'
+export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const
+export const TIMES = ['07:00', '08:00', '09:00', '12:00', '17:00', '19:00']
+export const REQUEST = 'Request to give Claude'
+export const scheduleRequest = (coach: string, when: string) => `Schedule my CareerOS ${coach} ${when}`
+export const stopRequest = (coach: string) => `Stop my CareerOS ${coach} schedule`
+export const askLead = (coach: string, when: string) =>
+  `CareerOS can't set up a schedule by itself. To run the ${coach} ${when}, ask Claude in a chat:`
+export const STOP_LEAD = 'To stop it, ask Claude in a chat:'
+export const SAVE_FIRST = 'Save this coach, so Claude can find it.'
+export const ASK_STEPS = [
+  'Copy the request.',
+  'Paste it into a chat with Claude, signed in to this same account.',
+  'Come back here. This shows Scheduled once Claude has set it up.'
+]
+export const STOP_STEPS = [
+  'Copy the request and paste it into a chat with Claude.',
+  'This shows Not scheduled once Claude has removed it. Until then, it may still run.'
+]
+export const COPY = 'Copy'
+export const COPIED = 'Copied'
+export const WAITING = 'Copied. Waiting for Claude to set it up…'
+export const NOT_COPIED = "Couldn't copy. Select the request and copy it yourself."
+export const KEEP_OFF = 'Keep it off'
+export const STOP_SCHEDULE = 'Stop schedule'
+export const KEEP_SCHEDULE = 'Keep the schedule'
+export const nextOn = (date: string) => `Next: ${date}`
+export const CHANGE_SCHEDULE = 'To change the day or time, stop this schedule, then set a new one.'
+
+/** The templates' words (PRD v2.5 6.2). Their figures and facts come only from the person and the posting. */
+export const TEMPLATE_TEXT = {
+  systemDesign: {
+    name: 'System design prep',
+    purpose:
+      'Practices system design questions at your target level. Asks for requirements, scale and trade-offs first.',
+    charter:
+      "Help me practice system design interviews at my target level. Start every question by asking me for the requirements: who uses it, how many, read or write heavy, and what can fail. Make me state scale numbers before I draw anything. Push on trade-offs: consistency against latency, cost against simplicity, build against buy. When I skip a step, say which one and let me try again. Where you can, use the kinds of systems in my saved jobs. After each practice, name two things that went well and one to work on, and offer to log the practice in Learn. One question per session. Never tell me I'd pass or fail a real interview."
+  },
+  coding: {
+    name: 'Coding interview prep',
+    purpose: "Plans practice by topic and logs it in Learn. Never says you solved something you didn't log.",
+    charter:
+      "Help me plan coding interview practice by topic: arrays and strings, hash maps, trees and graphs, dynamic programming, and the topics my saved jobs mention. Suggest one topic and a few problems at a time, easiest first. Ask me to explain my approach and its time and space cost before I code. When I say I practiced, offer to log it in Learn. Count only what I log: never say I solved something I didn't log, and never guess how ready I am. Keep a search step in every week, so practice doesn't replace applying."
+  },
+  comp: {
+    name: 'Comp and levels',
+    purpose: 'Explains levels, total compensation and what to ask. Figures only from you and the posting.',
+    charter:
+      "Explain levels and total compensation in plain words: base, bonus, RSU grants and how they vest, refreshers and sign-on. Help me read an offer or a posting's pay range, and list what to ask the recruiter. Use figures only from me and the posting; never guess market pay or what a company will pay. When a figure is missing, say so and suggest how to ask for it. Accepting an offer as it is is always a fine choice."
+  },
+  recruiter: {
+    name: 'Recruiter screen',
+    purpose:
+      'Practices the recruiter call: your pitch, why this company, timeline, and pay without naming a number first.',
+    charter:
+      'Help me practice the recruiter call: my short pitch, why this company, my timeline, and my work authorization, said the way I choose. Help me answer pay questions without naming a number first. Ask one question at a time, as a recruiter would, then give one thing that worked and one to change. Use only my facts and the posting, and never state a visa rule.'
+  },
+  blank: {
+    name: 'Blank',
+    purpose: 'Start from nothing. You write the charter and pick the tools.',
+    charter: ''
+  }
+} as const

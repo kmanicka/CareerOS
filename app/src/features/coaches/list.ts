@@ -2,10 +2,17 @@ import { isBuiltInCoach, type Coach, type CoachId, type ConversationHead } from 
 import { DAILY, GROUP_WORDS, READ_WORDS, WEEKDAYS } from './copy'
 
 /** "09:00" as "9:00" (design question 3 keeps the PRD's 24-hour times). */
-const timeWords = (t: string) => t.replace(/^0(\d)/, '$1')
+export const timeWords = (t: string) => t.replace(/^0(\d)/, '$1')
 
-/** A coach's schedule in words, or null when it has none. */
-export function scheduleWords(s: Coach['schedule']): string | null {
+/**
+ * A coach's schedule in words, or null when it has none. A schedule only asked for (no task id yet) isn't one: it runs
+ * once Claude has set it up and written the task's id back (PRD v2.5 9.2).
+ */
+export const scheduleWords = (c: Pick<Coach, 'schedule' | 'scheduledTaskId'>): string | null =>
+  c.scheduledTaskId ? askedWords(c.schedule) : null
+
+/** A schedule as asked for, scheduled or not: "Mondays 9:00", "Every day 9:00". */
+export function askedWords(s: Coach['schedule']): string | null {
   if (!s) return null
   return `${s.every === 'daily' ? DAILY : WEEKDAYS[s.day]} ${timeWords(s.time)}`
 }

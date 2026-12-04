@@ -63,7 +63,7 @@ export function Reading({ s }: { s: CoachesPageState }) {
 
 function CoachRow({ coach, onToggle }: { coach: Coach; onToggle: (on: boolean) => void }) {
   const fixed = alwaysOn(coach.id)
-  const schedule = scheduleWords(coach.schedule)
+  const schedule = scheduleWords(coach)
   const note = fixed ? CAREER_STAYS_ON : coach.enabled ? null : OFF_NOTE
   return (
     <li className="coach-row" data-coach={coach.id}>

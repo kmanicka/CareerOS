@@ -29,4 +29,5 @@ export {
 } from './copy'
 
 export { CoachesScreen } from './CoachesScreen'
-export { CoachEditorScreen, CoachScreen } from './CoachScreen'
+export { CoachScreen } from './CoachScreen'
+export { CoachEditorScreen } from './CoachEditorScreen'

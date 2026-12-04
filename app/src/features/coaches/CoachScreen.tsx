@@ -3,7 +3,7 @@ import { ChevronLeft, MessageCircle, Pencil } from 'lucide-react'
 import { useStore } from 'zustand'
 import type { Repo } from '../../model/repo'
 import { COACHES_HASH, chatHash, coachChatHash, coachEditHash } from '../../router'
-import { Avatar, Empty, EntryList, Entry, PageHeader, Switch, Tag } from '../../ui'
+import { Avatar, EntryList, Entry, PageHeader, Switch, Tag } from '../../ui'
 import { SaveError } from '../SaveError'
 import {
   ALL_COACHES,
@@ -13,8 +13,6 @@ import {
   COACH_GONE_BODY,
   CONVERSATIONS,
   EDIT,
-  EDITOR_SOON,
-  NEW_COACH,
   NOTHING,
   NOT_SCHEDULED,
   NO_BRIEFINGS,
@@ -27,11 +25,11 @@ import {
   STATUS,
   TOOLS,
   TURN_ON_TO_TALK,
-  editCoach,
-  lastMessage
+  lastMessage,
+  waitingFor
 } from './copy'
 import { Reading, initialOf, useToggle } from './CoachesScreen'
-import { alwaysOn, conversationsWith, dateWords, readWords, scheduleWords, toolWords } from './list'
+import { alwaysOn, askedWords, conversationsWith, dateWords, readWords, scheduleWords, toolWords } from './list'
 import { createCoachesPageStore } from './pageStore'
 import './coaches.css'
 
@@ -68,7 +66,8 @@ export function CoachScreen({ repo, id }: { repo: Repo; id: string }) {
         <PageHeader title={COACH_GONE} lede={COACH_GONE_BODY} />
       </main>
     )
-  const schedule = scheduleWords(coach.schedule)
+  const schedule = scheduleWords(coach)
+  const asked = askedWords(coach.schedule)
   const conversations = conversationsWith(coach.id, s.conversations)
   return (
     <main className="page coach-page" data-coach={coach.id}>
@@ -106,6 +105,8 @@ export function CoachScreen({ repo, id }: { repo: Repo; id: string }) {
             <span>
               <Tag tone="new">{SCHEDULED}</Tag> {schedule}
             </span>
+          ) : asked ? (
+            waitingFor(asked)
           ) : (
             NOT_SCHEDULED
           )}
@@ -147,23 +148,6 @@ export function CoachScreen({ repo, id }: { repo: Repo; id: string }) {
           <p className="hint coach-hint">{NO_CONVERSATIONS}</p>
         )}
       </section>
-    </main>
-  )
-}
-
-/** Where the coach editor goes (#521). Until it is built: the page's title, and that it comes later. */
-export function CoachEditorScreen({ repo, id }: { repo: Repo; id: string | null }) {
-  const [store] = useState(() => createCoachesPageStore(repo))
-  const s = useStore(store)
-  useEffect(() => {
-    void s.load()
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const coach = id ? s.coaches.find((c) => c.id === id) : undefined
-  return (
-    <main className="page coach-page">
-      <Back />
-      <PageHeader title={coach ? editCoach(coach.name) : id ? EDIT : NEW_COACH} />
-      <Empty title={EDITOR_SOON} />
     </main>
   )
 }
