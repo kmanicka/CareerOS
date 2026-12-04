@@ -23,6 +23,7 @@ const COACH: CoachDefinition = {
   voice: 'Plain.',
   rules: [],
   tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
+  groups: ['profile'],
   hash: 'h'
 }
 const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
@@ -566,9 +567,9 @@ describe('tool groups and useTools (#514)', () => {
     rt.ai.chat = (req) => (sent.push(req.tools ?? []), chat(req))
     await runTurn(rt, request({ coach }), { enabled: true })
     const useTools = (i: number) => sent[i].find((t) => t.name === 'useTools')!
-    expect(useTools(0).inputSchema).toMatchObject({ properties: { group: { enum: ['interview', 'learn'] } } })
-    // Once learn is loaded, only interview is left.
-    expect(useTools(1).inputSchema).toMatchObject({ properties: { group: { enum: ['interview'] } } })
+    expect(useTools(0).inputSchema).toMatchObject({ properties: { group: { enum: ['jobs', 'interview', 'learn'] } } })
+    // Once learn is loaded, only jobs and interview are left.
+    expect(useTools(1).inputSchema).toMatchObject({ properties: { group: { enum: ['jobs', 'interview'] } } })
   })
 
   it('refuses a group the coach may not use, and a tool from a group not loaded', async () => {

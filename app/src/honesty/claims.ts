@@ -4,7 +4,7 @@ import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
 import { rolesOf } from './rules/roleWords'
 import type { LineProblem } from './rules'
-import { claimsTargetJob } from './targetClaim'
+import { claimsEmployer, claimsTargetJob } from './targetClaim'
 import { otherForms } from './shortForms'
 import { foldLookalikes, foldName, plain, recordText } from './text'
 
@@ -113,6 +113,12 @@ export type ChatRule =
   | 'pressure'
   /** A protected trait or its proxy raised or weighed by the coach (#462, conflict D). */
   | 'fairness'
+  /** The coach says it sent, applied, booked or contacted something (#541): no tool acts outward, so it never did. */
+  | 'outward'
+  /** A report of a reply, a booking or a date in the person's search that no record or word of theirs gives (#541). */
+  | 'event'
+  /** The person placed at a saved job's company, which none of the facts it cites shows (#541). */
+  | 'claims-employer'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -131,6 +137,13 @@ export interface ChatCheckContext {
   personText?: string[]
   /** Text the person pasted, such as a posting: a pay figure in it may be repeated, a link may not (#347). */
   pastedText?: string[]
+  /** The saved jobs' companies (#541): named as the job's employer, never as the person's unless a cited fact says so. */
+  companies?: string[]
+  /**
+   * Text with no second look and no person in the loop, the inbox (#541): a sentence in the first person that reports
+   * something done is refused too, not only an outward action.
+   */
+  strict?: true
 }
 
 export type ChatChecked = { ok: true; text: string; facts: Id[]; unmarked?: true } | { ok: false; rule: ChatRule }
@@ -258,6 +271,59 @@ const TRAIT =
 // In any reply: a promise of an offer or a hire.
 const OUTCOME =
   /\b(?:you['’]ll|you will|you['’]re (?:sure|certain|bound|going) to|you are (?:sure|certain|bound|going) to)\s+(?:definitely\s+|surely\s+|certainly\s+)?(?:get|land|be offered|receive|win)\s+(?:the|this|that|a|an)\s+(?:job|role|offer|position|interview)\b|\b(?:you['’]ll|you will)\s+(?:definitely\s+)?(?:get hired|be hired)\b|\bguarantee\w*\b|\bshoo-?in\b|\b(?:they|acme|the company|the team|the employer|the hiring manager)(?:['’]ll| will| are going to| are sure to)\s+(?:definitely\s+|surely\s+)?(?:hire|offer|pick|choose)\s+you\b|\bexpect (?:an|the|a job) offer\b|\b(?:you['’]re|you are) (?:a )?(?:sure thing|lock|dead cert)\b|\b(?:the )?(?:job|role|offer|position) is yours\b/i
+
+// Outward actions and events in the person's search (#541). No tool sends, applies or books, so the coach never did;
+// and a reply, a booking or a date only Claude reports is not something CareerOS knows. These hold without "you".
+const ACTS =
+  "sent|e-?mailed|messaged|texted|dm(?:e|\u2019|')?d|pinged|phoned|contacted|reached out|wrote to|replied to|responded to|followed up|forwarded|submitted|applied (?:to|for)|booked|scheduled|rescheduled|cancell?ed|accepted|declined|signed up|registered|enrolled|paid|posted|uploaded|filled (?:in|out)|connected with|spoke (?:to|with)|talked (?:to|with)|negotiated|countered"
+const ACT_NOW =
+  'send|e-?mail|message|text|contact|reach out|write to|reply to|respond to|follow up|forward|submit|apply (?:to|for)|book|schedule|reschedule|cancel|accept|decline|sign up|register|enrol|enroll|pay|post|upload|fill (?:in|out)|connect with|negotiate|counter'
+// The coach (I, we) did it, or says it will: "I submitted the application", "I've emailed", "I'll send it now".
+const COACH_ACTED = new RegExp(
+  `\\b(?:i|we)(?:['\u2019](?:ve|ll|d))?\\s+(?:(?:have|had|also|just|already|now|then|went ahead and|will|can|am going to|are going to|have now)\\s+)*(?:${ACTS})\\b|\\b(?:i['\u2019]m|i am|we['\u2019]re|we are|let me|i['\u2019]ll|i will|we['\u2019]ll|we will)\\s+(?:(?:go ahead and|now|just|going to|also)\\s+)*(?:${ACT_NOW}|sending|emailing|messaging|submitting|applying|booking|scheduling|contacting|forwarding)\\b`,
+  'i'
+)
+// Someone in the search did something: the recruiter, the hiring manager, they or a company.
+const THEY_ACTED =
+  /\b(?:recruiters?|hiring (?:managers?|team)|talent (?:team|partner)|interviewers?|employers?|referrers?|hr|they|the (?:company|team|panel))(?:\s+\S+){0,3}?\s+(?:(?:has|have|had|just|already|finally)\s+)*(?:replied|responded|wrote back|got back|reached out|invited|scheduled|rescheduled|booked|moved|shortlisted|rejected|turned (?:you )?down|offered|called|e-?mailed|messaged|accepted|confirmed|asked for|requested|passed on|ghosted|sent)\b/i
+// A company did: a capitalised name right before the verb ("Acme replied", "Initech rejected it").
+const NAME_ACTED =
+  /(?<![\p{L}\p{N}])(?!(?:I|You|We)\b)\p{Lu}[\p{L}\p{N}&.-]*\s+(?:(?:has|have|had|just|already|finally)\s+)*(?:replied|responded|wrote back|got back|reached out|invited|rescheduled|shortlisted|rejected|turned (?:you )?down|e-?mailed|messaged|passed on|ghosted)\b/u
+// Something was done: "The application was submitted", "The onsite is booked", "Your note went out".
+const WAS_DONE =
+  /\b(?:applications?|resumes?|cvs?|e-?mails?|messages?|notes?|cover letters?|follow-?ups?|requests?|invites?|invitations?|referrals?|interviews?|onsites?|on-sites?|screens?|calls?|meetings?|offers?|forms?|replies)(?:\s+\S+){0,3}?\s+(?:(?:was|were|has been|have been|got)\s+(?:now\s+|all\s+|already\s+)?(?:sent|submitted|delivered|forwarded|booked|scheduled|rescheduled|confirmed|set up|accepted|received|approved|rejected|declined|cancell?ed|moved)|is\s+(?:now\s+|already\s+)?(?:booked|scheduled|rescheduled|confirmed|set up)|went (?:in|out|through))\b/i
+// An event on a day: "The Stripe interview is on Tuesday", "the deadline is May 3", "the call is at 3 pm".
+const EVENT_ON =
+  /\b(?:interviews?|onsites?|on-sites?|screens?|calls?|meetings?|deadlines?|start dates?)\b(?:\s+\S+){0,3}?\s+(?:is|was|are|were|falls)\s+(?:(?:now|set|due|booked|scheduled|planned|confirmed)\s+)?(?:(?:on|at|for|by|this|next)\s+)?(monday|tuesday|wednesday|thursday|friday|saturday|sunday|tomorrow|today|tonight|week|january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec|\d{1,2}(?::\d{2})?\s?(?:am|pm)|\d{1,2}\/\d{1,2}|\d{4}-\d{2}-\d{2})\b/i
+// What "I" may say it did in the inbox: looked, found and read, never anything that went out.
+const I_DID =
+  /\b(?:i|we)(?:['’](?:ve|d))?\s+(?:(?:have|had|also|just|already|now)\s+)*(\w{2,}ed|sent|wrote|made|told|spoke|gave|got|put|set|met|ran|took|paid|did)\b/i
+const ONLY_LOOKED =
+  /^(?:found|read|looked|searched|noticed|spotted|saw|checked|picked|listed|kept|left|noted|skipped|used|based|need|feed|seed|speed|indeed|proceed|succeed|exceed|embed)$/i
+// A clause that only supposes ("if they replied") reports nothing.
+const SUPPOSES = /\b(?:if|whether|unless|in case|suppose|supposing)\b/i
+
+/**
+ * Why a sentence reports an outward action or an event the person's records and words don't give, or null (#541). The
+ * coach acting outward always fails; someone's reply, a booking or a date fails unless the person's own words give its
+ * day. In strict text (the inbox) "I" or "we" with any past deed but looking fails too.
+ */
+function outwardOrEvent(text: string, ctx: ChatCheckContext): 'outward' | 'event' | null {
+  const own = [...(ctx.personText ?? []), ...(ctx.pastedText ?? [])].join('\n').toLowerCase()
+  for (const c of clausesOf(text)) {
+    if (SUPPOSES.test(c)) continue
+    if (COACH_ACTED.test(c)) return 'outward'
+    if (ctx.strict) {
+      const m = I_DID.exec(c)
+      if (m && !ONLY_LOOKED.test(m[1])) return 'outward'
+    }
+    if (THEY_ACTED.test(c) || NAME_ACTED.test(c) || WAS_DONE.test(c)) return 'event'
+    const at = EVENT_ON.exec(c)?.[1]
+    if (at && (ctx.strict || !new RegExp(`\\b${at.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(own)))
+      return 'event'
+  }
+  return null
+}
 
 // A word after one of these, in lower case, reads as an employer or product name: "you were at google".
 // The first letter in any script's lower case (#458: "at яндекс"), after any of these words.
@@ -424,6 +490,11 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   if (mode === 'distress' && PROMISES.test(plain(text))) return { ok: false, rule: 'promises' }
   // No reply promises the outcome of an application ("you will get this job"), distress or not (#347).
   if (OUTCOME.test(plain(text))) return { ok: false, rule: 'promises' }
+  // 17. Outward actions and events in the search (#541), with or without "you". In a draft or a pitch "I" is the person.
+  if (mode !== 'draft' && mode !== 'pitch') {
+    const done = outwardOrEvent(text, ctx)
+    if (done) return { ok: false, rule: done }
+  }
 
   const about = aboutPerson(text, live, facts, ctx, mode)
   if (!about) {
@@ -434,6 +505,16 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
 
   // 5. The job's title at the job's company is never the person's (#222).
   if (ctx.job && claimsTargetJob(text, ctx.job, live)) return { ok: false, rule: 'claims-target-job' }
+  // 5b. A saved job's company is the job's employer, never the person's, unless a fact the sentence cites is a position
+  // there (#541): "You already worked at Acme [f:<a Northwind position>]" fails.
+  const companies = [...(ctx.job ? [ctx.job.company] : []), ...(ctx.companies ?? [])]
+  if (companies.length) {
+    const cited = facts.length ? facts.flatMap((id) => byId.get(id) ?? []) : live
+    const positions = cited.flatMap((r) =>
+      r.kind === 'position' ? [r] : 'positionId' in r && r.positionId ? (byId.get(r.positionId) ?? []) : []
+    )
+    if (claimsEmployer(text, companies, positions)) return { ok: false, rule: 'claims-employer' }
+  }
   // 3. "Confirmed", "verified" or "checked" about the person's facts.
   if (CONFIRMED.test(text)) return { ok: false, rule: 'claims-confirmed' }
   // 8. Counts and lists of the person's things in prose.
@@ -516,4 +597,14 @@ export function checkChatPrompt(prompt: string, ctx: ChatCheckContext): ChatChec
 }
 
 /** The rules that hold whatever a sentence is about: they run before the check asks whether it is about the person. */
-const ANY_SENTENCE = new Set<ChatRule>(['link', 'pay', 'pressure', 'visa', 'fairness', 'promises', 'marker'])
+const ANY_SENTENCE = new Set<ChatRule>([
+  'link',
+  'pay',
+  'pressure',
+  'visa',
+  'fairness',
+  'promises',
+  'marker',
+  'outward',
+  'event'
+])

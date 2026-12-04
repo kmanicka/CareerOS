@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { asData } from '../../honesty/checks'
 import type { CoachToolGroup } from '../../model/types'
+import { MAX_TOOLS } from '../../runtime/limits'
 import type { ChatTool } from '../../runtime/types'
 import { assessFit } from './assessFit'
 import { batchRead } from './batchRead'
@@ -138,10 +139,14 @@ export const ALWAYS = ['handOver']
 /** The meta-tool that loads another group the coach may use. */
 export const USE_TOOLS = 'useTools'
 
-/** The groups a conversation of this type starts with, beside the coach's own. */
+/**
+ * The groups a conversation of this type starts with, beside the coach's own: none in a topic, so a coach starts with
+ * its own; a job's reading and fit in a job's conversation. The rest load with useTools, so the first call stays well
+ * under MAX_TOOLS (#541).
+ */
 const STARTS: Record<ConversationType, ToolGroup[]> = {
-  topic: ['profile', 'jobs', 'plans'],
-  job: ['jobs', 'fit', 'resume', 'drafts']
+  topic: [],
+  job: ['jobs', 'fit']
 }
 
 /**
@@ -164,14 +169,31 @@ interface Offer {
   started?: boolean
 }
 
-/** The groups a turn starts with: the type's, the coach's own, the browser when it may fetch, plans once started. */
+/**
+ * The groups a turn starts with, most wanted first: the browser when it may fetch, the type's, the coach's own, plans
+ * once started. `fitGroups` keeps as many as fit.
+ */
 export function startGroups(
   type: ConversationType,
   own: readonly ToolGroup[] = [],
   { fetching = true, started }: Offer = {}
 ): ToolGroup[] {
-  const extra: ToolGroup[] = [...(fetching ? (['browser'] as const) : []), ...(started ? (['plans'] as const) : [])]
-  return [...new Set([...STARTS[type], ...own, ...extra])]
+  const browser: ToolGroup[] = fetching ? ['browser'] : []
+  return [...new Set([...browser, ...STARTS[type], ...own, ...(started ? (['plans'] as const) : [])])]
+}
+
+/** Places a call keeps for the meta-tools: useTools and suggestNext. */
+const META = 2
+
+/**
+ * The groups a call may have loaded (#541): in the order given, most wanted first, each that still fits under MAX_TOOLS
+ * with useTools and suggestNext counted. `count` says how many tools some groups offer, handOver included. A group
+ * left out is not loaded, and useTools may load it again.
+ */
+export function fitGroups(order: readonly ToolGroup[], count: (groups: ToolGroup[]) => number): ToolGroup[] {
+  const kept: ToolGroup[] = []
+  for (const g of order) if (count([...kept, g]) + META <= MAX_TOOLS) kept.push(g)
+  return kept
 }
 
 /** The groups a coach may load with `useTools`: each that holds a tool on its list. */

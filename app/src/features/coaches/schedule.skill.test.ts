@@ -111,10 +111,19 @@ describe('a run’s briefing', () => {
     expect(item).not.toHaveProperty('since')
   })
 
-  it('shows whole, with every row and step, for a person who has that contact and job', () => {
+  it('shows whole, with every step and code’s Due, for a person who has that contact and job', () => {
     const out = checkInbox([item], {
       records: [],
-      contacts: [{ id: 'contact_priya', name: 'Priya Shah', company: 'Stripe', addedAt: AT, updatedAt: AT } as Contact],
+      contacts: [
+        {
+          id: 'contact_priya',
+          name: 'Priya Shah',
+          company: 'Stripe',
+          nextStep: { text: 'Follow up', due: '2026-12-09' },
+          addedAt: AT,
+          updatedAt: AT
+        } as Contact
+      ],
       targets: [aTarget({ id: 'tgt_stripe', company: 'Stripe', role: 'Senior Backend Engineer' })],
       paths: [],
       now: new Date('2026-12-07T18:00:00Z')

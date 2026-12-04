@@ -145,7 +145,7 @@ describe('firstNinetyDays, the Career coach’s tool (#361)', () => {
     }
     expect(names('topic', true)).not.toContain('firstWeekPlan')
     expect(names('job', true)).not.toContain('recruiterFlags')
-    expect(names('job', true)).toContain('leaveOut')
+    expect(names('job', true)).toContain('assessFit')
   })
 })
 

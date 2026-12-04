@@ -25,11 +25,11 @@ Read this in full before coach mode writes anything. CareerOS checks every item 
 - `resource`, something to learn from: `title`, `link`, and if known `says` (the page's own words), `pathId` (the `id` of a learning path from `learningPaths`) and `why`.
 - `note`, advice in a few sentences: `text`.
 - `event`, a meetup, conference or community: `name`, `eventKind` (one of `meetup`, `conference`, `community`, `alumni`, `other`), `link`, and if known `date` (`YYYY-MM-DD`), `time` (`HH:MM`, 24-hour) and `place`.
-- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (rows of `kind` `follow-up` with a `contactId`, or `interview` or `deadline` with a `targetId`, each with a `date` and maybe a `time`), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences). A scheduled run leaves `since` out: CareerOS writes "Since last time" itself, from its activity log.
+- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (leave it `[]`: CareerOS shows what is due itself, rows of `kind` `follow-up`, `interview` or `deadline`, from the saved jobs' days and the contacts' next steps, and ignores any you write), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences). A scheduled run leaves `since` out: CareerOS writes "Since last time" itself, from its activity log.
 
 A `next` step is `{ "action", "why", "target" }`. `action` is one of `openJob`, `readFit`, `talkJob`, `prepInterview`, `draftFollowUp` (each with `target` a saved job's `id`), `confirmFact` (with `target` the `id` of a fact still unreviewed), `addResume`, `reviewFacts`, `rolesFit`, `skillMap`, `shortlist`, `myPitch`, `takeBreak` (no `target`), or `inChat` (no `target`, and a `prompt` starting "Use CareerOS to", with no link and nothing about the person). `why` is one sentence.
 
-Every `id` you name must be one the person has. A contact step, a Due row or a step naming a contact or job they don't have is left out.
+Every `id` you name must be one the person has. A contact step or a step naming a contact or job they don't have is left out.
 
 ## Limits
 
@@ -60,6 +60,8 @@ Every `why`, `text`, `since` and step `why` goes through the same check as the c
 - **A sentence about the person marks the facts it rests on.** Their facts are the records in `records_0` to `records_7`; leave out any whose `prov.review` is `rejected`. End the sentence with `[f:<record id>]` for each fact it uses, for example `Lead with the on-call ownership you had at Northwind. [f:rec_oncall]`. Every name, number, title and skill in the sentence must be in the facts it marks. A sentence that says "you" or "your", or names their employers, schools, skills or numbers, with no marker, is dropped.
 - **A general sentence needs no marker**: one about the job, the company, the field or what to do next, that says nothing about the person. A job's `why` may use the posting's own words, and a contact step's `why` may name the contact's company and the saved job. But a capitalised name or a number (words such as "two" and "first" too) that isn't in the posting or the saved jobs makes a sentence read as about the person, so it needs a marker or is dropped: write "roles in incident management", not "Incident roles".
 - **Never**, in any sentence: a link or an email address; a pay figure or pay percentage that isn't in their facts or the saved job; "confirmed", "verified" or "checked" about their facts; counts of their things ("your three jobs", "2 of your skills"); a promise of an outcome ("you'll get this job", "guaranteed"); pressure about an offer; a visa or immigration rule, deadline, fee or odds; age, gender, race, disability, pregnancy, nationality, religion or anything standing in for them, unless the person raised it; "you've never used X" when a fact shows X.
+- **Never say anything was done**, with or without "you": that you or CareerOS sent, emailed, applied, submitted, booked or contacted anything ("I emailed the recruiter for you."), what you did beyond finding and reading ("I updated the list."), or that someone replied, invited, booked or rejected, or when an interview or deadline is ("The recruiter replied.", "The interview is on Tuesday."). CareerOS can't see these, so they are dropped. It shows interview and decide-by days itself.
+- **A saved job's company is the job's employer, never the person's**: "You built payments APIs at Stripe [f:rec_oncall]" is dropped unless the fact it marks is a position at Stripe. Write "Stripe's role asks for payments work, which you did at Northwind. [f:rec_oncall]" instead.
 - One sentence per `why`. When in doubt, say less: a shorter true sentence beats a dropped one.
 
 ## Examples
@@ -134,9 +136,9 @@ These assume a person whose facts include `rec_oncall` (a position: "On-call lea
     "coach": "career",
     "kind": "briefing",
     "since": "New senior backend postings came out this week.",
-    "due": [{ "kind": "interview", "targetId": "tgt_stripe", "date": "2026-12-08", "time": "10:00" }],
+    "due": [],
     "next": [
-      { "action": "prepInterview", "target": "tgt_stripe", "why": "The Stripe interview is on Tuesday." },
+      { "action": "prepInterview", "target": "tgt_stripe", "why": "Prepare for the Stripe interview." },
       {
         "action": "inChat",
         "why": "New postings come out every week.",

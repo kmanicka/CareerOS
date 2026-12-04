@@ -52,7 +52,8 @@ describe('the skill’s inbox examples', () => {
     // A sentence about the person keeps the fact it marks; the briefing keeps its rows, steps and found items.
     expect(out.items.find((i) => i.kind === 'note')).toMatchObject({ text: [{ facts: ['rec_oncall'] }, { facts: [] }] })
     const briefing = out.items.find((i) => i.kind === 'briefing')
-    expect(briefing).toMatchObject({ due: [{ targetId: 'tgt_stripe' }], found: expect.any(Array) })
+    // Due is code's (#541): the example writes none, and this person's saved job has no day.
+    expect(briefing).toMatchObject({ due: [], found: expect.any(Array) })
     expect(briefing?.kind === 'briefing' && [briefing.next.length, briefing.found.length]).toEqual([2, 2])
     for (const kind of ['job', 'contactStep', 'resource'])
       expect(out.items.find((i) => i.kind === kind)).toHaveProperty('why')

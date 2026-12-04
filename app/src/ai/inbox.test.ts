@@ -261,7 +261,14 @@ describe('the claim check on the way in', () => {
     expect(one(RESOURCE).items[0]).toMatchObject({ pathId: 'path_1' })
   })
 
-  it('a briefing keeps the rows, steps and found items that name what the person has', () => {
+  // The saved job and the contact with days, so code's Due has rows (#541).
+  const dated: InboxContext = {
+    ...ctx,
+    targets: [{ ...STRIPE, status: 'Recruiter screen', dueOn: '2026-12-04' }],
+    contacts: [{ ...PRIYA, nextStep: { text: 'Send the thank-you note', due: '2026-12-05' } }]
+  }
+
+  it('a briefing keeps the steps and found items that name what the person has; its Due is code’s', () => {
     const b = {
       ...BRIEFING,
       due: [
@@ -277,20 +284,40 @@ describe('the claim check on the way in', () => {
       ],
       found: ['job_1', 'job_never_written']
     }
-    const [brief] = checkInbox([b, JOB], ctx).items
+    const [brief] = checkInbox([b, JOB], dated).items
     expect(brief.kind).toBe('briefing')
     if (brief.kind !== 'briefing') return
     // Since last time is code's, from the activity log (#538): Claude's never shows, so it is never checked either.
     expect(brief).not.toHaveProperty('since')
-    expect(brief.due.map((d) => d.targetId ?? d.contactId)).toEqual(['tgt_stripe', 'contact_priya'])
+    // So is Due (#541): from the job's day and the contact's next step; Claude's rows and its time never show.
+    expect(brief.due).toEqual([
+      { kind: 'interview', targetId: 'tgt_stripe', date: '2026-12-04' },
+      { kind: 'follow-up', contactId: 'contact_priya', date: '2026-12-05' }
+    ])
     expect(brief.next.map((s) => [s.action, s.why?.text])).toEqual([
-      ['prepInterview', 'The Stripe phone screen is on Thursday.'],
+      // A day only Claude reports is not something CareerOS knows (#541): the step shows without it.
+      ['prepInterview', undefined],
       ['inChat', 'New postings come out every week.'],
       ['shortlist', undefined]
     ])
     expect(brief.found).toEqual(['job_1'])
-    // The why about 40 engineers is left out with its rule.
-    expect(brief.leftOut).toHaveLength(1)
+    // The why with the day and the why about 40 engineers are left out with their rules.
+    expect(brief.leftOut.map((l) => l.rule)).toEqual(['event', 'number-not-in-records'])
+  })
+
+  it('never shows a Due row Claude made up, and gives each coach only the rows of what it reads (#541)', () => {
+    // An interview on Tuesday for a job still at Interested with no day: no row, whatever Claude wrote.
+    const madeUp = {
+      ...BRIEFING,
+      due: [{ kind: 'interview', targetId: STRIPE.id, date: '2026-12-08', time: '10:00' }],
+      next: []
+    }
+    const [brief] = checkInbox([madeUp], ctx).items
+    expect(brief.kind === 'briefing' && brief.due).toEqual([])
+    // A coach that reads only the network gets only the follow-up.
+    const networking = { ...dated, coaches: [{ id: 'networking', reads: ['network' as const] }] }
+    const [net] = checkInbox([{ ...madeUp, coach: 'networking' }], networking).items
+    expect(net.kind === 'briefing' && net.due.map((d) => d.kind)).toEqual(['follow-up'])
   })
 
   it('skips an item past its days unless it was accepted', () => {

@@ -120,3 +120,7 @@ export const ACTIVITY_KEEP_DAYS = 730
 // first, and at most this many days, so one read of every day stays under LIST_LIMIT.
 export const DIAGNOSTICS_KEEP = 2000
 export const DIAGNOSTICS_KEEP_DAYS = 90
+
+// The most tools one `sample` call may offer, every one counted: the page's own, useTools, suggestNext and handOver.
+// The platform refuses a call with more, "at most 16 tools per call" (docs/proofs/RESULTS.md, probe run 5).
+export const MAX_TOOLS = 16

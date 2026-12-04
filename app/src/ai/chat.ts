@@ -24,6 +24,8 @@ import { stateSummary } from './state'
 import { runTask } from './task'
 import { secondOpinion } from './tasks/secondOpinion'
 import {
+  fitGroups,
+  GROUP_NAMES,
   groupsAllowed,
   resultText,
   startGroups,
@@ -155,9 +157,16 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
   }
   // A group is loaded or loadable only when the coach may read what it works on (ai/reads.ts).
   const readable = (g: ToolGroup) => mayRead(g, input.coach.reads)
-  const loaded = new Set(startGroups(input.conversationType, input.coach.groups, offer).filter(readable))
+  const toolsOf = (groups: readonly ToolGroup[]) =>
+    toolsFor(input.conversationType, { ...offer, coach: input.coach.tools, groups })
+  // One call offers at most MAX_TOOLS (#541): the groups loaded, most wanted first, are as many as fit. The pressed
+  // button's group stays first; a group useTools loads goes next, and the least recently loaded go when it won't fit.
+  const pinned = GROUP_NAMES.filter((g) => (TOOL_GROUPS[g] as readonly string[]).includes(opts.pressedTool ?? ''))
+  const fit = (order: readonly ToolGroup[]) =>
+    fitGroups([...new Set([...pinned, ...order])].filter(readable), (gs) => toolsOf(gs).length)
+  let loaded = fit(startGroups(input.conversationType, input.coach.groups, offer))
   const may = groupsAllowed(input.coach.tools, offer).filter(readable)
-  const offered = () => toolsFor(input.conversationType, { ...offer, coach: input.coach.tools, groups: [...loaded] })
+  const offered = () => toolsOf(loaded)
   let all: Tool[] = offered()
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words
@@ -200,6 +209,8 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         input.message.words,
         ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'link' ? [p.text] : []))
       ],
+      // The saved jobs' companies are their employers, never the person's (#541).
+      companies: input.tools.targets.map((t) => t.company),
       pastedText: [
         ...(opts.pastedText ?? []),
         // A saved job's pay, from its posting, may be repeated in any conversation (#453).
@@ -221,7 +232,7 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
       }
     }
     // useTools is offered while a group is left to load, and suggestNext in every round; neither in a pasted turn.
-    const loadable = pasted ? [] : may.filter((g) => !loaded.has(g))
+    const loadable = pasted ? [] : may.filter((g) => !loaded.includes(g))
     const request = {
       ...turn.request,
       ...(finalRound
@@ -300,11 +311,19 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
           results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
         } else if (!may.includes(group)) {
           results.push({ call, content: JSON.stringify({ error: 'not-allowed' }), isError: true })
+        } else if (!fit([group]).includes(group)) {
+          results.push({ call, content: JSON.stringify({ error: 'too-many' }), isError: true })
         } else {
-          loaded.add(group)
+          // The newest group goes before the others; any that no longer fit are unloaded, and may be loaded again.
+          const next = fit([group, ...loaded])
+          const unloaded = loaded.filter((g) => !next.includes(g))
+          loaded = next
           all = offered()
           const tools = all.filter((x) => (TOOL_GROUPS[group] as readonly string[]).includes(x.name)).map((x) => x.name)
-          results.push({ call, content: JSON.stringify({ loaded: group, tools }) })
+          results.push({
+            call,
+            content: JSON.stringify({ loaded: group, tools, ...(unloaded.length ? { unloaded } : {}) })
+          })
         }
         continue
       }

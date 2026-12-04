@@ -1,5 +1,5 @@
 import { requestBytes } from './chatTurns'
-import { LIST_LIMIT, markListFull } from './limits'
+import { LIST_LIMIT, markListFull, MAX_TOOLS } from './limits'
 import {
   AiError,
   type AiErrorCode,
@@ -144,6 +144,8 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
           bytes: requestBytes(req)
         })
         if (!turns) throw new AiError('unavailable', 'no seeded chat')
+        // As the platform does (#541): a call offering more than MAX_TOOLS is refused.
+        if ((req.tools ?? []).length > MAX_TOOLS) throw new AiError('failed', `at most ${MAX_TOOLS} tools per call`)
         const turn = turns[played]
         if (!turn) throw new AiError('failed', `no seeded chat turn for call ${played + 1}`)
         played++
