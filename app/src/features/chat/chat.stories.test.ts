@@ -96,7 +96,7 @@ describe('matching stories to a job’s requirements (#356)', () => {
 
 describe('the Story card in a conversation (#354)', () => {
   async function start(chat: unknown[] = []) {
-    const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat } as never)
+    const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat } as never)
     const repo = await seededRepo(rt, {
       records: ALL,
       conversations: [

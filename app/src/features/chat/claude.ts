@@ -26,9 +26,9 @@ import { notAdviceFor } from './notAdvice'
 import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
-// The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). A message the guided engine
-// can't understand, and the router maps to no action, is answered by the Career coach through the chat loop
-// (ai/chat.ts). Only sentences that passed the chat claim check are kept; cards come only from tool results, drawn by
+// The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). With chat on, the person's own
+// words are answered by the conversation's coach through the chat loop (ai/chat.ts), which decides through its tools
+// what to do (PRD v2.5 section 5.1, #515). Only sentences that passed the chat claim check are kept; cards come only from tool results, drawn by
 // code from the person's data. Claude's text can refer to a card but never build one.
 
 export interface ClaudeTurnInput {
@@ -53,6 +53,8 @@ export interface ClaudeTurnHooks {
   onSentence?(s: Claim): void
   onRetract?(s: Claim): void
   onStatus?(tool: string | null): void
+  /** Claude asked to read several jobs: the store starts the readJobs run once the reply is stored (#515). */
+  startRun?(text: string): void
   /** The flag the loop runs behind: the store passes its mode. */
   enabled: boolean
 }
@@ -170,7 +172,8 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
         ...(hooks.onRetract ? { onRetract: hooks.onRetract } : {}),
-        ...(hooks.onStatus ? { onStatus: hooks.onStatus } : {})
+        ...(hooks.onStatus ? { onStatus: hooks.onStatus } : {}),
+        ...(hooks.startRun ? { startRun: hooks.startRun } : {})
       }
     )
   } catch (e) {

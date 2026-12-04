@@ -143,7 +143,8 @@ const STARTS: Record<ConversationType, ToolGroup[]> = {
 
 /**
  * The tools that read fetched or pasted text (the browser group). `readLink`, `readPosting` and `batchRead` start from
- * the person's paste or the button they pressed (ai/chat.ts), so a typed question with neither doesn't get them.
+ * the person's paste, the button they pressed or links in their own words (ai/chat.ts), so a typed question with none
+ * of these doesn't get them.
  */
 const FETCHING: readonly string[] = TOOL_GROUPS.browser
 

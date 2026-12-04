@@ -6,6 +6,9 @@ const LINK = /^(?:https?:\/\/|www\.)[^\s<>"]+$/i
 /** True when the text is one link and nothing else. */
 export const isLink = (text: string): boolean => LINK.test(text.trim())
 
+/** Every link anywhere in text, such as the person's own words around them. */
+export const linksAmong = (text: string): string[] => text.split(/\s+/).filter((p) => LINK.test(p))
+
 /** The most links read as jobs from one message. */
 const MAX_LINKS = 10
 

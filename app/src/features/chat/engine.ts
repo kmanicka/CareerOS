@@ -29,6 +29,7 @@ import {
   DIRECTION_INTRO,
   DISTRESS_REPLY,
   LONG_SEARCH_LINE,
+  ASK_ME,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -122,7 +123,7 @@ import { longSearch, wellbeingOf } from './wellbeing'
 export const START_ID = 'conv_start'
 
 /** What a coach turn may use: who is answering, the person's records as they are now, and the conversation so far. */
-export interface EngineContext {
+interface EngineContext {
   coach: CoachId
   records: Rec[]
   conv?: Conversation | null
@@ -138,6 +139,8 @@ export interface EngineContext {
   direction?: Direction | null
   /** The person's welcome answer in Getting started (welcomeOf), read in every conversation. */
   welcome?: ReplyId | null
+  /** True where Claude-written replies run: the welcome says the coach answers the person's own words (#515). */
+  chat?: boolean
 }
 
 /** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
@@ -581,7 +584,8 @@ export const guidedEngine: CoachEngine = {
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
     // The 2.1 coaches say what they help with; their starter prompts sit above the box (#352).
-    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, FOR_NOW)] : [say(coachOf(coach).hello, ...mine)]
+    const can = ctx.chat ? ASK_ME : FOR_NOW
+    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, can)] : [say(coachOf(coach).hello, ...mine)]
   },
 
   suggestions({ records }) {
@@ -692,7 +696,7 @@ export const guidedEngine: CoachEngine = {
         return {
           kind: 'say',
           blocks: [
-            say(coachOf(ctx.coach).hello, FOR_NOW),
+            say(coachOf(ctx.coach).hello, ctx.chat ? ASK_ME : FOR_NOW),
             replies(['look-at-job', 'add-resume', 'shortlist', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }

@@ -1,4 +1,4 @@
-// The Claude path (#335): a free question the guided engine and the router can't place gets a Claude-written reply,
+// The Claude path (#335, #515): with chat on, a question in the person's own words gets a Claude-written reply,
 // checked sentence by sentence, with no real Claude call (the local runtime plays scripted turns).
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -16,8 +16,8 @@ afterEach(cleanup)
 
 const QUESTION = 'what should I lead with when I talk about pricing'
 
-async function storeWith(chat: ChatTurn[] | null, opts: { flag?: boolean; route?: unknown } = {}) {
-  const rt = fakeRuntime({ ai: { route: opts.route ?? { action: 'none' } }, ...(chat ? { chat } : {}) } as never)
+async function storeWith(chat: ChatTurn[] | null, opts: { flag?: boolean } = {}) {
+  const rt = fakeRuntime({ ...(chat ? { chat } : {}) } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]

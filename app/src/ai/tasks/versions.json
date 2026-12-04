@@ -20,11 +20,6 @@
     "hash": "58cae5bed355f746b4b338cb08759ba539099834584b7e568239495bee783b5a"
   },
   {
-    "name": "route",
-    "version": 1,
-    "hash": "4c115643a2dc8acf47cce8d5de761a4c0abf190eb81c7dbbd69f3ad2c3187c81"
-  },
-  {
     "name": "mockFeedback",
     "version": 1,
     "hash": "747b4c3cf93152c44ff537d1180fea546118de9365e2fc699785bfd044014bea"

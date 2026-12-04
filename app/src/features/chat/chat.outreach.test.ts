@@ -105,7 +105,7 @@ describe('a day to check back, and a contact asked once (#474)', () => {
 
 describe('the Networking coach in a conversation (#357)', () => {
   async function start(chat: unknown[] = []) {
-    const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat } as never)
+    const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat } as never)
     const repo = await seededRepo(rt, {
       records: RESUME_RECORDS,
       targets: [ACME, GLOBEX, DONE],
@@ -268,7 +268,7 @@ describe('a person-first step in a conversation (#475)', () => {
   }
   it('offers a plan with no saved jobs, drafts the note, and Done finishes the step; Claude never sees the name', async () => {
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+      ai: { secondOpinion: { verdicts: [] } },
       chat: [[{ toolCall: { name: 'saveOutreachPlan', input: {} } }], [{ text: 'Here is a first step.' }]]
     } as never)
     const repo = await seededRepo(rt, {

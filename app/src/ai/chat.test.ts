@@ -127,7 +127,7 @@ describe('the limits', () => {
   it('batchRead starts a run and does not count against the limits', async () => {
     const started: string[] = []
     const calls = [
-      tool('batchRead', { text: 'https://a.example/1' }),
+      tool('batchRead', { text: 'https://a.example/1 https://a.example/2' }),
       ...Array.from({ length: LIMITS.toolCalls }, (_, i) => tool('listFacts', { words: `w${i}` }))
     ]
     // A batch read starts from the person's "Read these jobs" button: it is the tool that button names.
@@ -137,9 +137,52 @@ describe('the limits', () => {
       { startRun: (t) => started.push(t), pressedTool: 'batchRead' }
     )
     const out = await outcome
-    expect(started).toEqual(['https://a.example/1'])
+    expect(started).toEqual(['https://a.example/1 https://a.example/2'])
     expect(out.end).toBe('end')
     expect(toolResults(rt, 1).some((r) => r.includes('"limit"'))).toBe(false)
+    expect(toolResults(rt, 1)[0]).toBe(JSON.stringify({ started: true, jobs: 2 }))
+  })
+})
+
+describe('batch reading as a tool (#515)', () => {
+  const OWN = 'Can you read these two? https://a.example/1 https://a.example/2'
+  const batch = (text: string, words = OWN) => {
+    const started: string[] = []
+    const { rt, outcome } = run(
+      [[tool('batchRead', { text })], [{ text: 'Done.' }]],
+      { message: { words } },
+      { startRun: (t) => started.push(t) }
+    )
+    return { rt, outcome, started }
+  }
+  const offered = (rt: ReturnType<typeof runtime>) => rt.chatCalls[0].tools as unknown as string[]
+
+  it('links in the person’s own words: batchRead is offered, and Claude can start the run with no button', async () => {
+    const { rt, outcome, started } = batch('https://a.example/1 https://a.example/2')
+    await outcome
+    expect(offered(rt)).toContain('batchRead')
+    expect(started).toEqual(['https://a.example/1 https://a.example/2'])
+  })
+
+  it('a link that is not in the person’s words is refused, and nothing starts', async () => {
+    const { rt, outcome, started } = batch('https://a.example/1 https://evil.example/x')
+    await outcome
+    expect(started).toEqual([])
+    expect(toolResults(rt, 1)[0]).toBe(JSON.stringify({ refused: 'pasted' }))
+  })
+
+  it('a typed question with no link: the browser group is not offered', async () => {
+    const { rt, outcome, started } = batch('https://a.example/1 https://a.example/2', 'What should I do next?')
+    await outcome
+    expect(offered(rt)).not.toContain('batchRead')
+    expect(started).toEqual([])
+  })
+
+  it('text with no batch in it starts nothing, and says so', async () => {
+    const { rt, outcome, started } = batch('https://a.example/1', 'Read https://a.example/1 please')
+    await outcome
+    expect(started).toEqual([])
+    expect(toolResults(rt, 1)[0]).toBe(JSON.stringify({ started: false }))
   })
 })
 

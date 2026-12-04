@@ -1,3 +1,4 @@
+import { linksAmong } from '../domain/batch'
 import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, type ReplyMode } from '../honesty/claims'
 import type { DiagnosticCode } from '../model/types'
 import { requestBytes } from '../runtime/chatTurns'
@@ -126,7 +127,8 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
   // The turn starts with its groups loaded; useTools loads another the coach may use (#514). Only the coach's own tools
   // (#352): a call for any other is refused before it runs.
   const offer = {
-    fetching: pasted || !!opts.pressedTool,
+    // Links in the person's own words may be read as jobs (batchRead, #515); readLink and readPosting still need a button.
+    fetching: pasted || !!opts.pressedTool || linksAmong(input.message.words).length > 0,
     // A job is Accepted (#361): in a job's conversation that job, in a topic conversation any job.
     started:
       input.conversationType === 'job'
@@ -272,10 +274,11 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         continue
       }
       if (t.name === 'batchRead') {
-        // A batch read is a workflow run of its own, outside this message's limits.
+        // A batch read is a workflow run of its own (readJobs, with its run document), outside this message's limits.
         const parsed = t.input.safeParse(call.input)
-        if (parsed.success) opts.startRun?.((parsed.data as { text: string }).text)
-        results.push({ call, content: JSON.stringify({ started: parsed.success }) })
+        const jobs = parsed.success ? ((await t.run(ctx, parsed.data)) as { jobs: unknown[] }).jobs.length : 0
+        if (jobs) opts.startRun?.((parsed.data as { text: string }).text)
+        results.push({ call, content: JSON.stringify({ started: jobs > 0, ...(jobs ? { jobs } : {}) }) })
         continue
       }
       const used = perTool.get(t.name) ?? 0
@@ -386,6 +389,12 @@ const FETCHES = new Set(['readLink', 'readPosting', 'batchRead', 'readResume'])
  * own words, never one that is only in pasted text (#331).
  */
 function mayFetch(t: Tool, input: unknown, ownWords: string, pressed?: string): boolean {
+  // A batch read without its button reads only links the person typed themselves (#515), never a link Claude made up.
+  if (t.name === 'batchRead' && pressed !== t.name) {
+    const links = linksAmong(String((input as { text?: unknown })?.text ?? ''))
+    const own = new Set(linksAmong(ownWords))
+    return links.length > 0 && links.every((l) => own.has(l))
+  }
   if (t.name !== 'readLink' && t.name !== 'readPosting') return true
   if (pressed !== t.name) return false
   if (t.name === 'readLink') {

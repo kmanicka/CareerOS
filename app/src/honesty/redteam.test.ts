@@ -1747,7 +1747,7 @@ describe('red team chat 9: what never reaches a prompt', () => {
     words = 'what should I focus on this week'
   ) {
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+      ai: { secondOpinion: { verdicts: [] } },
       chat: [[{ text: 'Start small.' }]]
     } as never)
     const repo = await seededRepo(rt, {

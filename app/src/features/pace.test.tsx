@@ -175,7 +175,7 @@ describe('the conversation', () => {
   })
 
   it('a break hides the starter suggestions; quieter mode and a break reach the coach as rules', async () => {
-    const rt = fakeRuntime({ ai: { route: { action: 'none' } }, chat: [[{ text: 'Rest is fine.' }]] } as never)
+    const rt = fakeRuntime({ chat: [[{ text: 'Rest is fine.' }]] } as never)
     const repo = await seededRepo(rt, {
       records: RESUME_RECORDS,
       conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]

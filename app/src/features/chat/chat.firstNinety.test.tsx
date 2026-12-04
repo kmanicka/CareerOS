@@ -151,7 +151,7 @@ describe('firstNinetyDays, the Career coach’s tool (#361)', () => {
 
 async function start(o: { coach?: 'career' | 'offer'; targets?: Target[]; job?: string; chat?: unknown[] } = {}) {
   const coach = o.coach ?? 'career'
-  const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat: o.chat } as never)
+  const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat: o.chat } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     targets: o.targets ?? [ACCEPTED, GLOBEX],

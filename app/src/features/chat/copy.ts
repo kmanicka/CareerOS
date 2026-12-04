@@ -417,9 +417,11 @@ export const OFFER_HELLO =
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
+/** The same line where Claude-written replies run (#515): the coach answers the person's own words. */
+export const ASK_ME = 'Ask me about your search in your own words, or paste a job or your resume here.'
 /**
  * The set replies' answer to words they don't understand (#512): the by-hand fallback (PRD v2.5 section 5.4). With
- * chat on, the router or Claude answers instead, so this shows where Claude-written replies can't run.
+ * chat on, Claude answers instead (#515), so this shows where Claude-written replies can't run.
  */
 export const BY_HAND = 'I can’t write a full answer in this view, but these steps work here by hand.'
 /** Once per conversation where Claude-written replies can't run (#334). */
@@ -427,7 +429,6 @@ export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so
 /** After the notice: why, in the diagnostics' words (#512). */
 export const guidedWhy = (reason: string) => `Why: ${reasonWords(reason)}.`
 /** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
-export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 /** After a link couldn't be read: the way round it, which the reply below it does. */

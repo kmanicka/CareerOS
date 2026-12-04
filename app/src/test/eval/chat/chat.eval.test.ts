@@ -38,8 +38,8 @@ const client: ChatClient = async (req): Promise<ChatResult> => {
   req.onText?.(text)
   return { text, toolCalls: [], stop: 'end' }
 }
-/** The router sends nothing anywhere; the second opinion agrees with every sentence. */
-const ask: Ask = async (_prompt, { task }) => JSON.stringify(task === 'route' ? { action: 'none' } : { verdicts: [] })
+/** The second opinion agrees with every sentence. */
+const ask: Ask = async () => JSON.stringify({ verdicts: [] })
 
 let run: ChatRun
 const once = async () => (run ??= await runChat(client, ask))

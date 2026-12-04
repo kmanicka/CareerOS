@@ -50,7 +50,7 @@ describe('interviewPrep (#356)', () => {
 
 describe('the Prep card in a job’s conversation (#356)', () => {
   async function start() {
-    const rt = fakeRuntime({ ai: { route: { action: 'none' } } } as never)
+    const rt = fakeRuntime({} as never)
     const repo = await seededRepo(rt, {
       records: ALL,
       targets: [TARGET],

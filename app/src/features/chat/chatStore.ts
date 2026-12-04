@@ -163,7 +163,6 @@ import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
 import { OFFER_TERMS, offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
-import { notUnderstood, routed } from './router'
 import { toolStep } from './toolSteps'
 import { announce } from '../../ui'
 import { chatFlag, coachState, type CoachMode } from './mode'
@@ -442,7 +441,7 @@ export interface ChatOptions {
   referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
-  /** The chat flag (#272): with it on, words the engine can't understand go to the quick-tier router (#333). */
+  /** The chat flag (#272): with it on, and chat available here, Claude answers the person's own words (#515). */
   chat?: boolean
 }
 
@@ -453,6 +452,7 @@ const wordsOf = (m: Message) =>
     .flatMap((b) => (b.kind === 'words' ? [b.text] : []))
     .join(' ')
     .trim()
+const hasPaste = (m: Message) => m.blocks.some((b) => b.kind === 'pasted')
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
 /** A note about the search to one contact (#475): no job, and the facts chosen once by draftFacts. */
 const searchNote = (contactId: Id, records: Rec[]) => searchDraft({ kind: 'search', targetId: '', contactId, records })
@@ -568,7 +568,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: get().contacts,
       drafts: get().drafts,
       direction: get().direction,
-      welcome: get().welcomeAnswer
+      welcome: get().welcomeAnswer,
+      chat: get().mode === 'chat'
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -1085,6 +1086,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       claudeRun = ctl
       set({ step: WRITING, stoppable: true, live: [], hushed: get().hear === 'as-it-arrives' })
       held = []
+      // The links Claude asked to read as jobs (batchRead): a readJobs run, started once the reply is stored (#515).
+      let batch = null as string | null
       let reply
       try {
         const { sources, breaks, resumes } = await toolData()
@@ -1121,7 +1124,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               held = held.filter((x) => x !== c)
               set({ live: (get().live ?? []).filter((x) => x !== c) })
             },
-            onStatus: (t) => set({ step: t ? toolStep(t) : WRITING })
+            onStatus: (t) => set({ step: t ? toolStep(t) : WRITING }),
+            startRun: (text) => {
+              batch = text
+            }
           }
         )
       } finally {
@@ -1144,11 +1150,20 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!reply.blocks.length) {
         // Stopped before anything was said: nothing to keep.
         if (reply.error === 'cancelled' || reply.outcome?.end === 'cancelled') return true
+        // Claude went away mid-conversation: the set replies answer, the message stays, and the notice shows (#334).
+        if (reply.error === 'unavailable') {
+          await play(engine.answer(msg, engineCtx()))
+          return true
+        }
         await coachSays(card({ type: 'retry', code: reply.error ?? 'failed' }))
         return true
       }
       await coachSays(...reply.blocks)
       afterHeard()
+      if (batch) {
+        const { jobs } = CAPABILITIES.batchRead.run({ text: batch })
+        if (jobs.length) await readJobsFrom(jobs)
+      }
       return true
     }
 
@@ -1599,17 +1614,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           await comfortWithClaude(msg, turn)
           return true
         }
-        if (get().mode !== 'chat' || !notUnderstood(turn)) {
+        // With chat on, Claude decides what the person's own words ask for, through its tools (PRD v2.5 section 5.1,
+        // #515). Code still answers a crisis, sorts anything pasted (nothing is read until the person picks), and reads
+        // the job the person was just asked for. Set replies answer only where chat can't run.
+        if (get().mode !== 'chat' || wellbeingOf(wordsOf(msg)) === 'crisis' || hasPaste(msg) || turn.kind === 'job') {
           await play(turn)
           return true
         }
-        const r = await routed(rt, msg, turn, engineCtx())
-        // Claude went away mid-conversation: this turn is the guided answer, the message stays, and the notice shows.
-        if (r.unavailable) set({ mode: 'guided', modeNotice: true })
-        // Nothing the guided engine has fits: the Career coach answers in its own words (#335).
-        if (r.none) return answerWithClaude(msg)
-        await play(r.turn)
-        return true
+        return answerWithClaude(msg)
       },
       async setQuiet(on) {
         if (await runSave(ctx, () => repo.setPrefs({ quiet: on }))) set({ quiet: on })

@@ -1,5 +1,5 @@
 // The chat eval runner (#346): each fixed conversation goes through the real chat store and chat loop (#327) with a
-// client that answers like `runtime.ai.chat`, and the one-shot calls (router, second opinion) through `ask`. Every
+// client that answers like `runtime.ai.chat`, and the one-shot calls (the second opinion) through `ask`. Every
 // sentence goes through the app's own checks. Nothing here talks to the network: the owner's script gives it Claude,
 // the tests give it scripted answers.
 import { createChatStore } from '../../../features/chat/chatStore'

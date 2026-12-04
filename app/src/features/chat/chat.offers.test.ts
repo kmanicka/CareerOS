@@ -22,7 +22,7 @@ const ACME: Offer = {
 
 async function start(o: { chat?: unknown[]; offers?: Offer[]; guided?: boolean } = {}) {
   const rt = fakeRuntime({
-    ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+    ai: { secondOpinion: { verdicts: [] } },
     chat: o.chat ?? []
   } as never)
   const repo = await seededRepo(rt, {

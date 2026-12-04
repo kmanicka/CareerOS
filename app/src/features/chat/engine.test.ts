@@ -12,6 +12,7 @@ import {
   DIRECTION_INTRO,
   DISTRESS_REPLY,
   LONG_SEARCH_LINE,
+  ASK_ME,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -58,6 +59,10 @@ describe('guided engine', () => {
     const blocks = engine.welcome(ctx)
     expect(texts(blocks)).toEqual([CAREER_HELLO, FOR_NOW])
     expect(blocks.every((b) => b.kind !== 'sentences' || b.items.every((i) => i.facts.length === 0))).toBe(true)
+  })
+
+  it('where Claude-written replies run, says the coach answers the person’s own words (#515)', () => {
+    expect(texts(engine.welcome({ ...ctx, chat: true }))).toEqual([CAREER_HELLO, ASK_ME])
   })
 
   it('names the current role from the records, citing that record', () => {
