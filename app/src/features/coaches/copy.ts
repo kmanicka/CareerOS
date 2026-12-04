@@ -42,8 +42,9 @@ export const NO_CONVERSATIONS = 'No conversations with this coach yet.'
 export const lastMessage = (date: string) => `Last message ${date}`
 export const COACH_GONE = 'This coach is no longer here'
 export const COACH_GONE_BODY = 'It may have been removed in another window.'
-/** A schedule picked in the editor that Claude hasn't set up yet (PRD v2.5 9.1). */
-export const waitingFor = (when: string) => `Not scheduled yet: waiting for Claude to set up ${when}`
+/** A schedule picked in the editor that Claude hasn't set up: CareerOS makes its briefing when opened (PRD v2.5 9.5). */
+export const RUNS_ON_OPEN = 'Runs when you open CareerOS'
+export const onOpen = (when: string) => `${when}, when you open CareerOS`
 
 /** A schedule in words (PRD v2.5 6.1): "Mondays 9:00", or "Every day 9:00". */
 export const WEEKDAYS = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'] as const
@@ -241,7 +242,7 @@ export const STOP_LEAD = 'To stop it, ask Claude in a chat:'
 export const SAVE_FIRST = 'Save this coach, so Claude can find it.'
 export const ASK_STEPS = [
   'Copy the request.',
-  'Paste it into a chat with Claude, signed in to this same account.',
+  'Paste it into a chat in the Claude desktop app, signed in to this same account. Runs happen while that app is open, and use your Claude usage.',
   'Come back here. This shows Scheduled once Claude has set it up.'
 ]
 export const STOP_STEPS = [
@@ -256,6 +257,9 @@ export const KEEP_OFF = 'Keep it off'
 export const STOP_SCHEDULE = 'Stop schedule'
 export const KEEP_SCHEDULE = 'Keep the schedule'
 export const nextOn = (date: string) => `Next: ${date}`
+/** The editor's fallback state (#539, design coach-editor frame 11). */
+export const firstOpenAfter = (time: string, day: string | null) =>
+  `Until Claude sets it up, this coach writes its briefing the first time you open CareerOS after ${time} ${day ? `on ${day}` : 'each day'}.`
 export const CHANGE_SCHEDULE = 'To change the day or time, stop this schedule, then set a new one.'
 
 /** The templates' words (PRD v2.5 6.2). Their figures and facts come only from the person and the posting. */
@@ -292,3 +296,19 @@ export const TEMPLATE_TEXT = {
     charter: ''
   }
 } as const
+
+// ───────── briefings (#538, PRD v2.5 9.3, 9.4)
+export const BRIEFINGS_PAUSED = 'Briefings paused while you take a break'
+export const lastOn = (when: string) => `Last briefing: ${when}`
+export const NEW = 'New'
+export const DIDNT_RUN = 'Didn’t run. It didn’t leave a reason.'
+export const IN_A_ROW =
+  'Its last three runs left no briefing. Check the task in Claude’s scheduled tasks, or stop the schedule.'
+/** A briefing's row: what it held, in counts. */
+export function briefingSummary(next: number, due: number, found: number): string {
+  const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`
+  const parts = [next && n(next, 'next step'), due && `${n(due, 'thing')} due`, found && `${found} found`].filter(
+    (p): p is string => !!p
+  )
+  return parts.length ? parts.join(', ') : 'Nothing new'
+}

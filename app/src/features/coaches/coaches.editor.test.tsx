@@ -2,7 +2,7 @@
 // checks, the 10-coach limit, Reset to default, Delete, and the schedule's request to give Claude.
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Coach } from '../../model/types'
+import type { Coach, InboxItem } from '../../model/types'
 import { MAX_OWN_COACHES } from '../../runtime/limits'
 import { fakeRuntime, failPuts, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
@@ -32,10 +32,11 @@ const own = (n: number, over: Partial<Coach> = {}): Coach => ({
   ...over
 })
 
-async function open(id: string | null, coaches: Coach[] = []) {
+async function open(id: string | null, coaches: Coach[] = [], inbox: InboxItem[] = []) {
   const rt = fakeRuntime()
   const repo = await seededRepo(rt)
   for (const c of coaches) await repo.coaches.put(c)
+  for (const i of inbox) await repo.inbox.put(i)
   const s = renderWithStore({ rt, repo }, ({ repo }) => <CoachEditorScreen repo={repo} id={id} />)
   await screen.findByRole('heading', { level: 1 })
   return s
@@ -275,6 +276,27 @@ describe('Schedule', () => {
     expect(within(card).getByText('Not scheduled.')).toBeTruthy()
   })
 
+  it('a saved schedule Claude hasn’t set up runs when CareerOS opens, and still offers the request (#539)', async () => {
+    const at = new Date(2026, 10, 30, 11, 42).toISOString()
+    await open(
+      'coach_1',
+      [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' } })],
+      [{ id: 'b_1', at, via: 'open', coach: 'coach_1', kind: 'briefing', due: [], next: [], found: [] }]
+    )
+    const card = screen.getByRole('group', { name: 'Schedule' })
+    expect(card.textContent).toContain('Runs when you open CareerOS Mondays 9:00')
+    expect(
+      within(card).getByText(
+        'Until Claude sets it up, this coach writes its briefing the first time you open CareerOS after 9:00 on Monday.'
+      )
+    ).toBeTruthy()
+    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 11:42')).toBeTruthy()
+    expect(within(card).getByRole('group', { name: 'Request to give Claude' })).toBeTruthy()
+    // Changed and not saved yet: only the request.
+    fireEvent.click(within(card).getByRole('button', { name: 'Daily' }))
+    expect(within(card).queryByText('Runs when you open CareerOS')).toBeNull()
+  })
+
   it('once Claude has set it up, says Scheduled with the next run, and Stop schedule gives a request too', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 3, 10, 0))
@@ -285,6 +307,7 @@ describe('Schedule', () => {
       const card = screen.getByRole('group', { name: 'Schedule' })
       expect(card.textContent).toContain('Scheduled Mondays 9:00')
       expect(within(card).getByText('Next: Mon, Dec 7, 9:00')).toBeTruthy()
+      expect(within(card).getByText('No briefings yet')).toBeTruthy()
       expect(within(card).queryByRole('button', { name: 'Weekly' })).toBeNull()
       fireEvent.click(within(card).getByRole('button', { name: 'Stop schedule' }))
       const request = within(card).getByRole('group', { name: 'Request to give Claude' })
@@ -294,5 +317,16 @@ describe('Schedule', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('says when the last briefing came (#538)', async () => {
+    const at = new Date(2026, 10, 30, 9, 4).toISOString()
+    await open(
+      'coach_1',
+      [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' }, scheduledTaskId: 'task_1' })],
+      [{ id: 'b_1', at, via: 'schedule', coach: 'coach_1', kind: 'briefing', due: [], next: [], found: [] }]
+    )
+    const card = screen.getByRole('group', { name: 'Schedule' })
+    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 9:04')).toBeTruthy()
   })
 })

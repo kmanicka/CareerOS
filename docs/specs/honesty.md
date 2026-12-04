@@ -54,7 +54,7 @@ Every fact Claude suggests (from a resume, pasted text, a web page) and every fa
 
 ## Prose about records
 - Text Claude writes about records that is not a resume line, such as a fit read's reason and notes, is checked by every line rule except the basis rule, because such text may rest on no record ("Nothing shows payments work."). Its figures, spelled-out numbers, proper terms and role words must be in the evidence it is given: the records it cites and, for a fit read, the job's own words and the person's wishes and limits (see fit.md).
-- A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours.
+- A few ordinary words that often start such sentences are on the common-word list: nothing, nobody, pay, salary, wage, limit, location, relocation, onsite, remote, hybrid, schedule, hours. So are words of rest and pace that start general advice in From Claude (#538): rest, sleep, break, pause, walk, weekend, slow, quiet, patience, breathe, pace, energy, routine, gentle, okay, fine, enough, tired, morning, evening. "Rest is part of the search." says nothing about the person and needs no fact; "Rest easy, your record is verified." still fails.
 
 ## A posting's requirements
 

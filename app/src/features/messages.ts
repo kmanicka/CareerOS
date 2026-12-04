@@ -542,11 +542,11 @@ export const NEVER_SENT = [
 ] as const
 
 /**
- * Who writes the coaches' words in 2.0a (#429): one sentence for the chat's info panel and Settings, matching
- * PRIVACY.md ("Conversations"). Rewrite it, and PRIVACY.md, before the coaches' replies come from Claude.
+ * Who writes the coaches' replies (#429, Claude-written since #512): one sentence for the chat's info panel and
+ * Settings, matching PRIVACY.md ("Conversations with Claude-written replies" and "with set replies").
  */
 export const COACH_WORDS =
-  "words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."
+  "replies are written by Claude where it is available, and set by CareerOS from your facts where it isn't. Code checks what Claude writes about you against your facts before you see it."
 
 // ───────── pace (#343, PRD 9.6): Take a break and quieter mode, in Settings, the conversation menu and Today
 export const PACE = 'Pace'
@@ -557,7 +557,7 @@ export const QUIET_ON = 'Turn on quieter mode'
 export const QUIET_OFF = 'Turn off quieter mode'
 export const TAKE_A_BREAK = 'Take a break'
 export const BREAK_HINT =
-  'Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away.'
+  'Pauses Today’s suggestions, the coach’s starter suggestions, follow-up reminders and scheduled coach briefings. Nothing is lost, and nothing piles up while you’re away.'
 export const BREAK_FOR = { day: 'For today', week: 'For a week', open: 'Until I pick up again' } as const
 export const PICK_UP_AGAIN = 'Pick up again'
 /** Said when a pace control changes, since the button that was pressed goes away (#463). */
@@ -569,6 +569,9 @@ export const onBreakUntil = (until: string) =>
   until === 'open' ? 'You’re taking a break.' : `You’re taking a break until ${until}.`
 export const BREAK_TODAY_LINE =
   'Nothing here will ask anything of you while you’re on a break. Come back whenever you like.'
+/** On a break, under Today's line (PRD v2.5 9.4, #538). */
+export const BREAK_BRIEFINGS =
+  'Coach briefings are paused too. Anything you ask Claude to find in a chat waits here until you’re back.'
 export const BACK_ONE_THING = 'One thing to start with. The rest can wait.'
 export const MORE_CARDS = 'More'
 export const moreCardsLabel = 'Show the rest of this answer'

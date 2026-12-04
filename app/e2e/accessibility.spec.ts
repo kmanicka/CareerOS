@@ -478,6 +478,39 @@ for (const [label, viewport] of [
         eventKind: 'meetup',
         date: '2026-12-10',
         link: 'https://example.com/meetup'
+      },
+      // #538: a coach's briefing, which finds the Globex job.
+      {
+        at,
+        via: 'schedule',
+        id: 'sched-briefing-1',
+        kind: 'briefing',
+        coach: 'networking',
+        due: [{ kind: 'follow-up', contactId: 'contact_sam', date: '2026-12-09' }],
+        next: [{ action: 'openJob', target: 'tgt_acme', why: 'A short look keeps the Acme role moving.' }],
+        found: ['job_1']
+      }
+    ]
+    // #538: the Career coach runs every day two hours ago, set up 30 hours ago, and has left no briefing.
+    const ago = (h: number) => new Date(Date.now() - h * 3_600_000)
+    const two = ago(2)
+    backup.coaches = [
+      {
+        id: 'career',
+        builtIn: true,
+        name: 'Career coach',
+        purpose: 'Jobs, networking, resume, the first week',
+        voice: { preset: 'warm' },
+        charter: '',
+        toolGroups: ['jobs'],
+        reads: ['jobs'],
+        enabled: true,
+        schedule: {
+          every: 'daily',
+          time: `${String(two.getHours()).padStart(2, '0')}:${String(two.getMinutes()).padStart(2, '0')}`
+        },
+        scheduledTaskId: 'careeros-career',
+        updatedAt: ago(30).toISOString()
       }
     ]
     await page.goto('/#/settings')
@@ -501,6 +534,17 @@ for (const [label, viewport] of [
     await from.getByText('Part of this was left out. See why.').click()
     await inBothThemes(page, 'From Claude')
 
+    // #538: the run that left no briefing is a note; the briefing is its own card, and Done takes it off Today.
+    const missed = page.getByRole('main').getByRole('note')
+    await expect(missed.getByText(/briefing from the Career coach didn’t run\./)).toBeVisible()
+    const brief = page.getByRole('region', { name: /^Your \w+ briefing$/ })
+    await expect(brief.getByText('Follow up with Sam Okafor at Acme')).toBeVisible()
+    await inBothThemes(page, 'A briefing and a missed run on Today')
+    await brief.getByRole('button', { name: 'Done with this briefing' }).click()
+    await expect(brief).toHaveCount(0)
+    await missed.getByRole('button', { name: 'Not now' }).click()
+    await expect(missed).toHaveCount(0)
+
     // Accept: the job is saved to Jobs and the item becomes a line with a way to it.
     await from.getByRole('button', { name: /^Save to Jobs/ }).click()
     await expect(from.getByText('Saved to Jobs:')).toBeVisible()
@@ -520,7 +564,7 @@ for (const [label, viewport] of [
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(from.getByRole('button', { name: /^Add to This week/ })).toBeFocused()
     // The count beside Today: the step, the resource and the note are still new.
-    await expect(page.getByRole('link', { name: /^Today ?, 3 new from Claude$/ }).first()).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Today, 3 new from Claude', exact: true }).first()).toBeVisible()
     await inBothThemes(page, 'From Claude after Accept and Undo')
 
     await page.goto('/#/targets')

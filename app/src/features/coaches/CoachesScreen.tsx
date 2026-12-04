@@ -10,6 +10,7 @@ import { TRY_AGAIN } from '../messages'
 import { SaveError } from '../SaveError'
 import {
   ALWAYS_ON,
+  BRIEFINGS_PAUSED,
   BUILT_IN_HEADING,
   CAREER_STAYS_ON,
   COACHES,
@@ -17,6 +18,7 @@ import {
   COACHES_LEDE,
   NEW_COACH,
   NOT_SCHEDULED,
+  onOpen,
   NO_BRIEFINGS_YET,
   NO_OWN,
   NO_OWN_BODY,
@@ -25,10 +27,11 @@ import {
   READING_COACHES,
   UNDO,
   YOUR_COACHES,
+  lastBriefing,
   ownCount,
   turnedOff
 } from './copy'
-import { alwaysOn, ownCoaches, scheduleWords } from './list'
+import { alwaysOn, askedWords, briefingsFor, dateWords, ownCoaches, scheduleWords } from './list'
 import { createCoachesPageStore, type CoachesPageState } from './pageStore'
 import './coaches.css'
 
@@ -61,10 +64,12 @@ export function Reading({ s }: { s: CoachesPageState }) {
   return <StatusLine>{READING_COACHES}</StatusLine>
 }
 
-function CoachRow({ coach, onToggle }: { coach: Coach; onToggle: (on: boolean) => void }) {
+function CoachRow({ coach, s, onToggle }: { coach: Coach; s: CoachesPageState; onToggle: (on: boolean) => void }) {
   const fixed = alwaysOn(coach.id)
-  const schedule = scheduleWords(coach)
-  const note = fixed ? CAREER_STAYS_ON : coach.enabled ? null : OFF_NOTE
+  const asked = askedWords(coach.schedule)
+  const schedule = scheduleWords(coach) ?? (asked && onOpen(asked))
+  const { runs, paused } = briefingsFor(coach, s.briefings, s.prefs)
+  const note = fixed ? CAREER_STAYS_ON : coach.enabled ? (paused ? BRIEFINGS_PAUSED : null) : OFF_NOTE
   return (
     <li className="coach-row" data-coach={coach.id}>
       <Avatar initial={initialOf(coach)} size="lg" />
@@ -78,10 +83,9 @@ function CoachRow({ coach, onToggle }: { coach: Coach; onToggle: (on: boolean) =
             <Clock size={14} aria-hidden />
             {schedule ?? NOT_SCHEDULED}
           </span>
-          {/* A coach's last briefing comes with scheduled briefings (#538); until then there is none. */}
-          <span className="quiet">
+          <span className={runs.last ? undefined : 'quiet'}>
             <FileText size={14} aria-hidden />
-            {NO_BRIEFINGS_YET}
+            {runs.last ? lastBriefing(dateWords(runs.last)) : NO_BRIEFINGS_YET}
           </span>
           {note && <span>{note}</span>}
         </p>
@@ -108,7 +112,7 @@ export function CoachesScreen({ repo }: { repo: Repo }) {
   const rows = (list: Coach[]) => (
     <ul className="coach-list">
       {list.map((c) => (
-        <CoachRow key={c.id} coach={c} onToggle={(on) => void toggle(c, on)} />
+        <CoachRow key={c.id} coach={c} s={s} onToggle={(on) => void toggle(c, on)} />
       ))}
     </ul>
   )

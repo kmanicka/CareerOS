@@ -13,7 +13,7 @@ import type { MessageActions } from './chat/actions'
 import { createChatStore } from './chat/chatStore'
 import { CAREER_HELLO, CRISIS_REPLY } from './chat/copy'
 import { MessageView } from './chat/MessageView'
-import { BREAK_TODAY_LINE, MORE_CARDS, PICK_UP_AGAIN } from './messages'
+import { BREAK_BRIEFINGS, BREAK_TODAY_LINE, MORE_CARDS, PICK_UP_AGAIN } from './messages'
 import { TodayScreen } from './today'
 
 afterEach(cleanup)
@@ -72,6 +72,8 @@ describe('Today', () => {
   it('on a break: one quiet line and "Pick up again", and no nudges', async () => {
     const repo = await open({ breakUntil: 'open' })
     expect(await screen.findByText(BREAK_TODAY_LINE)).toBeTruthy()
+    // Briefings are paused too (#538).
+    expect(screen.getByText(BREAK_BRIEFINGS)).toBeTruthy()
     expect(screen.queryByText('Acme · Product lead')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: PICK_UP_AGAIN }))
     // With the break off, the jobs return, one thing first on the day the person comes back.

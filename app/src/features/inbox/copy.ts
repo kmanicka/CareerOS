@@ -36,7 +36,7 @@ export const postedOn = (day: string) => `Posted ${day}`
 export const POSTING_SAYS = 'The posting says:'
 export const PAGE_SAYS = 'The page says:'
 export const noteFrom = (coach: string | null) => (coach ? `A note from the ${coach}` : 'A note from Claude')
-export const fromWhere = (via: 'chat' | 'schedule', coach: string | null, day: string) =>
+export const fromWhere = (via: string, coach: string | null, day: string) =>
   via === 'chat'
     ? `From your Claude chat, ${day}`
     : coach
@@ -100,3 +100,101 @@ export const DROP_WORDS: Record<InboxDrop, string> = {
   missing: 'An item named a contact or a job that isn’t in CareerOS.',
   claims: 'Every sentence of a note failed the check against your facts.'
 }
+
+// ───────── A coach's briefing (#538, PRD v2.5 9.3, 9.4)
+/** A coach's name as a request or a sentence names it: "Networking coach", "System design prep coach". */
+export const asCoach = (name: string) => (/\bcoach$/i.test(name.trim()) ? name.trim() : `${name.trim()} coach`)
+export const yourBriefing = (weekday: string) => `Your ${weekday} briefing`
+export const onItsSchedule = (when: string) => `${when} · on its schedule`
+export const A_COACH = 'A coach'
+export const SINCE = 'Since last time'
+export const DUE = 'Due'
+export const NEXT_STEPS = 'Next steps'
+export const NEXT_PICKED = 'You picked this.'
+export const FOUND = 'Found'
+export const BRIEF_SOURCE = 'Claude wrote this on your schedule, and CareerOS checked it against your facts.'
+/** A briefing CareerOS made when it opened (#539). */
+export const onOpening = (when: string) => `${when} · when you opened CareerOS`
+export const OPEN_SOURCE =
+  'CareerOS made this when you opened it, as the schedule hadn’t run. Anything Claude wrote in it was checked against your facts.'
+/** Why each of code's next steps, in a briefing made on open (#539). They name nothing about the person. */
+export const CODE_WHY = {
+  reviewFacts: 'A resume rests on facts that are still waiting for a check.',
+  draftFollowUp: 'A follow-up on this application is due.',
+  prepInterview: 'There is an interview to get ready for.',
+  readFit: 'This job’s fit hasn’t been read yet.',
+  openJob: 'This job has a next step waiting.'
+}
+export const DONE_BRIEFING = 'Done with this briefing'
+export const staysOn = (coach: string) => `It stays on the ${asCoach(coach)}’s page.`
+export const doneBriefing = (coach: string) => `Done. The briefing stays on the ${asCoach(coach)}’s page.`
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+/** "a, b and c". */
+const andList = (parts: string[]) =>
+  parts.length < 2 ? (parts[0] ?? '') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`
+
+/** Since last time, from counts and the jobs moved (named when there are one or two): code's words, never Claude's. */
+export function sinceWords(s: {
+  saved: number
+  moved: { company?: string; to: string }[]
+  confirmed: number
+  steps: number
+  logged: number
+}): string {
+  const named = s.moved.length <= 2 && s.moved.every((m) => m.company)
+  const parts = [
+    s.saved && `saved ${plural(s.saved, 'job')}`,
+    s.moved.length &&
+      (named
+        ? andList(s.moved.map((m) => `moved ${m.company} to ${m.to}`))
+        : `moved ${plural(s.moved.length, 'job')} to a new stage`),
+    s.confirmed && `confirmed ${plural(s.confirmed, 'fact')}`,
+    s.steps && `ticked off ${plural(s.steps, 'plan step')}`,
+    s.logged && `logged ${plural(s.logged, 'conversation')} with your contacts`
+  ].filter((p): p is string => !!p)
+  return parts.length ? `You ${andList(parts)}.` : 'Nothing changed in CareerOS since the last briefing.'
+}
+
+/** A Due row, in code's words: dates, never a count of days (design question 6). */
+export const followUpWith = (name: string, company?: string) =>
+  `Follow up with ${name}${company ? ` at ${company}` : ''}`
+export const interviewFor = (job: string) => `Interview: ${job}`
+export const deadlineFor = (job: string) => `Deadline: ${job}`
+export const dueOn = (when: string) => `Due ${when}`
+export const DRAFT_FOLLOW_UP = 'Draft a follow-up'
+export const PREPARE = 'Prepare'
+export const draftFor = (name: string) => `Draft a follow-up to ${name}`
+export const prepareFor = (job: string) => `Prepare for ${job}`
+
+/** Found: what the run added, each waiting in From Claude. */
+export function foundWords(n: { job: number; resource: number; event: number; other: number }): string {
+  const parts = [
+    n.job && plural(n.job, 'posting'),
+    n.resource && plural(n.resource, 'resource'),
+    n.event && plural(n.event, 'event'),
+    n.other && plural(n.other, 'other item')
+  ].filter((p): p is string => !!p)
+  return `${andList(parts)}, each waiting under From Claude.`
+}
+
+/** A scheduled run that left no briefing (PRD v2.5 9.4). CareerOS can't see why: it never guesses. */
+export const missedTitle = (weekday: string, coach: string) =>
+  `Your ${weekday} briefing from the ${asCoach(coach)} didn’t run.`
+export const MISSED_WHY =
+  'It didn’t leave a reason. A schedule runs only while the Claude desktop app is open; if the app was closed, the run happens when it next opens.'
+export const missedInARow = (coach: string) => `The ${asCoach(coach)}’s briefing hasn’t run three times in a row.`
+export const IN_A_ROW_WHY =
+  'CareerOS won’t say so again until a briefing arrives. Check the task in Claude’s scheduled tasks, or stop the schedule.'
+export const runNow = (coach: string) => `Run my CareerOS ${asCoach(coach)} schedule now`
+export const COPY_RUN_NOW = 'Copy a prompt to run it now'
+export const CHECK_SCHEDULE = 'Check the schedule'
+export const NOT_NOW = 'Not now'
+export const COPIED = 'Copied. Paste it into a Claude chat.'
+export const copyByHand = (text: string) => `Couldn’t copy. Type this in a Claude chat: “${text}”`
+
+/** Before anything has ever been in From Claude. */
+export const NOTHING_YET = 'Nothing from Claude yet'
+export const EXAMPLE_PROMPT = 'Use CareerOS to find jobs like the ones I saved, posted this week'
+export const NOTHING_YET_BODY = `Ask Claude in a chat, for example “${EXAMPLE_PROMPT}”. What it finds waits here for you to accept.`
+export const COPY_PROMPT = 'Copy that prompt'

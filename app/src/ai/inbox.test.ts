@@ -198,6 +198,32 @@ describe('the claim check on the way in', () => {
     expect(out.dropped).toEqual([{ id: 'note_1', why: 'claims' }])
   })
 
+  // #538: a note may be general advice that says nothing about the person; it needs no fact. Red team: a claim about
+  // the person, or a name or figure from nowhere, still needs its fact, wherever the general words sit.
+  it.each([
+    'Rest is part of the search.',
+    'Take the weekend off.',
+    'Sleep and a walk help more than one more application.',
+    'Pace matters more than speed this month.',
+    'Most hiring slows down in December.'
+  ])('keeps a general sentence with no fact: %s', (text) => {
+    const [note] = one({ ...NOTE, text }).items
+    expect(note).toMatchObject({ kind: 'note', text: [{ text, facts: [] }], leftOut: [] })
+  })
+
+  it.each([
+    ['a claim about the person after a general start', 'Rest is earned: you led 40 engineers at Northwind.'],
+    ['a figure with no fact', 'Rest assured, the 45% cut in payment failures is yours.'],
+    ['a name from nowhere after a general word', 'Walk into the Google interview as their best engineer.'],
+    ['a record’s name with no fact marked', 'Slow weeks at Northwind were yours to lead.'],
+    ['a claim in a sentence with general words', 'Rest easy, your record is verified.'],
+    ['a promise', 'Rest, and you will get the Stripe job.']
+  ])('still leaves out %s', (_, text) => {
+    const out = one({ ...NOTE, text })
+    expect(out.items).toEqual([])
+    expect(out.dropped).toEqual([{ id: 'note_1', why: 'claims' }])
+  })
+
   it('shows a job, a step or a resource without a why that fails', () => {
     const out = checkInbox(
       [
@@ -254,7 +280,8 @@ describe('the claim check on the way in', () => {
     const [brief] = checkInbox([b, JOB], ctx).items
     expect(brief.kind).toBe('briefing')
     if (brief.kind !== 'briefing') return
-    expect(brief.since.map((s) => s.text)).toEqual([])
+    // Since last time is code's, from the activity log (#538): Claude's never shows, so it is never checked either.
+    expect(brief).not.toHaveProperty('since')
     expect(brief.due.map((d) => d.targetId ?? d.contactId)).toEqual(['tgt_stripe', 'contact_priya'])
     expect(brief.next.map((s) => [s.action, s.why?.text])).toEqual([
       ['prepInterview', 'The Stripe phone screen is on Thursday.'],
@@ -262,8 +289,8 @@ describe('the claim check on the way in', () => {
       ['shortlist', undefined]
     ])
     expect(brief.found).toEqual(['job_1'])
-    // "your saved roles" with no fact marked, and the why about 40 engineers, are left out with their rules.
-    expect(brief.leftOut).toHaveLength(2)
+    // The why about 40 engineers is left out with its rule.
+    expect(brief.leftOut).toHaveLength(1)
   })
 
   it('skips an item past its days unless it was accepted', () => {

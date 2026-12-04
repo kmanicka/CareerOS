@@ -16,6 +16,7 @@ import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
+import { openBriefings } from './features/inbox'
 import { BAR_PAGES, NAV, NOTHING_NEW_FROM_CLAUDE, fromClaudeCount, type NavItem } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
@@ -103,6 +104,8 @@ export function Shell({
         if (Object.keys(next).length) await repo.setPrefs(next).catch(() => undefined)
         // The inbox's clean-up on open (PRD v2.5 5.3): old items no one accepted, and the oldest past the most.
         await cleanInbox(repo).catch(() => undefined)
+        // A coach's run that is due and left no briefing gets one made here (PRD v2.5 9.5, #539). Not waited for.
+        void openBriefings(repo, rt)
         const [latest] = await repo.backups.list().catch(() => [])
         if (alive && latest && latest.id !== p.updateSeen) setUpdated(latest.id)
       },
@@ -111,7 +114,7 @@ export function Shell({
     return () => {
       alive = false
     }
-  }, [repo])
+  }, [repo, rt])
   // After the format 4 migration, for someone who had chosen another country (#510): once, until OK is pressed.
   const [usSeen, setUsSeen] = useState(false)
   const dismissUs = () => {
@@ -379,7 +382,20 @@ export function Shell({
             <RailItem
               key={id}
               icon={<Icon size={18} aria-hidden />}
-              title={label}
+              title={
+                // The whole name is one hidden run of text, so it reads "Today, 3 new from Claude" with no stray space
+                // before the comma (#538).
+                id === 'today' && count ? (
+                  <>
+                    <span aria-hidden>{label}</span>
+                    <span className="sr-only">
+                      {label}, {count.said}
+                    </span>
+                  </>
+                ) : (
+                  label
+                )
+              }
               href={to}
               current={current === id}
               disabled={busy}
@@ -387,12 +403,9 @@ export function Shell({
                 id === 'targets' && data.targets > 0 ? (
                   String(data.targets)
                 ) : id === 'today' && count ? (
-                  <>
-                    <span className="nav-count" aria-hidden>
-                      {count.shown}
-                    </span>
-                    <span className="sr-only">, {count.said}</span>
-                  </>
+                  <span className="nav-count" aria-hidden>
+                    {count.shown}
+                  </span>
                 ) : undefined
               }
             />

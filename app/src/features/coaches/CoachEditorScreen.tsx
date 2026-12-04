@@ -38,9 +38,15 @@ import {
   type FieldKey,
   type Template
 } from './editor'
-import { askedWords, dateWords, ownCoaches, timeWords } from './list'
+import { askedWords, briefingsFor, dateWords, ownCoaches, timeWords } from './list'
 import { createCoachesPageStore, type CoachesPageState } from './pageStore'
 import './coaches.css'
+
+/** A time as the editor writes it: "9:00", 24-hour as the schedule is (design question 3). */
+const timeOf = (iso: string) => {
+  const d = new Date(iso)
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+}
 
 const Back = ({ coach }: { coach?: Coach }) => (
   <a className="coach-back" href={coach ? coachHash(coach.id) : COACHES_HASH}>
@@ -361,7 +367,7 @@ function Editor({ s, coach, start }: { s: CoachesPageState; coach?: Coach; start
           {T.NEVER_READ}
         </p>
       </Card>
-      <ScheduleCard d={d} set={set} coach={coach} />
+      <ScheduleCard d={d} set={set} coach={coach} last={coach && briefingsFor(coach, s.briefings, s.prefs).runs.last} />
       <div className="editor-bar">
         <Button variant="primary" size="lg" disabled={s.busy} onClick={() => void save()}>
           {T.SAVE}
@@ -503,9 +509,20 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
 /**
  * Schedule (PRD v2.5 9.1). The app can't make a scheduled task: a schedule picked here is saved as asked for, and the
  * card gives the request to paste into a Claude chat. It says Scheduled only once Claude has written the task's id
- * back to the coach (#537).
+ * back to the coach (#537). Until then a saved schedule runs when CareerOS opens (PRD v2.5 9.5, #539).
  */
-function ScheduleCard({ d, set, coach }: { d: Draft; set: (p: Partial<Draft>) => void; coach?: Coach }) {
+function ScheduleCard({
+  d,
+  set,
+  coach,
+  last
+}: {
+  d: Draft
+  set: (p: Partial<Draft>) => void
+  coach?: Coach
+  /** When its newest briefing came (#538). */
+  last?: string
+}) {
   const [stopping, setStopping] = useState(false)
   const [now] = useState(() => new Date())
   const name = coachWords(coach?.name ?? d.name)
@@ -519,6 +536,7 @@ function ScheduleCard({ d, set, coach }: { d: Draft; set: (p: Partial<Draft>) =>
           <Tag tone="new">{T.SCHEDULED}</Tag> {askedWords(s)}
         </p>
         <ul className="schedule-lines">
+          <li>{last ? T.lastOn(`${dateWords(last)}, ${timeOf(last)}`) : T.NO_BRIEFINGS_YET}</li>
           <li>{T.nextOn(`${dateWords(next.toISOString())}, ${timeWords(s.time)}`)}</li>
           <li>{T.CHANGE_SCHEDULE}</li>
         </ul>
@@ -579,6 +597,22 @@ function ScheduleCard({ d, set, coach }: { d: Draft; set: (p: Partial<Draft>) =>
                 onChange={(v) => set({ time: v.padStart(5, '0') })}
               />
             </div>
+            {coach?.schedule && !unsaved && (
+              <>
+                <p className="schedule-state">
+                  <Tag>{T.RUNS_ON_OPEN}</Tag> {askedWords(coach.schedule)}
+                </p>
+                <ul className="schedule-lines">
+                  <li>
+                    {T.firstOpenAfter(
+                      timeWords(coach.schedule.time),
+                      coach.schedule.every === 'weekly' ? T.DAYS[coach.schedule.day] : null
+                    )}
+                  </li>
+                  <li>{last ? T.lastOn(`${dateWords(last)}, ${timeOf(last)}`) : T.NO_BRIEFINGS_YET}</li>
+                </ul>
+              </>
+            )}
             <CopyRequest
               key={when}
               lead={T.askLead(name, when)}

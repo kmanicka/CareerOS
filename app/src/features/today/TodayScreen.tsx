@@ -18,6 +18,7 @@ import type { Runtime } from '../../runtime/types'
 import { LoadFailed } from '../LoadFailed'
 import {
   BACK_ONE_THING,
+  BREAK_BRIEFINGS,
   BREAK_TODAY_LINE,
   CHANGED_ELSEWHERE,
   CHECK_NAMES,
@@ -395,6 +396,7 @@ export function TodayScreen({
         <PageHeader title={TODAY} lede={onBreakUntil(state.prefs.breakUntil!)} />
         <SaveError message={saveError} onDismiss={() => setSaveError(null)} />
         <p>{BREAK_TODAY_LINE}</p>
+        <p className="hint">{BREAK_BRIEFINGS}</p>
         <div className="ui-actions">
           <Button
             onClick={() => {

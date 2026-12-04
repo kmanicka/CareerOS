@@ -496,7 +496,7 @@ describe('Settings', () => {
     it('says who writes the coaches’ words, as the chat’s info panel and PRIVACY.md do (#429)', () => {
       open()
       expect(screen.getByRole('region', { name: 'About the coaches' }).textContent).toContain(
-        "The coaches aren't people. Their words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."
+        "The coaches aren't people. Their replies are written by Claude where it is available, and set by CareerOS from your facts where it isn't. Code checks what Claude writes about you against your facts before you see it."
       )
     })
 

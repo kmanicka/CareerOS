@@ -16,14 +16,14 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 
 ## Pace (#343, PRD 9.6)
 - **Quieter mode** (a switch, "On"/"Off"): "One card at a time in each answer, no counts, and one thing on Today. The support lines always stay."
-- **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away."
+- **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions, follow-up reminders and scheduled coach briefings. Nothing is lost, and nothing piles up while you’re away." A scheduled run that finds the break on writes nothing (#537), and no missed briefing is said for a run during it (#538).
 - Both are prefs (`quiet`, `breakUntil`; `backFrom` is the day the person picked up again), saved in backups. The conversation's options menu has the same two choices ("Turn on quieter mode" / "Turn off quieter mode", "Take a break" / "Pick up again"). Neither changes the honesty, wellbeing or fairness rules, and neither hides the Wellbeing card or the support lines.
 
 ## Support
 - Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: "In danger right now? Call 911." then "In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour." CareerOS 2.5 is for the US only (PRD v2.5 D2, #505), so there is no country choice here. Fixed words (`SUPPORT_LINES` in `features/messages.ts`), never Claude's.
 
 ## About the coaches
-- "The coaches aren't people. Their words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).
+- "The coaches aren't people. Their replies are written by Claude where it is available, and set by CareerOS from your facts where it isn't. Code checks what Claude writes about you against your facts before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).
 
 ## Your data
 - When it opens it reads the records, sources, jobs, fit reads and resumes. Once any of them reaches 80% of the most CareerOS keeps (`CAPS` and `NEAR_FULL` in `runtime/limits.ts`), it says "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones." and lists each count, for example "400 of 500 sources". Below that it shows no counts.

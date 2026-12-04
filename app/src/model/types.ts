@@ -340,6 +340,10 @@ export interface Prefs {
   lastBackupAt?: string
   /** Today's "Back up your data" waits 30 days from this day, 'YYYY-MM-DD': first start, or the last "Not now" (#290). */
   backupRemindFrom?: string
+  /** When the person said Not now to a scheduled briefing that didn't run (#538), ISO: missed runs before it are seen. */
+  missedSeen?: string
+  /** Something has been in From Claude (#538): its "Nothing from Claude yet" shows only before then. */
+  inboxUsed?: boolean
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }
@@ -967,8 +971,11 @@ export interface LearnLogEntry {
 
 // ───────── 2.5 inbox (PRD v2.5 5.3, 9.3, decision D5; docs/specs/model.md "Inbox")
 
-/** Where an item came from: the person's own Claude chat, or a coach's scheduled run. */
-export const INBOX_VIA = ['chat', 'schedule'] as const
+/**
+ * Where an item came from: the person's own Claude chat, a coach's scheduled run, or CareerOS itself when it opened and
+ * a coach's run was due (a briefing on open, PRD v2.5 9.5, #539).
+ */
+export const INBOX_VIA = ['chat', 'schedule', 'open'] as const
 /** A suggested step with a contact, named by id; its words are code's (the same kinds as This week). */
 export const CONTACT_STEPS = ['referral', 'reconnect', 'follow-up', 'thank'] as const
 /** A briefing's Due row: a follow-up with a contact, or a saved job's interview or deadline. */

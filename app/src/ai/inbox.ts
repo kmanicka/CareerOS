@@ -25,7 +25,8 @@ export type ShownItem = (
   | WithWhy<'resource'>
   | (Omit<Of<'note'>, 'text'> & { text: SentenceItem[] })
   | Of<'event'>
-  | (Omit<Of<'briefing'>, 'since' | 'next'> & { since: SentenceItem[]; next: NextStep[] })
+  // A briefing's Since last time is code's, from the activity log (#538): Claude's own, if it wrote one, never shows.
+  | (Omit<Of<'briefing'>, 'since' | 'next'> & { next: NextStep[] })
 ) & { leftOut: { rule: ChatRule }[] }
 
 export interface Inbox {
@@ -149,8 +150,9 @@ export function checkInbox(docs: unknown[], ctx: InboxContext): Inbox {
       const next = keptSteps({ targets: ctx.targets, records: ctx.records }, item.next)
         .filter((s) => !s.prompt || checkChatPrompt(s.prompt, base).ok)
         .map(({ why: w, ...step }): NextStep => ({ ...step, ...why(w) }))
-      const since = item.since ? check(item.since) : []
-      items.push({ ...item, since, due, next, found: item.found.filter((f) => ids.has(f)), leftOut })
+      const { since: _since, ...rest } = item
+      void _since
+      items.push({ ...rest, due, next, found: item.found.filter((f) => ids.has(f)), leftOut })
     }
   }
   items.sort((a, b) => b.at.localeCompare(a.at))

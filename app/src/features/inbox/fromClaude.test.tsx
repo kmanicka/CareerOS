@@ -89,12 +89,27 @@ describe('From Claude', () => {
     expect(((await repo.inbox.all()) as InboxItem[]).map((i) => i.id)).toEqual(['note_1'])
   })
 
-  it('shows nothing when the inbox is empty', async () => {
+  it('says what From Claude is for until something arrives, then nothing when it is empty (#538)', async () => {
     const rt = fakeRuntime()
     const repo = await seededRepo(rt)
-    const { container } = renderWithStore({ rt, repo }, ({ repo, rt }) => (
-      <FromClaude repo={repo} rt={rt} today={() => NOW} />
-    ))
+    const draw = () =>
+      renderWithStore({ rt, repo }, ({ repo, rt }) => <FromClaude repo={repo} rt={rt} today={() => NOW} />)
+    const first = draw()
+    const empty = await screen.findByRole('region', { name: 'From Claude' })
+    expect(within(empty).getByText('Nothing from Claude yet')).toBeTruthy()
+    const write = vi.fn(async () => undefined)
+    Object.assign(navigator, { clipboard: { writeText: write } })
+    fireEvent.click(within(empty).getByRole('button', { name: 'Copy that prompt' }))
+    await waitFor(() =>
+      expect(write).toHaveBeenCalledWith('Use CareerOS to find jobs like the ones I saved, posted this week')
+    )
+    first.unmount()
+    // Once an item has been here, an empty inbox shows nothing.
+    await repo.inbox.put(NOTE)
+    draw().unmount()
+    await waitFor(async () => expect((await repo.prefs()).inboxUsed).toBe(true))
+    await repo.inbox.remove(NOTE.id)
+    const { container } = draw()
     await new Promise((r) => setTimeout(r, 20))
     expect(container.textContent).toBe('')
   })

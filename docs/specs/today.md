@@ -61,6 +61,6 @@ The step follows the status and its dates, in any tier, unless the person typed 
 - One column; nothing scrolls sideways; every button is 44px tall, and a row's button drops under its text.
 
 ## Pace (#343, PRD 9.6)
-- **On a break**, Today shows only its heading, "You’re taking a break (until <day>).", "Nothing here will ask anything of you while you’re on a break. Come back whenever you like." and "Pick up again". No Coming up, follow-up reminders, questions, plans or backup reminder.
+- **On a break**, Today shows only its heading, "You’re taking a break (until <day>).", "Nothing here will ask anything of you while you’re on a break. Come back whenever you like.", "Coach briefings are paused too. Anything you ask Claude to find in a chat waits here until you’re back." and "Pick up again". No Coming up, follow-up reminders, questions, plans or backup reminder.
 - **The day the person picks up again**, Today shows one thing: the first section that has something, with only its first item, under "One thing to start with. The rest can wait." Never an overdue list.
 - **Quieter mode** shows one thing the same way, every day, and leaves out "Done so far" (no counts).
