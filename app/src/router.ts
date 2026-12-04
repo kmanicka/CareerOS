@@ -23,6 +23,8 @@ export type Route =
   | { name: 'coach'; id: string }
   /** A contact's page in Network (PRD v2.5 7.1). */
   | { name: 'contact'; id: string }
+  /** A learning path's page in Learn (PRD v2.5 8.1). */
+  | { name: 'path'; id: string }
   /** The coach editor (#521): a coach's (`id`), or a new one (`id` null). */
   | { name: 'coachEdit'; id: string | null }
   /**
@@ -148,6 +150,14 @@ export function parseRoute(hash: string): Route {
       return { name: 'network' }
     }
   }
+  const path = /^#\/learn\/([^/?]+)$/.exec(hash)
+  if (path) {
+    try {
+      return { name: 'path', id: decodeURIComponent(path[1]) }
+    } catch {
+      return { name: 'learn' }
+    }
+  }
   const note = /^#\/c\/new\?coach=networking&note=([^&]+)$/.exec(hash)
   if (note) {
     try {
@@ -209,6 +219,9 @@ export const NEW_COACH_HASH = '#/coaches/new'
 export const NETWORK_HASH = '#/network'
 /** Import LinkedIn connections (#528). */
 export const NETWORK_IMPORT_HASH = '#/network/import'
+/** The Learn tab, and a learning path's page there. */
+export const LEARN_HASH = '#/learn'
+export const pathHash = (id: string) => `#/learn/${encodeURIComponent(id)}`
 export const contactHash = (id: string) => `#/network/${encodeURIComponent(id)}`
 export const coachHash = (id: string) => `#/coaches/${encodeURIComponent(id)}`
 export const coachEditHash = (id: string) => `#/coaches/${encodeURIComponent(id)}/edit`

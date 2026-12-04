@@ -21,7 +21,8 @@ import type { Block, CoachId, Id, Message, ReplyId } from '../../model/types'
 import type { MessageActions } from './actions'
 import { AliasesCard, DirectionCard, FactsFoundCard, FirstWeekCard, RoutesCard, WellbeingCard } from './Cards'
 import { BatchCard, FitCard, JobCard, QuestionCard, QuestionsCard, RunCard, WorkQuestionsCard } from './JobCards'
-import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PlanCard, RolesCard } from './SkillCards'
+import { BridgeCard, BridgeOfferCard, GapsCard, HandoverCard, PathCard, PlanCard, RolesCard } from './SkillCards'
+import { pathOfPlan } from '../../model/learning'
 import { ShortlistCard } from './ShortlistCard'
 import { SkillMapCard } from './SkillMapCard'
 import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
@@ -199,8 +200,15 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         case 'roles':
           return <RolesCard msg={msg} card={card} a={a} />
         case 'plan': {
+          // A plan that became a learning path (format 4) shows its path: one set of ticks, the same as in Learn.
+          const path = pathOfPlan(a.paths.values(), card.planId)
+          if (path) return <PathCard path={path} a={a} />
           const plan = a.plans.get(card.planId)
           return plan?.kind === 'learning' ? <PlanCard msg={msg} card={plan} a={a} /> : null
+        }
+        case 'path': {
+          const path = a.paths.get(card.pathId)
+          return path ? <PathCard path={path} a={a} /> : null
         }
         case 'draft': {
           const draft = a.drafts.get(card.draftId)

@@ -6,7 +6,7 @@ import { localRuntime } from '../runtime/local'
 import { aLearningPlan, aFirstWeek, aTarget } from '../test/builders'
 import { exportBackup, importBackup } from './backup'
 import { FullError } from './errors'
-import { PLAN_DO, PLAN_DO_MORE, PLAN_WRITE } from './learning'
+import { PLAN_DO, PLAN_DO_MORE, PLAN_WRITE, pathFrom, pathOfPlan, tickStep } from './learning'
 import { migrateStore } from './migrate'
 import { STEPS } from './migrations'
 import { HOURS, pathFromPlan, plansToPaths } from './migrations/learning'
@@ -288,5 +288,30 @@ describe('step 4-learning-paths', () => {
     expect(await importBackup(to, JSON.stringify(file))).toEqual({ ok: true })
     expect((await to.learningPaths.all()).map((p) => p.id).sort()).toEqual(['path_plan_new', 'path_plan_old'])
     expect(await to.plans.all()).toHaveLength(PLANS.length)
+  })
+})
+
+describe('a path made from a chat card (#530)', () => {
+  it('is the path a plan becomes, with its own id, no plan, and the ticks given', () => {
+    const at = '2026-12-03T10:00:00.000Z'
+    const p = pathFrom({ gap: 'Kubernetes', targetIds: ['t1'], weeks: 2, wording: ['Read the docs.'] }, ['Acme'], {
+      id: 'path_x',
+      at
+    })
+    expect(p).toMatchObject({ id: 'path_x', goal: 'Kubernetes', start: '2026-12-03', addedAt: at, updatedAt: at })
+    expect(p.planId).toBeUndefined()
+    expect(p.steps.map((s) => [s.week, s.text, s.hours, s.done])).toEqual([
+      [1, 'Read the docs.', HOURS, false],
+      [2, `${PLAN_DO} ${PLAN_WRITE}`, HOURS, false]
+    ])
+  })
+
+  it('ticks one step, and finds the path a plan became', () => {
+    const p = pathFrom({ gap: 'SQL', targetIds: [] }, [], { id: 'path_y', at: AT, planId: 'plan_1' })
+    const next = tickStep(p, 's2', true, '2026-12-03T00:00:00.000Z')
+    expect(next.steps.map((s) => s.done)).toEqual([false, true, false])
+    expect(next.updatedAt).toBe('2026-12-03T00:00:00.000Z')
+    expect(pathOfPlan([p], 'plan_1')).toBe(p)
+    expect(pathOfPlan([p], 'plan_2')).toBeUndefined()
   })
 })

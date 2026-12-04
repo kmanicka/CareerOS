@@ -4,8 +4,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { App } from '../../App'
 import type { Repo } from '../../model/repo'
-import type { Direction, EligibilityAnswer, FitRead, Rec, Requirement, Target } from '../../model/types'
-import { AT, aCoachMessage, aConversation, fakeRuntime, seededRepo, type StoreData } from '../../test/builders'
+import { pathFromPlan } from '../../model/migrations/learning'
+import type { Direction, EligibilityAnswer, FitRead, Plan, Rec, Requirement, Target } from '../../model/types'
+import {
+  AT,
+  aCoachMessage,
+  aConversation,
+  aLearningPlan,
+  fakeRuntime,
+  seededRepo,
+  type StoreData
+} from '../../test/builders'
 import { RECORDS, REQUIREMENTS, TARGET } from '../../test/fixtures/fitFixtures'
 
 // Jordan's roles with fixed dates, so the years counted from them don't change as time passes.
@@ -301,12 +310,12 @@ describe('your words for related work', () => {
 })
 
 describe('a learning plan', () => {
-  it('ties each week to the gap and its jobs, keeps a search step from the person’s own jobs, and no course', async () => {
+  it('is made as a learning path: each week tied to the gap and its jobs, with a search step, and no course (#530)', async () => {
     const { repo } = await askGaps()
     const gaps = await waitFor(() => lastCard('Gaps across jobs'))
     fireEvent.click(within(gaps).getByRole('button', { name: `Make a learning plan: ${K8S}` }))
-    const card = await waitFor(() => lastCard('Learning plan'))
-    expect(within(card).getByRole('heading', { name: `Three weeks toward ${K8S}` })).toBeTruthy()
+    const card = await waitFor(() => lastCard('Learning path'))
+    expect(within(card).getByRole('heading', { name: K8S })).toBeTruthy()
     expect(within(card).getByText('For the jobs that ask for it: Globex.')).toBeTruthy()
     const steps = within(card).getAllByRole('checkbox')
     expect(steps).toHaveLength(3)
@@ -318,33 +327,62 @@ describe('a learning plan', () => {
     expect(names[2]).toContain('Meanwhile: follow up on Globex if you haven’t heard back.')
     expect(card.textContent).not.toMatch(/https?:|course|udemy|coursera/i)
     expect(within(log()).getByText(/I left out courses and links/)).toBeTruthy()
+    expect(await repo.plans.all()).toEqual([])
+    const [path] = await repo.learningPaths.all()
+    expect(
+      within(card)
+        .getByRole('link', { name: `Open ${K8S} in Learn` })
+        .getAttribute('href')
+    ).toBe(`#/learn/${path.id}`)
 
-    // Mark done is saved to the plan the card points at, and is there when the conversation is opened again.
+    // A tick is saved on the path, and is there when the conversation is opened again.
     fireEvent.click(steps[0])
-    await waitFor(async () => {
-      const conv = await stored(repo)
-      const card = conv?.messages.flatMap((m) => m.blocks).find((b) => b.kind === 'card' && b.card.type === 'plan')
-      const planId = card?.kind === 'card' && card.card.type === 'plan' ? card.card.planId : ''
-      expect(await repo.plans.get(planId)).toMatchObject({ kind: 'learning', done: [0], madeIn: { id: conv?.id } })
-    })
+    await waitFor(async () => expect((await repo.learningPaths.get(path.id))?.steps[0].done).toBe(true))
     const id = (await stored(repo))?.id as string
     location.hash = '#/targets'
     await screen.findByRole('heading', { level: 1, name: 'Jobs' })
     location.hash = `#/c/${id}`
-    const again = await waitFor(() => lastCard('Learning plan'))
+    const again = await waitFor(() => lastCard('Learning path'))
     expect((within(again).getAllByRole('checkbox')[0] as HTMLInputElement).checked).toBe(true)
   })
 
-  it('Open shows the plan in Details; Remove takes it away and Undo brings it back', async () => {
-    await askGaps()
-    const gaps = await waitFor(() => lastCard('Gaps across jobs'))
-    fireEvent.click(within(gaps).getByRole('button', { name: `Make a learning plan: ${SQL}` }))
+  it('a plan card whose plan became a path shows the path, and its ticks go to the path (#530)', async () => {
+    const plan = aLearningPlan({ id: 'plan_old', gap: SQL, targetIds: [globex.id], done: [0], madeIn: undefined })
+    const path = pathFromPlan(plan as Plan & { kind: 'learning' }, ['Globex'])
+    const conv = aConversation({
+      id: 'c_old',
+      messages: [
+        aCoachMessage(['A plan.'], 'm1'),
+        { ...aCoachMessage([], 'm2'), blocks: [{ kind: 'card', card: { type: 'plan', planId: plan.id } }] }
+      ]
+    })
+    const { repo } = await boot('#/c/c_old', { ...JOBS, plans: [plan], learningPaths: [path], conversations: [conv] })
+    const card = await waitFor(() => lastCard('Learning path'))
+    expect(cards('Learning plan')).toHaveLength(0)
+    const steps = within(card).getAllByRole('checkbox') as HTMLInputElement[]
+    expect(steps.map((s) => s.checked)).toEqual([true, false, false])
+    fireEvent.click(steps[1])
+    await waitFor(async () => expect((await repo.learningPaths.get(path.id))?.steps[1].done).toBe(true))
+    expect(await repo.plans.get(plan.id)).toMatchObject({ done: [0] })
+  })
+
+  it('a plan the person removed before 2.5 has no path: Undo brings it back as a plan, which opens in Details', async () => {
+    // The format 4 migration makes a path of each learning plan the person kept, not of one they removed.
+    const plan = aLearningPlan({ id: 'plan_old', gap: SQL, targetIds: [globex.id], removed: true, madeIn: undefined })
+    const conv = aConversation({
+      id: 'c_old',
+      messages: [
+        aCoachMessage(['A plan.'], 'm1'),
+        { ...aCoachMessage([], 'm2'), blocks: [{ kind: 'card', card: { type: 'plan', planId: plan.id } }] }
+      ]
+    })
+    const { repo } = await boot('#/c/c_old', { ...JOBS, plans: [plan], conversations: [conv] })
+    expect(await within(log()).findByText('You removed this plan.')).toBeTruthy()
+    expect(await repo.learningPaths.all()).toEqual([])
+    fireEvent.click(within(log()).getByRole('button', { name: `Undo: bring back the plan for ${SQL}` }))
     const card = await waitFor(() => lastCard('Learning plan'))
+    expect(within(card).getAllByRole('checkbox')).toHaveLength(3)
     fireEvent.click(within(card).getByRole('button', { name: 'Open the plan in Details' }))
     expect(await screen.findByRole('heading', { name: `Three weeks toward ${SQL}`, level: 2 })).toBeTruthy()
-    fireEvent.click(within(card).getByRole('button', { name: `Remove the plan for ${SQL}` }))
-    expect(await within(log()).findByText('You removed this plan.')).toBeTruthy()
-    fireEvent.click(within(log()).getByRole('button', { name: `Undo: bring back the plan for ${SQL}` }))
-    await waitFor(() => expect(within(lastCard('Learning plan')).getAllByRole('checkbox')).toHaveLength(3))
   })
 })

@@ -16,6 +16,7 @@ import type {
   Offer,
   Message,
   Notice,
+  LearningPath,
   Plan,
   Rec,
   ReplyId,
@@ -68,6 +69,8 @@ export interface MessageActions {
   onBringBack(ids: Id[]): void
   /** The plans and drafts the cards point at, drawn live. */
   plans: Map<Id, Plan>
+  /** Learning paths, by id: a path card's, and those learning plans became (#530). */
+  paths: Map<Id, LearningPath>
   drafts: Map<Id, Draft>
   onPlan(messageId: Id, item: FirstWeekItem, done: boolean): void
   onSafe(messageId: Id): void
@@ -108,6 +111,8 @@ export interface MessageActions {
   onDismissRoles(messageId: Id): void
   onPlanStep(messageId: Id, step: number, done: boolean): void
   onRemovePlan(messageId: Id, removed: boolean): void
+  /** Ticks a learning path's step (#530). */
+  onPathStep(pathId: Id, stepId: string, done: boolean): void
   /** The contacts the person added, and those removed from a card in this session that Undo can put back. */
   contacts: Contact[]
   removedContacts: Map<Id, Contact>

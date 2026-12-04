@@ -1,6 +1,102 @@
-// Every user-facing string the Learn page shows.
+// Every user-facing string the Learn page and a learning path's page show (docs/design/2.5/learn.html).
 
 export const LEARN = 'Learn'
-/** Until the Learn page is built (PRD 2.5 section 8): what it will hold. */
-export const LEARN_SOON =
-  'Your learning paths and a log of what you learned will be here, with the Skill coach’s idea of what to learn next.'
+export const LEDE = 'What your jobs ask for that you could learn in weeks, your paths, and what you’ve learned so far.'
+export const READING = 'Reading your paths…'
+
+// Learn home: paths in progress, and the paths that are done.
+export const PATHS = 'Paths in progress'
+export const PATHS_DONE = 'Paths you finished'
+export const SEARCH_THIS_WEEK = 'Search step this week:'
+/** The jobs a path is for: two by name, then how many more. */
+export function forJobs(companies: string[]): string {
+  const u = [...new Set(companies)]
+  if (u.length <= 2) return `For ${u.join(' and ')}`
+  return `For ${u[0]}, ${u[1]} and ${u.length - 2} more`
+}
+export const hoursAWeek = (n: number) => `${n} ${n === 1 ? 'hour' : 'hours'} a week`
+export const targetOn = (day: string) => `Target ${monthDay(day)}`
+export const DONE = 'Done'
+export const progressWords = (hoursDone: number, hours: number, stepsDone: number, steps: number, done = true) =>
+  `${num(hoursDone)} of ${num(hours)} hours · ${stepsDone} of ${steps} steps${done ? ' done' : ''}`
+export const HOURS_DONE = 'Hours done'
+
+// Learn home with no path yet: one next step.
+export const EMPTY_TITLE = 'Learning starts from your jobs'
+export const EMPTY_BODY =
+  'Once a few saved jobs have a fit read, the Skill coach shows what they ask for that you could learn in weeks, and how long each would take.'
+export const OPEN_JOBS = 'Open Jobs'
+export const NO_PATHS_TITLE = 'No learning paths yet'
+export const NO_PATHS_BODY =
+  'Ask the Skill coach what your saved jobs ask for that you could learn in weeks. A plan it makes shows here as a path.'
+export const ASK_SKILL = 'Ask the Skill coach'
+
+// A path's page.
+export const toward = (gap: string, n: number, of: number) =>
+  of > 0 && n > 0 ? `Toward “${gap}”, asked for by ${n} of your ${of} saved jobs.` : `Toward “${gap}”.`
+export const WHERE = 'Where this path stands'
+export const DONE_SO_FAR = 'Done so far'
+export const HOURS_A_WEEK = 'Hours a week'
+export const CHANGE = 'Change'
+export const CHANGE_HOURS = 'Change hours a week'
+export const HOURS_HINT = 'From 1 to 60. The target date follows it.'
+export const HOURS_BAD = 'Enter a whole number of hours from 1 to 60.'
+export const SAVE = 'Save'
+export const CANCEL = 'Cancel'
+export const TARGET_DATE = 'Target date'
+export const hoursLeft = (left: number, perWeek: number) => `${num(left)} hours left at ${perWeek} a week`
+export const ALL_DONE = 'Every step is done.'
+
+export const STEPS = 'Steps, week by week'
+export const STEPS_SUB = 'Each week keeps one search step. Learning never replaces the search.'
+export const weekTitle = (week: number, now: boolean) => `Week ${week}${now ? ', this week' : ''}`
+export const weekSub = (from: string, to: string, hours: number) =>
+  `${monthDay(from)} to ${monthDay(to)} · ${hoursWords(hours)}`
+export const hoursWords = (n: number) => `${num(n)} ${n === 1 ? 'hour' : 'hours'}`
+export const SEARCH_STEP = 'Search step'
+export const NO_SEARCH = 'You’ve started a job you accepted, so the search steps stop.'
+/** The weeks folded away: "Week 1 (done) and week 4". */
+export function otherWeeks(weeks: { week: number; done: boolean }[]): string {
+  const words = weeks.map((w, i) => `${i ? 'week' : 'Week'} ${w.week}${w.done ? ' (done)' : ''}`)
+  return words.length <= 1 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`
+}
+
+export const FOR = 'What it’s for'
+export const GAP = 'The gap this path closes'
+export const JOBS_ASKING = 'The jobs that ask for it'
+export const NO_JOBS = 'No saved job is linked to this path.'
+
+export const RESOURCES = 'Resources'
+export const ADD_LINK = 'Add a link'
+export const RESOURCES_NOTE =
+  'Links you added, or that came from Claude chat with the page’s own words. CareerOS doesn’t rate them.'
+export const NO_RESOURCES = 'No links yet. Add one you found useful: a guide, a repo or your own notes.'
+export const THE_PAGE_SAYS = 'The page says'
+export const NEW_TAB = '(opens a new tab)'
+export const addedByYou = (day: string) => `Added by you, ${monthDay(day)}`
+export const fromClaude = (day: string) => `From Claude chat, ${monthDay(day)}`
+export const LINK = 'Link'
+export const LINK_HINT = 'A full address that starts with https://'
+export const LINK_BAD = 'Use a full address that starts with https://, such as https://example.com/notes.'
+export const LINK_TITLE = 'Title (optional)'
+export const SAVE_LINK = 'Add the link'
+export const TOO_MANY_LINKS = 'This path holds as many links as it can. Your saved links are below.'
+
+export const moreFor = (goal: string) => `More for ${goal}`
+export const REMOVE_PATH = 'Remove this path'
+export const pathRemoved = (goal: string) => `Removed the path ${goal}.`
+export const UNDO = 'Undo'
+export const PATH_GONE = 'This path isn’t here'
+export const PATH_GONE_BODY = 'It may have been removed. Your other paths are in Learn.'
+
+/** A day 'YYYY-MM-DD' as "Dec 24". */
+export function monthDay(day: string): string {
+  const t = Date.parse(`${day}T00:00:00Z`)
+  return Number.isNaN(t)
+    ? day
+    : new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })
+}
+/** Hours in halves, as "2.5". */
+const num = (n: number) => String(Math.round(n * 2) / 2)
+/** A search step as a sentence: the chat's words start in lower case, after "Meanwhile:". */
+export const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

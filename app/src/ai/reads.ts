@@ -71,6 +71,7 @@ export function withReads(req: TurnRequest): TurnRequest {
       interactions: network ? (t.interactions ?? []) : [],
       events: network ? (t.events ?? []) : [],
       plans: t.plans.filter((p) => (p.kind === 'learning' ? learning : jobs)),
+      paths: learning ? (t.paths ?? []) : [],
       offers: offers ? (t.offers ?? []) : [],
       drafts: (t.drafts ?? []).filter(
         (d) => (jobs || !d.targetId) && (network || !d.contactId) && (offers || !d.offerId)

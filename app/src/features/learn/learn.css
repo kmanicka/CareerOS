@@ -1,0 +1,300 @@
+/* The Learn page and a learning path's page (docs/design/2.5/learn.html) */
+.learn {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+  container: learn / inline-size;
+}
+.learn > * {
+  min-width: 0;
+}
+.learn .ui-card h2,
+.learn .ui-card h3 {
+  margin: 0;
+}
+.learn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target);
+  margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-2));
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  justify-self: start;
+}
+.learn-back:hover {
+  text-decoration: underline;
+}
+.learn-sub {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+/* A path's progress: a bar, and always the same thing in words beside it */
+.learn-progress {
+  display: grid;
+  gap: var(--space-1);
+}
+.learn-bar {
+  height: 10px;
+  border-radius: var(--r-pill);
+  background: var(--sunk);
+  border: 1px solid var(--control);
+  overflow: hidden;
+}
+.learn-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--coach);
+  border-radius: var(--r-pill);
+}
+.learn-progress-words {
+  font-size: var(--text-sm);
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paths in progress */
+.learn-paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.learn-path {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
+  border-top: 1px solid var(--rule);
+}
+.learn-path:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.learn-path:last-child {
+  padding-bottom: 0;
+}
+.learn-path-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: var(--leading-tight);
+}
+.learn-path-title a {
+  color: var(--text);
+  text-decoration: none;
+}
+.learn-path-title a:hover {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.learn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+
+/* The search step: always beside the learning, in the Career coach's colour and named in words */
+.learn-search {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  padding: var(--space-3) 14px;
+  border-radius: var(--r-md);
+  background: var(--coach-wash);
+}
+.learn-search p {
+  margin: 0;
+}
+.learn-search-label {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--coach);
+}
+.learn-search.inline {
+  padding: var(--space-2) var(--space-3);
+}
+.learn-search.inline p {
+  font-size: var(--text-sm);
+}
+
+/* A path's page: where it stands, its weeks of steps, what it's for and its resources */
+.learn-figures {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: var(--space-4);
+}
+.learn-figure {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+.learn-figure-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.learn-figure-value {
+  font: 500 var(--text-xl) / var(--leading-tight) var(--font-display);
+}
+.learn-figure .btn {
+  justify-self: start;
+}
+.learn-jobs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.learn-jobs a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--target);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-pill);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.learn-jobs a:hover {
+  border-color: var(--control);
+  background: var(--sunk);
+}
+.learn-week {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--rule);
+}
+.learn-week:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+.learn-week-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+.learn-week-head h3 {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+.learn-week-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: var(--space-3);
+  align-items: start;
+}
+.learn-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.learn-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: start;
+  min-height: var(--target);
+  padding: 10px 0;
+  cursor: pointer;
+}
+.learn-steps li + li .learn-step {
+  border-top: 1px solid var(--rule);
+}
+.learn-step input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--coach);
+  cursor: pointer;
+}
+.learn-step-hours {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.learn-step.done .learn-step-text {
+  color: var(--text-2);
+}
+
+/* Resources: a link, its address, and the page's own words. Never a rating. */
+.learn-resources {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.learn-resource {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+.learn-resource:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.learn-resource-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  justify-self: start;
+  min-height: var(--target-min);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.learn-url {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  overflow-wrap: anywhere;
+}
+.learn-quote {
+  margin: var(--space-1) 0 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--rule);
+  color: var(--text-2);
+}
+.learn-quote-label {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.learn-from {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.learn-form {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-3);
+}
+
+@container learn (max-width: 560px) {
+  .learn-figures {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .learn-figure:first-child {
+    grid-column: 1 / -1;
+  }
+  .learn-week-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

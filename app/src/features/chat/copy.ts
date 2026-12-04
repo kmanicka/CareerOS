@@ -1145,6 +1145,10 @@ export const OPEN_PLAN = 'Open the plan in Details'
 export const removePlan = (gap: string) => `Remove the plan for ${gap}`
 export const PLAN_REMOVED = 'You removed this plan.'
 export const undoPlan = (gap: string) => `Undo: bring back the plan for ${gap}`
+/** The Learning path card (#530): a learning plan is made as a path, which Learn shows with its hours. */
+export const PATH_KIND = 'Learning path'
+export const OPEN_IN_LEARN = 'Open in Learn'
+export const openInLearn = (goal: string) => `Open ${goal} in Learn`
 
 // The First 90 days card (#361, docs/specs/plans.md): fixed steps, grouped by month, for a job the person accepted.
 export const FIRST_90_KIND = 'First 90 days'

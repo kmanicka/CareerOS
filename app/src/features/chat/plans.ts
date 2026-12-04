@@ -1,6 +1,17 @@
 import { firstWeekPlan, type FirstWeekPlan } from '../../domain/firstWeek'
 import { firstNinetySteps, hasStarted, type NinetyStep } from '../../domain/firstNinety'
-import type { ConversationHead, FirstWeekItem, FitRead, Id, Plan, Rec, Source, Target } from '../../model/types'
+import { pathOfPlan } from '../../model/learning'
+import type {
+  ConversationHead,
+  FirstWeekItem,
+  FitRead,
+  Id,
+  LearningPath,
+  Plan,
+  Rec,
+  Source,
+  Target
+} from '../../model/types'
 import {
   FIRST_90_KIND,
   FIRST_90_STEPS,
@@ -45,6 +56,28 @@ export function planWeeks(
       ...(meanwhile[i] ? { meanwhile: meanwhile[i] } : {})
     }))
   }
+}
+
+/**
+ * The search step for each of `weeks` weeks (week n at n - 1), from the person's own jobs: learning never replaces the
+ * search (#341). None once the person has started a job they accepted (#361).
+ */
+export const searchSteps = (targets: Target[], weeks: number): string[] =>
+  hasStarted(targets) ? [] : meanwhileFor(targets, weeks)
+
+/**
+ * A learning path's steps (#530), or some of them, as a checklist: "Week <n>. <step>", the first step of each week
+ * with that week's search step.
+ */
+export function pathItems(path: LearningPath, targets: Target[], steps = path.steps) {
+  const search = searchSteps(targets, Math.max(0, ...path.steps.map((s) => s.week)))
+  const seen = new Set<number>()
+  return steps.map((s) => {
+    const first = !seen.has(s.week)
+    seen.add(s.week)
+    const meanwhile = first ? search[s.week - 1] : undefined
+    return { id: s.id, label: week(s.week, s.text), done: s.done, ...(meanwhile ? { meanwhile } : {}) }
+  })
 }
 
 /** One First 90 days step in words: Claude's checked wording if it has one, else the fixed step. */
@@ -103,6 +136,8 @@ export interface PlanData {
   targets: Target[]
   /** Each job's latest fit read, for a First 90 days plan's steps. */
   fits?: Map<Id, FitRead>
+  /** Learning paths: a learning plan that became one (format 4) is shown as its path, not here (#530). */
+  paths?: LearningPath[]
 }
 
 /** One plan, as Today lists it. Item ids are a First-week item, or a week's place. */
@@ -134,6 +169,7 @@ export function weekPlans(plans: Plan[], heads: ConversationHead[], data: PlanDa
           conversationTitle: head?.title ?? plan.madeIn?.title ?? ''
         }
         if (plan.kind === 'outreach') return []
+        if (plan.kind === 'learning' && pathOfPlan(data.paths ?? [], plan.id)) return []
         if (plan.kind === 'first-90') {
           const t = targets.find((x) => x.id === plan.targetIds[0])
           if (!t) return []

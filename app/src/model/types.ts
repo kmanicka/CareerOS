@@ -559,8 +559,10 @@ type Card =
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
    */
   | { type: 'roles'; picked?: string; dismissed?: boolean }
-  /** A learning plan for one gap, drawn live from its Plan. */
+  /** A learning plan for one gap, drawn live from its Plan, or from the path the plan became (format 4). */
   | { type: 'plan'; planId: Id }
+  /** A learning path for one gap (PRD v2.5 8.1), made in the conversation and drawn live from it (#530). */
+  | { type: 'path'; pathId: Id }
   /** A draft message for one job, drawn live from its Draft (PRD 9.10). */
   | { type: 'draft'; draftId: Id }
   /** The person's "Tell me about yourself" pitch (#337), a document in the drafts collection, drawn live. */
@@ -1297,8 +1299,11 @@ type ActivityKind = (typeof ACTIVITY_KINDS)[number]
 export interface Activity {
   at: string
   kind: ActivityKind
-  /** What it was done to. `part` is a plan step: a First-week item, or a learning plan's week by its place. */
-  ref: { collection: 'records' | 'targets' | 'drafts' | 'plans'; id: Id; part?: string }
+  /**
+   * What it was done to. `part` is a plan step: a First-week item, or a learning plan's week by its place; or a learning
+   * path's step by its id.
+   */
+  ref: { collection: 'records' | 'targets' | 'drafts' | 'plans' | 'learningPaths'; id: Id; part?: string }
   /** For `job-status`, the status before and after; for `undo`, `to` is what was put back (a review or a status). */
   from?: Status | Review
   to?: Status | Review

@@ -17,6 +17,7 @@ import {
   seededRepo
 } from '../../test/builders'
 import type { StoreData } from '../../test/builders'
+import { pathFromPlan } from '../../model/migrations/learning'
 import { ChatScreen } from '../chat'
 import { TodayScreen } from './index'
 
@@ -253,5 +254,39 @@ describe("this week's plan", () => {
     fireEvent.click(within(week).getAllByRole('checkbox')[1])
     expect(await screen.findByText("That didn't save. Check your connection and try again.")).toBeTruthy()
     expect((within(week).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(false)
+  })
+})
+
+describe('a learning path on Today (#530)', () => {
+  const plan = aLearningPlan({ id: 'plan_sql', gap: 'SQL', targetIds: ['tgt_a'], done: [0], madeIn })
+  const path = pathFromPlan(plan as Plan & { kind: 'learning' }, ['Acme'])
+  const data: StoreData = {
+    targets: [aTarget({ id: 'tgt_a', company: 'Acme', role: 'PM' })],
+    conversations: [conv({ messages: [] })],
+    plans: [plan],
+    learningPaths: [{ ...path, start: '2026-11-16' }]
+  }
+
+  it('shows the path a plan became, with this week’s steps and its search step, and not the plan', async () => {
+    await open(data)
+    const plans = region("This week's plan")
+    expect(within(plans).queryByText('Learning plan')).toBeNull()
+    expect(within(plans).getByText('Learning path')).toBeTruthy()
+    expect(within(plans).getByRole('heading', { name: 'SQL' })).toBeTruthy()
+    // Started Nov 16, so Nov 26 is week 2.
+    expect(within(plans).getByText('Week 2 of the path, in Learn')).toBeTruthy()
+    const boxes = within(plans).getAllByRole('checkbox')
+    expect(boxes).toHaveLength(1)
+    expect((boxes[0].closest('li') as HTMLElement).textContent).toMatch(/^Week 2\. .*apply to Acme · PM\.$/)
+    expect(within(plans).getByRole('link', { name: 'Open the path SQL' }).getAttribute('href')).toBe(
+      `#/learn/${path.id}`
+    )
+  })
+
+  it('a tick is saved on the path, the same change as in Learn', async () => {
+    const { repo } = await open(data)
+    fireEvent.click(within(region("This week's plan")).getByRole('checkbox'))
+    await waitFor(async () => expect((await repo.learningPaths.get(path.id))?.steps[1].done).toBe(true))
+    expect((await repo.plans.get('plan_sql')) as Plan).toMatchObject({ done: [0] })
   })
 })

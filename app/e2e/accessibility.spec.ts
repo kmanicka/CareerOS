@@ -119,8 +119,8 @@ for (const [label, viewport] of [
     await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
 
-    // The 2.5 pages: Learn is a placeholder until its phase lands (#511); Network with no one yet (#524); Coaches and
-    // a coach's page are built (#520), and the coach editor and its templates (#521).
+    // The 2.5 pages: Learn with no path yet (#530); Network with no one yet (#524); Coaches and a coach's page are built
+    // (#520), and the coach editor and its templates (#521).
     for (const [hash, name] of [
       ['#/network', 'Network'],
       ['#/learn', 'Learn'],
@@ -355,4 +355,54 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
   await expect(log(page).getByRole('table', { name: /Your offers side by side/ })).toBeVisible()
   await expect(log(page).getByRole('cell', { name: '$1,554,000' })).toBeVisible()
   await inBothThemes(page, 'The offers table')
+})
+
+// Learn (#530): a 2.2 learning plan comes up as a path after the format 4 migration. Its page, with Change hours a week
+// and Add a link each showing a problem, its card in the conversation, and Learn with the path in progress pass the
+// axe check in both themes, used from the keyboard.
+test('Learn and a learning path pass the axe check', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.addInitScript({ content: seedScript('good') })
+  await page.goto('/#/settings')
+  await page.getByLabel('Backup file').setInputFiles(fixturePath('backups/careeros-2.2-learning.json'))
+  await page.getByRole('group', { name: 'Restore backup' }).getByRole('button', { name: 'Restore' }).click()
+  await expect(page.locator('#content').getByText('Restored.')).toBeVisible()
+
+  await page.goto('/#/learn')
+  await expect(h1(page, 'Learn')).toBeVisible()
+  const paths = page.getByRole('group', { name: 'Paths in progress' })
+  await expect(paths.getByText(/Search step this week:/)).toBeVisible()
+  await inBothThemes(page, 'Learn with a path')
+  await paths.getByRole('link', { name: 'Comfort with SQL and dashboards' }).click()
+  await expect(h1(page, 'Comfort with SQL and dashboards')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Steps, week by week' })).toBeVisible()
+  await inBothThemes(page, "A learning path's page")
+
+  // From the keyboard: tick a step, then Change and Add a link, each with a problem.
+  const step = page.getByRole('group', { name: 'Steps, week by week' }).getByRole('checkbox').first()
+  await step.focus()
+  await page.keyboard.press('Space')
+  await expect(step).toBeChecked()
+  await page.getByRole('button', { name: 'Change hours a week' }).click()
+  await expect(page.getByRole('textbox', { name: 'Hours a week' })).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('0')
+  await page.keyboard.press('Enter')
+  await expect(page.getByText('Enter a whole number of hours from 1 to 60.')).toBeVisible()
+  await page.getByRole('button', { name: 'Add a link' }).click()
+  const add = page.getByRole('form', { name: 'Add a link' })
+  await add.getByLabel('Link').fill('example.com/notes')
+  await add.getByRole('button', { name: 'Add the link' }).click()
+  await expect(add.getByText(/Use a full address that starts with https:/)).toBeVisible()
+  await inBothThemes(page, 'A path with two problems')
+  await add.getByLabel('Link').fill('https://example.com/notes')
+  await add.getByRole('button', { name: 'Add the link' }).click()
+  await expect(page.getByRole('link', { name: /example.com\/notes/ })).toBeVisible()
+
+  // Today shows the path's week, with the tick made on its page.
+  await page.goto('/#/today')
+  await expect(h1(page, 'Today')).toBeVisible()
+  await expect(page.getByText('Learning path')).toBeVisible()
+  await inBothThemes(page, 'Today with a learning path')
 })

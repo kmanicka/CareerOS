@@ -614,6 +614,7 @@ const CardSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('bridge-offer'), sourceId: str, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('roles'), picked: opt, dismissed: z.boolean().optional() }),
   z.object({ type: z.literal('plan'), planId: str }),
+  z.object({ type: z.literal('path'), pathId: str }),
   z.object({ type: z.literal('draft'), draftId: str }),
   z.object({ type: z.literal('pitch'), draftId: str }),
   z.object({ type: z.literal('routes') }),
@@ -905,7 +906,7 @@ export const ActivitySchema = z.object({
   at: str,
   kind: z.enum(ACTIVITY_KINDS),
   ref: z.object({
-    collection: z.enum(['records', 'targets', 'drafts', 'plans']),
+    collection: z.enum(['records', 'targets', 'drafts', 'plans', 'learningPaths']),
     id: str,
     part: z
       .string()
