@@ -136,11 +136,13 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
   await reply(page, 'See a sample first').click()
 
   await expect(page).toHaveURL(/#\/sample$/)
-  await expect(h1(page, 'A sample: Jordan Rivera, made up')).toBeVisible()
+  await expect(h1(page, 'A sample: Jordan Lee, a backend engineer, made up')).toBeVisible()
+  await page.getByRole('button', { name: 'A product manager' }).click()
+  await expect(h1(page, 'A sample: Maya Patel, a product manager, made up')).toBeVisible()
   const left = page.getByRole('region', { name: 'Left out by the check' })
   await expect(left.getByText('Added $3M ARR in one quarter by moving customers to usage-based pricing.')).toBeVisible()
   await expect(left.getByText("A figure in it isn't in the facts this line rests on.")).toBeVisible()
-  const globex = page.getByRole('region', { name: 'Globex · Group Product Manager, Logistics Platform' })
+  const globex = page.getByRole('region', { name: 'Group Product Manager, Logistics Platform at Globex' })
   await expect(globex.getByText('Skip this one')).toBeVisible()
 
   // Back in Getting started, where the person left it, with the ways to begin still open.

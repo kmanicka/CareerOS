@@ -1,12 +1,18 @@
-import type { Rec, Requirement, Target } from '../../model/types'
+import type { DealBreakerCheck } from '../../domain/dealBreakers'
+import type { EligibilityAnswer, Rec, Requirement, Target } from '../../model/types'
 
-// "See someone like me" (PRD 6.2, Appendix B.2): three more made-up people beside Jordan Rivera, each with one made-up
-// job and a fit read written ahead of time. Nothing here is sent to Claude or saved; the sample runs each answer through
-// the same checks as a real one, every time it opens.
+// "See someone like me" (PRD v2.5 section 4, design us-tech): two made-up people beside the product manager in
+// sampleData.ts, each with one made-up job and a fit read written ahead of time. Nothing here is sent to Claude or
+// saved; the sample runs each answer through the same checks as a real one, every time it opens.
 
 const at = '2026-11-01T00:00:00.000Z'
 const prov = (source: string) => (quote: string) => ({ sourceId: source, quote, review: 'confirmed' as const })
-const req = (id: string, tier: Requirement['tier'], text: string): Requirement => ({ id, tier, text, quote: text })
+const req = (id: string, tier: Requirement['tier'], text: string, quote = text): Requirement => ({
+  id,
+  tier,
+  text,
+  quote
+})
 const job = (t: Pick<Target, 'id' | 'company' | 'role' | 'location' | 'requirements'>): Target => ({
   ...t,
   sourceId: `${t.id}_posting`,
@@ -20,268 +26,213 @@ const job = (t: Pick<Target, 'id' | 'company' | 'role' | 'location' | 'requireme
 })
 
 export interface SamplePerson {
-  id: 'teacher' | 'store' | 'nurse'
+  id: 'eng' | 'opt'
   records: Rec[]
   target: Target
   /** Claude's fit read, written ahead of time; checked like a real one. */
   fit: unknown
+  /** What the made-up person said about the job's deal-breakers; code settles each one from these. */
+  answers?: EligibilityAnswer[]
+  /** The words under a deal-breaker, where the person's own situation says more than the job's words. */
+  notes?: Partial<Record<DealBreakerCheck, string>>
 }
 
-const t = prov('sample_teacher_resume')
-const TEACHER: SamplePerson = {
-  id: 'teacher',
+const e = prov('sample_eng_resume')
+/** Jordan Lee: a senior backend engineer laid off from big tech, looking at a staff role. */
+const ENG: SamplePerson = {
+  id: 'eng',
   records: [
     {
-      id: 'st_person',
+      id: 'se_person',
       kind: 'person',
-      name: 'Ana Ortiz',
-      location: 'Phoenix, AZ',
-      prov: t('Ana Ortiz, Phoenix, AZ'),
+      name: 'Jordan Lee',
+      location: 'Seattle, WA',
+      prov: e('Jordan Lee, Seattle, WA'),
       updatedAt: at
     },
     {
-      id: 'st_pos',
+      id: 'se_pos_staff',
       kind: 'position',
-      organization: 'Desert Vista High School',
-      title: 'English Teacher',
-      start: '2015-08',
-      end: 'present',
-      prov: t('English Teacher, Desert Vista High School, 2015 - present'),
+      organization: 'Evergreen Systems',
+      title: 'Staff Software Engineer, Payments',
+      start: '2024-01',
+      end: '2026-10',
+      prov: e('Staff Software Engineer, Payments, Evergreen Systems, January 2024 - October 2026'),
       updatedAt: at
     },
     {
-      id: 'st_units',
-      kind: 'achievement',
-      positionId: 'st_pos',
-      text: 'Designed unit plans for 140 students',
-      numbers: ['140'],
-      prov: t('Designed unit plans for 140 students'),
+      id: 'se_pos_senior',
+      kind: 'position',
+      organization: 'Evergreen Systems',
+      title: 'Senior Software Engineer',
+      start: '2018-10',
+      end: '2023-12',
+      prov: e('Senior Software Engineer, Evergreen Systems, October 2018 - December 2023'),
       updatedAt: at
     },
     {
-      id: 'st_words',
+      id: 'se_ledger',
       kind: 'achievement',
-      positionId: 'st_pos',
-      bridgeOf: 'st_units',
-      text: 'Designed learning units with measurable outcomes for 140 learners',
-      numbers: ['140'],
-      prov: t('Designed learning units with measurable outcomes for 140 learners'),
+      positionId: 'se_pos_staff',
+      text: 'Led the ledger service rewrite, 40,000 requests a second',
+      numbers: ['40,000'],
+      prov: e('Led the ledger service rewrite, 40,000 requests a second'),
       updatedAt: at
     },
     {
-      id: 'st_mentor',
+      id: 'se_go',
       kind: 'achievement',
-      positionId: 'st_pos',
-      text: 'Mentored new teachers in the English department',
-      numbers: [],
-      prov: t('Mentored new teachers in the English department'),
+      positionId: 'se_pos_senior',
+      text: 'Wrote and ran Go services in production, 6 years',
+      numbers: ['6'],
+      prov: e('Wrote and ran Go services in production, 6 years'),
       updatedAt: at
-    }
+    },
+    { id: 'se_skill_go', kind: 'skill', name: 'Go', prov: e('Go'), updatedAt: at }
   ],
   target: job({
-    id: 'sample_job_learning',
-    company: 'Brightpath Learning',
-    role: 'Learning Experience Designer',
-    location: 'Remote (United States)',
+    id: 'sample_job_stripe',
+    company: 'Stripe',
+    role: 'Staff Backend Engineer, Payments',
+    location: 'Seattle, or remote in the US',
     requirements: [
-      req('st_req_design', 'core', 'Experience designing learning content'),
-      req('st_req_tools', 'core', 'Experience with e-learning authoring tools'),
-      req('st_req_coach', 'listed', 'Comfort coaching others')
+      req('se_req_ledger', 'core', 'Designed and ran high-volume payment or ledger services'),
+      req('se_req_staff', 'core', '5 or more years at staff level or above'),
+      req('se_req_go', 'core', 'Go or Java in production')
     ]
   }),
   fit: {
     items: [
       {
-        requirementId: 'st_req_design',
-        result: 'transferable',
-        recordIds: ['st_units', 'st_words'],
-        note: 'Unit plans are learning content, in classroom words.'
-      },
-      {
-        requirementId: 'st_req_tools',
-        result: 'new',
-        recordIds: [],
-        note: 'Nothing in the profile shows authoring tools.'
-      },
-      {
-        requirementId: 'st_req_coach',
+        requirementId: 'se_req_ledger',
         result: 'met',
-        recordIds: ['st_mentor'],
-        note: 'Mentoring new teachers is coaching.'
+        recordIds: ['se_ledger'],
+        note: 'Led the ledger service rewrite, 40,000 requests a second'
+      },
+      {
+        requirementId: 'se_req_staff',
+        result: 'partly',
+        recordIds: ['se_pos_staff'],
+        note: 'Staff engineer since 2024'
+      },
+      {
+        requirementId: 'se_req_go',
+        result: 'met',
+        recordIds: ['se_go', 'se_skill_go'],
+        note: 'Go, 6 years'
       }
     ],
-    gaps: ['st_req_tools'],
-    verdict: 'apply-with-referral',
-    reason: 'Curriculum design counts as related work here, and a referral would help past the missing tools.'
-  }
-}
-
-const s = prov('sample_store_resume')
-const STORE: SamplePerson = {
-  id: 'store',
-  records: [
-    {
-      id: 'ss_person',
-      kind: 'person',
-      name: 'Dana Brooks',
-      location: 'Columbus, OH',
-      prov: s('Dana Brooks, Columbus, OH'),
-      updatedAt: at
-    },
-    {
-      id: 'ss_pos',
-      kind: 'position',
-      organization: 'Fieldstone Home',
-      title: 'Store Manager',
-      start: '2011-04',
-      end: 'present',
-      prov: s('Store Manager, Fieldstone Home, 2011 - present'),
-      updatedAt: at
-    },
-    {
-      id: 'ss_team',
-      kind: 'achievement',
-      positionId: 'ss_pos',
-      text: 'Managed a headcount of 42 and the labor budget for the store',
-      numbers: ['42'],
-      prov: s('Managed a headcount of 42 and the labor budget for the store'),
-      updatedAt: at
-    },
-    {
-      id: 'ss_shrink',
-      kind: 'achievement',
-      positionId: 'ss_pos',
-      text: 'Cut shrink by a third in two years',
-      numbers: [],
-      prov: s('Cut shrink by a third in two years'),
-      updatedAt: at
-    }
-  ],
-  target: job({
-    id: 'sample_job_ops',
-    company: 'Northline Distribution',
-    role: 'Operations Manager',
-    location: 'Columbus, OH',
-    requirements: [
-      req('ss_req_degree', 'core', "Bachelor's degree in business or a related field"),
-      req('ss_req_people', 'core', 'Experience managing a team of 20 or more'),
-      req('ss_req_budget', 'core', 'Experience owning a budget')
-    ]
-  }),
-  fit: {
-    items: [
-      {
-        requirementId: 'ss_req_degree',
-        result: 'new',
-        recordIds: [],
-        note: 'No degree in the profile. Experience in a role like this is often accepted in its place.'
-      },
-      {
-        requirementId: 'ss_req_people',
-        result: 'met',
-        recordIds: ['ss_team'],
-        note: 'A headcount of 42 is people management.'
-      },
-      {
-        requirementId: 'ss_req_budget',
-        result: 'met',
-        recordIds: ['ss_team'],
-        note: 'The labor budget is budget ownership.'
-      }
-    ],
-    gaps: ['ss_req_degree'],
+    gaps: ['se_req_staff'],
     verdict: 'apply-with-referral',
     reason:
-      'The people and budget work fit well; a degree is a gap, and a referral helps it be weighed against experience.'
+      'Jordan Lee has run payment systems at this scale. A referral helps, since the posting asks for 5 or more years at staff level, and Jordan has been a staff engineer since 2024.'
   }
 }
 
-const n = prov('sample_nurse_resume')
-const NURSE: SamplePerson = {
-  id: 'nurse',
+const o = prov('sample_opt_resume')
+/** Wei Chen: a new grad on OPT, who will need sponsorship, looking at a first data engineering job. */
+const OPT: SamplePerson = {
+  id: 'opt',
   records: [
     {
-      id: 'sn_person',
+      id: 'so_person',
       kind: 'person',
-      name: 'Rose Okafor',
-      location: 'Houston, TX',
-      prov: n('Rose Okafor, Houston, TX'),
+      name: 'Wei Chen',
+      location: 'New York, NY',
+      prov: o('Wei Chen, New York, NY'),
       updatedAt: at
     },
     {
-      id: 'sn_pos',
+      id: 'so_edu',
+      kind: 'education',
+      school: 'Hudson University',
+      degree: 'Master of Science in Data Science',
+      end: '2026',
+      prov: o('Master of Science in Data Science, Hudson University, 2026'),
+      updatedAt: at
+    },
+    {
+      id: 'so_pos_intern',
       kind: 'position',
-      organization: 'Bayou General Hospital',
-      title: 'ICU Nurse',
-      start: '2016-06',
-      end: 'present',
-      prov: n('ICU Nurse, Bayou General Hospital, 2016 - present'),
+      organization: 'Larkspur Analytics',
+      title: 'Data Engineering Intern',
+      start: '2025-06',
+      end: '2025-08',
+      prov: o('Data Engineering Intern, Larkspur Analytics, June 2025 - August 2025'),
       updatedAt: at
     },
     {
-      id: 'sn_epic',
+      id: 'so_pipeline',
       kind: 'achievement',
-      positionId: 'sn_pos',
-      text: 'Epic super-user for the unit, trained 40 staff',
-      numbers: ['40'],
-      prov: n('Epic super-user for the unit, trained 40 staff'),
+      positionId: 'so_pos_intern',
+      text: 'Built a daily Airflow pipeline in Python and SQL that loads 2 million rows',
+      numbers: ['2 million'],
+      prov: o('Built a daily Airflow pipeline in Python and SQL that loads 2 million rows'),
+      updatedAt: at
+    },
+    { id: 'so_skill_python', kind: 'skill', name: 'Python', prov: o('Python'), updatedAt: at },
+    { id: 'so_skill_sql', kind: 'skill', name: 'SQL', prov: o('SQL'), updatedAt: at },
+    { id: 'so_skill_airflow', kind: 'skill', name: 'Airflow', prov: o('Airflow'), updatedAt: at }
+  ],
+  target: job({
+    id: 'sample_job_datadog',
+    company: 'Datadog',
+    role: 'Data Engineer I',
+    location: 'New York, hybrid',
+    requirements: [
+      // The posting's own words say it sponsors, so code reads "Sponsors" from them.
+      req('so_req_auth', 'gate', 'Authorized to work in the US', 'We sponsor visas for this role.'),
+      req('so_req_office', 'gate', 'New York, 3 days a week'),
+      req('so_req_pipes', 'core', 'Experience building data pipelines in Python and SQL'),
+      req('so_req_airflow', 'core', 'Airflow or a similar scheduler'),
+      req('so_req_spark', 'listed', 'Familiar with Spark')
+    ]
+  }),
+  answers: [
+    {
+      key: 'sponsorship',
+      kind: 'sponsorship',
+      asked: 'Will you need them to sponsor you?',
+      answer: 'yes',
       updatedAt: at
     },
     {
-      id: 'sn_rn',
-      kind: 'credential',
-      name: 'RN',
-      issuer: 'Texas Board of Nursing',
-      region: 'Texas',
-      status: 'active',
-      prov: n('RN, Texas Board of Nursing'),
-      updatedAt: at
-    },
-    {
-      id: 'sn_cert',
-      kind: 'credential',
-      name: 'Informatics nursing certification',
-      status: 'in-progress',
-      prov: n('Informatics nursing certification (in progress)'),
+      key: 'onsite:new york, 3 days a week',
+      kind: 'onsite',
+      asked: 'New York, 3 days a week',
+      answer: 'yes',
       updatedAt: at
     }
   ],
-  target: job({
-    id: 'sample_job_informatics',
-    company: 'Gulf Health Systems',
-    role: 'Clinical Informatics Analyst',
-    location: 'Houston, TX (hybrid)',
-    requirements: [
-      req('sn_req_license', 'core', 'Active RN license'),
-      req('sn_req_ehr', 'core', 'Experience with electronic health records in a clinical setting'),
-      req('sn_req_cert', 'listed', 'Informatics certification')
-    ]
-  }),
+  notes: { work: 'On OPT now, with the STEM extension to come' },
   fit: {
     items: [
+      { requirementId: 'so_req_auth', result: 'new', recordIds: [], note: '' },
+      { requirementId: 'so_req_office', result: 'new', recordIds: [], note: '' },
       {
-        requirementId: 'sn_req_license',
+        requirementId: 'so_req_pipes',
         result: 'met',
-        recordIds: ['sn_rn'],
-        note: 'An active RN license is on record.'
+        recordIds: ['so_pipeline', 'so_skill_python', 'so_skill_sql'],
+        note: 'Built a daily pipeline in Python and SQL in an internship'
       },
       {
-        requirementId: 'sn_req_ehr',
-        result: 'transferable',
-        recordIds: ['sn_epic'],
-        note: 'Being the unit super-user is related work.'
+        requirementId: 'so_req_airflow',
+        result: 'met',
+        recordIds: ['so_pipeline', 'so_skill_airflow'],
+        note: 'The internship pipeline ran on Airflow'
       },
       {
-        requirementId: 'sn_req_cert',
-        result: 'partly',
-        recordIds: ['sn_cert'],
-        note: 'In progress, never shown as held.'
+        requirementId: 'so_req_spark',
+        result: 'new',
+        recordIds: [],
+        note: 'Nothing in the profile shows Spark'
       }
     ],
-    gaps: ['sn_req_cert'],
-    verdict: 'apply-with-referral',
-    reason: 'The license and the super-user work fit; the certification is in progress, so a referral helps.'
+    gaps: ['so_req_spark'],
+    verdict: 'apply',
+    reason: 'Wei Chen has built the kind of pipeline this job is about, and Spark is listed, not core.'
   }
 }
 
-export const SAMPLE_PEOPLE: SamplePerson[] = [TEACHER, STORE, NURSE]
+/** Jordan Lee first: the default sample. The product manager sits between them, in sampleData.ts. */
+export const SAMPLE_PEOPLE: SamplePerson[] = [ENG, OPT]

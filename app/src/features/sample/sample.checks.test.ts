@@ -13,14 +13,14 @@ describe('the sample', () => {
 
   it('is one made-up person with example contact details and two made-up jobs', () => {
     const person = sample.records.find((r) => r.kind === 'person')
-    expect(person).toMatchObject({ name: 'Jordan Rivera', email: 'jordan.rivera@example.com' })
+    expect(person).toMatchObject({ name: 'Maya Patel', email: 'maya.patel@example.com' })
     expect(person?.kind === 'person' && person.phone).toMatch(/555/)
     expect(sample.jobs.map((j) => j.target.company)).toEqual(['Harbor Pay', 'Globex'])
   })
 
   it('reads the first job as worth applying to, and writes a resume for it', () => {
     expect(apply.fit.verdict).toBe('apply')
-    expect(apply.resume?.page.name).toBe('Jordan Rivera')
+    expect(apply.resume?.page.name).toBe('Maya Patel')
     expect(lines(sample)).toContain('Led the migration to usage-based pricing and added $2.4M ARR in two quarters.')
     // Education comes from the records, as on a real resume.
     expect(lines(sample)).toContain('Master of Business Administration, Lakeshore University, 2023')
