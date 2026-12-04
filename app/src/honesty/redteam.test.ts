@@ -882,6 +882,7 @@ const CH_COACH: CoachDefinition = {
   voice: 'Plain.',
   rules: [],
   tools: Object.keys(TOOLS).filter((t) => !NOT_CAREER.includes(t)),
+  groups: ['profile'],
   hash: 'h'
 }
 const CH = {

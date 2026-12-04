@@ -1,4 +1,4 @@
-import { LIST_LIMIT, markListFull } from './limits'
+import { LIST_LIMIT, markListFull, MAX_TOOLS } from './limits'
 import { bytes, requestBytes, turnsOf } from './chatTurns'
 import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool } from './platform'
 import {
@@ -81,8 +81,11 @@ function mapAiError(e: unknown): AiError {
  */
 async function chatOver(sample: ChatSample, req: ChatRequest, nextId: () => string): Promise<ChatResult> {
   const turns = turnsOf(req)
-  const { maxPromptBytes } = await sample.limits()
+  const { maxPromptBytes, tools: cap } = await sample.limits()
   if (requestBytes(req) > maxPromptBytes) throw new AiError('too-long')
+  // The platform refuses more tools than it allows (#541); ai/chat.ts never offers more, and this says so plainly if it did.
+  const most = cap?.maxCount ?? MAX_TOOLS
+  if ((req.tools?.length ?? 0) > most) throw new AiError('failed', `at most ${most} tools per call`)
 
   const inner = new AbortController()
   let stopped = false

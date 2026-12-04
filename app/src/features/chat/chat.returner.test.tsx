@@ -128,6 +128,7 @@ describe('a break’s reason never reaches Claude', () => {
       chat: [
         [
           { toolCall: { name: 'profileStatus', input: {} } },
+          { toolCall: { name: 'useTools', input: { group: 'plans' } } },
           { toolCall: { name: 'routes', input: {} } },
           { toolCall: { name: 'proposeCareerBreak', input: { start: '2018-06', end: '2020-01', label: 'caring' } } }
         ],

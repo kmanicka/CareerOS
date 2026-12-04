@@ -269,23 +269,10 @@ describe('tool groups (#514)', () => {
     expect([...grouped, ...ALWAYS].sort()).toEqual(Object.keys(TOOLS).sort())
   })
 
-  it('starts with the type’s groups and the coach’s own; the browser only when the turn may fetch, plans once started', () => {
-    expect(startGroups('topic', [], { fetching: false })).toEqual(['profile', 'jobs', 'plans'])
-    expect(startGroups('job', ['interview'], { fetching: false })).toEqual([
-      'jobs',
-      'fit',
-      'resume',
-      'drafts',
-      'interview'
-    ])
-    expect(startGroups('job', [], { fetching: true, started: true })).toEqual([
-      'jobs',
-      'fit',
-      'resume',
-      'drafts',
-      'browser',
-      'plans'
-    ])
+  it('starts with the type’s groups and the coach’s own; the browser first when the turn may fetch, plans once started', () => {
+    expect(startGroups('topic', ['profile'], { fetching: false })).toEqual(['profile'])
+    expect(startGroups('job', ['interview'], { fetching: false })).toEqual(['jobs', 'fit', 'interview'])
+    expect(startGroups('job', [], { fetching: true, started: true })).toEqual(['browser', 'jobs', 'fit', 'plans'])
   })
 
   it('lets a coach load only groups that hold a tool on its list; the browser only when the turn may fetch', () => {
@@ -333,8 +320,8 @@ describe('handOver (#352)', () => {
     expect(TOOLS.handOver.input.safeParse({ to: 'coach_bad id' }).success).toBe(false)
   })
   it('is offered only to a coach whose list names it', () => {
-    expect(toolsFor('topic', { coach: ['listFacts'] }).map((t) => t.name)).toEqual(['listFacts'])
-    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual([
+    expect(toolsFor('topic', { coach: ['listFacts'], groups: ['profile'] }).map((t) => t.name)).toEqual(['listFacts'])
+    expect(toolsFor('topic', { coach: ['listFacts', 'handOver'], groups: ['profile'] }).map((t) => t.name)).toEqual([
       'handOver',
       'listFacts'
     ])
@@ -376,8 +363,6 @@ describe('draftOfferReply (#360)', () => {
     const coach = ['compareOffers', 'draftOfferReply', 'getJob', 'listFacts', 'handOver']
     expect(toolsFor('topic', { coach, groups: startGroups('topic', ['offers']) }).map((t) => t.name)).toEqual([
       'handOver',
-      'listFacts',
-      'getJob',
       'compareOffers',
       'draftOfferReply'
     ])
