@@ -16,7 +16,7 @@ import type {
 } from '../../model/types'
 import type { AiReason, Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
-import { definitionOf } from '../coaches'
+import { definitionOf, storedCoaches } from '../coaches'
 import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
@@ -137,7 +137,7 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
   // A coach that joined by a hand-over sees only what came after it joined, and code's brief (#352).
   const { history, brief } = sinceJoined(before, conv.coach)
   const job = conv.topic.kind === 'job' ? input.targets.get(conv.topic.targetId) : undefined
-  const base = definitionOf(conv.coach)
+  const base = definitionOf(conv.coach, storedCoaches())
   const coach = input.extraRules?.length ? { ...base, rules: [...input.extraRules, ...base.rules] } : base
   let outcome: TurnOutcome
   try {

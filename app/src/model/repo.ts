@@ -3,6 +3,7 @@ import {
   CAPS,
   DIAGNOSTICS_KEEP,
   DIAGNOSTICS_KEEP_DAYS,
+  MAX_OWN_COACHES,
   PAGE_BYTES,
   SHARDS,
   SHARD_CAP
@@ -10,13 +11,14 @@ import {
 import type { Runtime } from '../runtime/types'
 import { ConflictError, FullError } from './errors'
 import { newId } from './ids'
-import { ENDED } from './types'
+import { ENDED, isBuiltInCoach } from './types'
 import type {
   Activity,
   ActivityDay,
   Alias,
   BackupHead,
   CareerBreak,
+  Coach,
   Diagnostic,
   DiagnosticDay,
   Contact,
@@ -135,6 +137,11 @@ export interface Repo {
   /** Offers the person received, with the figures they typed (#358, docs/specs/offers.md). */
   offers: Col<Offer>
   /**
+   * Built-in coaches the person edited, under their own ids, and the person's own coaches (PRD v2.5 6.4). A new one of
+   * their own past MAX_OWN_COACHES is refused (FullError).
+   */
+  coaches: Col<Coach>
+  /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
    */
@@ -247,6 +254,7 @@ export const COLLECTIONS: readonly string[] = [
   'aliases',
   'stories',
   'offers',
+  'coaches',
   'private',
   'runs',
   'activity',
@@ -441,6 +449,17 @@ export function createRepo(store: Runtime['store']): Repo {
   const plans = col<Plan>('plans')
   const stories = col<Story>('stories')
   const offers = col<Offer>('offers')
+  const coachCol = col<Coach>('coaches')
+  const coaches: Col<Coach> = {
+    ...coachCol,
+    async put(doc) {
+      if (!isBuiltInCoach(doc.id) && !(await coachCol.get(doc.id))) {
+        const own = (await coachCol.all()).filter((c) => !isBuiltInCoach(c.id)).length
+        if (own >= MAX_OWN_COACHES) throw new FullError('coaches')
+      }
+      return coachCol.put(doc)
+    }
+  }
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -673,6 +692,7 @@ export function createRepo(store: Runtime['store']): Repo {
     drafts,
     stories,
     offers,
+    coaches,
     aliases,
     runs,
     activity,

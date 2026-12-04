@@ -1,8 +1,9 @@
 import { z } from 'zod'
+import { BUILT_IN_COACHES } from '../../model/types'
 import { tool, type CardRef } from './types'
 
-/** Every coach a conversation can be handed to (model/types.ts CoachId). Which are on comes from the context. */
-const COACH_IDS = ['career', 'skill', 'interview', 'networking', 'offer'] as const
+/** The coaches a conversation can be handed to: the built-in ones. Which are on comes from the context. */
+const COACH_IDS = BUILT_IN_COACHES
 
 /**
  * Offers the person a Hand-over card to another coach (docs/specs/coaches.md). It never switches anything: only the

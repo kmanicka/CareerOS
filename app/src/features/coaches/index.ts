@@ -1,23 +1,31 @@
-import { CAREER_COACH } from './career'
-import { INTERVIEW_COACH } from './interview'
-import { NETWORKING_COACH } from './networking'
-import { OFFER_COACH } from './offer'
-import { SKILL_COACH } from './skill'
 export { INTERVIEWER_CARES } from './interviewers'
-
-/**
- * The coaches' fixed definitions (#332), by the id the display data in features/chat/coaches.ts uses. The chat feature
- * passes one to the turn builder (ai/context.ts), since ai/ can't import features/.
- */
-export const DEFINITIONS = {
-  career: CAREER_COACH,
-  skill: SKILL_COACH,
-  interview: INTERVIEW_COACH,
-  networking: NETWORKING_COACH,
-  offer: OFFER_COACH
-} as const
-
-/** A coach's definition by its id; a coach whose definition isn't built yet is answered by the Career coach. */
-export const definitionOf = (id: string) => DEFINITIONS[id as keyof typeof DEFINITIONS] ?? CAREER_COACH
+export { BUILT_IN, DEFINITIONS, LEADS, coachesWith, definitionOf } from './coaches'
+export { coachesStore, loadCoaches, storedCoaches } from './coachesStore'
+export {
+  CAREER,
+  CAREER_HELLO,
+  CAREER_LEADS,
+  CAREER_SCOPE,
+  INTERVIEW,
+  INTERVIEW_HELLO,
+  INTERVIEW_LEADS,
+  INTERVIEW_SCOPE,
+  INTERVIEW_STARTERS,
+  NETWORKING,
+  NETWORKING_HELLO,
+  NETWORKING_LEADS,
+  NETWORKING_SCOPE,
+  NETWORKING_STARTERS,
+  OFFER,
+  OFFER_HELLO,
+  OFFER_LEADS,
+  OFFER_SCOPE,
+  OFFER_STARTERS,
+  SKILL,
+  SKILL_HELLO,
+  SKILL_LEADS,
+  SKILL_SCOPE,
+  SKILL_STARTERS
+} from './copy'
 
 export { CoachesScreen } from './CoachesScreen'
