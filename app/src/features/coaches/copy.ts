@@ -241,7 +241,7 @@ export const STOP_LEAD = 'To stop it, ask Claude in a chat:'
 export const SAVE_FIRST = 'Save this coach, so Claude can find it.'
 export const ASK_STEPS = [
   'Copy the request.',
-  'Paste it into a chat with Claude, signed in to this same account.',
+  'Paste it into a chat in the Claude desktop app, signed in to this same account. Runs happen while that app is open, and use your Claude usage.',
   'Come back here. This shows Scheduled once Claude has set it up.'
 ]
 export const STOP_STEPS = [

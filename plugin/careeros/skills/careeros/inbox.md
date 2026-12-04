@@ -12,7 +12,7 @@ Read this in full before coach mode writes anything. CareerOS checks every item 
 
 ## Every item
 
-- `id`: letters, digits, `_` and `-` only, unique. For example `chat-20261204-0930-job-1`: `chat`, the day and time, the kind, a number.
+- `id`: letters, digits, `_` and `-` only, unique. For example `chat-20261204-0930-job-1`: `chat` (`sched` in a scheduled run), the day and time, the kind, a number.
 - `at`: when you write it, in UTC, for example `2026-12-04T09:30:00Z`.
 - `via`: `chat` in coach mode; `schedule` only in a scheduled run.
 - `coach` (optional, required on a briefing): the coach whose rules you followed: `career`, `skill`, `interview`, `networking`, `offer`, or the `id` of one of the person's own coaches in `coaches`.
@@ -25,7 +25,7 @@ Read this in full before coach mode writes anything. CareerOS checks every item 
 - `resource`, something to learn from: `title`, `link`, and if known `says` (the page's own words), `pathId` (the `id` of a learning path from `learningPaths`) and `why`.
 - `note`, advice in a few sentences: `text`.
 - `event`, a meetup, conference or community: `name`, `eventKind` (one of `meetup`, `conference`, `community`, `alumni`, `other`), `link`, and if known `date` (`YYYY-MM-DD`), `time` (`HH:MM`, 24-hour) and `place`.
-- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (rows of `kind` `follow-up` with a `contactId`, or `interview` or `deadline` with a `targetId`, each with a `date` and maybe a `time`), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences).
+- `briefing`, a coach's summary (mostly for scheduled runs): `coach`, `due` (rows of `kind` `follow-up` with a `contactId`, or `interview` or `deadline` with a `targetId`, each with a `date` and maybe a `time`), `next` (1 to 5 steps), `found` (the `id`s of the other items this request wrote), and if there is something to say, `since` (what changed, in sentences). A scheduled run leaves `since` out: CareerOS writes "Since last time" itself, from its activity log.
 
 A `next` step is `{ "action", "why", "target" }`. `action` is one of `openJob`, `readFit`, `talkJob`, `prepInterview`, `draftFollowUp` (each with `target` a saved job's `id`), `confirmFact` (with `target` the `id` of a fact still unreviewed), `addResume`, `reviewFacts`, `rolesFit`, `skillMap`, `shortlist`, `myPitch`, `takeBreak` (no `target`), or `inChat` (no `target`, and a `prompt` starting "Use CareerOS to", with no link and nothing about the person). `why` is one sentence.
 
