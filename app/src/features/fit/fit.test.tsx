@@ -190,9 +190,9 @@ describe('asking about a must-have (#47)', () => {
     await waitFor(async () => expect((await repo.targets.get('tgt_acme'))!.tier).toBe(4))
     expect(calls).toBe(0)
     // Changing the answer asks again; then the place and office days; then the fit can be read.
-    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Are you authorised/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Are you authorized/ }))
     const dbs = () => within(screen.getByRole('region', { name: 'Deal-breakers, checked first' }))
-    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Are you authorised/ }))
+    fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Are you authorized/ }))
     fireEvent.click(await dbs().findByRole('button', { name: /^Yes: Acme lists this/ }))
     await readFit()
     expect(screen.getByRole('heading', { name: 'Apply, with a referral' })).toBeTruthy()
@@ -203,8 +203,8 @@ describe('asking about a must-have (#47)', () => {
   })
 })
 
-describe('the notice period, asked once (#293)', () => {
-  it('asks how soon the person could start at the first notice must-have, then decides it from their answer', async () => {
+describe('a notice must-have (#505)', () => {
+  it('is asked Yes or No, as is usual in the US, never the notice period', async () => {
     const notice: Requirement = {
       id: 'req_notice',
       text: 'Able to join within 30 days',
@@ -213,26 +213,13 @@ describe('the notice period, asked once (#293)', () => {
     }
     const ai = fresh()
     ai.items.push({ requirementId: 'req_notice', result: 'new', recordIds: [], note: 'Not shown.' })
-    const { repo, mount } = await setup({
+    const { mount } = await setup({
       ai,
       target: { requirements: [...TARGET.requirements, notice] }
     })
-    await repo.setPrefs({ searching: 'uk' })
-    // Searching in the UK, a US job's work authorisation is its own question (#424): answered here for the US.
-    await repo.setAnswer({
-      key: 'work-authorization:us',
-      kind: 'work-authorization',
-      asked: TARGET.requirements[0].text,
-      answer: 'yes',
-      updatedAt: '2026-11-01T00:00:00.000Z'
-    })
     mount()
     await readFit()
-    const ask = await screen.findByRole('group', { name: 'How soon could you start? Able to join within 30 days' })
-    expect(within(ask).queryByRole('button', { name: /^Yes/ })).toBeNull()
-    fireEvent.click(within(ask).getByRole('button', { name: '2 weeks: Able to join within 30 days' }))
-    await waitFor(async () => expect((await repo.prefs()).notice).toBe('2-weeks'))
-    expect(await screen.findByText('Your notice period fits this.')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Yes: Able to join within 30 days' })).toBeTruthy()
     expect(screen.queryByRole('group', { name: /^How soon could you start/ })).toBeNull()
   })
 })

@@ -1,1 +1,2 @@
-export { FeedbackScreen } from './FeedbackScreen'
+export { FeedbackForm } from './FeedbackForm'
+export { HEADING as FEEDBACK } from './copy'

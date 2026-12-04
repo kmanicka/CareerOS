@@ -2,7 +2,7 @@
 // every prompt.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { CareerBreak, Message, Searching } from '../../model/types'
+import type { CareerBreak, Message } from '../../model/types'
 import { AT, aConversation, aCoachMessage, fakeRuntime, seededRepo } from '../../test/builders'
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
@@ -16,8 +16,6 @@ import {
   ROUTE_IDS,
   ROUTE_WORDS,
   ROUTES_INTRO,
-  ROUTES_LIMITED,
-  ROUTES_WRITTEN_FOR,
   WHAT_DOES_IT_MEAN
 } from './copy'
 import { guidedEngine, START_ID } from './engine'
@@ -26,8 +24,7 @@ import { MessageView } from './MessageView'
 afterEach(cleanup)
 
 const JUDGING = /\b(?:outdated|rusty|stale|out of touch|behind the times)\b/i
-const COUNTRIES: Searching[] = ['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']
-const allRouteWords = COUNTRIES.flatMap((c) => ROUTE_IDS.flatMap((id) => Object.values(ROUTE_WORDS[c][id])))
+const allRouteWords = ROUTE_IDS.flatMap((id) => Object.values(ROUTE_WORDS[id]))
 
 describe('the routes’ words', () => {
   it('name no programme, employer or figure, and never judge', () => {
@@ -36,41 +33,34 @@ describe('the routes’ words', () => {
       expect(w).not.toMatch(/\b(?:Inc|Ltd|LLC|plc|Corp)\b/)
       expect(w).not.toMatch(JUDGING)
       // A capital starts a sentence or a quote, never a name.
-      for (const m of w.matchAll(/(?<![.!?“”"]\s|^|“)\b[A-Z][a-z]+/g)) expect(['I', 'CV']).toContain(m[0])
+      for (const m of w.matchAll(/(?<![.!?“”"]\s|^|“)\b[A-Z][a-z]+/g)) expect(['I']).toContain(m[0])
     }
   })
 
-  it('are written for the US, the UK and Canada; elsewhere the card says help is limited', () => {
-    expect(ROUTES_WRITTEN_FOR).toEqual(['us', 'uk', 'canada'])
-    expect(ROUTE_WORDS.uk.returnship.name).toBe('A returner programme')
-    expect(ROUTE_WORDS.us.returnship.name).toBe('A returnship')
+  it('are written for the US (#505)', () => {
+    expect(ROUTE_WORDS.returnship.name).toBe('A returnship')
+    expect(allRouteWords.join(' ')).not.toMatch(/\bCV\b|programme|NMC/)
   })
 })
 
-const card = (searching?: Searching) =>
+const card = () =>
   render(
     <MessageView
       msg={{ id: 'm1', at: '', from: 'coach', coach: 'career', blocks: [{ kind: 'card', card: { type: 'routes' } }] }}
-      a={{ where: { searching }, records: [], byId: new Map(), sources: new Map() } as unknown as MessageActions}
+      a={{ records: [], byId: new Map(), sources: new Map() } as unknown as MessageActions}
     />
   )
 
 describe('the Routes card', () => {
   it('shows four routes, each with "What does this mean?", named for the route', () => {
-    card('us')
-    for (const id of ROUTE_IDS) expect(screen.getByText(ROUTE_WORDS.us[id].name, { selector: 'strong' })).toBeTruthy()
+    card()
+    for (const id of ROUTE_IDS) expect(screen.getByText(ROUTE_WORDS[id].name, { selector: 'strong' })).toBeTruthy()
     const summaries = screen.getAllByText(WHAT_DOES_IT_MEAN)
     expect(summaries).toHaveLength(4)
     // Each is named for its route, not only "What does this mean?".
-    expect(summaries[0].textContent).toBe(`${WHAT_DOES_IT_MEAN} ${ROUTE_WORDS.us.returnship.name}`)
+    expect(summaries[0].textContent).toBe(`${WHAT_DOES_IT_MEAN} ${ROUTE_WORDS.returnship.name}`)
     fireEvent.click(summaries[0])
-    expect(screen.getByText(ROUTE_WORDS.us.returnship.what)).toBeTruthy()
-    expect(screen.queryByText(ROUTES_LIMITED)).toBeNull()
-  })
-
-  it('somewhere else: general words, and says help is limited', () => {
-    card('india')
-    expect(screen.getByText(ROUTES_LIMITED)).toBeTruthy()
+    expect(screen.getByText(ROUTE_WORDS.returnship.what)).toBeTruthy()
   })
 })
 
@@ -91,8 +81,8 @@ describe('asking about a break', () => {
   })
 })
 
-describe('the returner flow', () => {
-  it('after "Coming back after a break", saving a break brings the routes', async () => {
+describe('a returner’s older conversation', () => {
+  it('a conversation with the deleted "Coming back after a break" answer still loads; a saved break says so (#506)', async () => {
     const rt = fakeRuntime()
     const start = aConversation({
       id: START_ID,
@@ -117,7 +107,8 @@ describe('the returner flow', () => {
     ).toBeNull()
     const said = JSON.stringify(store.getState().conv!.messages.at(-1))
     expect(said).toContain(BREAK_SAVED)
-    expect(said).toContain('"routes"')
+    // The ways back in stay one tap away in the break help, not pushed after a save.
+    expect(said).not.toContain('"routes"')
   })
 })
 

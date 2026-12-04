@@ -17,7 +17,7 @@ const ACME_URL = 'https://boards.acme.example.test/jobs/4012'
 const GLOBEX_URL = 'https://jobs.globex.example.test/88'
 const SKIP_LINE = "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 /** The work deal-breaker asks about authorisation in the country searched; no answer yet names none (PRD 9.9). */
-const WORK_Q = 'Are you authorised to work in the country of this job?'
+const WORK_Q = 'Are you authorized to work in the US?'
 
 // Jordan's roles with fixed dates, so the years counted from them don't change as time passes: seven years in all.
 const DATED: Rec[] = RECORDS.map((r) =>

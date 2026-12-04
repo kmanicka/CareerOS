@@ -1,8 +1,8 @@
-import type { Interviewer, ReplyId, Searching } from '../../model/types'
+import type { Interviewer, ReplyId } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
-import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT, authorisedWord, workQuestion } from '../messages'
+import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import { COACH_WORDS, KEPT, WORK_QUESTION } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -80,23 +80,7 @@ export const mockWalkThrough = (achievement: string) =>
  * then what they would do differently.
  */
 export const MOCK_FOLLOW_UPS = {
-  'startup-cto': ['Then: which part did you build and ship yourself?', 'Then: what would you do differently now?'],
-  'enterprise-director': [
-    'Then: who was on your team, and how did you measure the result?',
-    'Then: what would you do differently now?'
-  ],
-  'gcc-engineering-head': [
-    'Then: what was your part, not the team’s, and which decision was yours?',
-    'Then: what would you do differently now?'
-  ],
-  'nhs-ward-manager': [
-    'Then: how did you keep patients and staff safe while you did it?',
-    'Then: what would you do differently now?'
-  ],
-  'retail-regional-manager': [
-    'Then: how did your team on the floor take it, and what was your part?',
-    'Then: what would you do differently now?'
-  ]
+  'startup-cto': ['Then: which part did you build and ship yourself?', 'Then: what would you do differently now?']
 } as const satisfies Record<Interviewer, readonly [string, string]>
 /** The questions a mock asks when it has no job, or the job gives none. */
 export const MOCK_GENERAL_QUESTIONS = [
@@ -108,11 +92,7 @@ export const MOCK_GENERAL_QUESTIONS = [
 ]
 /** The interviewers by role name only, never a persona's name (PRD decision 2). */
 export const INTERVIEWER_ROLES = {
-  'startup-cto': 'Startup CTO',
-  'enterprise-director': 'Enterprise operations director',
-  'gcc-engineering-head': 'Engineering head at a global capability centre',
-  'nhs-ward-manager': 'NHS ward manager',
-  'retail-regional-manager': 'Retail regional manager'
+  'startup-cto': 'Startup CTO'
 } as const
 export const mockTitle = (role: string, job?: string) => (job ? `${role}, for ${job}` : role)
 export const MOCK_INTRO =
@@ -221,26 +201,67 @@ export const OFFERS_TITLE = 'Your offers side by side'
 export const OFFER_FORM_KIND = 'Add an offer'
 export const OFFER_KINDS = {
   base: 'Base pay',
-  bonus: 'Bonus (a set amount)',
-  'target-bonus': 'Target bonus',
-  equity: 'Equity',
-  'sign-on': 'Sign-on',
+  bonus: 'Bonus',
+  'target-bonus': 'Bonus',
+  rsu: 'RSU grant',
+  equity: 'Equity (options or units)',
+  'sign-on': 'Sign-on, paid once',
   other: 'Other'
 } as const
 export const PERIODS = { year: 'a year', month: 'a month', hour: 'an hour', once: 'once' } as const
 export const OFFER_COMPANY = 'Company'
 export const OFFER_ROLE = 'Role'
+export const OFFER_LEVEL = 'Level (optional)'
+export const OFFER_LEVEL_HINT = 'As the offer letter says it, such as L5 or Senior II.'
 export const OFFER_JOB = 'For a saved job (optional)'
 export const OFFER_ITEM = 'What it is'
 export const OFFER_LABEL = 'Your name for it'
 export const OFFER_AMOUNT = 'Amount'
-export const OFFER_CURRENCY = 'Currency (three letters, such as USD, GBP or INR)'
+export const OFFER_AMOUNT_YEAR = 'Amount a year'
+/** Read after an amount's label: the field is in dollars (#509), or the currency an offer from before 2.5 used. */
+export const inCurrency = (cur: string) => (cur === 'USD' ? ', in US dollars' : `, in ${cur}`)
 export const OFFER_PERIOD = 'How often'
 export const OFFER_INCLUDES = 'What it includes (optional)'
+export const OFFER_UNITS = 'Number of options or units'
 export const OFFER_VESTING = 'Vesting, in your words'
 export const OFFER_CLIFF = 'Cliff, in your words (optional)'
 export const OFFER_STRIKE = 'Strike price, in your words (optional)'
 export const OFFER_SHARE_CLASS = 'Share class, in your words (optional)'
+/** A bonus (#509): a set amount, or a target as an amount or a percent of base. */
+export const OFFER_BONUS_KIND = 'What kind'
+export const BONUS_MODES = {
+  percent: 'A target, as a percent of base',
+  target: 'A target, as an amount',
+  set: 'A set amount'
+} as const
+export const OFFER_PERCENT = 'Percent of base'
+export const percentHint = (dollars: string) => `${dollars} a year at target, from your figures.`
+export const PERCENT_NO_BASE = 'Add the base pay, and CareerOS works out the dollars from it.'
+/** An RSU grant (#509): its value as the letter gives it, a fixed schedule or the person's words, and the cliff. */
+export const OFFER_GRANT = 'Grant value, as the letter says it'
+export const OFFER_SCHEDULE = 'Vesting schedule'
+export const SCHEDULES = {
+  even: 'Over 4 years, 25% each year',
+  '5-15-40-40': 'Over 4 years: 5%, 15%, 40%, 40%',
+  '33-33-22-12': 'Over 4 years: 33%, 33%, 22%, 12%',
+  words: 'Other, in your words'
+} as const
+export const OFFER_SCHEDULE_WORDS = 'The schedule, in your words'
+export const OFFER_EVERY = 'How often it vests'
+export const EVERY = {
+  month: 'Every month',
+  quarter: 'Every quarter',
+  'half-year': 'Every 6 months',
+  year: 'Every year'
+} as const
+export const OFFER_RSU_CLIFF = 'Cliff (optional)'
+export const yearN = (n: number) => `Year ${n}`
+export const rsuSplitLine = (parts: string[]) => `${parts.join(' · ')}, at the grant’s value.`
+export const OFFER_REFRESHERS = 'Refreshers, in your words (optional)'
+export const OFFER_REFRESHERS_HINT = 'Shown as you typed it, never added to a sum.'
+export const OFFER_PAYBACK = 'Paid back if you leave, in your words (optional)'
+export const AMOUNT_NOT_NUMBER = 'Write the amount as a number, such as 235000.'
+export const PERCENT_NOT_NUMBER = 'Write the percent as a number, such as 10.'
 /** An executive offer's terms (#476), each in the person's own words. */
 export const OFFER_TERMS_LEGEND = 'Other terms (optional)'
 export const OFFER_TERM_LABELS = {
@@ -262,16 +283,59 @@ export const ADD_OFFER = 'Add an offer'
 export const OFFER_SAVED = 'Offer saved.'
 export const OFFER_CANCELLED = 'No offer added. You can add one any time.'
 export const OFFER_REMOVED = (company: string) => `Removed the offer from ${company}.`
-export const editOffer = (company: string) => `Edit the offer from ${company}`
-export const removeOffer = (company: string) => `Remove the offer from ${company}`
-export const FIRST_YEAR = 'First-year cash'
-export const ONE_OFF = 'Of which one-off (sign-on)'
-export const FROM_YOUR_FIGURES = 'From your figures'
-export const YOUR_FIGURE = 'Your figure'
+export const editOffer = (company: string) => `Edit ${company}`
+export const removeOffer = (company: string) => `Remove ${company}`
+/** The comparison table (#509): the person's figures, then code's sums of them at target. */
+export const OFFERS_CAPTION = 'Your offers side by side. Figures are yours; sums are made from them.'
+export const OFFERS_FIGURES = 'Your figures'
+/** The table's empty top-left cell, for a screen reader. */
+export const OFFERS_CORNER = 'Offer'
+export const OFFERS_SUMS = 'Sums from your figures, at target'
+export const OFFER_ROWS = {
+  level: 'Level',
+  base: 'Base pay',
+  bonus: 'Bonus',
+  rsu: 'RSU grant',
+  vesting: 'Vesting',
+  refreshers: 'Refreshers',
+  equity: 'Equity',
+  'sign-on': 'Sign-on, one-off'
+} as const
+export const AS_THE_LETTER = 'As the letter says it'
+export const percentTarget = (p: number) => `${p}% target`
+export const targetAmount = (dollars: string) => `${dollars} target`
+export const atTarget = (dollars: string) => `${dollars} a year at target`
+export const NO_BASE = 'No base pay to work it out from'
+export const setBonus = (period: string) => `${period}, a set amount`
+export const vestingCell = (every: string, cliff?: string) => (cliff ? `${every}, after a cliff of ${cliff}` : every)
+export const YEAR_ONE_ONLY = 'Year 1 only'
+export const paidBack = (words: string) => `Year 1 only. Paid back if you leave: ${words}`
+export const FOUR_YEARS = 'Four years'
+export const PROMISED = 'Year 1 cash you’re promised'
+export const promisedMeta = (setBonus: boolean, signOn: boolean) =>
+  setBonus && signOn
+    ? 'Base, set bonus and sign-on'
+    : setBonus
+      ? 'Base and set bonus'
+      : signOn
+        ? 'Base and sign-on'
+        : 'Base'
+export const yearOneMeta = (signOn: string, rsu: string) =>
+  signOn && rsu
+    ? `With ${signOn} sign-on and ${rsu} of RSUs`
+    : signOn
+      ? `With ${signOn} sign-on`
+      : `With ${rsu} of RSUs`
+export const NOTHING_SUMMED = 'Nothing to sum'
+export const OFFERS_AT_TARGET = '“At target” counts a target bonus as if it pays in full. It’s a target, not a promise.'
+export const OFFERS_RSU =
+  'An RSU grant counts at the value the offer letter gives it. What it’s worth when it vests depends on the share price, and CareerOS doesn’t guess it.'
+export const OFFERS_RSU_WORDS = 'A grant on a schedule in your words isn’t split by year, so it isn’t in the sums.'
+export const OFFERS_REFRESHERS = 'Refreshers aren’t in any sum, since they aren’t promised.'
+export const OFFERS_LEVELS = 'Levels differ between companies, so CareerOS doesn’t compare them.'
 export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'
 export const OFFERS_HOURLY = 'Hourly: not summed, since the hours aren’t known.'
 export const OFFERS_EQUITY = 'Equity is shown as you typed it. CareerOS never puts a value on it.'
-export const OFFERS_TARGET_BONUS = 'A target bonus isn’t in first-year cash: it’s a target, not a promise.'
 export const OFFERS_TERMS = 'Terms are shown as you typed them. CareerOS doesn’t put a value on them.'
 export const OFFERS_NOTE =
   'CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.'
@@ -282,7 +346,8 @@ export const OFFER_PROBLEMS = {
   amount: 'Each amount needs to be a number, such as 180000.',
   currency: 'Each currency needs to be a three-letter code, such as USD.',
   label: 'Give an “Other” figure your own name for it.',
-  long: 'Some of your words are too long. Keep a strike price or share class under 80 characters, and each term under 400.'
+  vesting: 'Choose how the RSU grant vests, or say it in your words.',
+  long: 'Some of your words are too long. Keep a level under 40 characters, a strike price or share class under 80, refreshers or a payback under 200, and each term under 400.'
 } as const
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'
@@ -384,22 +449,16 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'just-talk': 'Just talk about it',
   'open-profile': 'Open Profile',
   'open-jobs': 'Open Jobs',
-  'mood-laid-off': 'Laid off or made redundant',
+  'mood-laid-off': 'Laid off',
   'mood-searching': 'Been searching a while',
   'mood-changing': 'Changing fields',
   'mood-skip': 'Not now',
   'mood-working': 'Still working and looking',
   'mood-returning': 'Coming back after a break',
   'mood-military': 'Leaving the military',
-  'mood-new': 'New graduate, or new to the country',
+  'mood-new': 'New graduate, or new to the US',
   'mood-other': 'Something else',
   'mood-hard': 'It’s been hard',
-  'where-us': SEARCHING_WORDS.us,
-  'where-uk': SEARCHING_WORDS.uk,
-  'where-canada': SEARCHING_WORDS.canada,
-  'where-india': SEARCHING_WORDS.india,
-  'where-australia': SEARCHING_WORDS.australia,
-  'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
   'add-credential': 'Add a credential',
   'add-clearance': 'Add a clearance',
@@ -455,43 +514,27 @@ export const GETTING_STARTED = 'Getting started'
 export const START_HELLO = 'I’m the Career coach.'
 export const PRIVACY_LINE = 'What you choose here stays in your Claude account.'
 export const HOW_ARE_YOU = 'Before anything else, how are things right now?'
-export const WHERE_SEARCHING =
-  'Where are you searching? I ask once. It sets what I say about work permits, pay and support.'
 export const ENGLISH_ONLY = 'For now I can read only postings in English.'
-export const LIMITED_HELP =
-  'Country-specific help is limited outside the US, the UK and Canada, and I’ll say so when it is.'
 /** Before the first upload (PRD 6.2 step 3). */
 export const UPLOAD_WARNING =
   'Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer.'
-export const UPLOAD_WARNING_MILITARY = `${UPLOAD_WARNING} If you add an evaluation or a service record, leave out your service number and anything classified too.`
-export const BREAK_OFFER =
-  'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
-/** Changing fields (#468): the Credential card is right here. */
-export const CREDENTIAL_OFFER_HERE =
-  'If you hold a licence or a certification for the field you’re moving into, add it here with its status, in your own words.'
-/** Leaving the military, after Roles that fit (PRD 6.2). */
-export const CLEARANCE_OFFER =
-  'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
 export const ADD_CLEARANCE_HOW =
   'Write the clearance exactly as you would on an application, such as “Secret” or “TS/SCI”. Only you set its status.'
-/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
+/** A new graduate or someone new to the US, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
 export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
-export const authorisedIn = (country?: string) =>
-  country ? workQuestion(country) : 'Are you authorised to work in the country you’re searching in?'
+/** The work question Getting started asks (#308): the same as every job's. */
+export const WORK_ASKED = WORK_QUESTION
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
   'mood-searching': 'A long search wears anyone down. We can look at what is worth your time.',
-  'mood-changing': 'A change of field starts from the work you have already done, so we can start there.',
   'mood-skip': "That's fine. We can start wherever you like.",
   'mood-working': 'Searching while you work takes care. Nothing here ever contacts your employer.',
-  'mood-returning': 'Coming back after time away is common, and the work you did before still counts.',
-  'mood-military': 'Your service counts. We can put it in words civilian employers use.',
-  'mood-new': 'Starting out, or starting again in a new country, is a lot. We can go one step at a time.',
+  'mood-new': 'Starting out, or starting again in the US, is a lot. We can go one step at a time.',
   'mood-other': "That's fine. We can start wherever you like.",
   'mood-hard': "I'm sorry it's been hard. We can keep today small: one step, or none at all."
 } as const
@@ -517,8 +560,8 @@ export const DISTRESS_REPLY =
 export const LONG_SEARCH_LINE = 'A long search is tiring, and each rejection adds to it.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
-/** The support lines, with the person's country line second (PRD 9.6). */
-export const wellbeingLines = supportLines
+/** The support lines (PRD 9.6). */
+export const wellbeingLines = SUPPORT_LINES
 export const IM_SAFE = 'Close the support lines'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 /** Under the support lines (#437): the way back, with nothing to do first. */
@@ -526,7 +569,7 @@ export const WELLBEING_CARRY_ON =
   'When you want to, you can carry on here where you left off, or come back another day. Nothing is lost.'
 export const SHOW_LINES = 'Show the support lines'
 
-// ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)
+// ───────── the First-week plan (fixed; "proud" names a record, and some are ticked from data), for the US (PRD v2.5)
 export const FIRST_WEEK_KIND = 'First-week plan'
 export const FIRST_WEEK_TITLE = 'This week, gently'
 export const FIRST_WEEK_LABEL = 'First-week plan'
@@ -534,25 +577,14 @@ export const FIRST_WEEK = {
   resume: 'Add your resume when you’re ready, so the next steps use your own facts.',
   tell: 'Tell two or three people you trust what happened.',
   job: "Look at one job you're curious about.",
-  dates: 'Write down your last day and the dates your pay and benefits end.',
-  money: 'If money is a worry, look up what support your government offers people between jobs.',
+  dates:
+    'Write down your last day, the dates your pay and health cover end, and any date by which to sign a severance agreement.',
+  money:
+    'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim. If your health cover ends, ask HR about COBRA.',
   proud: "Note three pieces of work you're proud of.",
   break: "Do one thing each day that isn't the search."
 } as const
 export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
-/**
- * The money item for each answer to "Where are you searching?" (PRD 6.5): where to look for help, as general
- * information only. Somewhere else, or no answer yet, gets the neutral line in FIRST_WEEK.
- */
-export const FIRST_WEEK_MONEY: Record<Searching, string> = {
-  us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
-  uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
-  canada: 'If money is a worry, look up Employment Insurance (EI) with Service Canada to see whether you can claim it.',
-  india:
-    'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
-  australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
-  elsewhere: FIRST_WEEK.money
-}
 /** Why an item is ticked already: what in the person's data shows it done. */
 export const FIRST_WEEK_WHY = {
   resume: 'Your resume is in your profile.',
@@ -1017,22 +1049,14 @@ export const editWords = (text: string) => `Edit your words in Details: ${text}`
 export const BRIDGE_DISMISSED = 'Dismissed. Your fact stays as it is.'
 export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
-export const SUGGESTIONS_LABEL = 'Words the new field often uses'
-export const SUGGESTION_TAG = 'Suggestion'
 /** Wordings Claude suggested for a fact, each checked against it (#336). */
 export const SUGGESTED_LABEL = 'Suggested wordings'
 export const SUGGESTED_TAG = 'Suggested'
 export const SUGGESTED_NOTE =
   'Claude suggested these, and CareerOS checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
 export const wordingLabel = (w: string) => `Use this wording: ${w}`
-export const SUGGESTIONS_NOTE =
-  'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
-export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
-export const swapWordLabel = (from: string, to: string) => `Use the suggestion “${to}” in place of “${from}”`
 
-// The Bridge offer (PRD 6.2 step 5): after Facts found, for changing fields, leaving the military or a break
-export const BRIDGE_OFFER_INTRO =
-  'A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.'
+// The Bridge offer (PRD 6.2 step 5): no longer offered in 2.5 (#506), still drawn in conversations that have it
 export const BRIDGE_OFFER_TITLE = 'Roles you could describe in your own words'
 export const BRIDGE_OFFER_LABEL = 'Roles to describe in your own words'
 /** The role the person wants, or this, names the field. */
@@ -1048,14 +1072,11 @@ export const BRIDGE_OFFER_DISMISSED = 'Not now. You can describe any fact in you
 export const ROLES_KIND = 'Roles that fit'
 export const ROLES_TITLE = 'Roles your facts point to'
 export const ROLES_INTRO = 'Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.'
-export const ROLES_REASSURE = 'Code matched these from a fixed word list. They are suggestions, not a judgment of you.'
-/** When the word list matches nothing, the card offers the person's own recent titles (#299). */
-export const ROLES_REASSURE_OWN =
+/** The card offers the person's own recent titles (#299). */
+export const ROLES_REASSURE =
   'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
-/** Beside a word-map role that only one of the person's facts points at (#441): honest about how thin it is. */
-export const ONE_FACT = 'Based on one fact'
 export const BECAUSE = 'From'
 export const AIM = 'Aim for this'
 export const aimLabel = (title: string) => `Aim for ${title}`
@@ -1229,32 +1250,11 @@ export const prepRule = (rule: 'pay' | 'facts') =>
   rule === 'pay'
     ? 'Pay uses only your own figure and the posting’s range.'
     : 'Every outline sentence about you rests on a fact you confirmed.'
-// ───────── searching outside the US (#340, PRD 7 and 9.8): fixed general lines, never advice, with who to ask.
-export const CANADIAN_EXPERIENCE = [
-  '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
-  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
-  'A regulated job is one you need a licence for, such as engineer, nurse or electrician. Each province has its own regulator for each such job, and it says how your licence and degree are recognized: search for your job’s name, the word “regulator” and your province. In other jobs, a credential assessment can help an employer read your degree.',
-  'In some provinces, such as Ontario, human rights rules say an employer generally can’t make Canadian experience a firm requirement. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
-]
-export const UK_CV = [
-  'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
-  'Most UK employers don’t expect a photo, your date of birth, marital status or nationality. Say whether you have the right to work in the UK if a posting asks. Equal opportunities forms are separate and optional.',
-  'If your job needs registration, such as with the NMC for nurses, put your registration number on the CV.',
-  'For the NHS and other public jobs, the supporting statement matters as much as the CV: give a real example for each essential point of the person specification, because what you don’t show can’t be shortlisted.',
-  'For visas or your right to work, this is general information, not advice: check GOV.UK or ask a regulated immigration adviser.'
-]
-
-/** The fixed words of the code-filled lines, by where the person is searching (#340: the UK and Canada). */
-export const PREP_LINES = (searching?: Searching) => ({
-  workLabel: searching === 'uk' ? 'Right to work' : searching === 'us' ? 'Work authorization' : 'Work authorisation',
-  workYes: (country?: string) =>
-    searching === 'uk'
-      ? `You said you have the right to work in ${country ?? 'the UK'}.`
-      : `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
-  workNo: (country?: string) =>
-    searching === 'uk'
-      ? `You said you don’t have the right to work in ${country ?? 'the UK'} yet.`
-      : `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
+/** The fixed words of the code-filled lines (#338), for the US. */
+export const PREP_LINES = {
+  workLabel: 'Work authorization',
+  workYes: 'You said you are authorized to work in the US.',
+  workNo: 'You said you are not authorized to work in the US yet.',
   workUnknown: 'You haven’t said yet. Answer it once, and it is used for every job.',
   sponsorLabel: 'Sponsorship',
   sponsorYes: 'You said you will need them to sponsor you.',
@@ -1284,7 +1284,7 @@ export const PREP_LINES = (searching?: Searching) => ({
   fromYourLimits: 'Your figure: from what you said you won’t accept',
   fromPosting: 'From the posting',
   notAnswered: 'Not answered yet'
-})
+}
 // ───────── the pitch (#337)
 export const PITCH_KIND = 'Your pitch'
 export const PITCH_TITLE = '“Tell me about yourself”'
@@ -1537,7 +1537,7 @@ export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check 
 
 // The Credential card (PRD 6.5): a licence, certification, clearance or degree recognition, drawn live from its record
 export const ADD_CREDENTIAL_HOW =
-  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”.'
+  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “PMP”, not “Project Management Professional”.'
 export const CREDENTIAL_KIND = 'Credential'
 export const ADD_CREDENTIAL_KIND = 'Add a credential'
 export const CREDENTIAL_FIELDS = 'The credential'
@@ -1574,8 +1574,8 @@ export const BREAK_DISMISSED = 'No career break added. You can add one any time 
 export const BREAK_GONE = 'This career break isn’t in your profile any more.'
 export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
 
-// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
-// figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
+// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words for the US: no programme, employer or
+// figure is named.
 export type RouteId = 'returnship' | 'refresher' | 'contract' | 'part-time'
 export const ROUTE_IDS: RouteId[] = ['returnship', 'refresher', 'contract', 'part-time']
 export const ROUTES_KIND = 'Ways back in'
@@ -1583,18 +1583,16 @@ export const ROUTES_TITLE = 'Routes people take after a break'
 export const ROUTES_INTRO =
   'After a break, a full-time role isn’t the only way back. Here are the routes people take, with what each means.'
 export const WHAT_DOES_IT_MEAN = 'What does this mean?'
-export const ROUTES_LIMITED =
-  'These are general. I know less about how they work where you are searching, so check what is common there.'
 interface RouteWords {
   name: string
   short: string
   what: string
 }
-const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
+export const ROUTE_WORDS: Record<RouteId, RouteWords> = {
   returnship: {
-    name: 'A return-to-work programme',
+    name: 'A returnship',
     short: 'A paid placement for people coming back after a break.',
-    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
+    what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
   },
   refresher: {
     name: 'A refresher course or credential update',
@@ -1612,45 +1610,6 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
     what: 'A role with fewer hours a week. It can fit around other commitments while you build back up at your pace.'
   }
 }
-export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
-  us: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returnship',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
-    }
-  },
-  uk: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returner programme',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
-    },
-    refresher: {
-      ...ROUTES_GENERAL.refresher,
-      what: 'A short course, or renewing a registration or certificate, can bring your field’s tools and rules up to date and gives you something recent to put on your CV. If your job needs registration, check your professional body’s return-to-practice rules first. Nurses and midwives, for example, come back through the NMC’s return to practice route, not a returner programme.'
-    },
-    contract: {
-      ...ROUTES_GENERAL.contract,
-      what: 'A role for a set time or project, often through a recruitment agency. It adds recent work to your CV and can lead to a permanent offer.'
-    }
-  },
-  canada: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returnship or return-to-work programme',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” or “return to work program” with your field.'
-    }
-  },
-  india: ROUTES_GENERAL,
-  australia: ROUTES_GENERAL,
-  elsewhere: ROUTES_GENERAL
-}
-/** Where the routes are written for; elsewhere they are general, and the card says help is limited. */
-export const ROUTES_WRITTEN_FOR: Searching[] = ['us', 'uk', 'canada']
 /** "How do I explain my break?" (#339): help to word the person's own explanation. The coach never gives the reason. */
 export const EXPLAIN_BREAK_INTRO =
   'You don’t owe anyone the details. A short, calm line is enough, and the reason is yours to give or not. Here is a shape you can fill in:'

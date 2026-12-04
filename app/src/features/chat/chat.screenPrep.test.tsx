@@ -35,12 +35,13 @@ const ANSWERS: EligibilityAnswer[] = [
     updatedAt: AT
   }
 ]
-const WHERE = { searching: 'us' as const, notice: '1-month' as const }
+/** A notice period given before 2.5 (#505): screen prep still shows it. */
+const NOTICE = '1-month' as const
 const OUTLINE = 'You could say you raised trial-to-active conversion from 31% to 37% [f:rec_ach_conv].'
 
 describe('the lines code fills', () => {
   it('match the stored answers, the person’s own figure and the posting’s range, and say where each came from', () => {
-    const lines = prepLines(JOB, ANSWERS, FLOOR, WHERE)
+    const lines = prepLines(JOB, ANSWERS, FLOOR, NOTICE)
     expect(lines.map((l) => l.label)).toEqual([
       'Work authorization',
       'Sponsorship',
@@ -58,7 +59,7 @@ describe('the lines code fills', () => {
   })
 
   it('read whole when the person can start now, and when the posting says nothing about sponsorship', () => {
-    const lines = prepLines({ ...JOB, requirements: [] }, ANSWERS, FLOOR, { searching: 'us', notice: 'now' })
+    const lines = prepLines({ ...JOB, requirements: [] }, ANSWERS, FLOOR, 'now')
     expect(lines[3].text).toBe('You can start now.')
     expect(lines[1].text).toContain('The posting doesn’t say.')
     expect(lines[1].text).not.toContain('The posting: The posting')
@@ -68,11 +69,11 @@ describe('the lines code fills', () => {
 
   it('change when an answer changes', () => {
     const changed = ANSWERS.map((a) => (a.key === SPONSOR_KEY ? { ...a, answer: 'no' as const } : a))
-    expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).toContain('You said you won’t need sponsorship.')
+    expect(prepLines(JOB, changed, FLOOR, NOTICE)[1].text).toContain('You said you won’t need sponsorship.')
     // #466: help with a "no", which can be a fearful wrong answer.
-    expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).toContain('Answer for the whole time')
-    expect(prepLines(JOB, changed, FLOOR, WHERE)[1].text).not.toContain('Ask early')
-    expect(prepLines(JOB, [], null, {})[0].text).toContain('You haven’t said yet')
+    expect(prepLines(JOB, changed, FLOOR, NOTICE)[1].text).toContain('Answer for the whole time')
+    expect(prepLines(JOB, changed, FLOOR, NOTICE)[1].text).not.toContain('Ask early')
+    expect(prepLines(JOB, [], null, undefined)[0].text).toContain('You haven’t said yet')
   })
 })
 
@@ -152,7 +153,7 @@ describe('the prepSheet check', () => {
       { ...input, job: { ...input.job, requirements: hostile.requirements.map((r) => r.text) } }
     )!
     expect(JSON.stringify(out.questions)).not.toContain('95,000')
-    expect(prepLines(hostile, ANSWERS, FLOOR, WHERE)[4].text).toBe(
+    expect(prepLines(hostile, ANSWERS, FLOOR, NOTICE)[4].text).toBe(
       'Your walk-away figure: $140,000. It is the lowest you’d take, not what you ask for: keep it to yourself. The posting’s range: $150,000 - $180,000.'
     )
   })
@@ -168,7 +169,7 @@ async function prep(o: { chat: boolean; answer?: unknown }) {
   })
   const repo = await seededRepo(rt, { records: RECS, targets: [JOB], conversations: [conv] })
   for (const a of ANSWERS) await repo.setAnswer(a)
-  await repo.setPrefs({ searching: 'us', notice: '1-month' })
+  await repo.setPrefs({ notice: '1-month' })
   await repo.setDirection(FLOOR)
   const store = createChatStore(repo, rt, { id: 'c1', coach: 'career', chat: o.chat })
   await store.getState().load()
@@ -228,7 +229,7 @@ describe('the Screen prep card', () => {
             targets: new Map([[JOB.id, JOB]]),
             answers: ANSWERS,
             direction: FLOOR,
-            where: WHERE,
+            noticePeriod: NOTICE,
             onOpenText: () => {}
           } as unknown as MessageActions
         }
@@ -243,9 +244,9 @@ describe('the Screen prep card', () => {
 
 describe('the interview prep card’s "Be ready to say" block (#477)', () => {
   it('draws notice, pay and place from the person’s answers, as screen prep does, and why you are leaving as a shape', () => {
-    const lines = readyLines(JOB, ANSWERS, FLOOR, WHERE)
+    const lines = readyLines(JOB, ANSWERS, FLOOR, NOTICE)
     expect(lines.map((l) => l.label)).toEqual(['Notice period', 'Pay', 'Location and office', 'Why you are leaving'])
-    const screen = prepLines(JOB, ANSWERS, FLOOR, WHERE)
+    const screen = prepLines(JOB, ANSWERS, FLOOR, NOTICE)
     expect(lines[0]).toMatchObject({ text: screen[3].text, blank: false, from: screen[3].from })
     expect(lines[1]).toMatchObject({ text: screen[4].text, blank: false })
     expect(lines[2]).toMatchObject({ text: screen[2].text, blank: false })
@@ -253,7 +254,7 @@ describe('the interview prep card’s "Be ready to say" block (#477)', () => {
   })
 
   it('leaves a blank for the person’s words where they gave no answer, never a figure of CareerOS’s', () => {
-    const lines = readyLines({ ...JOB, pay: undefined, location: undefined }, [], null, {})
+    const lines = readyLines({ ...JOB, pay: undefined, location: undefined }, [], null, undefined)
     expect(lines.slice(0, 3)).toEqual([
       { label: 'Notice period', text: READY_BLANKS.notice, blank: true },
       { label: 'Pay', text: READY_BLANKS.pay, blank: true },
@@ -283,7 +284,6 @@ describe('the interview prep card’s "Be ready to say" block (#477)', () => {
             stories: new Map(),
             answers: ANSWERS,
             direction: null,
-            where: { searching: 'us' },
             onOpenText: () => {}
           } as unknown as MessageActions
         }

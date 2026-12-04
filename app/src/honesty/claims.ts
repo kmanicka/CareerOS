@@ -122,7 +122,7 @@ export interface ChatCheckContext {
   records: Rec[]
   /** The record ids this turn sent to Claude, in the digest or in tool results (ai/context.ts). */
   sent: ReadonlySet<Id>
-  /** Words the person saved for their roles or accepted from the word map: allowed as words, never as evidence. */
+  /** Words the person saved for their roles: allowed as words, never as evidence. */
   bridgeTerms?: string[]
   /** The conversation's job: its company may be named; its title at its company is never the person's. */
   job?: { company: string; role: string; posting?: string }
@@ -449,7 +449,7 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
     return { ok: true, text, facts }
 
   // 2. The line rules, against the marked records, or the whole profile when none is marked. The job's company and the
-  // bridge and word-map terms are allowed as words (7), never as evidence for a figure.
+  // bridge terms are allowed as words (7), never as evidence for a figure.
   const restsOn = facts.length ? facts : live.map((r) => r.id)
   const words = [...(ctx.job ? [ctx.job.company] : []), ...(ctx.bridgeTerms ?? [])].join('\n')
   const extraRec = words

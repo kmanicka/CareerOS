@@ -208,7 +208,7 @@ describe("this week's plan", () => {
     expect((within(week).getAllByRole('checkbox')[1] as HTMLInputElement).checked).toBe(true)
   })
 
-  it('ticks the First-week items the data shows done, with why, and the money line for the country (#294)', async () => {
+  it('ticks the First-week items the data shows done, with why, and the US money line (#294, #505)', async () => {
     const rt = fakeRuntime({})
     const role = aRecord('position', { id: 'rec_role', title: 'PM', organization: 'Northwind Labs', start: '2022-01' })
     const wins = ['a', 'b', 'c'].map((n) =>
@@ -221,7 +221,6 @@ describe("this week's plan", () => {
       conversations: [conv()],
       plans: plansOf()
     })
-    await repo.setPrefs({ searching: 'uk' })
     render(<TodayScreen repo={repo} today={() => NOW} />)
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
@@ -231,7 +230,7 @@ describe("this week's plan", () => {
     expect(within(week).getByText("You've saved a job.")).toBeTruthy()
     expect(within(week).getByText('Your profile has three achievements at Northwind Labs.')).toBeTruthy()
     expect(boxes[4].labels?.[0].textContent).toBe(
-      'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.'
+      'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim. If your health cover ends, ask HR about COBRA.'
     )
   })
 
@@ -243,10 +242,8 @@ describe("this week's plan", () => {
     const week = await screen.findByRole('list', { name: 'This week, gently' })
     const boxes = within(week).getAllByRole('checkbox') as HTMLInputElement[]
     expect(boxes.map((b) => b.checked)).toEqual([false, true, false, true, false, false, true])
-    // No answer to "Where are you searching?" yet: the neutral line.
-    expect(boxes[4].labels?.[0].textContent).toBe(
-      'If money is a worry, look up what support your government offers people between jobs.'
-    )
+    // The US money line (#505).
+    expect(boxes[4].labels?.[0].textContent).toMatch(/^If money is a worry, look up unemployment insurance/)
   })
 
   it('puts a tick back and says so when it does not save', async () => {

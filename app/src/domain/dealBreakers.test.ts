@@ -136,70 +136,37 @@ describe('the deal-breakers, checked by code before any verdict (PRD 9.9)', () =
   })
 })
 
-describe('where the person is searching (PRD 6.2, #293)', () => {
-  const work = aTarget({ requirements: [req('r_auth', 'Must have the right to work without sponsorship')] })
-  it('names the country in the work question, and none somewhere else or before they say', () => {
-    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'uk' })[0]).toMatchObject({
-      check: 'work',
-      country: 'the UK'
-    })
-    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'india' })[0]).toMatchObject({ country: 'India' })
-    expect(dealBreakers(work, [], [], null, TODAY, { searching: 'elsewhere' })[0]).not.toHaveProperty('country')
-    expect(dealBreakers(work, [], [], null, TODAY)[0]).not.toHaveProperty('country')
-  })
-
-  it('gives a figure with no currency mark the country’s currency', () => {
+describe('US only (#505, PRD v2.5 D2)', () => {
+  it('gives a figure with no currency mark US dollars, and keeps a mark the person wrote', () => {
     const bare = { wants: '', limits: 'nothing under 60k', skipped: false }
-    expect(payFloor(bare, 'uk')?.text).toBe('£60,000')
-    expect(payFloor(bare, 'india')?.text).toBe('₹60,000')
-    expect(payFloor(bare, 'us')?.text).toBe('$60,000')
-    // A mark the person wrote is kept.
-    expect(payFloor({ ...bare, limits: 'nothing under $90k' }, 'uk')?.text).toBe('$90,000')
-    // Somewhere else, no currency is assumed.
-    expect(payFloor(bare, 'elsewhere')?.text).toBe('60,000')
+    expect(payFloor(bare)?.text).toBe('$60,000')
+    expect(payFloor({ ...bare, limits: 'nothing under £90k' })?.text).toBe('£90,000')
   })
 
-  it('compares pay in the country’s currency, and asks somewhere else', () => {
+  it('compares a dollar floor with a dollar range or one with no mark, and asks about another currency', () => {
     const floor = { wants: '', limits: 'nothing under 70k', skipped: false }
-    const pounds = aTarget({ pay: '£65,000 - £80,000' })
-    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'uk' })[0]).toMatchObject({
+    expect(dealBreakers(aTarget({ pay: '$65,000 - $80,000' }), [], [], floor, TODAY)[0]).toMatchObject({
       state: 'met',
-      floor: '£70,000'
+      floor: '$70,000'
     })
-    // A UK floor is not compared with dollars.
-    expect(
-      dealBreakers(aTarget({ pay: '$65,000 - $80,000' }), [], [], floor, TODAY, { searching: 'uk' })[0].state
-    ).toBe('unknown')
-    expect(dealBreakers(pounds, [], [], floor, TODAY, { searching: 'elsewhere' })[0].state).toBe('unknown')
-    // A range with no mark either is still compared.
-    expect(
-      dealBreakers(aTarget({ pay: '65,000 - 80,000' }), [], [], floor, TODAY, { searching: 'elsewhere' })[0].state
-    ).toBe('met')
+    expect(dealBreakers(aTarget({ pay: '65,000 - 80,000' }), [], [], floor, TODAY)[0].state).toBe('met')
+    expect(dealBreakers(aTarget({ pay: '£65,000 - £80,000' }), [], [], floor, TODAY)[0]).toMatchObject({
+      state: 'unknown',
+      currencies: 'differ'
+    })
   })
-})
 
-describe('a job in another country is asked about that country (#424)', () => {
-  const us = aTarget({
-    requirements: [req('r_w', 'Legally authorized to work in the United States without sponsorship')]
-  })
-  const work = (where: Parameters<typeof dealBreakers>[5], answers: EligibilityAnswer[] = []) =>
-    dealBreakers(us, [], answers, null, TODAY, where).find((d) => d.check === 'work')!
-
-  it('names the job’s country, not where the person is searching, and keeps the answer under that country', () => {
-    for (const searching of ['uk', 'canada', 'india'] as const) {
-      const d = work({ searching })
-      expect(d.country).toBe('the US')
-      expect(d.key).toBe('work-authorization:us')
+  it('keeps one work authorization answer for every job, whatever country a posting names', () => {
+    const job = (text: string) => aTarget({ requirements: [req('r_w', text)] })
+    for (const text of [
+      'Legally authorized to work in the United States without sponsorship',
+      'Must have the right to work in the UK',
+      'Authorized to work in Canada'
+    ]) {
+      const d = dealBreakers(job(text), [], [said(WORK_KEY, 'yes')], null, TODAY).find((x) => x.check === 'work')!
+      expect([d.key, d.state]).toEqual([WORK_KEY, 'met'])
+      expect(d).not.toHaveProperty('country')
     }
-  })
-  it('a Yes for the country the person searches in never marks another country’s must-have Met', () => {
-    expect(work({ searching: 'india' }, [said(WORK_KEY, 'yes')]).state).toBe('unknown')
-    expect(work({ searching: 'india' }, [said('work-authorization:us', 'yes')]).state).toBe('met')
-    expect(work({ searching: 'india' }, [said('work-authorization:us', 'no')]).state).toBe('not-met')
-  })
-  it('searching in the job’s own country, the one answer for every job still holds', () => {
-    const d = work({ searching: 'us' }, [said(WORK_KEY, 'yes')])
-    expect([d.key, d.country, d.state]).toEqual([WORK_KEY, 'the US', 'met'])
   })
 })
 

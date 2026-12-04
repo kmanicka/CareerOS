@@ -4,26 +4,17 @@ import type { Id, Position, Rec } from '../model/types'
 export interface SuggestedRole {
   title: string
   factIds: Id[]
-  /** Where the title came from: the fixed word map, or the person's own roles. */
-  from: 'word-map' | 'own'
 }
 
 /** How many titles the Roles that fit card offers. */
 const MAX_ROLES = 4
 
 /**
- * The role titles to suggest to someone with no direction yet (PRD 6.2 step 6, §10): the word map's titles the
- * person's facts point at (`rolesThatFit` in honesty/wordmap.ts, passed in because domain/ sits below honesty/). When
- * there are none, the person's own most recent role titles and the plain-words titles they typed, without repeats,
- * each citing its role. A rejected role never counts.
+ * The role titles to suggest to someone with no direction yet (PRD 6.2 step 6, §10): the person's own most recent
+ * role titles and the plain-words titles they typed, without repeats, each citing its role. A rejected role never
+ * counts. (The fixed word map for other fields went in 2.5, #506.)
  */
-export function suggestRoles(
-  records: Rec[],
-  wordMap: { title: string; factIds: Id[] }[],
-  max = MAX_ROLES
-): SuggestedRole[] {
-  if (wordMap.length)
-    return wordMap.slice(0, max).map((r) => ({ title: r.title, factIds: [...r.factIds], from: 'word-map' as const }))
+export function suggestRoles(records: Rec[], max = MAX_ROLES): SuggestedRole[] {
   const roles = records
     .flatMap((r) => (r.kind === 'position' && r.prov.review !== 'rejected' ? [r] : []))
     .sort(newestFirst)
@@ -36,7 +27,7 @@ export function suggestRoles(
       const had = found.get(key)
       if (had) {
         if (!had.factIds.includes(role.id)) had.factIds.push(role.id)
-      } else found.set(key, { title: t, factIds: [role.id], from: 'own' })
+      } else found.set(key, { title: t, factIds: [role.id] })
     }
   return [...found.values()].slice(0, max)
 }

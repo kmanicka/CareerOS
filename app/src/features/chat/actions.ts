@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import type { BreakFields } from '../../domain/breaks'
 import type { ContactFields } from '../../domain/contacts'
-import type { Where } from '../../domain/country'
 import type { DealBreakerCheck } from '../../domain/dealBreakers'
 import type {
   CareerBreak,
@@ -45,8 +44,8 @@ export interface MessageActions {
   sourceKinds: Source['kind'][]
   /** What the person said they want and won't accept; null until answered or skipped. */
   direction: Direction | null
-  /** Where the person is searching and their notice period: the work and pay questions, notice must-haves and support lines read it. */
-  where: Where
+  /** The notice period the person gave before 2.5, as screen prep shows it. */
+  noticePeriod?: Notice
   onFact(id: Id): void
   onChecks(ids: Id[]): void
   onCoach(coach: Message & { from: 'coach' }): void
@@ -80,8 +79,6 @@ export interface MessageActions {
   undoable: Map<Id, string>
   onReadFit(targetId: Id): void
   onAnswer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): void
-  /** The person's notice period, asked once at the first job with a notice must-have. */
-  onNotice(notice: Notice): void
   /** Getting started's work permit questions, kept for every job. */
   onWorkAnswer(check: 'work' | 'sponsor', answer: 'yes' | 'no'): void
   /** A gap's question on the Fit read card: a degree's Yes, No or Not sure, or the roles that count toward years. */
@@ -149,7 +146,13 @@ export interface MessageActions {
   onOutreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): void
   /** The person's offers (#358), drawn live on the comparison card. */
   offers: Map<Id, Offer>
-  onSaveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  onSaveOffer(
+    messageId: Id,
+    fields: Pick<
+      Offer,
+      'company' | 'role' | 'targetId' | 'items' | 'level' | 'refreshers' | 'severance' | 'changeOfControl' | 'retention'
+    >
+  ): Promise<string | null>
   onDismissOffer(messageId: Id): void
   onOfferForm(offerId?: Id): void
   onRemoveOffer(offerId: Id): void

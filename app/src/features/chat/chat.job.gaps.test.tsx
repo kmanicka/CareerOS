@@ -237,7 +237,7 @@ describe('a batch’s questions, asked once for several jobs (#244)', () => {
     const groups = screen.getAllByRole('group').filter((g) => g.classList.contains('chat-question'))
     expect(groups.map((g) => g.getAttribute('aria-label'))).toEqual([
       'Will you need them to sponsor you?',
-      'Are you authorised to work in the country of this job?',
+      'Are you authorized to work in the US?',
       'Acme lists this: Austin, TX (hybrid)',
       'Initech lists this: Denver, CO (on-site)'
     ])
@@ -261,7 +261,7 @@ describe('a batch’s questions, asked once for several jobs (#244)', () => {
       updatedAt: AT
     }
     render(<QuestionsCard msg={msg} card={card} a={actions([said])} />)
-    const work = screen.getByRole('group', { name: 'Are you authorised to work in the country of this job?' })
+    const work = screen.getByRole('group', { name: 'Are you authorized to work in the US?' })
     expect(within(work).getByText('You said: Yes.')).toBeTruthy()
     expect(within(work).getByText('For Acme, Globex and Initech.')).toBeTruthy()
   })

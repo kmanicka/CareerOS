@@ -8,15 +8,40 @@ PRD v2.1 sections 7 ("Comparing offers"), 9.5, 9.8, 10 and 13. CareerOS has no s
 
 `Offer` in `model/types.ts`: `id`, `company`, `role`, `targetId` (a saved job, optional), `items`, `createdAt`, `updatedAt`, `rev`. Each item is one figure the person typed:
 
-- `kind`: `base`, `bonus` (a set amount; the form says "Bonus (a set amount)"), `target-bonus` ("Target bonus", #476), `equity`, `sign-on` or `other`.
+- `kind`: `base`, `bonus` (a set amount), `target-bonus` (#476), `rsu` (#509), `equity`, `sign-on` or `other`.
 - `label`: the person's own name for it (for `other`, required).
 - `amount`: a number, as the person typed it. For equity, the grant as they typed it ("4,000 RSUs"), with no value.
-- `currency`: a three-letter code (USD, GBP, INR, CAD, EUR…). Not for equity grants given in shares.
+- `currency`: a three-letter code. Since 2.5 (#509) always USD from the form; an offer saved before keeps its own. Not for equity grants given in shares.
 - `period`: `year`, `month`, `hour` or `once`.
 - `includes`: what it includes, in their words (optional).
 - For equity: `vesting` ("4 years, monthly") and `cliff` ("1 year"), in their words; and (#476) `strike` ("USD 12.40") and `shareClass` ("Class B common"), in their words, at most 80 characters each.
 
 An executive offer (#476, the 2.1 panel's senior executive) can also hold `severance`, `changeOfControl` and `retention` on the offer: short text in the person's own words, at most 400 characters each, all optional. They are optional fields in the same `offers` collection, so there is no migration step and the schema stays 3.
+
+### Levels and total compensation (2.5, #509)
+
+PRD v2.5 sections 1 and 4 (US tech only), and the us-tech design board (`docs/design/2.5/us-tech.html`, section 3). Amounts are in US dollars; the form has no currency field, and every figure it saves has `currency: 'USD'`. An offer saved before 2.5 keeps its currency and period: editing it shows them as they were, and nothing is converted.
+
+- `level` on the offer: the level as the offer letter says it ("L4", "Senior II"), at most 40 characters, optional. Shown as typed. Levels differ between companies, so CareerOS never compares them, and the card says so.
+- `refreshers` on the offer: refreshers in the person's words, at most 200 characters, optional. Shown as typed and never in a sum, since they aren't promised.
+- A bonus is one of three: a set amount (`bonus`), a target as an amount (`target-bonus`), or a target as a percent of base (`target-bonus` with `percent`). Code turns the percent into dollars from the offer's base pay each time it compares; `amount` keeps the dollars worked out when it was saved. With no base pay, the card says there is none to work it out from.
+- `rsu`, an RSU grant: `amount` is the grant's value as the letter gives it, in dollars; `schedule` is one of a fixed list (25% each year; 5, 15, 40, 40; 33, 33, 22, 12; each over 4 years) or `words`, with the person's words in `vesting`; `every` is how often it vests (every month, quarter, 6 months or year); `cliff` is in their words. A schedule in words is never split by year, so the grant stays out of the sums, and the card says so. The form shows the split by year as the person types.
+- A sign-on is paid once, in year 1 only. `payback` is what is paid back if the person leaves, in their words, at most 200 characters.
+- Equity in options or units (`equity`) is shown as typed and never valued, as before.
+
+All of these are optional fields of the `offers` collection, so old offers read as before and the schema stays 3; the format 4 migration (#510) takes them as they are.
+
+**The sums** (code, `compareOffers`), per currency, from the person's figures only:
+
+- **Each of years 1 to 4, at target:** base for a year, a set bonus, the target bonus as if it pays in full, that year's RSU vest at the grant's value, and the sign-on in year 1. **Four years** adds them up.
+- **Year 1 cash you're promised:** base, a set bonus and sign-on, as first-year cash was before. A target bonus and RSUs aren't in it.
+- Never in a sum: refreshers, a grant on a schedule in words, equity in options or units, an hourly figure, and terms.
+
+**The comparison** is a table: one column per offer (company, with the role under it), a caption, and row and column headers. Its box scrolls sideways on a narrow screen, and is focusable and named when it does. The rows are "Your figures" (level, base pay, bonus, RSU grant, vesting, refreshers, equity, sign-on, each "Other" figure by its name, and the terms), each only when some offer has it, with "Not in this offer" where an offer has none; then "Sums from your figures, at target" (years 1 to 4, four years, and year 1 cash you're promised). Under it: Edit and Remove for each offer, Add an offer, and the notes for what the sums leave out (at target is a target, not a promise; an RSU grant counts at the letter's value and CareerOS doesn't guess the share price; refreshers; levels; a schedule in words; equity; hourly; currencies; terms).
+
+**The form** starts with four labelled groups, base pay, bonus, RSU grant and sign-on, each with a dollar sign drawn before its amount, plus company, role, level and a saved job. A group left empty isn't saved. "Add another figure" adds a figure whose kind the person picks (a bonus, an RSU grant, equity in options or units, a sign-on or "Other"). "Other terms (optional)" is a disclosure, open when the offer has a term. An amount that isn't a number is marked, with "Write the amount as a number, such as 235000." under it, after Save.
+
+**The coach** sees the level, refreshers, the target bonus in dollars, each grant's vest by year, each year at target and the four years through `compareOffers`, and may repeat them: `ownFigures` lists each of them, the percent as typed ("10%") and the payback words, so the pay check keeps them. Any other figure, such as what a level pays elsewhere, fails the pay check.
 
 Offers are stored in a new `offers` collection, started by schema 3 (`3-stories-offers`; no document changes), and are in backup, restore and Delete everything.
 
@@ -24,7 +49,7 @@ Offers are stored in a new `offers` collection, started by schema 3 (`3-stories-
 
 `domain/offers.ts`. It never calls Claude, and it computes only plain sums from the person's own figures:
 
-- **First-year cash**, per offer and per currency: base for a year (a monthly figure times 12), plus a yearly bonus, plus sign-on. A **target bonus** is not in it: it is a target, not a promise. It is shown on its own row, and the card says: "A target bonus isn’t in first-year cash: it’s a target, not a promise." An hourly figure is not summed (the hours aren't known); the card says "Hourly: not summed".
+- **First-year cash** (since 2.5, "Year 1 cash you're promised"), per offer and per currency: base for a year (a monthly figure times 12), plus a yearly bonus, plus sign-on. A **target bonus** is not in it: it is a target, not a promise. Since 2.5 it is in the sums at target, and the card says: "“At target” counts a target bonus as if it pays in full. It’s a target, not a promise." An hourly figure is not summed (the hours aren't known); the card says "Hourly: not summed".
 - **One-off cash** (sign-on) is shown again on its own line, "Of which one-off (sign-on)", so the first year isn't read as every year (the 2.1 panel).
 - **Different currencies** are never converted. Each offer's sums are shown per currency, and the card says: "These are in different currencies, so CareerOS hasn't compared them."
 - **Equity** is never valued. The card shows the grant, the vesting, the cliff, the strike price and the share class as typed.
@@ -35,8 +60,8 @@ The `compareOffers` tool (read) returns this comparison to Claude, so the coach 
 
 ## The cards
 
-- **Add an offer:** a form, in the conversation or from the Offer comparison card: company, role, a saved job (optional), one row per item (equity has labelled fields for the strike price and share class), and "Other terms (optional)": severance, change of control and retention, each a labelled field in the person's words. Save, Cancel.
-- **Offer comparison:** one column per offer, one row per kind, the first-year cash row, and the notes (currencies, hourly, equity not valued). **Edit** and **Remove** on each offer; Remove asks once, then has Undo.
+- **Add an offer:** a form, in the conversation or from the Offer comparison card (2.5: see "Levels and total compensation" above). Equity has labelled fields for the strike price and share class, and "Other terms (optional)" holds severance, change of control and retention, each a labelled field in the person's words. Save, Cancel.
+- **Offer comparison:** the table above. **Edit** and **Remove** for each offer; Remove has Undo.
 - The Career coach offers the card when the person says they have an offer, or asks to compare. In guided mode, "Compare my offers" opens it.
 
 ## Negotiation (2.2): the Offer coach
@@ -102,6 +127,7 @@ Tax estimates. Cost of living. Any converted figure.
 
 ## Tests
 
+- Total compensation (#509): the board's two offers sum to its figures year by year; a percent of base worked out from the base each time; a schedule in words and refreshers never summed; the level, percent, vests and sums among the figures a coach may repeat (`domain/offers.test.ts`). The table's rows, cells and notes, the form's four groups, the RSU split as typed, and a marked amount that isn't a number (`features/chat/chat.offersCard.test.tsx`). Level and refreshers saved, `compareOffers` giving the sums by year, and a market figure for a level left out by the pay check (`features/chat/chat.offers.test.ts`).
 - The sums, with mixed currencies and periods; a target bonus kept out of first-year cash; strike price, share class and terms among the figures a coach may repeat, never summed (`domain/offers.test.ts`).
 - The card's term rows only when an offer has a term, and the form's labelled fields (`features/chat/chat.offersCard.test.tsx`); terms saved in the person's words and returned by `compareOffers` (`features/chat/chat.offers.test.ts`).
 - A scripted coach sentence with a market pay figure fails the check; one with the person's own figure passes (`honesty/redteam.test.ts`, group "offers").

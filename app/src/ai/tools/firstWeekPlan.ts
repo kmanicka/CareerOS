@@ -15,7 +15,6 @@ export const firstWeekPlan = tool({
       records: live(ctx),
       sources: ctx.sources,
       targets: ctx.targets,
-      ...(ctx.where.searching ? { searching: ctx.where.searching } : {}),
       done: ctx.plans.flatMap((p) => (p.kind === 'first-week' && !p.removed ? p.done : []))
     })
 })

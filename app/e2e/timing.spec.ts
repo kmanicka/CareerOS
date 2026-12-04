@@ -15,7 +15,6 @@ test('code alone adds under 2 s to resume → Facts found and to job → fit rea
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
   await reply(page, 'Something else').click()
-  await reply(page, 'United States').click()
 
   // Resume to Facts found: from choosing the file to the card.
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])

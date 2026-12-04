@@ -70,17 +70,26 @@ describe('Settings', () => {
     for (const h of [
       'Appearance',
       'Conversations',
-      'Where you’re searching',
       'Support',
       'Your data',
       'Delete everything',
       'About the coaches',
       'App',
+      'Feedback',
       'Diagnostics',
       'Privacy'
     ])
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
     expect(screen.getByText(PRIVACY)).toBeTruthy()
+  })
+
+  it('has Feedback as its own section, between App and Diagnostics (#511)', () => {
+    open()
+    const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(h2s.slice(h2s.indexOf('App'), h2s.indexOf('App') + 3)).toEqual(['App', 'Feedback', 'Diagnostics'])
+    const feedback = screen.getByRole('region', { name: 'Feedback' })
+    expect(within(feedback).getByRole('group', { name: 'What kind of note is this?' })).toBeTruthy()
+    expect(within(feedback).getByRole('button', { name: 'Open GitHub to send' })).toBeTruthy()
   })
 
   it('exports a dated backup file through the runtime', async () => {
@@ -132,6 +141,14 @@ describe('Settings', () => {
     render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toYourData />)
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Your data' }))
+    )
+  })
+
+  it('opened at the old Feedback address, puts focus on Feedback', async () => {
+    const rt = localRuntime()
+    render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toFeedback />)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Feedback' }))
     )
   })
 
@@ -205,7 +222,7 @@ describe('Settings', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
       expect(await screen.findByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
       // The count is only shown. A screen reader hears that it started, once, and how it ended, once.
-      expect(screen.getByRole('status').textContent).toBe('Restoring your backup. This can take a while.')
+      expect(screen.getByTestId('announcer').textContent).toBe('Restoring your backup. This can take a while.')
       expect(screen.getByText(/^Restoring… \d+ of \d+$/).closest('[aria-live], [role="status"]')).toBeNull()
       expect(busy).toEqual([true])
       await act(async () => {
@@ -214,8 +231,9 @@ describe('Settings', () => {
       await waitFor(() => expect(busy).toEqual([true, false]))
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
-      expect(await screen.findByRole('note')).toHaveProperty('textContent', 'Restored.')
-      expect(screen.getByRole('status').textContent).toBe('Restored.')
+      // The first note is the page's message; Feedback's warning is a note too.
+      await waitFor(() => expect(screen.getAllByRole('note')[0].textContent).toBe('Restored.'))
+      expect(screen.getByTestId('announcer').textContent).toBe('Restored.')
     })
 
     it.each([
@@ -348,7 +366,7 @@ describe('Settings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
       await waitFor(() => expect(location.hash).toBe('#/start'))
       expect(seen).toMatch(/^Deleting… \d+ of \d+$/)
-      expect(screen.getByRole('status').textContent).toBe('Everything is deleted.')
+      expect(screen.getByTestId('announcer').textContent).toBe('Everything is deleted.')
     })
   })
 
@@ -454,39 +472,17 @@ describe('Settings', () => {
       expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
     })
 
-    it('shows the support lines, always', () => {
+    it('shows the US support lines, always, and asks nowhere where the person is searching (#505)', () => {
       open()
       const support = screen.getByRole('region', { name: 'Support' })
       expect(support.textContent).toContain('You can talk to someone now')
       expect(Array.from(support.querySelectorAll('li')).map((l) => l.textContent)).toEqual([
-        'In danger right now? Call your local emergency number.',
-        'US and Canada: call or text 988, at any hour.',
-        'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
-        'Australia: call Lifeline on 13 11 14, at any hour.',
-        'India: call Tele-MANAS on 14416, free, at any hour.',
-        'Everywhere else: findahelpline.com lists free, confidential lines by country.'
+        'In danger right now? Call 911.',
+        'In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour.'
       ])
       expect(support.textContent).toContain('only in English')
-    })
-
-    it('changes where the person is searching, and puts their country line after the emergency line (#293)', async () => {
-      const { repo } = open()
-      const where = await screen.findByRole('region', { name: 'Where you’re searching' })
-      const country = within(where).getByLabelText('Country') as HTMLSelectElement
-      expect(country.value).toBe('')
-      fireEvent.change(country, { target: { value: 'India' } })
-      await waitFor(async () => expect((await repo.prefs()).searching).toBe('india'))
-      const lines = () =>
-        Array.from(screen.getByRole('region', { name: 'Support' }).querySelectorAll('li')).map((l) => l.textContent)
-      expect(lines().slice(0, 3)).toEqual([
-        'In danger right now? Call your local emergency number.',
-        'India: call Tele-MANAS on 14416, free, at any hour.',
-        'US and Canada: call or text 988, at any hour.'
-      ])
-      fireEvent.change(country, { target: { value: 'United Kingdom' } })
-      await waitFor(async () => expect((await repo.prefs()).searching).toBe('uk'))
-      expect(lines()[1]).toBe('UK and Ireland: call Samaritans on 116 123, free, at any hour.')
-      expect(lines()).toHaveLength(6)
+      expect(screen.queryByRole('region', { name: 'Where you’re searching' })).toBeNull()
+      expect(screen.queryByLabelText('Country')).toBeNull()
     })
 
     it('says who writes the coaches’ words, as the chat’s info panel and PRIVACY.md do (#429)', () => {
@@ -560,7 +556,7 @@ describe('Settings', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Delete all conversations' }))
       fireEvent.click(screen.getByRole('button', { name: 'Delete 2 conversations' }))
       const said = `Deleted 2 conversations. ${KEPT_LINE}`
-      expect((await screen.findByRole('note')).textContent).toBe(said)
+      await waitFor(() => expect(screen.getAllByRole('note')[0].textContent).toBe(said))
       expect(screen.getByTestId('announcer').textContent).toBe(said)
       expect(await screen.findByText('You have no conversations.')).toBeTruthy()
       expect(await repo.chats.list()).toEqual([])

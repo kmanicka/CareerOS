@@ -13,6 +13,7 @@ export function AppShell({
   railLabel,
   menuLabel,
   header,
+  brand,
   canvas,
   mainAs: Main = 'main',
   tabs,
@@ -25,6 +26,8 @@ export function AppShell({
   menuLabel: string
   /** The main area's header (a conversation title, a switch). The menu button sits before it when narrow. */
   header?: ReactNode
+  /** The app's name, shown after the menu button when narrow. */
+  brand?: ReactNode
   /** A <Canvas> when the side panel is open; leave it out when closed. */
   canvas?: ReactNode
   /** The main area's element: main by default, div when the shell is shown inside another page. */
@@ -96,6 +99,7 @@ export function AppShell({
                   <MenuIcon size={20} aria-hidden />
                 </button>
               )}
+              {narrow && brand && <span className="ui-shell-brand type-display">{brand}</span>}
               {header}
             </div>
           )}

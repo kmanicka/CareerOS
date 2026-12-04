@@ -4,7 +4,7 @@ import { Banner, Button, TextArea } from '../../ui'
 import { buildIssue, type FeedbackKind } from './issueUrl'
 import {
   CUT_NOTE,
-  HEADING,
+  DIAGNOSTICS_NOTE,
   INTRO,
   KIND_LABELS,
   KIND_LEGEND,
@@ -24,8 +24,11 @@ const KINDS: { id: FeedbackKind; label: string }[] = (['idea', 'problem', 'prais
   label: KIND_LABELS[id]
 }))
 
-/** A note for the maker, sent as a pre-filled GitHub issue. It is given the runtime only, so it cannot read any career data. */
-export function FeedbackScreen({ rt }: { rt: Runtime }) {
+/**
+ * A note for the maker, sent as a pre-filled GitHub issue: the Feedback section of Settings (D9). It is given the
+ * runtime only, so it cannot read any career data.
+ */
+export function FeedbackForm({ rt }: { rt: Runtime }) {
   const [kind, setKind] = useState<FeedbackKind>('problem')
   const [text, setText] = useState('')
   const [opened, setOpened] = useState(false)
@@ -39,8 +42,7 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
   }, [draft.url])
 
   return (
-    <main className="page feedback">
-      <h1>{HEADING}</h1>
+    <div className="feedback">
       <p className="hint">{INTRO}</p>
       <fieldset className="fb-kinds">
         <legend>{KIND_LEGEND}</legend>
@@ -70,7 +72,7 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
       />
       {(text.length > 3600 || draft.cut) && <p className="hint">{CUT_NOTE}</p>}
       <section className="fb-preview" data-testid="preview" aria-labelledby="fb-preview-h">
-        <h2 id="fb-preview-h">{PREVIEW_HEADING}</h2>
+        <h3 id="fb-preview-h">{PREVIEW_HEADING}</h3>
         {empty ? (
           <p className="hint">{PREVIEW_EMPTY}</p>
         ) : (
@@ -88,6 +90,7 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
         <p>{PUBLIC_WARNING}</p>
         <p>{NEEDS_ACCOUNT}</p>
       </Banner>
+      <p className="hint">{DIAGNOSTICS_NOTE}</p>
       <div className="fb-actions">
         <Button
           variant="primary"
@@ -112,6 +115,6 @@ export function FeedbackScreen({ rt }: { rt: Runtime }) {
           </Button>
         )}
       </div>
-    </main>
+    </div>
   )
 }

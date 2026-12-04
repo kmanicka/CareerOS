@@ -91,26 +91,32 @@ describe('boot', () => {
 })
 
 describe('shell', () => {
-  it('has a skip link, the five destinations in order, a count beside Jobs, and marks the current one', async () => {
+  it('has a skip link, the seven pages in order, a count beside Jobs, and marks the current one', async () => {
     location.hash = '#/profile'
     await boot((r) => withData(r, { targets: 3 }))
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual([
       'Today',
-      'Profile',
       'Jobs',
-      'Feedback',
+      'Network',
+      'Learn',
+      'Coaches',
+      'Profile',
       'Settings'
     ])
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '#/today',
-      '#/profile',
       '#/targets',
-      '#/feedback',
+      '#/network',
+      '#/learn',
+      '#/coaches',
+      '#/profile',
       '#/settings'
     ])
-    expect(links[2].textContent).toBe('Jobs3')
+    expect(links[1].textContent).toBe('Jobs3')
+    // No count from Claude until the inbox gives one: not even a 0.
+    expect(links[0].textContent).toBe('Today')
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual([
       'Profile'
     ])
@@ -132,7 +138,10 @@ describe('shell', () => {
     for (const [hash, h] of [
       ['#/profile', 'Profile'],
       ['#/targets', 'Jobs'],
-      ['#/feedback', 'Feedback'],
+      ['#/network', 'Network'],
+      ['#/learn', 'Learn'],
+      ['#/coaches', 'Coaches'],
+      ['#/feedback', 'Settings'],
       ['#/settings', 'Settings'],
       ['#/targets/t0', 'Co0 · Product lead']
     ] as const) {
@@ -262,7 +271,7 @@ describe('first run and the home address', () => {
 
   it('once Getting started is saved, the home address opens it at its own address', async () => {
     await boot()
-    fireEvent.click(await screen.findByRole('button', { name: 'Laid off or made redundant' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Laid off' }))
     await waitFor(() => expect(location.hash).toBe('#/c/conv_start'))
     const convs = await screen.findByRole('navigation', { name: 'Conversations' }, { timeout: 3000 })
     expect(
@@ -446,7 +455,7 @@ describe('updating 1.x data at start (#281)', () => {
     expect(screen.queryByText('Updating your data…')).toBeNull()
     expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
     expect(await repo.backups.list()).toEqual([])
-    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 3 }))
+    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 4 }))
   })
 
   it('does not open on data whose backup failed, changes nothing, and Try again resumes', async () => {
@@ -484,6 +493,39 @@ describe('updating 1.x data at start (#281)', () => {
     expect(await pending(rt.store)).toEqual([])
   })
 
+  it('tells someone who had chosen another country, once, that CareerOS now focuses on the US (#510)', async () => {
+    const US = 'CareerOS now focuses on tech jobs in the US. Your data is kept.'
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    await rt.store.put('meta', 'prefs', { showChecks: false, searching: 'canada' })
+    const old = STEPS.filter((s) => s.to <= 3).map((s) => s.id)
+    await rt.store.put('meta', 'schema', { id: 'schema', version: 3, steps: old, history: [] })
+    const { unmount } = render(<App boot={() => Promise.resolve(rt)} />)
+    const note = await screen.findByRole('region', { name: US })
+    expect(note.textContent).toContain('Advice on work permits, pay and support now follows US rules.')
+    // Its own OK; the update notice beside it stays until its own.
+    fireEvent.click(within(note).getByRole('button', { name: 'OK' }))
+    expect(screen.queryByRole('region', { name: US })).toBeNull()
+    expect(screen.getByRole('region', { name: NOTICE })).toBeTruthy()
+    await waitFor(async () => expect((await repo.prefs()).usNote).toBe(false))
+    unmount()
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('region', { name: NOTICE })
+    expect(screen.queryByRole('region', { name: US })).toBeNull()
+    expect((await repo.prefs()).searching).toBe('us')
+  })
+
+  it('says nothing about the US to someone who searched there', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    await rt.store.put('meta', 'prefs', { showChecks: false, searching: 'us' })
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('region', { name: NOTICE })
+    expect(screen.queryByText(/now focuses on tech jobs in the US/)).toBeNull()
+  })
+
   it('moves a backup kept by the first 2.0 start into the account backups, and removes the old copy', async () => {
     const rt = localRuntime()
     const repo = createRepo(rt.store)
@@ -496,5 +538,20 @@ describe('updating 1.x data at start (#281)', () => {
     expect(heads.map((h) => h.at.slice(0, 10))).toEqual([new Date().toISOString().slice(0, 10), '2026-10-01'])
     expect(await repo.backups.get(heads[1].id)).toBe(old)
     expect(await repo.meta.get('upgrade')).toBeNull()
+  })
+})
+
+describe('Feedback in Settings (#511)', () => {
+  it('the old Feedback address opens Settings with focus on Feedback, and marks Settings in the rail', async () => {
+    location.hash = '#/feedback'
+    await boot(async (r) => {
+      await withData(r, { targets: 1 })
+    })
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Feedback' })
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Settings')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).queryByRole('link', { name: 'Feedback' })).toBeNull()
   })
 })

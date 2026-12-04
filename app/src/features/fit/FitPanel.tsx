@@ -1,21 +1,10 @@
 import { useState } from 'react'
-import type {
-  EligibilityAnswer,
-  FitRead,
-  FitResult,
-  GateAnswer,
-  Notice,
-  Rec,
-  Requirement,
-  Target
-} from '../../model/types'
-import { NOTICES, type Where } from '../../domain/country'
+import type { EligibilityAnswer, FitRead, FitResult, GateAnswer, Rec, Requirement, Target } from '../../model/types'
 import { countYears, type JobVerdict } from '../../domain/dealBreakers'
 import {
   acceptedInstead,
   answerFor,
   answerKey,
-  asksForNotice,
   isCredentialAsk,
   isSoftAsk,
   mayNotBeNeeded,
@@ -32,10 +21,6 @@ import {
   MET,
   NOT_MET,
   STATUS_NOT_SET,
-  HOW_SOON,
-  countryLines,
-  NOTICE_KEPT,
-  NOTICE_WORDS,
   EMPLOYER_SKIP,
   RESULT_LABELS,
   REVIEW_TONE,
@@ -140,40 +125,6 @@ function Ask({ req, busy, onAnswer }: { req: Requirement; busy: boolean; onAnswe
   )
 }
 
-/** The notice period, asked once at the first job with a notice must-have code can read, then used for every job. */
-function NoticeAsk({
-  req,
-  busy,
-  onNotice,
-  help
-}: {
-  req: Requirement
-  busy: boolean
-  onNotice: (n: Notice) => void
-  /** Where notice periods are often longer, a line saying so (#340). */
-  help?: string
-}) {
-  return (
-    <div className="fit-ask stack-tight" role="group" aria-label={`${HOW_SOON} ${req.text}`}>
-      <span>{HOW_SOON}</span>
-      {help && <span className="hint">{help}</span>}
-      <div className="row-start">
-        {NOTICES.map((n) => (
-          <Button
-            key={n}
-            disabled={busy}
-            aria-label={answerLabel(NOTICE_WORDS[n], req.text)}
-            onClick={() => onNotice(n)}
-          >
-            {NOTICE_WORDS[n]}
-          </Button>
-        ))}
-      </div>
-      <span className="hint">{NOTICE_KEPT}</span>
-    </div>
-  )
-}
-
 function Line({
   req,
   item,
@@ -181,9 +132,7 @@ function Line({
   asked,
   answered,
   busy,
-  where,
   onAnswer,
-  onNotice,
   onForget
 }: {
   req: Requirement
@@ -192,9 +141,7 @@ function Line({
   asked: boolean
   answered: EligibilityAnswer | undefined
   busy: boolean
-  where: Where
   onAnswer: (a: GateAnswer) => void
-  onNotice: (n: Notice) => void
   onForget: () => void
 }) {
   return (
@@ -224,12 +171,7 @@ function Line({
           {IN_YOUR_WORDS}
         </a>
       )}
-      {asked &&
-        (asksForNotice(req, where) ? (
-          <NoticeAsk req={req} busy={busy} onNotice={onNotice} help={countryLines(where.searching).noticeHelp} />
-        ) : (
-          <Ask req={req} busy={busy} onAnswer={onAnswer} />
-        ))}
+      {asked && <Ask req={req} busy={busy} onAnswer={onAnswer} />}
       {!asked && answered && (
         <Button variant="ghost" disabled={busy} aria-label={changeAnswerLabel(req.text)} onClick={onForget}>
           {CHANGE_ANSWER}
@@ -252,11 +194,9 @@ export function FitPanel({
   busy,
   reading,
   answers = [],
-  where = {},
   v,
   onAgain,
   onAnswer = () => undefined,
-  onNotice = () => undefined,
   onForget = () => undefined
 }: {
   target: Target
@@ -267,13 +207,10 @@ export function FitPanel({
   /** Claude is reading the fit again (not just an answer being saved). */
   reading: boolean
   answers?: EligibilityAnswer[]
-  /** Where the person is searching and their notice period: a notice must-have asks the period once. */
-  where?: Where
   /** The one verdict for the job (`jobVerdict`), as the conversation shows it: deal-breakers first. */
   v: JobVerdict
   onAgain: () => void
   onAnswer?: (requirementId: string, answer: GateAnswer) => void
-  onNotice?: (notice: Notice) => void
   onForget?: (key: string) => void
 }) {
   const [showStandard, setShowStandard] = useState(false)
@@ -347,14 +284,12 @@ export function FitPanel({
                 asked={(fit.asks?.includes(r.id) ?? false) && !askedAbove.has(r.id)}
                 answered={
                   r.tier === 'gate' && !askedAbove.has(r.id) && (item(r.id)?.recordIds.length ?? 0) === 0
-                    ? answerFor(r, answers, target.id, where?.searching)
+                    ? answerFor(r, answers, target.id)
                     : undefined
                 }
                 busy={busy}
-                where={where}
                 onAnswer={(a) => onAnswer(r.id, a)}
-                onNotice={onNotice}
-                onForget={() => onForget(answerKey(r, where?.searching))}
+                onForget={() => onForget(answerKey(r))}
               />
             ))}
           </ul>

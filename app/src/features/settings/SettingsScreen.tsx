@@ -3,9 +3,9 @@ import { deleteAllConversations } from '../../domain/conversations'
 import { localDay } from '../../domain/days'
 import { RestoreError, checkBackup, exportBackup, importBackup } from '../../model/backup'
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
-import type { BackupHead, Diagnostic, Prefs, Searching, Theme } from '../../model/types'
-import { keepWhere } from '../fit'
+import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
 import { coachMode, type CoachMode } from '../chat'
+import { FEEDBACK, FeedbackForm } from '../feedback'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -17,7 +17,6 @@ import {
   KeyboardMap,
   PageHeader,
   Segmented,
-  Select,
   Switch,
   announce,
   applyTheme,
@@ -61,11 +60,6 @@ import {
   SUPPORT_LEAD,
   supportResources,
   SUPPORT_ENGLISH_ONLY,
-  SEARCHING_CHOICES,
-  WHERE_HINT,
-  WHERE_LABEL,
-  WHERE_NOT_SET,
-  WHERE_TITLE,
   THEME,
   THEMES,
   THEME_HINT,
@@ -147,7 +141,6 @@ import './settings.css'
 type Work = { kind: 'restore' | 'delete'; done: number; total: number } | null
 
 const THEME_OPTIONS = (['system', 'light', 'dark'] as const).map((id) => ({ id, label: THEMES[id] }))
-const SEARCHING_IDS = Object.keys(SEARCHING_CHOICES) as Searching[]
 
 /** One section of the page: a card whose title is the section's heading. */
 function Section({
@@ -170,14 +163,15 @@ function Section({
 
 /**
  * Appearance, the conversations, the support lines, backup, restore, delete everything, the coaches, install, version,
- * the diagnostics log and the privacy note (docs/specs/settings.md).
+ * feedback for the maker, the diagnostics log and the privacy note (docs/specs/settings.md).
  */
 export function SettingsScreen({
   repo,
   rt,
   onBusy,
   today = () => new Date(),
-  toYourData = false
+  toYourData = false,
+  toFeedback = false
 }: {
   repo: Repo
   rt: Runtime
@@ -185,6 +179,8 @@ export function SettingsScreen({
   today?: () => Date
   /** Opened from Today's backup reminder: focus goes to the Your data heading. */
   toYourData?: boolean
+  /** Opened at the old Feedback address: focus goes to the Feedback heading. */
+  toFeedback?: boolean
 }) {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
@@ -237,6 +233,10 @@ export function SettingsScreen({
   useEffect(() => {
     if (toYourData) focusSoon(() => yourData.current?.querySelector('h2'))
   }, [toYourData])
+  const feedback = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (toFeedback) focusSoon(() => feedback.current?.querySelector('h2'))
+  }, [toFeedback])
   const alive = useRef(true)
   useEffect(
     () => () => {
@@ -347,9 +347,7 @@ export function SettingsScreen({
     setPrefsShown({ ...prefs, ...next })
     if (next.theme) applyTheme(next.theme)
     try {
-      // Where the person is searching also settles every job again: the work and pay deal-breakers read it.
-      if (next.searching) await keepWhere(repo, { searching: next.searching })
-      else await repo.setPrefs(next)
+      await repo.setPrefs(next)
     } catch {
       if (!alive.current) return
       setPrefsShown(before)
@@ -647,28 +645,10 @@ export function SettingsScreen({
         </Card>
       </section>
 
-      <Section title={WHERE_TITLE}>
-        {prefs && (
-          <div className="stack-tight">
-            <Select
-              label={WHERE_LABEL}
-              placeholder={WHERE_NOT_SET}
-              value={prefs.searching ? SEARCHING_CHOICES[prefs.searching] : ''}
-              options={SEARCHING_IDS.map((id) => SEARCHING_CHOICES[id])}
-              onChange={(label) => {
-                const id = SEARCHING_IDS.find((x) => SEARCHING_CHOICES[x] === label)
-                if (id && id !== prefs.searching) void choose({ searching: id })
-              }}
-            />
-            <p className="hint">{WHERE_HINT}</p>
-          </div>
-        )}
-      </Section>
-
       <Section title={SUPPORT}>
         <p>{SUPPORT_LEAD}</p>
         <ul className="settings-lines">
-          {supportResources(prefs?.searching).map((l) => (
+          {supportResources.map((l) => (
             <li key={l}>{l}</li>
           ))}
         </ul>
@@ -755,6 +735,10 @@ export function SettingsScreen({
         {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
         <p className="hint">{version(__APP_VERSION__)}</p>
+      </Section>
+
+      <Section title={FEEDBACK} sectionRef={feedback}>
+        <FeedbackForm rt={rt} />
       </Section>
 
       <Section title={DIAGNOSTICS}>

@@ -11,7 +11,7 @@ import type { Id, Run, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { StepFailed, type Step, type Workflow } from '../../workflows/workflow'
 import { SAVE_FAILED } from '../messages'
-import { profileChanged, runFit, settleTarget, whereOf } from '../fit'
+import { profileChanged, runFit, settleTarget } from '../fit'
 import { NeedsDetails, TargetError, addTarget, normalizeUrl } from '../targets'
 import { CHECKING, LINK_NOT_READ, POSTING_NOT_READ, readingFitFor, readingJob } from './copy'
 import type { JobRequest } from './engine'
@@ -106,16 +106,11 @@ export function readJobsWorkflow(repo: Repo, rt: Runtime, hooks: BatchHooks): Wo
     return (await Promise.all(ids.map((id) => repo.targets.get(id)))).filter((t): t is Target => !!t)
   }
   const context = async () => {
-    const [records, answers, direction, where] = await Promise.all([
-      repo.records.all(),
-      repo.answers(),
-      repo.direction(),
-      whereOf(repo)
-    ])
-    return { records, answers, direction, where, today: hooks.today() }
+    const [records, answers, direction] = await Promise.all([repo.records.all(), repo.answers(), repo.direction()])
+    return { records, answers, direction, today: hooks.today() }
   }
   const verdict = (t: Target, c: Awaited<ReturnType<typeof context>>) =>
-    jobVerdict(t, null, usable(c.records), c.answers, c.direction, c.today, c.where)
+    jobVerdict(t, null, usable(c.records), c.answers, c.direction, c.today)
 
   return {
     ...READ_JOBS,
@@ -137,7 +132,7 @@ export function readJobsWorkflow(repo: Repo, rt: Runtime, hooks: BatchHooks): Wo
       }
       if (step.key === ASK) {
         const c = await context()
-        const qs = batchQuestions(await readTargets(run), usable(c.records), c.answers, c.direction, c.where, c.today)
+        const qs = batchQuestions(await readTargets(run), usable(c.records), c.answers, c.direction, c.today)
         if (qs.length && (await hooks.ask(qs, run))) return { waiting: true }
         return { resultIds: [] }
       }

@@ -204,7 +204,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           ) : null
         }
         case 'routes':
-          return <RoutesCard a={a} />
+          return <RoutesCard />
         case 'screen-prep':
           return <ScreenPrepCard msg={msg} card={card} a={a} />
         case 'pitch': {
@@ -238,16 +238,19 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
       }
       return null
     }
-    case 'replies':
+    case 'replies': {
+      // A button from before 2.5 with no words now ("Where are you searching?", #505) is left out.
+      const options = block.options.filter((id) => REPLY_WORDS[id])
+      if (!options.length) return null
       return (
         <QuickReplies
           // The support lines' button is named for what it is, never by a cut-off sentence (#437).
-          label={block.options.includes('show-lines') ? WELLBEING_KIND : (questionOf(msg) ?? REPLIES)}
-          // The welcome buttons and "Where are you searching?" have no default (PRD 6.2): none is drawn as the first choice.
-          options={block.options.map((id, i) => ({
+          label={options.includes('show-lines') ? WELLBEING_KIND : (questionOf(msg) ?? REPLIES)}
+          // The welcome buttons have no default (PRD 6.2): none is drawn as the first choice.
+          options={options.map((id, i) => ({
             id,
             label: REPLY_WORDS[id],
-            primary: i === 0 && !block.picked && !/^(?:mood|where)-/.test(id)
+            primary: i === 0 && !block.picked && !id.startsWith('mood-')
           }))}
           picked={block.picked}
           stale={!block.picked && !!a.latestReplies && a.latestReplies !== msg.id}
@@ -256,6 +259,7 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           }}
         />
       )
+    }
     case 'note':
       return <Note>{block.text}</Note>
     default:

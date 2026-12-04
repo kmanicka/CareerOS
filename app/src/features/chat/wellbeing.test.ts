@@ -100,25 +100,12 @@ describe('a long search (PRD 9.6)', () => {
   })
 })
 
-describe('the support lines on the Wellbeing card (PRD 9.6, #293)', () => {
-  const EMERGENCY = 'In danger right now? Call your local emergency number.'
-  it('puts the emergency line first, then the person’s country line, then the rest in order', () => {
-    expect(wellbeingLines('australia')).toEqual([
-      EMERGENCY,
-      'Australia: call Lifeline on 13 11 14, at any hour.',
-      'US and Canada: call or text 988, at any hour.',
-      'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
-      'India: call Tele-MANAS on 14416, free, at any hour.',
-      'Everywhere else: findahelpline.com lists free, confidential lines by country.'
+describe('the support lines on the Wellbeing card (PRD 9.6, #505)', () => {
+  it('are the US lines: the emergency line first, then 988', () => {
+    expect(wellbeingLines).toEqual([
+      'In danger right now? Call 911.',
+      'In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour.'
     ])
-    expect(wellbeingLines('canada')[1]).toBe('US and Canada: call or text 988, at any hour.')
-    expect(wellbeingLines('elsewhere')[1]).toBe(
-      'Everywhere else: findahelpline.com lists free, confidential lines by country.'
-    )
-  })
-  it('keeps the fixed order when the person has not said where they are searching', () => {
-    expect(wellbeingLines()[0]).toBe(EMERGENCY)
-    expect(wellbeingLines()[1]).toBe('US and Canada: call or text 988, at any hour.')
-    expect(wellbeingLines('us')).toEqual(wellbeingLines())
+    expect(wellbeingLines.join(' ')).not.toMatch(/Samaritans|Lifeline on|Tele-MANAS|findahelpline/)
   })
 })

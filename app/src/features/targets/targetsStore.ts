@@ -3,7 +3,6 @@ import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Rec, ResumeDoc, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
-import type { Where } from '../../domain/country'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
@@ -46,8 +45,6 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
   records: Rec[]
   answers: EligibilityAnswer[]
   direction: Direction | null
-  /** Where the person is searching: the pay deal-breaker reads its currency. */
-  where: Where
   contacts: Contact[]
   /** The resumes, so the suggestions above the table can count the facts each relies on (domain/nextActions.ts). */
   resumes: ResumeDoc[]
@@ -75,14 +72,13 @@ export interface TargetsState extends AsyncSlice<Notice | null> {
 export function createTargetsStore(repo: Repo, rt: Runtime) {
   return createStore<TargetsState>()((set, get) => {
     const refresh = async () => {
-      const [targets, reads, records, answers, direction, contacts, prefs, resumes] = await Promise.all([
+      const [targets, reads, records, answers, direction, contacts, resumes] = await Promise.all([
         repo.targets.all(),
         repo.fitReads.all(),
         repo.records.all(),
         repo.answers(),
         repo.direction(),
         repo.contacts.all(),
-        repo.prefs(),
         repo.resumes.all()
       ])
       const fits = new Map<Id, FitRead>()
@@ -96,7 +92,6 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
         records,
         answers,
         direction,
-        where: { searching: prefs.searching, notice: prefs.notice },
         contacts,
         resumes,
         loaded: true,
@@ -169,7 +164,6 @@ export function createTargetsStore(repo: Repo, rt: Runtime) {
       records: [],
       answers: [],
       direction: null,
-      where: {},
       contacts: [],
       resumes: [],
       loadError: false,

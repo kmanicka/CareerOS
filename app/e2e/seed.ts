@@ -34,11 +34,8 @@ function remap(answer, prompt) {
 
 const err = JSON.stringify({ __error: 'unavailable' })
 
-/**
- * The init script. 'good': every Claude task answers from the fixtures. 'down': every one is unavailable. `resume` picks
- * whose resume read Claude returns: Jordan Rivera's, or Sam Ellery's (`fixtures/veteran/`, a fictional veteran).
- */
-export function seedScript(mode: 'good' | 'down', resume: 'jordan' | 'veteran' = 'jordan'): string {
+/** The init script. 'good': every Claude task answers from the fixtures. 'down': every one is unavailable. */
+export function seedScript(mode: 'good' | 'down'): string {
   if (mode === 'down') {
     return `window.__CAREEROS_SEED__ = { ai: { readResume: ${err}, readPosting: ${err}, assessFit: ${err}, writeResume: ${err}, writeLinkedInEdits: ${err}, readLink: ${err} } }`
   }
@@ -47,7 +44,7 @@ export function seedScript(mode: 'good' | 'down', resume: 'jordan' | 'veteran' =
 var fitAnswer = ${j('ai/assessFit.acme.json')}
 var resumeAnswer = ${j('ai/writeResume.acme.json')}
 window.__CAREEROS_SEED__ = { ai: {
-  readResume: ${j(`ai/readResume.${resume}.json`)},
+  readResume: ${j('ai/readResume.jordan.json')},
   readPosting: ${j('ai/readPosting.acme.json')},
   assessFit: function (p) { return remap(fitAnswer, p) },
   writeResume: function (p) { return remap(resumeAnswer, p) }

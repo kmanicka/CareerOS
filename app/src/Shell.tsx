@@ -1,11 +1,13 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { MessageCircle, Plus } from 'lucide-react'
+import { Ellipsis, Plus } from 'lucide-react'
 import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
 import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canvas'
 import { ChatScreen, ConversationMenu, coachFrom, coachOf } from './features/chat'
-import { FeedbackScreen } from './features/feedback'
+import { CoachesScreen } from './features/coaches'
+import { LearnScreen } from './features/learn'
+import { NetworkScreen } from './features/network'
 import { PermissionsScreen } from './features/permissions'
 import { SampleScreen } from './features/sample'
 import { TargetScreen } from './features/fit'
@@ -13,12 +15,21 @@ import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
-import { NAV } from './nav'
+import { BAR_PAGES, NAV, fromClaudeCount, type NavItem } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
 import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
-import { GOT_IT, NOT_NOW, PICK_UP, TOO_MANY_ITEMS, UPDATED, WELCOME_BACK } from './features/messages'
+import {
+  GOT_IT,
+  NOT_NOW,
+  PICK_UP,
+  TOO_MANY_ITEMS,
+  UPDATED,
+  US_NOTE,
+  US_NOTE_TITLE,
+  WELCOME_BACK
+} from './features/messages'
 import { daysBetween, localDay } from './domain/days'
 
 /** Away this many days or more, the app says welcome back. */
@@ -40,7 +51,12 @@ const MAIN = 'Main'
 const FACT = 'Fact'
 const CLOSE_PANEL = 'Close Details'
 const TABS = 'Main sections'
-const CHAT_TAB = 'Chat'
+const MORE = 'More'
+const showing = (page: string) => `, showing ${page}`
+
+// The number of new items from Claude, beside Today. The inbox (PRD 2.5 section 5.3) gives it; until then there is
+// none, and no count shows.
+const FROM_CLAUDE: number | null = null
 
 /**
  * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current
@@ -87,6 +103,12 @@ export function Shell({
       alive = false
     }
   }, [repo])
+  // After the format 4 migration, for someone who had chosen another country (#510): once, until OK is pressed.
+  const [usSeen, setUsSeen] = useState(false)
+  const dismissUs = () => {
+    setUsSeen(true)
+    void repo.setPrefs({ usNote: false }).catch(() => undefined)
+  }
   const dismissUpdated = () => {
     if (updated) void repo.setPrefs({ updateSeen: updated }).catch(() => undefined)
     setUpdated(null)
@@ -215,9 +237,21 @@ export function Shell({
       case 'permissions':
         return <PermissionsScreen />
       case 'settings':
-        return <SettingsScreen repo={repo} rt={rt} onBusy={hold} toYourData={'data' in shown} />
-      case 'feedback':
-        return <FeedbackScreen rt={rt} />
+        return (
+          <SettingsScreen
+            repo={repo}
+            rt={rt}
+            onBusy={hold}
+            toYourData={'data' in shown}
+            toFeedback={'feedback' in shown}
+          />
+        )
+      case 'network':
+        return <NetworkScreen />
+      case 'learn':
+        return <LearnScreen />
+      case 'coaches':
+        return <CoachesScreen />
       case 'profile':
         return (
           <ProfileScreen
@@ -262,6 +296,16 @@ export function Shell({
             ? 'settings'
             : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null
+  const count = fromClaudeCount(FROM_CLAUDE)
+  const asTab = (n: NavItem) => ({
+    id: n.id,
+    label: n.label,
+    href: n.hash,
+    icon: <n.icon size={20} aria-hidden />,
+    current: current === n.id,
+    ...(n.id === 'today' && count ? { count: count.shown, note: `, ${count.said}` } : {})
+  })
+  const morePage = NAV.slice(BAR_PAGES).find((n) => n.id === current)
   const toContent = (e: React.MouseEvent) => {
     e.preventDefault()
     const content = document.getElementById('content')
@@ -298,26 +342,10 @@ export function Shell({
     )
   }
 
+  // The pages lead, since they are where the work lives in 2.5; New conversation and the conversations follow.
   const rail = (
     <>
       <div className="shell-brand type-display">{BRAND}</div>
-      <Button
-        ref={newButton}
-        className="shell-new"
-        disabled={busy}
-        onClick={() => {
-          if (!busyRef.current) navigate('#/c/new')
-        }}
-      >
-        <Plus size={16} aria-hidden />
-        {NEW_CONVERSATION}
-      </Button>
-      {data.conversations.length > 0 && (
-        <nav aria-label={CONVERSATIONS} className="shell-convs">
-          {topics.length > 0 && <RailSection title={TOPICS}>{topics.map(item)}</RailSection>}
-          {jobs.length > 0 && <RailSection title={JOBS}>{jobs.map(item)}</RailSection>}
-        </nav>
-      )}
       <nav aria-label={MAIN} className="shell-pages">
         <RailSection>
           {NAV.map(({ id, label, hash: to, icon: Icon }) => (
@@ -328,11 +356,41 @@ export function Shell({
               href={to}
               current={current === id}
               disabled={busy}
-              trailing={id === 'targets' && data.targets > 0 ? String(data.targets) : undefined}
+              trailing={
+                id === 'targets' && data.targets > 0 ? (
+                  String(data.targets)
+                ) : id === 'today' && count ? (
+                  <>
+                    <span className="nav-count" aria-hidden>
+                      {count.shown}
+                    </span>
+                    <span className="sr-only">, {count.said}</span>
+                  </>
+                ) : undefined
+              }
             />
           ))}
         </RailSection>
       </nav>
+      <div className="shell-convs-block">
+        <Button
+          ref={newButton}
+          className="shell-new"
+          disabled={busy}
+          onClick={() => {
+            if (!busyRef.current) navigate('#/c/new')
+          }}
+        >
+          <Plus size={16} aria-hidden />
+          {NEW_CONVERSATION}
+        </Button>
+        {data.conversations.length > 0 && (
+          <nav aria-label={CONVERSATIONS} className="shell-convs">
+            {topics.length > 0 && <RailSection title={TOPICS}>{topics.map(item)}</RailSection>}
+            {jobs.length > 0 && <RailSection title={JOBS}>{jobs.map(item)}</RailSection>}
+          </nav>
+        )}
+      </div>
     </>
   )
 
@@ -346,30 +404,21 @@ export function Shell({
         mainAs={shown.name === 'chat' || shown.name === 'start' || shown.name === 'gallery' ? 'main' : 'div'}
         railLabel={RAIL_LABEL}
         tabs={
+          // The first pages in the rail's order, then More for the rest; the menu button at the top opens the
+          // conversations.
           <TabBar
             label={TABS}
-            tabs={[
-              {
-                id: 'chat',
-                label: CHAT_TAB,
-                href: data.conversations[0] ? chatHash(data.conversations[0].id) : '#/c/new',
-                icon: <MessageCircle size={20} aria-hidden />,
-                current: shown.name === 'chat' || shown.name === 'start'
-              },
-              // Chat, Jobs, Today, Profile, in that order (design decision 5).
-              ...(['targets', 'today', 'profile'] as const)
-                .flatMap((id) => NAV.filter((n) => n.id === id))
-                .map((n) => ({
-                  id: n.id,
-                  label: n.label,
-                  href: n.hash,
-                  icon: <n.icon size={20} aria-hidden />,
-                  current: current === n.id
-                }))
-            ]}
+            tabs={NAV.slice(0, BAR_PAGES).map(asTab)}
+            more={{
+              label: MORE,
+              icon: <Ellipsis size={20} aria-hidden />,
+              tabs: NAV.slice(BAR_PAGES).map(asTab),
+              note: morePage && showing(morePage.label)
+            }}
           />
         }
         menuLabel={MENU_LABEL}
+        brand={BRAND}
         rail={rail}
         canvas={
           panel ? (
@@ -392,6 +441,23 @@ export function Shell({
                 <Button size="sm" variant="ghost" onClick={dismissUpdated}>
                   {GOT_IT}
                 </Button>
+              </Banner>
+            </div>
+          )}
+          {data.usNote && !usSeen && (
+            <div className="page shell-banner" role="region" aria-labelledby="us-note">
+              <Banner>
+                <div className="us-note">
+                  <p id="us-note">
+                    <b>{US_NOTE_TITLE}</b>
+                  </p>
+                  <p>{US_NOTE}</p>
+                  <div className="row-start">
+                    <Button size="sm" onClick={dismissUs}>
+                      {GOT_IT}
+                    </Button>
+                  </div>
+                </div>
               </Banner>
             </div>
           )}

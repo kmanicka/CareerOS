@@ -6,18 +6,7 @@ import { byteLength, assertFits, MAX_SOURCE_BYTES } from '../../ai/size'
 import { MAX_CHARS, MIN_CHARS } from '../../ingest/pageText'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type {
-  EligibilityAnswer,
-  FitRead,
-  GateAnswer,
-  Id,
-  Prefs,
-  Rec,
-  Requirement,
-  Target,
-  Verdict
-} from '../../model/types'
-import type { Where } from '../../domain/country'
+import type { EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Requirement, Target, Verdict } from '../../model/types'
 import { answerKey, applyAnswers, gateKind, jobKey } from '../../domain/eligibility'
 import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
@@ -76,18 +65,12 @@ export async function runFit(repo: Repo, rt: Runtime, targetId: string): Promise
   const now = await repo.targets.get(targetId)
   if (!now) return undefined
   const read: FitRead = { id: newId('fit'), targetId, createdAt: new Date().toISOString(), ...answer, gen }
-  // The notice period the person gave once decides a notice must-have; it is applied here, never sent to Claude.
-  const fit: FitRead = { ...read, ...applyAnswers(read, now.requirements, await repo.answers(), await whereOf(repo)) }
+  // The person's answers are applied here, never sent to Claude.
+  const fit: FitRead = { ...read, ...applyAnswers(read, now.requirements, await repo.answers()) }
   await repo.fitReads.put(fit)
   await repo.pruneVersions(targetId)
   await settleTarget(repo, targetId)
   return fit
-}
-
-/** Where the person is searching and their notice period, as the deal-breakers and must-haves read them. */
-export const whereOf = async (repo: Repo): Promise<Where> => {
-  const p = await repo.prefs()
-  return { searching: p.searching, notice: p.notice }
 }
 
 /**
@@ -99,15 +82,7 @@ export async function settleTarget(repo: Repo, targetId: Id, today = new Date())
   const t = await repo.targets.get(targetId)
   if (!t || t.tierSetBy !== 'app') return
   const fit = await repo.latestFit(targetId)
-  const v = jobVerdict(
-    t,
-    fit,
-    await repo.records.all(),
-    await repo.answers(),
-    await repo.direction(),
-    today,
-    await whereOf(repo)
-  )
+  const v = jobVerdict(t, fit, await repo.records.all(), await repo.answers(), await repo.direction(), today)
   if (!fit && !v.failed) return
   // A step the person typed stays theirs (nextStepBy); the stored app step only fills the edit form's history.
   const toApply = t.status === 'To apply' && t.nextStepBy !== 'person'
@@ -127,33 +102,18 @@ export async function settleTarget(repo: Repo, targetId: Id, today = new Date())
 }
 
 /** Saves a read with the person's answers applied, and moves the job's tier, reason and next step with it when the app set them. */
-async function keepApplied(
-  repo: Repo,
-  target: Target,
-  fit: FitRead,
-  answers: EligibilityAnswer[],
-  where: Where
-): Promise<void> {
-  await repo.fitReads.put({ ...fit, ...applyAnswers(fit, target.requirements, answers, where) })
+async function keepApplied(repo: Repo, target: Target, fit: FitRead, answers: EligibilityAnswer[]): Promise<void> {
+  await repo.fitReads.put({ ...fit, ...applyAnswers(fit, target.requirements, answers) })
 }
 
 /** Applies the saved answers to every job's latest read again: after an answer is given, changed or removed. */
 async function reapplyAnswers(repo: Repo): Promise<void> {
-  const [answers, where] = await Promise.all([repo.answers(), whereOf(repo)])
+  const answers = await repo.answers()
   for (const t of await repo.targets.all()) {
     const fit = await repo.latestFit(t.id)
-    if (fit) await keepApplied(repo, t, fit, answers, where)
+    if (fit) await keepApplied(repo, t, fit, answers)
     await settleTarget(repo, t.id)
   }
-}
-
-/**
- * Keeps where the person is searching or their notice period (PRD 6.2), and applies it to every job again: the work and
- * pay deal-breakers and the notice must-haves read it.
- */
-export async function keepWhere(repo: Repo, p: Pick<Prefs, 'searching' | 'notice'>): Promise<void> {
-  await repo.setPrefs(p)
-  await reapplyAnswers(repo)
 }
 
 /** The person's answer about one must-have of one job. It is kept for every job with the same kind of must-have. */
@@ -161,12 +121,7 @@ export async function answerGate(repo: Repo, targetId: Id, requirementId: Id, an
   const target = await repo.targets.get(targetId)
   const req = target?.requirements.find((r) => r.id === requirementId)
   if (!target || !req) throw new FitError('no-target', NOT_FOUND)
-  const { searching } = await whereOf(repo)
-  await keepAnswer(
-    repo,
-    { key: answerKey(req, searching), kind: gateKind(req.text), asked: req.text, answer },
-    targetId
-  )
+  await keepAnswer(repo, { key: answerKey(req), kind: gateKind(req.text), asked: req.text, answer }, targetId)
 }
 
 /**

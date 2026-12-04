@@ -1,7 +1,15 @@
 // Mock interviews (#355, docs/specs/interviews.md): a fixed flow in code with a run document, so a reload or a crash
 // resumes it. One step per question: it waits until the person answers, then writes feedback. The questions, the
 // answers and the feedback live in the Mock interview card in the conversation; the run keeps only the progress.
-import type { Id, Interviewer, MockTurn, Rec, Run, Target } from '../../model/types'
+import {
+  INTERVIEWERS,
+  type Id,
+  type Interviewer,
+  type MockTurn,
+  type Rec,
+  type Run,
+  type Target
+} from '../../model/types'
 import { matchAchievement } from '../../honesty/stories'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { MOCK_FOLLOW_UPS, MOCK_GENERAL_QUESTIONS, mockQuestion, mockWalkThrough } from './copy'
@@ -76,11 +84,4 @@ export function mockWorkflow(hooks: MockHooks): Workflow<MockInput> {
 
 /** The interviewers a mock can be run with, by role name only (PRD decision 2). */
 export const isInterviewer = (x: unknown): x is Interviewer =>
-  typeof x === 'string' &&
-  [
-    'startup-cto',
-    'enterprise-director',
-    'gcc-engineering-head',
-    'nhs-ward-manager',
-    'retail-regional-manager'
-  ].includes(x)
+  typeof x === 'string' && (INTERVIEWERS as readonly string[]).includes(x)

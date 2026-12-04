@@ -26,23 +26,24 @@ describe('the sample, from Getting started', () => {
     const { json, put, remove } = newPerson()
     await h1('Getting started')
     fireEvent.click(screen.getByRole('button', { name: 'Something else' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'United States' }))
     fireEvent.click(await screen.findByRole('button', { name: 'See a sample first' }))
     await waitFor(() => expect(location.hash).toBe('#/sample'))
-    await h1('A sample: Jordan Rivera, made up')
+    await h1('A sample: Jordan Lee, a backend engineer, made up')
     // Getting started saved itself before the sample opened; the sample writes nothing of its own.
     put.mockClear()
 
     // Clearly a sample, and clearly made up.
     expect(screen.getByText('Sample')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'A product manager' }))
+    await h1('A sample: Maya Patel, a product manager, made up')
     expect(
       screen.getByText(
-        'This is a sample. Jordan Rivera and both jobs are made up. Nothing here was sent to Claude, and nothing is saved.'
+        'This is a sample. Maya Patel and both jobs are made up. Nothing here was sent to Claude, and nothing is saved.'
       )
     ).toBeTruthy()
 
     // The job worth applying to, with its tailored resume and the line the check refused.
-    const harbor = screen.getByRole('region', { name: 'Harbor Pay · Senior Product Manager, Billing' })
+    const harbor = screen.getByRole('region', { name: 'Senior Product Manager, Billing at Harbor Pay' })
     expect(within(harbor).getByText('Apply')).toBeTruthy()
     const resume = within(harbor).getByRole('region', { name: 'Tailored resume' })
     expect(
@@ -59,7 +60,7 @@ describe('the sample, from Getting started', () => {
     expect(within(resume).queryByText(/\$3M/)).toBeNull()
 
     // The job to skip, with its reason.
-    const globex = screen.getByRole('region', { name: 'Globex · Group Product Manager, Logistics Platform' })
+    const globex = screen.getByRole('region', { name: 'Group Product Manager, Logistics Platform at Globex' })
     expect(within(globex).getByText('Skip this one')).toBeTruthy()
     expect(within(globex).getByText(/nothing in your profile shows leading product managers/)).toBeTruthy()
 
@@ -72,7 +73,7 @@ describe('the sample, from Getting started', () => {
   it('leaves the person a first-timer, and "Start with your own resume" goes back to the first step', async () => {
     const { rt } = newPerson()
     location.hash = '#/sample'
-    await h1('A sample: Jordan Rivera, made up')
+    await h1('A sample: Jordan Lee, a backend engineer, made up')
     const repo = createRepo(rt.store)
     expect(await repo.records.all()).toEqual([])
     expect(await repo.targets.all()).toEqual([])
@@ -98,7 +99,7 @@ describe('the sample, from Getting started', () => {
     await repo.setDirection({ wants: '', limits: '', skipped: true })
     location.hash = '#/sample'
     render(<App boot={() => Promise.resolve(rt)} />)
-    await h1('A sample: Jordan Rivera, made up')
+    await h1('A sample: Jordan Lee, a backend engineer, made up')
     expect(screen.queryByText('Basket weaving')).toBeNull()
     expect((await repo.records.all()).map((r) => r.id)).toEqual(['mine'])
   })

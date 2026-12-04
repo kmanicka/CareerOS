@@ -2,24 +2,14 @@ import { createStore } from 'zustand'
 import { aiNotice } from '../../ai/errors'
 import type { Repo } from '../../model/repo'
 import type { DealBreaker } from '../../domain/dealBreakers'
-import type { Direction, EligibilityAnswer, FitRead, GateAnswer, Id, Notice, Rec, Target } from '../../model/types'
-import type { Where } from '../../domain/country'
+import type { Direction, EligibilityAnswer, FitRead, GateAnswer, Id, Rec, Target } from '../../model/types'
 import type { Runtime } from '../../runtime/types'
 import { asyncSlice, runClaude, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, READING, SAVE_FAILED, STEP_FAILED } from '../messages'
 import { announceStep } from '../../ui'
 import { FIT_READ_DONE, POSTING_READ_DONE } from './copy'
 import { FitError, usable } from '../../domain/profile'
-import {
-  answerGate,
-  forgetAnswer,
-  keepAnswer,
-  keepWhere,
-  profileChanged,
-  readPastedPosting,
-  runFit,
-  whereOf
-} from './fit'
+import { answerGate, forgetAnswer, keepAnswer, profileChanged, readPastedPosting, runFit } from './fit'
 
 export interface FitState extends AsyncSlice {
   /** The first read failed: the screen says so and offers to try again. */
@@ -33,8 +23,6 @@ export interface FitState extends AsyncSlice {
   answers: EligibilityAnswer[]
   /** What the person wants and won't accept: the lowest pay figure is read from it. */
   direction: Direction | null
-  /** Where the person is searching and their notice period: the work and pay questions and notice must-haves read it. */
-  where: Where
   /** Claude is reading the fit or a pasted posting. Answering or forgetting a must-have does not set this. */
   reading: boolean
   load(): Promise<void>
@@ -42,8 +30,6 @@ export interface FitState extends AsyncSlice {
   /** The answer to a deal-breaker question (PRD 9.9), kept for every job as the conversation keeps it. */
   answerDealBreaker(d: DealBreaker, answer: GateAnswer): Promise<boolean>
   forget(key: string): Promise<boolean>
-  /** The person's notice period, asked once and kept for every job. */
-  setNotice(notice: Notice): Promise<boolean>
   read(): Promise<boolean>
   pastePosting(text: string): Promise<boolean>
 }
@@ -56,10 +42,8 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       const records = usable(await repo.records.all())
       const answers = await repo.answers()
       const direction = await repo.direction()
-      const where = await whereOf(repo)
       set({
         direction,
-        where,
         target,
         fit,
         records,
@@ -90,14 +74,12 @@ export function createFitStore(repo: Repo, rt: Runtime, targetId: Id) {
       changed: false,
       answers: [],
       direction: null,
-      where: {},
       reading: false,
       load: withLoad(ctx),
       answer: (requirementId, answer) => runSave(ctx, () => answerGate(repo, targetId, requirementId, answer)),
       answerDealBreaker: (d, answer) =>
         runSave(ctx, () => keepAnswer(repo, { key: d.key, kind: d.kind, asked: d.asked, answer }, targetId)),
       forget: (key) => runSave(ctx, () => forgetAnswer(repo, key)),
-      setNotice: (notice) => runSave(ctx, () => keepWhere(repo, { notice })),
       read: () =>
         announceStep({ start: READING, done: FIT_READ_DONE, failed: STEP_FAILED }, () =>
           write(async () => {

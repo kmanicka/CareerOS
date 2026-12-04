@@ -52,8 +52,7 @@ function request(over: Partial<TurnRequest> = {}, records: Rec[] = RESUME_RECORD
       breaks: [],
       resumes: [],
       plans: [],
-      today: new Date('2026-11-28T12:00:00Z'),
-      where: { searching: 'us' }
+      today: new Date('2026-11-28T12:00:00Z')
     },
     ...over
   }

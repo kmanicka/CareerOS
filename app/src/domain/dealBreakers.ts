@@ -10,17 +10,7 @@ import type {
   Target,
   Verdict
 } from '../model/types'
-import { countryOf, type Where } from './country'
-import {
-  answerFor,
-  answerIn,
-  answerKey,
-  countryNamed,
-  gateKind,
-  meets,
-  sponsorshipOf,
-  type SponsorshipSays
-} from './eligibility'
+import { answerFor, answerIn, answerKey, gateKind, meets, sponsorshipOf, type SponsorshipSays } from './eligibility'
 
 // The three deal-breakers a recruiter checks before anything else (PRD 9.9), checked by code in this order, before any
 // verdict, with the sponsorship question beside work authorisation. Years of experience are a gap, not a deal-breaker
@@ -45,12 +35,7 @@ interface Base {
 
 /** One deal-breaker: what the job asks, what code found, and how. */
 export type DealBreaker =
-  | (Base & {
-      check: 'work'
-      requirementId?: Id
-      /** The country the person is searching in, as it reads in a sentence; none for somewhere else. */
-      country?: string
-    })
+  | (Base & { check: 'work'; requirementId?: Id })
   | (Base & { check: 'place'; requirementId?: Id })
   /** "Will you need them to sponsor you?", and what the posting says about it, in its own words. */
   | (Base & { check: 'sponsor'; says: SponsorshipSays; quote?: string })
@@ -156,18 +141,14 @@ function money(text: string): Money | undefined {
 
 /**
  * The lowest pay figure the person gave in what they won't accept ("nothing under $120k"), as they wrote it. Only
- * their own words are read; the posting never sets it (PRD 9.5). A figure with no currency mark takes the currency of
- * the country they are searching in; somewhere else, none is assumed.
+ * their own words are read; the posting never sets it (PRD 9.5). A figure with no currency mark is in US dollars.
  * @internal test seam
  */
-export function payFloor(
-  direction: Direction | null,
-  searching?: Where['searching']
-): { text: string; money: Money } | undefined {
+export function payFloor(direction: Direction | null): { text: string; money: Money } | undefined {
   const limits = direction && !direction.skipped ? direction.limits : ''
   const found = limits ? money(limits) : undefined
   if (!found) return undefined
-  const m = found.currency ? found : { ...found, currency: countryOf(searching).currency }
+  const m = found.currency ? found : { ...found, currency: '$' }
   const shown = new Intl.NumberFormat('en-US').format(m.low)
   return { text: `${m.currency}${shown}`, money: m }
 }
@@ -199,16 +180,14 @@ export const WORK_KEY = 'work-authorization'
  * office policy, pay. A check the job does not raise is left out. Work and place are things only the person can say,
  * so their answer decides them; someone who needs sponsorship is decided by what the posting says about it. Pay is
  * compared with the lowest figure the person gave, and asked when they gave none or it can't be compared. The work
- * question names the country the job names, or else the one the person is searching in (`where`), and keeps its
- * answer for that country only (#424).
+ * question is about the US (PRD v2.5 D2).
  */
 export function dealBreakers(
   target: Target,
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  _today: Date,
-  where: Where = {}
+  _today: Date
 ): DealBreaker[] {
   const out: DealBreaker[] = []
   const said = (key: string) => answerIn(answers, key, target.id)
@@ -216,7 +195,7 @@ export function dealBreakers(
   // Sponsorship is its own question, asked wherever the job asks about work authorisation or the posting mentions it.
   const work = target.requirements.find((r) => r.tier === 'gate' && gateKind(r.text) === 'work-authorization')
   const posting = sponsorshipOf(target)
-  const a = work ? answerFor(work, answers, target.id, where.searching) : undefined
+  const a = work ? answerFor(work, answers, target.id) : undefined
   // Someone who said they can work there doesn't need sponsorship; "with sponsorship" (from before) says they do.
   const implied: GateAnswer | undefined =
     a?.answer === 'with-sponsorship' ? 'yes' : a && meets(work!, a.answer) ? 'no' : undefined
@@ -224,17 +203,14 @@ export function dealBreakers(
   const sponsor = asked?.answer ?? implied
   const needs = sponsor === 'yes'
   if (work) {
-    // The country the job names, else where the person is searching: never one for the other (#424).
-    const country = countryOf((where.searching && countryNamed(work.text)) || where.searching).name
     // Someone who needs sponsorship is not asked whether they are authorised: the posting's own words decide it.
     const state: DealBreakerState = needs ? (posting.says === 'no-sponsor' ? 'not-met' : 'met') : fromAnswer(work, a)
     out.push({
       check: 'work',
       requirementId: work.id,
-      key: answerKey(work, where.searching),
+      key: answerKey(work),
       kind: 'work-authorization',
       asked: work.text,
-      ...(country ? { country } : {}),
       state,
       ...(a && !needs ? { answer: a.answer } : {})
     })
@@ -265,14 +241,14 @@ export function dealBreakers(
   const pay = target.pay?.trim()
   const range = pay ? money(pay) : undefined
   if (pay) {
-    const floor = payFloor(direction, where.searching)
+    const floor = payFloor(direction)
     const key = `pay:${plain(pay)}`
     const a = said(key)
     const comparable =
       floor &&
       range &&
       floor.money.hourly === range.hourly &&
-      // A floor with no currency (somewhere else) is compared only with a range that has none either.
+      // A range with no currency mark is read as US dollars, like the floor.
       (!range.currency || floor.money.currency === range.currency)
     const state: DealBreakerState = comparable
       ? range.high >= floor.money.low
@@ -316,16 +292,14 @@ export function jobVerdict(
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  today: Date,
-  where: Where = {}
+  today: Date
 ): JobVerdict {
   const dbs = dealBreakers(
     target,
     records.filter((r) => r.prov.review !== 'rejected'),
     answers,
     direction,
-    today,
-    where
+    today
   )
   const failed = dbs.find((d) => d.state === 'not-met')
   const unknown = failed ? undefined : dbs.find((d) => d.state === 'unknown')
@@ -365,12 +339,11 @@ export function batchQuestions(
   records: Rec[],
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  where: Where = {},
   today: Date = new Date()
 ): BatchQuestion[] {
   const found = new Map<string, BatchQuestion>()
   for (const t of targets)
-    for (const d of openQuestions(jobVerdict(t, null, records, answers, direction, today, where))) {
+    for (const d of openQuestions(jobVerdict(t, null, records, answers, direction, today))) {
       const q = found.get(d.key)
       if (q) {
         if (!q.targetIds.includes(t.id)) q.targetIds.push(t.id)

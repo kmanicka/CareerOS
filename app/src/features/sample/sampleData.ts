@@ -1,7 +1,7 @@
 import type { Rec, Requirement, Target } from '../../model/types'
 
-// The sample: a made-up person (Jordan Rivera, the same person as the test fixtures in app/fixtures/jordan) and two
-// made-up jobs. The answers below were written ahead of time, as Claude might give them. Nothing here is sent to Claude,
+// The product manager sample: a made-up person (Maya Patel, who has the same facts as Jordan Rivera in the test fixtures
+// in app/fixtures/jordan, under her own name) and two made-up jobs. The answers below were written ahead of time, as Claude might give them. Nothing here is sent to Claude,
 // and none of it is ever saved: the sample screen runs these answers through the app's own checks each time it opens.
 
 const at = '2026-11-01T00:00:00.000Z'
@@ -12,11 +12,11 @@ export const SAMPLE_RECORDS: Rec[] = [
   {
     id: 'sample_person',
     kind: 'person',
-    name: 'Jordan Rivera',
-    email: 'jordan.rivera@example.com',
+    name: 'Maya Patel',
+    email: 'maya.patel@example.com',
     phone: '+1 512 555 0147',
     location: 'Austin, TX',
-    prov: prov('Jordan Rivera, Austin, TX'),
+    prov: prov('Maya Patel, Austin, TX'),
     updatedAt: at
   },
   {

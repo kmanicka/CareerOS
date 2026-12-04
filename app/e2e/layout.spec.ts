@@ -106,8 +106,7 @@ for (const width of [1280, 375]) {
     await page.goto('/')
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible()
     await layoutHolds(page)
-    await page.getByRole('button', { name: 'Laid off or made redundant' }).click()
-    await page.getByRole('button', { name: 'United States' }).click()
+    await page.getByRole('button', { name: 'Laid off', exact: true }).click()
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.getByRole('button', { name: 'Add my resume' }).click()
@@ -140,7 +139,9 @@ for (const width of [1280, 375]) {
     await page.setViewportSize({ width, height: 800 })
     await page.addInitScript({ content: seedScript('down') })
     await page.goto('/#/sample')
-    await expect(page.getByRole('heading', { level: 1, name: 'A sample: Jordan Rivera, made up' })).toBeVisible()
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'A sample: Jordan Lee, a backend engineer, made up' })
+    ).toBeVisible()
     await layoutHolds(page)
     await page.goto('/#/permissions')
     await expect(page.getByRole('heading', { level: 1, name: 'What CareerOS can do' })).toBeVisible()

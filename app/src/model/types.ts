@@ -302,11 +302,20 @@ export interface Prefs {
   showChecks: boolean
   /** The colour theme. Left out, it follows the system. */
   theme?: Theme
-  /** Where the person is searching, asked once in Getting started (PRD 6.2). */
+  /**
+   * Where the person is searching. CareerOS 2.5 is for the US only (PRD v2.5 D2), so nothing asks it any more; the
+   * format 4 migration sets it to 'us' for everyone (#510). A file from before it may name another country.
+   */
   searching?: Searching
   /**
-   * The person's notice period, asked the first time a job has a notice must-have and used for every job after
-   * (domain/country.ts). Never sent to Claude.
+   * The one-time note that CareerOS now focuses on tech jobs in the US (#510): true from the format 4 migration for
+   * someone whose answer was another country, false once they press OK.
+   */
+  usNote?: boolean
+  /**
+   * The notice period the person gave before 2.5, when their country asked it. US notice must-haves are asked Yes or
+   * No, so nothing asks it now; screen prep still shows one given before. Never sent to Claude: it is kept in the
+   * `private` collection (PRD v2.5 10.3), and the repo reads it back in.
    */
   notice?: Notice
   /** Today's "Done so far" is hidden (#210). */
@@ -334,7 +343,8 @@ export interface Prefs {
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }
-export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
+/** Where the person is searching: the US only in 2.5 (PRD v2.5 Appendix A). */
+type Searching = 'us'
 /** How soon the person can start: now, 2 weeks, 1 month, 2 months, or 3 months or more. */
 export type Notice = 'now' | '2-weeks' | '1-month' | '2-months' | '3-months-plus'
 export type Theme = 'system' | 'light' | 'dark'
@@ -373,19 +383,13 @@ export type ReplyId =
   | 'mood-searching'
   | 'mood-changing'
   | 'mood-skip'
-  // The 2.1 first run (PRD 6.2): the rest of the welcome buttons, where the person is searching, and a career break.
+  // The 2.1 first run (PRD 6.2): the rest of the welcome buttons and a career break.
   | 'mood-working'
   | 'mood-returning'
   | 'mood-military'
   | 'mood-new'
   | 'mood-other'
   | 'mood-hard'
-  | 'where-us'
-  | 'where-uk'
-  | 'where-canada'
-  | 'where-india'
-  | 'where-australia'
-  | 'where-elsewhere'
   | 'add-break'
   /** Under a distress reply: the support lines, one press away (PRD 9.6). */
   | 'show-lines'
@@ -420,7 +424,7 @@ export type ReplyId =
   | 'paste-instead'
   // The Credential card (PRD 6.5): add a licence, certification, clearance or degree recognition in the conversation.
   | 'add-credential'
-  /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
+  /** Add a clearance as a credential, in the person's own words; offered before 2.5 (#506), still read. */
   | 'add-clearance'
   /** "Tell me about yourself": the pitch, from confirmed facts (#337). */
   | 'my-pitch'
@@ -499,12 +503,12 @@ type Card =
       suggested?: string[]
     }
   /**
-   * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
-   * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.
+   * Getting started (PRD 6.2 step 5), before 2.5 (#506): "Say this in <field> words?" for up to three of the source's
+   * roles, drawn live. No longer offered; still drawn in conversations that have it. `dismissed` on Not now.
    */
   | { type: 'bridge-offer'; sourceId: Id; dismissed?: boolean }
   /**
-   * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the word map, drawn live.
+   * Roles that fit (PRD 6.2 step 6): the person's own role titles, proposed by code from their facts, drawn live.
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
    */
   | { type: 'roles'; picked?: string; dismissed?: boolean }
@@ -519,7 +523,7 @@ type Card =
    * with the records it rests on, Claude-written and checked or none. The lines on work, place, notice and pay are
    * drawn live by code from the person's answers, never stored here.
    */
-  /** The routes back in after a break (#339), drawn by code from where the person is searching. */
+  /** The routes back in after a break (#339), in fixed words for the US. */
   | { type: 'routes' }
   /** A story (#354): its draft until the person saves it, then drawn live from the saved story. */
   | { type: 'story'; storyId?: Id; draft?: Omit<Story, 'id' | 'createdAt' | 'updatedAt' | 'rev'>; removed?: true }
@@ -574,7 +578,7 @@ type Card =
   /**
    * A credential (PRD 6.5), drawn live from its record. With no `recordId` it is the "Add a credential" form; once saved
    * it points at the record. `dismissed` when the person closed the form without saving. `credType` is the type the
-   * form starts at (a clearance, offered when leaving the military); the person can change it.
+   * form starts at (a clearance, in conversations from before 2.5); the person can change it.
    */
   | { type: 'credential'; recordId?: Id; dismissed?: boolean; credType?: CredentialType }
   /**
@@ -583,8 +587,8 @@ type Card =
    */
   | { type: 'aliases'; recordId: Id }
   /**
-   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorisation in the country
-   * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
+   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorization in the US and
+   * "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
    */
   | { type: 'work-questions' }
   /**
@@ -733,7 +737,10 @@ export interface Contact {
   role?: string
   /** How the person knows them, from a fixed list (HOW_KNOWN); older contacts may hold their own words. */
   how?: string
-  /** The person's private note: never sent to Claude, never in a draft (PRD 11.1, decision C). */
+  /**
+   * The person's private note: never sent to Claude, never in a draft (PRD 11.1, decision C). Kept in the `private`
+   * collection (PRD v2.5 10.3); the repo reads it back in.
+   */
   note?: string
   /** The sentence a contact came from, kept by contacts from before 2.1. New contacts don't keep it (#213). */
   quote?: string
@@ -757,7 +764,7 @@ export interface CareerBreak {
   /** 'YYYY', 'YYYY-MM' or 'present'; missing when the person left it open. */
   end?: string
   label: BreakLabel
-  /** The person's own note, private. */
+  /** The person's own note, private: kept in the `private` collection (PRD v2.5 10.3); the repo reads it back in. */
   reason?: string
   addedAt: string
   updatedAt: string
@@ -812,14 +819,11 @@ export interface Conversation extends ConversationHead {
   messages: Message[]
 }
 
-/** The mock interviewers (#355), by the hiring-manager persona each is built from; shown by role name only. */
-export const INTERVIEWERS = [
-  'startup-cto',
-  'enterprise-director',
-  'gcc-engineering-head',
-  'nhs-ward-manager',
-  'retail-regional-manager'
-] as const
+/**
+ * The mock interviewers (#355), by the hiring-manager persona each is built from; shown by role name only. 2.5 keeps
+ * the startup CTO only (PRD v2.5 Appendix A).
+ */
+export const INTERVIEWERS = ['startup-cto'] as const
 export type Interviewer = (typeof INTERVIEWERS)[number]
 /** One question of a mock interview, with the person's answer and the feedback on it once given. */
 export interface MockTurn {
@@ -865,8 +869,15 @@ export interface Story {
  * `bonus` is a set bonus, summed into first-year cash; `target-bonus` is a target (an executive offer's "target bonus",
  * #476), shown apart and never summed, since it isn't promised.
  */
-export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'equity', 'sign-on', 'other'] as const
+export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'rsu', 'equity', 'sign-on', 'other'] as const
 export const PAY_PERIODS = ['year', 'month', 'hour', 'once'] as const
+/**
+ * An RSU grant's vesting schedule (#509): the share of the grant in each of four years, from a fixed list, or `words`
+ * (the person's own words in `vesting`), which code never splits by year.
+ */
+export const RSU_SCHEDULES = ['even', '5-15-40-40', '33-33-22-12', 'words'] as const
+/** How often an RSU grant vests (#509). */
+export const VEST_EVERY = ['month', 'quarter', 'half-year', 'year'] as const
 /** One figure of an offer, as the person typed it (docs/specs/offers.md). Never a market figure. */
 export interface OfferItem {
   kind: (typeof OFFER_ITEM_KINDS)[number]
@@ -885,6 +896,17 @@ export interface OfferItem {
   /** For equity (#476): the strike price and the share class, in their words ("USD 12.40", "Class B common"). */
   strike?: string
   shareClass?: string
+  /**
+   * For a target bonus (#509): the target as a percent of base pay, as typed. Code turns it into dollars from the base
+   * pay each time; `amount` keeps the dollars worked out when it was saved.
+   */
+  percent?: number
+  /** For an RSU grant (#509): its schedule; for `words`, the vesting is in `vesting`. `amount` is the grant's value. */
+  schedule?: (typeof RSU_SCHEDULES)[number]
+  /** For an RSU grant (#509): how often it vests. */
+  every?: (typeof VEST_EVERY)[number]
+  /** For a sign-on (#509): what is paid back if the person leaves, in their words. */
+  payback?: string
 }
 /** An offer the person received, with the figures they typed (#358). */
 export interface Offer {
@@ -894,6 +916,10 @@ export interface Offer {
   /** The saved job it is for, if any. */
   targetId?: Id
   items: OfferItem[]
+  /** The level as the offer letter says it (#509), such as "L5" or "Senior II". Never compared across companies. */
+  level?: string
+  /** Refreshers in the person's own words (#509): shown as typed, never summed, since they aren't promised. */
+  refreshers?: string
   /** An executive offer's terms (#476), each in the person's own words: shown as typed, never valued. */
   severance?: string
   changeOfControl?: string
@@ -911,7 +937,7 @@ export interface Offer {
 export type KeptPlans = Conversation
 
 /** The version of the data format; a backup file says which it was written in (docs/specs/model.md). */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 /**
  * Meta `schema`: which version the stored data is in and which migration steps have run on it (model/migrate.ts).

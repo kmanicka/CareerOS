@@ -80,7 +80,7 @@ export function TargetScreen({
   }
 
   // The one verdict, as the conversation shows it: deal-breakers first, then the latest read.
-  const v = jobVerdict(t, s.fit, s.records, s.answers, s.direction, today, s.where)
+  const v = jobVerdict(t, s.fit, s.records, s.answers, s.direction, today)
   const dealBreakersPanel = (
     <DealBreakersPanel
       v={v}
@@ -157,11 +157,9 @@ export function TargetScreen({
           busy={s.busy}
           reading={s.reading}
           answers={s.answers}
-          where={s.where}
           v={v}
           onAgain={() => void s.read()}
           onAnswer={(id, a) => void s.answer(id, a)}
-          onNotice={(n) => void s.setNotice(n)}
           onForget={(key) => void s.forget(key)}
         />
         <ResumePanel key={s.fit.id} repo={repo} rt={rt} target={t} />

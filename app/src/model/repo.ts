@@ -120,9 +120,9 @@ export interface Repo {
   targets: Col<Target>
   fitReads: Col<FitRead>
   resumes: Col<ResumeDoc>
-  /** The contacts the person added (docs/specs/chat.md). */
+  /** The contacts the person added (docs/specs/chat.md). A contact's note is kept in `private`, read back in here. */
   contacts: Col<Contact>
-  /** Career breaks the person added (PRD 6.5). */
+  /** Career breaks the person added (PRD 6.5). A break's reason is kept in `private`, read back in here. */
   careerBreaks: Col<CareerBreak>
   /** The First-week plan and learning plans; cards in conversations point at them (PRD 11.1). */
   plans: Col<Plan>
@@ -148,13 +148,16 @@ export interface Repo {
   backups: Backups
   /** The plans of conversations deleted before 2-plans (see KeptPlans): read by that step, never written since. */
   keptPlans: Col<KeptPlans>
-  /** The person's display choices; the defaults when none are saved. */
+  /** The person's display choices; the defaults when none are saved. The notice period comes from `private`. */
   prefs(): Promise<Prefs>
-  /** Changes only the choices given, keeping the rest, as they are stored now (it never conflicts). */
+  /**
+   * Changes only the choices given, keeping the rest, as they are stored now (it never conflicts). A notice period
+   * given is kept in `private`.
+   */
   setPrefs(p: Partial<Prefs>): Promise<void>
   direction(): Promise<Direction | null>
   setDirection(d: Direction): Promise<number>
-  /** What the person said about must-haves (see EligibilityAnswer). */
+  /** What the person said about must-haves (see EligibilityAnswer), kept in `private`. */
   answers(): Promise<EligibilityAnswer[]>
   /** Saves an answer, replacing any with the same key. */
   setAnswer(a: EligibilityAnswer): Promise<void>
@@ -182,7 +185,30 @@ export interface Repo {
    * A copy already in its bucket is kept. Documents are moved as they are (their rev too); nothing is refused.
    */
   splitFlat(): Promise<void>
+  /**
+   * Migration step `4-us-private` (PRD v2.5 10.3): moves the must-have answers, the notice period, contact notes and
+   * career-break reasons into `private`, writing each new document before taking the field from the old one, so a run
+   * that stops partway resumes. The answers in meta `eligibility` pass through `fix` on the way; answers already in
+   * `private` are kept as they are, so a run again never fixes them twice.
+   */
+  movePrivate(fix: (answers: EligibilityAnswer[]) => EligibilityAnswer[]): Promise<void>
 }
+
+/**
+ * The fields that must never reach Claude (PRD v2.5 10.3) are kept in one collection, `private`, which the skill never
+ * reads in the host chat: the must-have answers (`eligibility`), the notice period (`notice`), and one document per
+ * contact note (`note:<contact id>`) and per career-break reason (`reason:<break id>`). The repo joins them back in, so
+ * the rest of the app reads a contact, a break and the prefs as before.
+ */
+const PRIVATE = 'private'
+const ELIGIBILITY = 'eligibility'
+const NOTICE = 'notice'
+/** A contact's note or a break's reason, kept apart from it. */
+interface PrivateText {
+  id: Id
+  text: string
+}
+type Eligibility = { id?: Id; answers: EligibilityAnswer[]; rev?: number }
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped, `schema` the data's
 // version (model/migrate.ts).
@@ -221,6 +247,7 @@ export const COLLECTIONS: readonly string[] = [
   'aliases',
   'stories',
   'offers',
+  'private',
   'runs',
   'activity',
   'diagnostics',
@@ -374,8 +401,42 @@ export function createRepo(store: Runtime['store']): Repo {
   const targets = sharded<Target>('targets')
   const fitReads = sharded<FitRead>('fitReads')
   const resumes = sharded<ResumeDoc>('resumes')
-  const contacts = col<Contact>('contacts')
-  const careerBreaks = col<CareerBreak>('careerBreaks')
+  /**
+   * A collection whose one private field is kept in `private` under `pid(id)`, and read back in. A document from before
+   * format 4 still holding the field inline is read with it, until the migration moves it. A save writes the document
+   * first (checked), then its private text, or removes that when there is none; a removal goes the same way.
+   */
+  const joined = <T extends { id: Id }>(name: string, field: keyof T & string, pid: (id: Id) => Id): Col<T> => {
+    const base = col<T>(name)
+    const join = (doc: T, kept: PrivateText | null | undefined): T => (kept ? { ...doc, [field]: kept.text } : doc)
+    return {
+      async all() {
+        const [docs, kept] = await Promise.all([base.all(), store.list<PrivateText>(PRIVATE)])
+        const byId = new Map(kept.map((k) => [k.id, k]))
+        return docs.map((d) => join(d, byId.get(pid(d.id))))
+      },
+      async get(id) {
+        const [doc, kept] = await Promise.all([base.get(id), store.get<PrivateText>(PRIVATE, pid(id))])
+        return doc && join(doc, kept)
+      },
+      async put(doc) {
+        const { [field]: text, ...rest } = doc as T & Record<string, unknown>
+        const rev = await base.put(rest as unknown as T)
+        if (typeof text === 'string' && text)
+          await store.put<PrivateText>(PRIVATE, pid(doc.id), { id: pid(doc.id), text })
+        else await store.remove(PRIVATE, pid(doc.id))
+        return rev
+      },
+      async remove(id) {
+        await base.remove(id)
+        await store.remove(PRIVATE, pid(id))
+      }
+    }
+  }
+  const noteId = (id: Id) => `note:${id}`
+  const reasonId = (id: Id) => `reason:${id}`
+  const contacts = joined<Contact>('contacts', 'note', noteId)
+  const careerBreaks = joined<CareerBreak>('careerBreaks', 'reason', reasonId)
   const keptPlans = col<KeptPlans>('keptPlans')
   const plans = col<Plan>('plans')
   const stories = col<Story>('stories')
@@ -578,19 +639,26 @@ export function createRepo(store: Runtime['store']): Repo {
       return json
     }
   }
-  type Eligibility = { answers: EligibilityAnswer[]; rev?: number }
-  const eligibility = () => store.get<Eligibility>('meta', 'eligibility')
+  const kept = () => store.get<Eligibility>(PRIVATE, ELIGIBILITY)
+  // Answers from before format 4 are still in meta until the migration moves them.
+  const eligibility = async () => (await kept()) ?? (await store.get<Eligibility>('meta', ELIGIBILITY))
   const answersOf = async () => (await eligibility())?.answers ?? []
   /** Read and written in one call, with the rev just read. */
   const changeAnswers = async (fn: (answers: EligibilityAnswer[]) => EligibilityAnswer[]) => {
-    const cur = await eligibility()
-    await checked<Eligibility>('meta', 'eligibility', { answers: fn(cur?.answers ?? []), rev: cur?.rev })
+    const cur = await kept()
+    const answers = fn((cur ?? (await eligibility()))?.answers ?? [])
+    await checked<Eligibility>(PRIVATE, ELIGIBILITY, { id: ELIGIBILITY, answers, rev: cur?.rev })
   }
 
-  // Without its rev: setPrefs reads the stored choices again itself.
+  // Without its rev: setPrefs reads the stored choices again itself. A notice period from before format 4 is read
+  // where it is until the migration moves it.
   const prefs = async (): Promise<Prefs> => {
-    const { rev: _rev, ...p } = (await store.get<Partial<Prefs>>('meta', 'prefs')) ?? {}
-    return { ...DEFAULT_PREFS, ...p }
+    const [stored, notice] = await Promise.all([
+      store.get<Partial<Prefs>>('meta', 'prefs'),
+      store.get<{ notice?: Prefs['notice'] }>(PRIVATE, NOTICE)
+    ])
+    const { rev: _rev, ...p } = stored ?? {}
+    return { ...DEFAULT_PREFS, ...p, ...(notice?.notice ? { notice: notice.notice } : {}) }
   }
 
   return {
@@ -613,7 +681,8 @@ export function createRepo(store: Runtime['store']): Repo {
     backups,
     keptPlans,
     prefs,
-    async setPrefs(p) {
+    async setPrefs({ notice, ...p }) {
+      if (notice) await store.put(PRIVATE, NOTICE, { id: NOTICE, notice })
       // Read and written in one call with the rev just read, so a choice saved from another window is kept.
       const cur = await store.get<Partial<Prefs>>('meta', 'prefs')
       await checked('meta', 'prefs', { ...DEFAULT_PREFS, ...cur, ...p, rev: cur?.rev })
@@ -737,6 +806,32 @@ export function createRepo(store: Runtime['store']): Repo {
         flatEmpty.add(name)
       }
       counts.clear()
+    },
+    async movePrivate(fix) {
+      const old = await store.get<Eligibility>('meta', ELIGIBILITY)
+      if (old) {
+        if (!(await kept()))
+          await store.put<Eligibility>(PRIVATE, ELIGIBILITY, { id: ELIGIBILITY, answers: fix(old.answers ?? []) })
+        await store.remove('meta', ELIGIBILITY)
+      }
+      const p = await store.get<Partial<Prefs>>('meta', 'prefs')
+      if (p?.notice) {
+        if (!(await store.get(PRIVATE, NOTICE))) await store.put(PRIVATE, NOTICE, { id: NOTICE, notice: p.notice })
+        const { notice: _notice, ...rest } = p
+        await store.put('meta', 'prefs', rest)
+      }
+      const move = async (name: string, field: string, pid: (id: Id) => Id) => {
+        // At most MAX_CONTACTS contacts, and a handful of breaks: one read each.
+        for (const d of await store.list<{ id?: Id } & Record<string, unknown>>(name)) {
+          if (!d.id || !(field in d)) continue
+          const { [field]: text, ...rest } = d
+          if (typeof text === 'string' && text)
+            await store.put<PrivateText>(PRIVATE, pid(d.id), { id: pid(d.id), text })
+          await store.put(name, d.id, rest)
+        }
+      }
+      await move('contacts', 'note', noteId)
+      await move('careerBreaks', 'reason', reasonId)
     }
   }
 }

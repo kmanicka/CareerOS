@@ -160,7 +160,7 @@ export function AnswersPanel({ repo, records }: { repo: Repo; records: Rec[] }) 
       a.kind !== 'years' &&
       !PLACE.has(a.kind)
   )
-  const floor = payFloor(s.direction, s.searching)
+  const floor = payFloor(s.direction)
   const years = countYears(records, today)
   const row = (label: string) => (a: EligibilityAnswer) => (
     <AnswerRow

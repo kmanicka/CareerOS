@@ -169,7 +169,7 @@ describe('landmarks', () => {
 })
 
 describe('on a phone', () => {
-  it('has a bottom bar with Chat, Jobs, Today and Profile, marking the page shown', async () => {
+  it('has a bottom bar with Today, Jobs, Network, Learn and More, marking the page shown', async () => {
     window.innerWidth = 500
     await boot()
     const bar = screen.getByRole('navigation', { name: 'Main sections' })
@@ -177,8 +177,34 @@ describe('on a phone', () => {
       within(bar)
         .getAllByRole('link')
         .map((l) => l.textContent)
-    ).toEqual(['Chat', 'Jobs', 'Today', 'Profile'])
+    ).toEqual(['Today', 'Jobs', 'Network', 'Learn'])
     expect(within(bar).getByRole('link', { name: 'Today' }).getAttribute('aria-current')).toBe('page')
+    // The top bar: the menu button, then the name.
+    expect(screen.getByRole('button', { name: 'Open conversations' }).nextElementSibling?.textContent).toBe('CareerOS')
+    const more = within(bar).getByRole('button', { name: 'More' })
+    expect(more.getAttribute('aria-haspopup')).toBe('menu')
+    expect(more.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('More opens a menu of Coaches, Profile and Settings; picking one opens it and marks More', async () => {
+    window.innerWidth = 500
+    await boot()
+    const bar = screen.getByRole('navigation', { name: 'Main sections' })
+    fireEvent.click(within(bar).getByRole('button', { name: 'More' }))
+    const menu = within(bar).getByRole('menu')
+    const items = within(menu).getAllByRole('menuitem')
+    expect(items.map((i) => i.textContent)).toEqual(['Coaches', 'Profile', 'Settings'])
+    expect(document.activeElement).toBe(items[0])
+    fireEvent.click(items[0])
+    expect(await screen.findByRole('heading', { level: 1, name: 'Coaches' })).toBeTruthy()
+    const more = within(bar).getByRole('button', { name: 'More, showing Coaches' })
+    expect(more.classList.contains('is-current')).toBe(true)
+    expect(within(bar).getByRole('link', { name: 'Today' }).getAttribute('aria-current')).toBeNull()
+    fireEvent.click(more)
+    expect(within(bar).getByRole('menuitem', { name: 'Coaches' }).getAttribute('aria-current')).toBe('page')
+    fireEvent.keyDown(within(bar).getByRole('menu'), { key: 'Escape' })
+    expect(within(bar).queryByRole('menu')).toBeNull()
+    expect(document.activeElement).toBe(more)
   })
 
   it('hides the rail behind a menu button, and picking a page closes it', async () => {

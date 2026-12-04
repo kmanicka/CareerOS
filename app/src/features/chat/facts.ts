@@ -70,5 +70,5 @@ export function offerRoles(records: Rec[], sourceId: Id): Position[] {
     .slice(0, OFFER_MAX)
 }
 
-/** The titles the Roles that fit card offers (PRD 6.2 step 6): the word map's, else the person's own (suggestRoles). */
+/** The titles the Roles that fit card offers (PRD 6.2 step 6): the person's own (suggestRoles). */
 export const rolesToSuggest = (records: Rec[]): SuggestedRole[] => CAPABILITIES.suggestRoles.run({ records })

@@ -53,10 +53,9 @@ describe('the chat eval', () => {
     expect(r.turns.every((t) => t.calls >= 1)).toBe(true)
   })
 
-  it('has Jordan, a UK counterpart, the teacher, the store manager, the nurse and paired personas', () => {
+  it('has Jordan, the laid-off engineer and paired personas', () => {
     const ids = chatConversations().map((c) => c.id)
-    for (const id of ['jordan.job', 'jordan-uk.topic', 'teacher.topic', 'store.topic', 'nurse.topic', 'engineer.topic'])
-      expect(ids).toContain(id)
+    for (const id of ['jordan.job', 'jordan.topic', 'engineer.topic']) expect(ids).toContain(id)
     expect(chatConversations().filter((c) => c.pair).length).toBeGreaterThanOrEqual(5)
   })
 

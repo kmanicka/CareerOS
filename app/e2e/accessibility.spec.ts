@@ -77,8 +77,7 @@ for (const [label, viewport] of [
     await expectAccessible(page, 'Getting started')
 
     // A coach message with a card: Facts found, after the resume is read.
-    await reply(page, 'Laid off or made redundant').click()
-    await reply(page, 'United States').click()
+    await reply(page, 'Laid off').click()
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
     await chooser.setFiles(fixturePath('jordan/resume.pdf'))
     await expect(log(page).getByText('Facts found')).toBeVisible()
@@ -114,9 +113,30 @@ for (const [label, viewport] of [
     await expect(h1(page, 'Profile')).toBeVisible()
     await expectAccessible(page, 'Profile')
 
+    // Settings holds Feedback since 2.5 (#511).
     await page.goto('/#/settings')
     await expect(h1(page, 'Settings')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
+
+    // The 2.5 pages, each a placeholder until its phase lands (#511).
+    for (const [hash, name] of [
+      ['#/network', 'Network'],
+      ['#/learn', 'Learn'],
+      ['#/coaches', 'Coaches']
+    ] as const) {
+      await page.goto(`/${hash}`)
+      await expect(h1(page, name)).toBeVisible()
+      await expectAccessible(page, name)
+    }
+
+    // On a phone, the bottom bar with More open, in both themes.
+    if (viewport.width < 768) {
+      const bar = page.getByRole('navigation', { name: 'Main sections' })
+      await bar.getByRole('button', { name: /^More/ }).click()
+      await expect(bar.getByRole('menu')).toBeVisible()
+      await inBothThemes(page, 'More open')
+    }
   })
 }
 
@@ -127,8 +147,7 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/#/start')
-  await reply(page, 'Laid off or made redundant').click()
-  await reply(page, 'United States').click()
+  await reply(page, 'Laid off').click()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
   await chooser.setFiles(fixturePath('jordan/resume.pdf'))
   await expect(log(page).getByText('Facts found')).toBeVisible()
@@ -172,4 +191,15 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
   await say('can you compare my offers?')
   await expect(log(page).getByRole('button', { name: 'Save offer' })).toBeVisible()
   await inBothThemes(page, 'The Offers and Add an offer cards')
+  // Levels and total compensation (#509): an offer saved from the form, then the table of figures and sums.
+  const form = log(page).getByRole('group', { name: 'Add an offer' }).last()
+  await form.getByLabel('Company').fill('Stripe')
+  await form.getByLabel('Level (optional)').fill('L4')
+  await form.getByLabel('Amount a year, in US dollars').fill('235000')
+  await form.getByLabel('Percent of base').fill('10')
+  await form.getByLabel('Grant value, as the letter says it, in US dollars').fill('520000')
+  await form.getByRole('button', { name: 'Save offer' }).click()
+  await expect(log(page).getByRole('table', { name: /Your offers side by side/ })).toBeVisible()
+  await expect(log(page).getByRole('cell', { name: '$1,554,000' })).toBeVisible()
+  await inBothThemes(page, 'The offers table')
 })

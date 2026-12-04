@@ -10,10 +10,13 @@ import {
   INTERVIEWERS,
   MAX_OWN_WORDS,
   OFFER_ITEM_KINDS,
+  RSU_SCHEDULES,
+  VEST_EVERY,
   PAY_PERIODS,
   RUN_STATUSES,
   SCHEMA_VERSION,
-  STEP_STATUSES
+  STEP_STATUSES,
+  type Interviewer
 } from './types'
 
 const str = z.string()
@@ -276,7 +279,11 @@ const OfferItemSchema = z.object({
   vesting: z.string().max(120).optional(),
   cliff: z.string().max(80).optional(),
   strike: z.string().max(80).optional(),
-  shareClass: z.string().max(80).optional()
+  shareClass: z.string().max(80).optional(),
+  percent: z.number().finite().nonnegative().max(1000).optional(),
+  schedule: z.enum(RSU_SCHEDULES).optional(),
+  every: z.enum(VEST_EVERY).optional(),
+  payback: z.string().max(200).optional()
 })
 const OfferSchema = z.object({
   id: str,
@@ -284,6 +291,8 @@ const OfferSchema = z.object({
   role: z.string().max(160),
   targetId: str.optional(),
   items: z.array(OfferItemSchema).min(1).max(20),
+  level: z.string().max(40).optional(),
+  refreshers: z.string().max(200).optional(),
   severance: z.string().max(400).optional(),
   changeOfControl: z.string().max(400).optional(),
   retention: z.string().max(400).optional(),
@@ -300,10 +309,21 @@ export const ContactSchema = z.object({
   rev
 })
 
+/** The mock interviewers 2.5 dropped with their personas (#507, PRD v2.5 Appendix A). */
+const OLD_INTERVIEWERS = [
+  'enterprise-director',
+  'gcc-engineering-head',
+  'nhs-ward-manager',
+  'retail-regional-manager'
+] as const
+/** The countries other than the US that "Where are you searching?" offered before 2.5 (#505). */
+const OLD_SEARCHING = ['uk', 'canada', 'india', 'australia', 'elsewhere'] as const
 const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
-  searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional(),
+  // A file from before 2.5 may name another country: restored as it is, then the format 4 migration sets 'us' (#510).
+  searching: z.enum(['us', ...OLD_SEARCHING]).optional(),
+  usNote: z.boolean().optional(),
   notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional(),
   hideDone: z.boolean().optional(),
   runway: z
@@ -344,6 +364,8 @@ const REPLY_IDS = [
   'mood-new',
   'mood-other',
   'mood-hard',
+  // "Where are you searching?" from before 2.5 (#505): a file from before it may hold them, and the format 4 migration
+  // takes them out of the conversation once it is restored (#510). Never offered.
   'where-us',
   'where-uk',
   'where-canada',
@@ -442,7 +464,11 @@ const CardSchema = z.discriminatedUnion('type', [
     type: z.literal('mock'),
     runId: str.optional(),
     targetId: str.optional(),
-    interviewer: z.enum(INTERVIEWERS),
+    // A mock from before 2.5 may name an interviewer that is gone (#507): a file from before it still loads, read as
+    // the startup CTO, as the format 4 migration stores it (#510).
+    interviewer: z
+      .enum([...INTERVIEWERS, ...OLD_INTERVIEWERS])
+      .transform((x): Interviewer => (INTERVIEWERS.find((i) => i === x) ? (x as Interviewer) : 'startup-cto')),
     turns: z
       .array(
         z.object({

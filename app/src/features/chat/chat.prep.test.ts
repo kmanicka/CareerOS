@@ -83,8 +83,8 @@ describe('the Prep card in a job’s conversation (#356)', () => {
     await store.getState().prepStory(TARGET.id, core.id)
     const said = JSON.stringify(store.getState().conv!.messages.at(-1))
     expect(cards(store, 'story').length + (said.includes('None of your confirmed facts') ? 1 : 0)).toBe(1)
-    await store.getState().prepPractise(TARGET.id, 'nhs-ward-manager')
-    expect(cards(store, 'mock')[0]).toMatchObject({ card: { interviewer: 'nhs-ward-manager', targetId: TARGET.id } })
+    await store.getState().prepPractise(TARGET.id, 'startup-cto')
+    expect(cards(store, 'mock')[0]).toMatchObject({ card: { interviewer: 'startup-cto', targetId: TARGET.id } })
   })
 })
 

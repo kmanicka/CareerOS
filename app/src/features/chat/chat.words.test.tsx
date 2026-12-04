@@ -1,4 +1,4 @@
-// Design 15 (#203): word-map suggestions on the Bridge wording card, and the Roles that fit card (PRD 6.2, 6.5).
+// The Bridge wording card and the Roles that fit card (PRD 6.2, 6.5). The fixed word map went in 2.5 (#506).
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Message, Rec } from '../../model/types'
@@ -14,10 +14,10 @@ const ok = (id: string, text: string): Rec =>
     ...aRecord('achievement', { id, text, numbers: [] }),
     prov: { sourceId: 's', quote: text, review: 'confirmed' }
   }) as Rec
-const TEACHER = [
-  aRecord('position', { id: 'p1', organization: 'Lincoln High', title: 'English teacher' }),
-  ok('a1', 'Designed unit plans for 140 students'),
-  ok('a2', 'Rewrote the curriculum for year 10')
+const ENGINEER = [
+  aRecord('position', { id: 'p1', organization: 'Northwind Labs', title: 'Backend engineer', start: '2019' }),
+  ok('a1', 'Cut p99 latency by 40% on the payments API'),
+  ok('a2', 'Moved 30 services to Kubernetes')
 ]
 const msg = { id: 'm1', at: '', from: 'coach', coach: 'career', blocks: [] } as Message
 function actions(records: Rec[], over: Partial<MessageActions> = {}): MessageActions {
@@ -34,83 +34,58 @@ function actions(records: Rec[], over: Partial<MessageActions> = {}): MessageAct
   } as unknown as MessageActions
 }
 
-describe('word-map suggestions on the Bridge wording card', () => {
-  it('marks them as suggestions and puts one in place of the fact’s word, for the person to save', () => {
-    const a = actions(TEACHER)
-    render(<BridgeCard msg={msg} card={{ recordId: 'a1', gap: 'Instructional design' }} a={a} />)
-    const group = screen.getByRole('group', { name: 'Words the new field often uses' })
-    expect(within(group).getAllByText('Suggestion').length).toBe(2)
-    expect(within(group).getByText(/not facts/)).toBeTruthy()
-    fireEvent.click(within(group).getByRole('button', { name: 'Use the suggestion “learners” in place of “students”' }))
-    const box = screen.getByRole('textbox', { name: 'In your words' }) as HTMLTextAreaElement
-    expect(box.value).toBe('Designed unit plans for 140 learners')
-    fireEvent.click(within(group).getByRole('button', { name: /“learning units” in place of “unit plans”/ }))
-    expect(box.value).toBe('Designed learning units for 140 learners')
-    // Once used, a suggestion has nothing left to change.
-    expect((within(group).getByRole('button', { name: /“learners”/ }) as HTMLButtonElement).disabled).toBe(true)
+describe('the Bridge wording card', () => {
+  it('offers no fixed word-list suggestions (#506): the person writes their own words, and saves them', () => {
+    const a = actions(ENGINEER)
+    render(<BridgeCard msg={msg} card={{ recordId: 'a1', gap: 'Platform' }} a={a} />)
+    expect(screen.queryByRole('group', { name: 'Words the new field often uses' })).toBeNull()
+    expect(screen.queryByText('Suggestion')).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: 'In your words' }), {
+      target: { value: 'Cut p99 latency by 40% on the payments platform' }
+    })
     fireEvent.click(screen.getByRole('button', { name: 'Save as my words' }))
-    expect(a.onSaveBridge).toHaveBeenCalledWith('m1', 'Designed learning units for 140 learners')
+    expect(a.onSaveBridge).toHaveBeenCalledWith('m1', 'Cut p99 latency by 40% on the payments platform')
   })
   it('a stored card with a gap still renders under its gap; a role’s card has a title of its own', () => {
     const { rerender } = render(
-      <BridgeCard msg={msg} card={{ recordId: 'a1', gap: 'Instructional design' }} a={actions(TEACHER)} />
+      <BridgeCard msg={msg} card={{ recordId: 'a1', gap: 'Platform' }} a={actions(ENGINEER)} />
     )
-    expect(screen.getByRole('group', { name: 'In your words, for Instructional design' })).toBeTruthy()
-    rerender(<BridgeCard msg={msg} card={{ recordId: 'p1' }} a={actions(TEACHER)} />)
+    expect(screen.getByRole('group', { name: 'In your words, for Platform' })).toBeTruthy()
+    rerender(<BridgeCard msg={msg} card={{ recordId: 'p1' }} a={actions(ENGINEER)} />)
     expect(screen.getByRole('group', { name: 'This role in your words' })).toBeTruthy()
-    expect(screen.getAllByText(/English teacher at Lincoln High/).length).toBeGreaterThan(0)
-  })
-  it('shows no suggestions when the word map has none for the fact', () => {
-    render(<BridgeCard msg={msg} card={{ recordId: 'a2', gap: 'x' }} a={actions([ok('a2', 'Ran the chess club')])} />)
-    expect(screen.queryByRole('group', { name: 'Words the new field often uses' })).toBeNull()
+    expect(screen.getAllByText(/Backend engineer at Northwind Labs/).length).toBeGreaterThan(0)
   })
 })
 
 describe('Roles that fit', () => {
-  it('lists role titles with the facts behind them; Aim for this saves the title', async () => {
-    const a = actions(TEACHER)
+  it('lists the person’s own titles with the roles behind them; Aim for this saves the title', async () => {
+    const a = actions(ENGINEER)
     render(<RolesCard msg={msg} card={{}} a={a} />)
     const card = screen.getByRole('group', { name: 'Roles your facts point to' })
-    expect(within(card).getByText('Instructional designer')).toBeTruthy()
-    fireEvent.click(within(card).getByRole('button', { name: 'Aim for Instructional designer' }))
-    await waitFor(() => expect(a.onAimFor).toHaveBeenCalledWith('m1', 'Instructional designer'))
+    expect(within(card).getByText(/titles from your own roles/)).toBeTruthy()
+    fireEvent.click(within(card).getByRole('button', { name: 'Aim for Backend engineer' }))
+    await waitFor(() => expect(a.onAimFor).toHaveBeenCalledWith('m1', 'Backend engineer'))
   })
   it('Edit changes the title before aiming for it', async () => {
-    const a = actions(TEACHER)
+    const a = actions(ENGINEER)
     render(<RolesCard msg={msg} card={{}} a={a} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Edit the title Corporate trainer' }))
-    fireEvent.change(screen.getByLabelText('Role title'), { target: { value: 'Sales enablement trainer' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aim for Sales enablement trainer' }))
-    await waitFor(() => expect(a.onAimFor).toHaveBeenCalledWith('m1', 'Sales enablement trainer'))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit the title Backend engineer' }))
+    fireEvent.change(screen.getByLabelText('Role title'), { target: { value: 'Senior backend engineer' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aim for Senior backend engineer' }))
+    await waitFor(() => expect(a.onAimFor).toHaveBeenCalledWith('m1', 'Senior backend engineer'))
   })
   it('says what was picked or dismissed, and says plainly when there is nothing to suggest', () => {
-    const { rerender } = render(
-      <RolesCard msg={msg} card={{ picked: 'Instructional designer' }} a={actions(TEACHER)} />
-    )
-    expect(screen.getByText(/You’re aiming for Instructional designer/)).toBeTruthy()
-    rerender(<RolesCard msg={msg} card={{ dismissed: true }} a={actions(TEACHER)} />)
+    const { rerender } = render(<RolesCard msg={msg} card={{ picked: 'Backend engineer' }} a={actions(ENGINEER)} />)
+    expect(screen.getByText(/You’re aiming for Backend engineer/)).toBeTruthy()
+    rerender(<RolesCard msg={msg} card={{ dismissed: true }} a={actions(ENGINEER)} />)
     expect(screen.getByText(/^Dismissed/)).toBeTruthy()
     rerender(<RolesCard msg={msg} card={{}} a={actions([ok('x', 'Ran the chess club')])} />)
     expect(screen.getByText(/don’t point to a role title/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Dismiss these suggestions' })).toBeNull()
   })
-  it('a veteran’s facts point at civilian roles', () => {
-    const vet = [
-      ok('v1', 'Platoon sergeant for 32 soldiers'),
-      ok('v2', 'Kept the property book for 4 million dollars of equipment')
-    ]
-    render(<RolesCard msg={msg} card={{}} a={actions(vet)} />)
-    expect(screen.getByText('Operations manager')).toBeTruthy()
-    expect(screen.getByText('Supply chain manager')).toBeTruthy()
-  })
-  it('a role only one fact points at says so: "Based on one fact" (#441)', () => {
-    render(<RolesCard msg={msg} card={{}} a={actions([ok('t1', 'Built rubrics for year 9')])} />)
-    const row = screen.getByText('Curriculum developer').closest('li') as HTMLElement
-    expect(within(row).getByText('Based on one fact')).toBeTruthy()
-  })
 })
 
-// #296: the Bridge offer after Facts found, for changing fields, leaving the military and coming back after a break.
+// #296: the Bridge offer after Facts found. No longer offered in 2.5 (#506); still drawn where a conversation has it.
 const fromCv = (r: Rec): Rec => ({ ...r, prov: { ...r.prov, sourceId: 'src_cv' } })
 const ROLES = [
   aRecord('position', { id: 'p_new', organization: 'Lincoln High', title: 'English teacher', start: '2019-09' }),

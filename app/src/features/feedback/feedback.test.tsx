@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { localRuntime, type LocalRuntime } from '../../runtime/local'
-import { FeedbackScreen } from './index'
+import { FeedbackForm } from './index'
 
 afterEach(cleanup)
 const WARN =
@@ -13,17 +13,23 @@ const ACCOUNT = "You'll need a GitHub account. Nothing from your profile, jobs o
 function open(kind: 'artifact' | 'local' = 'local') {
   const rt: LocalRuntime = localRuntime()
   ;(rt as { kind: string }).kind = kind
-  render(<FeedbackScreen rt={rt} />)
+  render(<FeedbackForm rt={rt} />)
   return rt
 }
 const box = () => screen.getByLabelText('Your note') as HTMLTextAreaElement
 const type = (v: string) => fireEvent.change(box(), { target: { value: v } })
 const send = () => screen.getByRole('button', { name: 'Open GitHub to send' }) as HTMLButtonElement
 
-describe('Feedback screen', () => {
-  it('has one heading, the kinds with problem chosen, one text box and the warnings', () => {
+describe('Feedback, a section of Settings', () => {
+  it('has the kinds with problem chosen, one text box, the preview, the warnings and a pointer to diagnostics', () => {
     open()
-    expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual(['Feedback'])
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.getByRole('heading', { level: 3, name: 'This is exactly what will be sent' })).toBeTruthy()
+    expect(
+      screen.getByText(
+        'Reporting something that went wrong? Copy diagnostics, just below, and paste them into your note.'
+      )
+    ).toBeTruthy()
     const group = screen.getByRole('group', { name: 'What kind of note is this?' })
     expect(group).toBeTruthy()
     expect((screen.getByLabelText('Something went wrong') as HTMLInputElement).checked).toBe(true)
@@ -117,7 +123,7 @@ describe('Feedback cannot reach career data', () => {
   it('imports nothing from the model or the other features', () => {
     const dir = __dirname
     const files = readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\./.test(f))
-    expect(files).toContain('FeedbackScreen.tsx')
+    expect(files).toContain('FeedbackForm.tsx')
     for (const f of files) {
       const src = readFileSync(join(dir, f), 'utf8')
       const imports = [...src.matchAll(/(?:from|import)\s+['"]([^'"]+)['"]/g)].map((m) => m[1])

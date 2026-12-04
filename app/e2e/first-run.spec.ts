@@ -28,9 +28,8 @@ test('a new person goes from Getting started to a tailored resume download', asy
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
-  await reply(page, 'Laid off or made redundant').click()
+  await reply(page, 'Laid off').click()
   await expect(log(page).getByText("I'm sorry. A layoff is a lot to take in")).toBeVisible()
-  await reply(page, 'United States').click()
 
   // A layoff gets the First-week plan first; adding the resume is one of its steps.
   const plan = page.getByRole('list', { name: 'First-week plan' })
@@ -104,7 +103,6 @@ test('with Claude unavailable, the conversation says so and everything can be do
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, 'Something else').click()
-  await reply(page, 'United States').click()
   await addResume(page)
   await expect(log(page).getByText(notice)).toBeVisible()
   await reply(page, 'Open Profile').click()
@@ -134,16 +132,17 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
   await page.goto('/')
 
   await expect(h1(page, 'Getting started')).toBeVisible()
-  await reply(page, 'Changing fields').click()
-  await reply(page, 'United States').click()
+  await reply(page, 'Something else').click()
   await reply(page, 'See a sample first').click()
 
   await expect(page).toHaveURL(/#\/sample$/)
-  await expect(h1(page, 'A sample: Jordan Rivera, made up')).toBeVisible()
+  await expect(h1(page, 'A sample: Jordan Lee, a backend engineer, made up')).toBeVisible()
+  await page.getByRole('button', { name: 'A product manager' }).click()
+  await expect(h1(page, 'A sample: Maya Patel, a product manager, made up')).toBeVisible()
   const left = page.getByRole('region', { name: 'Left out by the check' })
   await expect(left.getByText('Added $3M ARR in one quarter by moving customers to usage-based pricing.')).toBeVisible()
   await expect(left.getByText("A figure in it isn't in the facts this line rests on.")).toBeVisible()
-  const globex = page.getByRole('region', { name: 'Globex · Group Product Manager, Logistics Platform' })
+  const globex = page.getByRole('region', { name: 'Group Product Manager, Logistics Platform at Globex' })
   await expect(globex.getByText('Skip this one')).toBeVisible()
 
   // Back in Getting started, where the person left it, with the ways to begin still open.

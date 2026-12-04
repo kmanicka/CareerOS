@@ -42,7 +42,6 @@ import { setDirection } from './setDirection'
 import { shortlist } from './shortlist'
 import { skillMap } from './skillMap'
 import { suggestRoles } from './suggestRoles'
-import { wordMap } from './wordMap'
 import { writeLinkedInEdits } from './writeLinkedInEdits'
 import { writeResume } from './writeResume'
 import type { Tool } from './types'
@@ -95,7 +94,6 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   shortlist,
   skillMap,
   suggestRoles,
-  wordMap,
   writeLinkedInEdits,
   writeResume
 }
@@ -121,7 +119,6 @@ const OFFERED: Record<ConversationType, string[]> = {
     'readPosting',
     'batchRead',
     'suggestRoles',
-    'wordMap',
     'setDirection',
     'writeLinkedInEdits'
   ],

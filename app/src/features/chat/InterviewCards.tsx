@@ -341,7 +341,7 @@ export function InterviewPrepCard({ targetId, a }: { targetId: Id; a: MessageAct
     .map((q) => ({ q, fits: storiesFor(q.id, t, fit, stories, a.records) }))
   const sd = hasSystemDesign(t.role, t.requirements)
   const me = a.records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
-  const ready = readyLines(t, a.answers, a.direction, a.where, me?.kind === 'person' ? me.location : undefined)
+  const ready = readyLines(t, a.answers, a.direction, a.noticePeriod, me?.kind === 'person' ? me.location : undefined)
   const title = prepInterviewTitle(t.role, t.company)
   const text = [
     title,

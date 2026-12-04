@@ -74,3 +74,15 @@
 .sample-why {
   color: var(--problem);
 }
+/* The picker wraps on a phone; every option is a full target (us-tech design). */
+.sample .ui-segmented button {
+  min-height: var(--target);
+}
+@media (max-width: 720px) {
+  .sample h1 {
+    font-size: var(--text-2xl);
+  }
+  .sample .ui-segmented {
+    border-radius: var(--r-lg);
+  }
+}

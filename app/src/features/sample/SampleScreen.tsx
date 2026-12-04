@@ -1,22 +1,34 @@
 import { useMemo, useState } from 'react'
 import { entryLines } from '../../export/resumeModel'
 import { KIND_LABEL, labelOf } from '../../domain/labels'
-import { titleOf } from '../../domain/targets'
+import type { DealBreaker } from '../../domain/dealBreakers'
 import type { FitResult, Rec } from '../../model/types'
 import { navigate } from '../../router'
 import { Banner, Button, Card, Row, Rows, Segmented, Tag, Verdict } from '../../ui'
-import { LEFT_REASONS, RESULT_LABELS, VERDICT_WORDS } from '../messages'
+import {
+  CHECK_NAMES,
+  LEFT_REASONS,
+  MET,
+  NOT_ANSWERED,
+  NOT_MET,
+  RESULT_LABELS,
+  SPONSOR_SAYS,
+  VERDICT_WORDS,
+  dealBreakerNote,
+  dealBreakerReason
+} from '../messages'
 import { buildOthers, buildSample, type SampleJob } from './sample'
 import {
+  DEAL_BREAKERS,
+  DEAL_BREAKERS_FIRST,
   HOW_MADE,
-  IS_SAMPLE,
   LEFT_OUT,
   LEFT_OUT_INTRO,
   LEFT_TAG,
   ORIGINAL_FACT,
   PROFILE_INTRO,
   FIT_KIND,
-  IS_SAMPLE_OTHER,
+  jobTitle,
   LIKE_ME,
   PEOPLE,
   profileOf,
@@ -89,36 +101,73 @@ function Resume({ resume, records }: { resume: NonNullable<SampleJob['resume']>;
   )
 }
 
+/** One deal-breaker, settled by code (`jobVerdict`): what the posting says about sponsorship, or Met or Not met. */
+function DealBreakerRow({ d, note }: { d: DealBreaker; note?: string }) {
+  const trailing =
+    d.check === 'sponsor' ? (
+      <Tag tone={d.says === 'sponsors' ? 'new' : 'neutral'}>{SPONSOR_SAYS[d.says]}</Tag>
+    ) : d.state === 'unknown' ? (
+      <Tag>{NOT_ANSWERED}</Tag>
+    ) : (
+      <Tag tone={d.state === 'met' ? 'new' : 'neutral'}>{d.state === 'met' ? MET : NOT_MET}</Tag>
+    )
+  const sub = note ?? (d.check === 'sponsor' ? (d.quote ? `“${d.quote}”` : dealBreakerNote(d)) : d.asked)
+  return (
+    <Row label={CHECK_NAMES[d.check]} trailing={trailing}>
+      {sub}
+    </Row>
+  )
+}
+
 function Job({ job, records }: { job: SampleJob; records: Rec[] }) {
-  const { target, fit } = job
-  const title = titleOf(target)
-  // Standard wording such as "excellent communication skills" is never counted, so it is not shown either.
-  const reqs = target.requirements.filter((r) => r.tier !== 'boilerplate')
+  const { target, fit, verdict: v } = job
+  const title = jobTitle(target.role, target.company)
+  const verdict = v.verdict ?? fit.verdict
+  // Must-haves shown as deal-breakers are not asked again, and standard wording such as "excellent communication
+  // skills" is never counted, so it is not shown either.
+  const above = new Set(
+    v.dealBreakers.flatMap((d) => ('requirementId' in d && d.requirementId ? [d.requirementId] : []))
+  )
+  const reqs = target.requirements.filter((r) => r.tier !== 'boilerplate' && !above.has(r.id))
   return (
     <section className="sample-job stack" aria-label={title}>
       <Card kind={FIT_KIND} title={title} titleAs="h2">
         {target.location && <p className="hint">{target.location}</p>}
+        {v.dealBreakers.length > 0 && (
+          <>
+            <h3>{DEAL_BREAKERS_FIRST}</h3>
+            <Rows label={DEAL_BREAKERS}>
+              {v.dealBreakers.map((d) => (
+                <DealBreakerRow key={d.check} d={d} note={job.notes?.[d.check]} />
+              ))}
+            </Rows>
+          </>
+        )}
         <section className="stack-tight" aria-label={VERDICT}>
           <p>
-            <Verdict tone={fit.verdict === 'skip' ? 'neutral' : 'positive'}>{VERDICT_WORDS[fit.verdict]}</Verdict>
+            <Verdict tone={verdict === 'skip' ? 'neutral' : 'positive'}>{VERDICT_WORDS[verdict]}</Verdict>
           </p>
-          <p className="sample-reason">{fit.reason}</p>
+          <p className="sample-reason">{v.failed ? dealBreakerReason(v.failed) : fit.reason}</p>
         </section>
-        <h3>{WHAT_JOB_ASKS}</h3>
-        <Rows label={WHAT_JOB_ASKS}>
-          {reqs.map((r) => {
-            const it = fit.items.find((i) => i.requirementId === r.id)
-            return (
-              <Row
-                key={r.id}
-                label={r.text}
-                trailing={it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
-              >
-                {it?.note}
-              </Row>
-            )
-          })}
-        </Rows>
+        {reqs.length > 0 && (
+          <>
+            <h3>{WHAT_JOB_ASKS}</h3>
+            <Rows label={WHAT_JOB_ASKS}>
+              {reqs.map((r) => {
+                const it = fit.items.find((i) => i.requirementId === r.id)
+                return (
+                  <Row
+                    key={r.id}
+                    label={r.text}
+                    trailing={it && <Tag tone={resultTone(it.result)}>{RESULT_LABELS[it.result]}</Tag>}
+                  >
+                    {it?.note}
+                  </Row>
+                )
+              })}
+            </Rows>
+          </>
+        )}
       </Card>
       {job.resume && <Resume resume={job.resume} records={records} />}
     </section>
@@ -128,15 +177,15 @@ function Job({ job, records }: { job: SampleJob; records: Rec[] }) {
 type Who = keyof typeof PEOPLE
 
 /**
- * A made-up person and made-up jobs, for someone who wants to see what CareerOS does before adding anything: Jordan
- * Rivera, or someone like them (a teacher, a store manager, an ICU nurse). It reads nothing from the store and writes
- * nothing to it, and it never calls Claude.
+ * Made-up people and made-up jobs, for someone who wants to see what CareerOS does before adding anything: a laid-off
+ * backend engineer (first), a product manager with a tailored resume, and a new grad on OPT. It reads nothing from the
+ * store and writes nothing to it, and it never calls Claude.
  */
 export function SampleScreen() {
-  const jordan = useMemo(() => buildSample(), [])
+  const pm = useMemo(() => buildSample(), [])
   const others = useMemo(() => buildOthers(), [])
-  const [who, setWho] = useState<Who>('jordan')
-  const sample = who === 'jordan' ? jordan : others.find((o) => o.id === who)!
+  const [who, setWho] = useState<Who>('eng')
+  const sample = who === 'pm' ? pm : others.find((o) => o.id === who)!
   const leave = (
     <Button variant="primary" onClick={() => navigate('#/start')}>
       {START_OWN}
@@ -155,8 +204,9 @@ export function SampleScreen() {
           onChange={setWho}
           options={(Object.keys(PEOPLE) as Who[]).map((id) => ({ id, label: PEOPLE[id].label }))}
         />
-        <Banner>{who === 'jordan' ? IS_SAMPLE : IS_SAMPLE_OTHER}</Banner>
-        <p className="lede">{HOW_MADE}</p>
+        <Banner>{PEOPLE[who].note}</Banner>
+        <p className="lede">{PEOPLE[who].intro}</p>
+        <p className="hint">{HOW_MADE}</p>
         <div className="row-start">{leave}</div>
         {sample.jobs.map((j) => (
           <Job key={j.target.id} job={j} records={sample.records} />

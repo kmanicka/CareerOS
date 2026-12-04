@@ -189,7 +189,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         for (const f of reads)
           if (!latest.has(f.targetId) || f.createdAt > latest.get(f.targetId)!.createdAt) latest.set(f.targetId, f)
         const verdicts = new Map(
-          targets.map((t) => [t.id, jobVerdict(t, latest.get(t.id), recs, answers, direction, now, prefs)])
+          targets.map((t) => [t.id, jobVerdict(t, latest.get(t.id), recs, answers, direction, now)])
         )
         const day = localDay(now)
         const next = new Map(
@@ -213,7 +213,6 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           records: recs,
           sources,
           targets,
-          searching: prefs.searching,
           fits: latest
         })
         // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.

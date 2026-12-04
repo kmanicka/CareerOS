@@ -100,11 +100,11 @@ import './chat.css'
  */
 function firstSkipIn(
   conv: Conversation,
-  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
+  s: Pick<MessageActions, 'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today'>
 ): string | null {
   const skip = (id: Id) => {
     const t = s.targets.get(id)
-    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today, s.where).verdict === 'skip'
+    return !!t && jobVerdict(t, s.fits.get(id), s.records, s.answers, s.direction, s.today).verdict === 'skip'
   }
   for (const m of conv.messages)
     for (const b of m.blocks) {
@@ -306,7 +306,7 @@ export function ChatScreen({
     sources: s.sources,
     sourceKinds: s.sourceKinds,
     direction: s.direction,
-    where: s.where,
+    noticePeriod: s.noticePeriod,
     busy,
     onFact: (fid) => canvas?.open({ kind: 'fact', id: fid }),
     onChecks: (ids) =>
@@ -355,7 +355,6 @@ export function ChatScreen({
     undoable: s.undoable,
     onReadFit: (tid) => void s.readFit(tid),
     onAnswer: (mid, tid, check, k, ans) => void s.answer(mid, tid, check, k, ans),
-    onNotice: (n) => void s.setNotice(n),
     onWorkAnswer: (check, ans) => void s.keepWorkAnswer(check, ans),
     onGapAnswer: (tid, rid, ans, roles) => void s.gapAnswer(tid, rid, ans, roles),
     onOpenJob: (tid) => {

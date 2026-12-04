@@ -1,10 +1,4 @@
-import {
-  BROWSER_UNAVAILABLE,
-  SEARCHING_WORDS,
-  SHOW_CHECKS as CHECKS_NAME,
-  SUPPORT_TITLE,
-  supportLines
-} from '../messages'
+import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
 import { COACH_WORDS, DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
 import { CAPS } from '../../runtime/limits'
@@ -70,7 +64,7 @@ export const DELETE_STARTED = 'Deleting everything. This can take a while.'
 export const DELETED = 'Everything is deleted.'
 
 // ───────── 2.0: the page header and the new sections
-export const LEDE = 'How CareerOS looks, your conversations, where to find support, and your data.'
+export const LEDE = 'How CareerOS looks, your conversations, support, your data, and feedback for the maker.'
 export const APPEARANCE = 'Appearance'
 export const THEME = 'Theme'
 export const THEMES = { system: 'System', light: 'Light', dark: 'Dark' } as const
@@ -97,17 +91,10 @@ export const conversationsDeleted = (n: number) =>
 export const CONVERSATIONS_NOT_DELETED =
   'Not every conversation was deleted. Check your connection and press Delete all conversations again.'
 
-export const WHERE_TITLE = 'Where you’re searching'
-export const WHERE_LABEL = 'Country'
-export const WHERE_HINT =
-  'It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time.'
-export const WHERE_NOT_SET = 'Not answered yet'
-export const SEARCHING_CHOICES = SEARCHING_WORDS
-
 export const SUPPORT = 'Support'
 export const SUPPORT_LEAD = SUPPORT_TITLE
-/** The support lines, with the person's country line second. */
-export const supportResources = supportLines
+/** The support lines (PRD 9.6). */
+export const supportResources = SUPPORT_LINES
 export const SUPPORT_ENGLISH_ONLY = ENGLISH_PHRASES
 
 export const ABOUT_COACHES = 'About the coaches'

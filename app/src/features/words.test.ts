@@ -19,13 +19,7 @@ const BANNED = [
 ]
 
 /** Each exception: the export it is in, the banned word it may hold, and why. Keep this short. */
-const ALLOWED: { at: string; word: string; why: string }[] = [
-  {
-    at: 'features/chat/copy.ts UPLOAD_WARNING_MILITARY',
-    word: 'record',
-    why: '"Service record" is the name of a military document, not a CareerOS fact.'
-  }
-]
+const ALLOWED: { at: string; word: string; why: string }[] = []
 
 /** A reassure line describes the posting or the record, never the person: it says nothing the person is or lacks. */
 const ABOUT_THE_PERSON = /\byou(?:'|’)?(?:re\b| are\b| aren| lack| have no| can(?:'|’)?t| don(?:'|’)?t have)/i

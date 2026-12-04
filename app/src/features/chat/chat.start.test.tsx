@@ -9,9 +9,7 @@ import { aConversation, aFirstWeek, aRecord, aSource, aTarget } from '../../test
 import { TARGET } from '../../test/fixtures/fitFixtures'
 import { chatLog as log, openChat } from '../../test/screens/chat'
 import {
-  ADD_CLEARANCE_HOW,
-  BRIDGE_OFFER_INTRO,
-  CLEARANCE_OFFER,
+  FIRST_WEEK,
   WORK_QUESTIONS_INTRO,
   CONFIRM_LATER,
   BY_CAREEROS,
@@ -23,8 +21,6 @@ import {
   PRIVACY_LINE,
   START_HELLO,
   UPLOAD_WARNING,
-  UPLOAD_WARNING_MILITARY,
-  WHERE_SEARCHING,
   JUST_ASK,
   MOOD_ACK,
   NOT_YET,
@@ -32,7 +28,7 @@ import {
   PLAN_INTRO,
   RESUME_OFFER,
   ROLES_INTRO,
-  ROLES_REASSURE_OWN,
+  ROLES_REASSURE,
   SAMPLE_WHILE,
   WELLBEING_DISMISSED
 } from './copy'
@@ -68,12 +64,9 @@ const factsCard = async () => {
 }
 /** The welcome buttons, in order (PRD 6.2), and the reply each one is. */
 const WELCOME = [
-  ['Laid off or made redundant', 'mood-laid-off'],
+  ['Laid off', 'mood-laid-off'],
   ['Still working and looking', 'mood-working'],
-  ['Changing fields', 'mood-changing'],
-  ['Coming back after a break', 'mood-returning'],
-  ['Leaving the military', 'mood-military'],
-  ['New graduate, or new to the country', 'mood-new'],
+  ['New graduate, or new to the US', 'mood-new'],
   ['Something else', 'mood-other'],
   ['It’s been hard', 'mood-hard']
 ] as const
@@ -100,62 +93,49 @@ describe('Getting started: how are you', () => {
     expect(await repo.chats.list()).toEqual([])
   })
 
-  it.each(WELCOME)('"%s" is acknowledged, asks where once, then follows its own route (PRD 6.2)', async (label, id) => {
-    const { repo } = await start()
-    pick(label)
-    expect(await within(log()).findByText(starts(MOOD_ACK[id]))).toBeTruthy()
-    expect(within(log()).getByText(starts(WHERE_SEARCHING))).toBeTruthy()
-    pick(id === 'mood-new' ? 'India' : 'United Kingdom')
-    await waitFor(async () => expect((await repo.prefs()).searching).toBe(id === 'mood-new' ? 'india' : 'uk'))
-    if (id === 'mood-laid-off') {
-      // A layoff gets the First-week plan next, with "Add my resume" as one of its steps; no verdict comes first.
-      const plan = (await screen.findByText('First-week plan', { selector: '.ui-card-kind' })).closest('.ui-card')!
-      expect(within(plan as HTMLElement).getByRole('button', { name: 'Add my resume' })).toBeTruthy()
-    } else {
-      expect(await within(log()).findByText(starts(RESUME_OFFER))).toBeTruthy()
-      expect(
-        within(log()).getByText(id === 'mood-military' ? starts(UPLOAD_WARNING_MILITARY) : starts(UPLOAD_WARNING))
-      ).toBeTruthy()
-      expect(
-        within(replies())
-          .getAllByRole('button')
-          .map((b) => b.textContent)
-      ).toEqual(['Add my resume', 'See a sample first', 'Just ask a question'])
+  it.each(WELCOME)(
+    '"%s" is acknowledged, then follows its own route, never asking where (PRD 6.2, #505)',
+    async (label, id) => {
+      const { repo } = await start()
+      pick(label)
+      expect(await within(log()).findByText(starts(MOOD_ACK[id]))).toBeTruthy()
+      expect(within(log()).queryByText(/Where are you searching/)).toBeNull()
+      if (id === 'mood-laid-off') {
+        // A layoff gets the First-week plan next, with "Add my resume" as one of its steps; no verdict comes first.
+        const plan = (await screen.findByText('First-week plan', { selector: '.ui-card-kind' })).closest('.ui-card')!
+        expect(within(plan as HTMLElement).getByRole('button', { name: 'Add my resume' })).toBeTruthy()
+      } else {
+        expect(await within(log()).findByText(starts(RESUME_OFFER))).toBeTruthy()
+        expect(within(log()).getByText(starts(UPLOAD_WARNING))).toBeTruthy()
+        expect(
+          within(replies())
+            .getAllByRole('button')
+            .map((b) => b.textContent)
+        ).toEqual(['Add my resume', 'See a sample first', 'Just ask a question'])
+      }
+      expect(within(log()).queryByText(/limited outside the US/)).toBeNull()
+      expect(within(log()).getByText(/only postings in English/)).toBeTruthy()
+      // Saved under its one id, with the pick locked, and the address names it.
+      const conv = await repo.chats.get(START_ID)
+      expect(conv?.title).toBe('Getting started')
+      expect(conv?.messages[0].blocks).toContainEqual(expect.objectContaining({ kind: 'replies', picked: id }))
+      expect(location.hash).toBe(`#/c/${START_ID}`)
     }
-    if (id === 'mood-new') expect(within(log()).getByText(/limited outside the US, the UK and Canada/)).toBeTruthy()
-    else expect(within(log()).queryByText(/limited outside the US/)).toBeNull()
-    expect(within(log()).getByText(/only postings in English/)).toBeTruthy()
-    // Saved under its one id, with the pick locked, and the address names it.
-    const conv = await repo.chats.get(START_ID)
-    expect(conv?.title).toBe('Getting started')
-    expect(conv?.messages[0].blocks).toContainEqual(expect.objectContaining({ kind: 'replies', picked: id }))
-    expect(location.hash).toBe(`#/c/${START_ID}`)
-  })
+  )
 
-  it.each([
-    ['Coming back after a break', /add it as a career break/, 'Add a career break'],
-    ['New graduate, or new to the country', /add it in Profile with its status/, 'Open Profile'],
-    ['Leaving the military', null, null]
-  ] as const)('after the first read, "%s" gets its own next step', async (label, line, button) => {
+  it('after the first read, "New graduate, or new to the US" gets its own next step', async () => {
     await start()
-    pick(label)
-    await within(log()).findByText(starts(WHERE_SEARCHING))
-    pick('United States')
+    pick('New graduate, or new to the US')
     await within(log()).findByText(starts(RESUME_OFFER))
     attach()
     await factsCard()
-    if (line) {
-      expect(await within(log()).findByText(line, {}, { timeout: 3000 })).toBeTruthy()
-      expect(within(replies()).getByRole('button', { name: button! })).toBeTruthy()
-    } else
-      expect(await screen.findByRole('group', { name: 'Roles your facts point to' }, { timeout: 3000 })).toBeTruthy()
+    expect(await within(log()).findByText(/add it in Profile with its status/, {}, { timeout: 3000 })).toBeTruthy()
+    expect(within(replies()).getByRole('button', { name: 'Open Profile' })).toBeTruthy()
   })
 
   it('the log announces Facts found by its heading, not every fact in it (#423)', async () => {
     await start()
     pick('Something else')
-    await within(log()).findByText(starts(WHERE_SEARCHING))
-    pick('United States')
     await within(log()).findByText(starts(RESUME_OFFER))
     attach()
     const card = await factsCard()
@@ -183,40 +163,17 @@ describe('Getting started: how are you', () => {
 })
 
 describe('Getting started: what follows the first read on each route (#292)', () => {
-  const firstRead = async (label: string, where = 'United States') => {
+  const firstRead = async (label: string) => {
     const v = await start()
     pick(label)
-    await within(log()).findByText(starts(WHERE_SEARCHING))
-    pick(where)
     await within(log()).findByText(starts(RESUME_OFFER))
     attach()
     await factsCard()
     return v
   }
 
-  it('leaving the military: after Roles that fit, a clearance is offered and saved as a credential in the person’s words', async () => {
-    const { repo } = await firstRead('Leaving the military')
-    const roles = await screen.findByRole('group', { name: 'Roles your facts point to' }, { timeout: 3000 })
-    const offer = await within(log()).findByText(CLEARANCE_OFFER, {}, { timeout: 3000 })
-    expect(roles.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    fireEvent.click(within(log()).getByRole('button', { name: 'Add a clearance' }))
-    expect(await within(log()).findByText(ADD_CLEARANCE_HOW)).toBeTruthy()
-    const form = await within(log()).findByRole('form', { name: 'The credential' })
-    // The form starts at a clearance; the name is the person's own.
-    expect((within(form).getByLabelText('Type') as HTMLSelectElement).value).toBe('Clearance')
-    fireEvent.change(within(form).getByLabelText('Name, exactly as written'), { target: { value: 'TS/SCI' } })
-    fireEvent.click(within(form).getByRole('button', { name: 'Save credential' }))
-    await waitFor(async () =>
-      expect((await repo.records.all()).find((r) => r.kind === 'credential' && r.name === 'TS/SCI')).toMatchObject({
-        name: 'TS/SCI',
-        type: 'clearance',
-        prov: { quote: 'TS/SCI' }
-      })
-    )
-  })
-
-  it('new graduate or new to the country: work authorisation and sponsorship are asked once, and a fit read doesn’t ask again', async () => {
-    const { repo } = await firstRead('New graduate, or new to the country')
+  it('new graduate or new to the US: work authorisation and sponsorship are asked once, and a fit read doesn’t ask again', async () => {
+    const { repo } = await firstRead('New graduate, or new to the US')
     expect(await within(log()).findByText(/add it in Profile with its status/, {}, { timeout: 3000 })).toBeTruthy()
     expect(await within(log()).findByText(WORK_QUESTIONS_INTRO, {}, { timeout: 3000 })).toBeTruthy()
     const cards = within(log())
@@ -224,7 +181,7 @@ describe('Getting started: what follows the first read on each route (#292)', ()
       .map((k) => k.closest('.ui-card') as HTMLElement)
     expect(cards).toHaveLength(1)
     const card = cards[0]
-    // The work question names the country the person is searching in, spelt as that country spells it (#430).
+    // The work question is about the US (#505).
     const work = 'Are you authorized to work in the US?'
     const sponsor = 'Will you need them to sponsor you?'
     expect(
@@ -246,77 +203,27 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     expect(within(card).getAllByRole('button', { name: /^Change your answer/ })).toHaveLength(2)
     expect(within(log()).getAllByText('Work permits', { selector: '.ui-card-kind' })).toHaveLength(1)
     // A later fit read uses them: the job's work and sponsorship deal-breakers aren't open questions.
-    const v = jobVerdict(TARGET, null, [], await repo.answers(), null, new Date(), { searching: 'us' })
+    const v = jobVerdict(TARGET, null, [], await repo.answers(), null, new Date())
     expect(v.dealBreakers.map((d) => d.check)).toEqual(expect.arrayContaining(['work', 'sponsor']))
     expect(openQuestions(v).map((d) => d.check)).not.toContain('work')
     expect(openQuestions(v).map((d) => d.check)).not.toContain('sponsor')
   })
 
-  // #296: changing fields, leaving the military and coming back after a break get the Bridge offer after the read.
+  // #296: the Bridge offer after the read went with the three routes that had it (#506).
   const OFFER = 'Roles you could describe in your own words'
-  it.each(WELCOME.filter(([, id]) => id !== 'mood-laid-off'))(
-    '"%s": the Bridge offer comes straight after Facts found on its own three routes only',
-    async (label, id) => {
-      await firstRead(label, id === 'mood-new' ? 'United Kingdom' : 'United States')
-      expect(await within(log()).findByText(GOT_A_JOB, {}, { timeout: 3000 })).toBeTruthy()
-      const offer = screen.queryByRole('group', { name: OFFER })
-      if (!['mood-changing', 'mood-military', 'mood-returning'].includes(id)) {
-        expect(offer).toBeNull()
-        expect(within(log()).queryByText(BRIDGE_OFFER_INTRO)).toBeNull()
-        return
-      }
-      expect(within(log()).getByText(BRIDGE_OFFER_INTRO)).toBeTruthy()
-      // Up to three of the source's roles, newest first, each with "Say this in <field> words?".
-      const rows = within(offer!).getAllByRole('listitem')
-      expect(rows).toHaveLength(3)
-      expect(rows[0].textContent).toMatch(/^Senior Product Manager, Monetization at Northwind Labs/)
-      expect(within(offer!).getAllByText('Say this in your new field’s words?')).toHaveLength(3)
-      // The offer comes before the rest of the route, which follows.
-      const facts = screen.getByText('Facts found', { selector: '.ui-card-kind' })
-      expect(facts.compareDocumentPosition(offer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      const next = within(log()).getByText(DIRECTION_INTRO)
-      // Changing fields asks "what are you moving into?" first, so the Bridge's words are the new field's (#468).
-      if (id === 'mood-changing')
-        expect(next.compareDocumentPosition(offer!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      else expect(offer!.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      // Not now folds it to one line.
-      fireEvent.click(within(offer!).getByRole('button', { name: 'Not now' }))
-      expect(await within(log()).findByText(/^Not now\. You can describe any fact/)).toBeTruthy()
-      expect(screen.queryByRole('group', { name: OFFER })).toBeNull()
-    }
-  )
-
-  it('a role’s button adds a Your words card for that role, with no gap', async () => {
-    await firstRead('Changing fields')
-    const offer = await screen.findByRole('group', { name: OFFER }, { timeout: 3000 })
-    fireEvent.click(
-      within(offer).getByRole('button', {
-        name: 'Say Senior Product Manager, Monetization at Northwind Labs in your new field’s words'
-      })
-    )
-    const card = await within(log()).findByRole('group', { name: 'This role in your words' })
-    expect(within(card).getAllByText(/Senior Product Manager, Monetization at Northwind Labs/).length).toBeGreaterThan(
-      0
-    )
-    expect(within(card).getByRole('textbox', { name: 'In your words' })).toBeTruthy()
-  })
-
   // #299: Roles that fit on every route for anyone with no direction yet, just before the questions card.
   const ROLES = 'Roles your facts point to'
   const QUESTIONS = 'What you want next'
   it.each(WELCOME.filter(([, id]) => id !== 'mood-laid-off'))(
-    '"%s": Roles that fit comes before the questions when no direction is saved',
-    async (label, id) => {
-      await firstRead(label, id === 'mood-new' ? 'United Kingdom' : 'United States')
+    '"%s": Roles that fit comes before the questions when no direction is saved, and no Bridge offer',
+    async (label) => {
+      await firstRead(label)
       const roles = await screen.findByRole('group', { name: ROLES }, { timeout: 3000 })
       const questions = await screen.findByRole('group', { name: QUESTIONS }, { timeout: 3000 })
       expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(within(roles).getAllByRole('button', { name: /^Aim for / }).length).toBeGreaterThan(0)
-      // After the Bridge offer, where that is offered; before it when changing fields (#468).
-      const offer = screen.queryByRole('group', { name: OFFER })
-      if (offer && id === 'mood-changing')
-        expect(roles.compareDocumentPosition(offer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      else if (offer) expect(offer.compareDocumentPosition(roles) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+      // No route offers the Bridge after the read any more (#506).
+      expect(screen.queryByRole('group', { name: OFFER })).toBeNull()
     }
   )
 
@@ -325,9 +232,7 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     ['skipped', { wants: '', limits: '', skipped: true }]
   ] as const)('with a direction already %s, no route offers Roles that fit', async (_, direction) => {
     await start({ data: { meta: { direction } } })
-    pick('Changing fields')
-    await within(log()).findByText(starts(WHERE_SEARCHING))
-    pick('United States')
+    pick('Something else')
     await within(log()).findByText(starts(RESUME_OFFER))
     attach()
     await factsCard()
@@ -336,10 +241,10 @@ describe('Getting started: what follows the first read on each route (#292)', ()
     expect(within(log()).queryByText(ROLES_INTRO)).toBeNull()
   })
 
-  it('a product manager’s own titles are offered when the word map has none, each citing its role', async () => {
+  it('a product manager’s own titles are offered, each citing its role', async () => {
     await firstRead('Something else')
     const roles = await screen.findByRole('group', { name: ROLES }, { timeout: 3000 })
-    expect(within(roles).getByText(ROLES_REASSURE_OWN)).toBeTruthy()
+    expect(within(roles).getByText(ROLES_REASSURE)).toBeTruthy()
     expect(within(roles).getByRole('button', { name: 'Aim for Senior Product Manager, Monetization' })).toBeTruthy()
   })
 
@@ -356,8 +261,6 @@ describe('Getting started: the ways to begin', () => {
   it('See a sample first keeps the way back, sends nothing to Claude, and opens the sample', async () => {
     const { rt } = await start()
     pick('Something else')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     pick('See a sample first')
     expect(await within(log()).findByText(SAMPLE_WHILE)).toBeTruthy()
@@ -372,9 +275,7 @@ describe('Getting started: the ways to begin', () => {
 
   it('Just ask a question puts the person in the composer, and the honest reply answers', async () => {
     const { box } = await start()
-    pick('Changing fields')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Something else')
     await within(log()).findByText(RESUME_OFFER)
     pick('Just ask a question')
     expect(await within(log()).findByText(JUST_ASK)).toBeTruthy()
@@ -386,9 +287,7 @@ describe('Getting started: the ways to begin', () => {
 
   it('Add my resume reads a file through the resume path, then a layoff gets the plan and the questions', async () => {
     const { repo } = await start()
-    pick('Laid off or made redundant')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Laid off')
     await screen.findByRole('list', { name: 'First-week plan' })
     // The plan's first step is the resume; it says how to add it.
     fireEvent.click(screen.getByRole('button', { name: 'Add my resume' }))
@@ -424,8 +323,6 @@ describe('Getting started: the ways to begin', () => {
   it('a file dropped on the conversation is read the same way', async () => {
     await start()
     pick('Still working and looking')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     const file = new File([resume], 'resume.txt', { type: 'text/plain' })
     fireEvent.drop(document.querySelector('.chat')!, { dataTransfer: { files: [file], types: ['Files'] } })
@@ -438,8 +335,6 @@ describe('Getting started: the ways to begin', () => {
   it('pasted resume text is read only when asked, and the facts follow', async () => {
     const { box } = await start()
     pick('Something else')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     fireEvent.paste(box(), { clipboardData: { getData: () => resume } })
     fireEvent.change(box(), { target: { value: resume } })
@@ -452,8 +347,6 @@ describe('Getting started: the ways to begin', () => {
   it('a read Claude cannot do says so in the conversation and points to Profile', async () => {
     await start({ ai: { readResume: new AiError('unavailable') } })
     pick('Something else')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText(/You can add facts by hand on Profile/, {}, { timeout: 3000 })).toBeTruthy()
@@ -464,8 +357,6 @@ describe('Getting started: the ways to begin', () => {
   it('says each step once, through the shared announcer outside the log, and a finished read once, in the log (#439)', async () => {
     await start()
     pick('Something else')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     expect(await within(log()).findByText('Reading resume.txt…')).toBeTruthy()
@@ -483,8 +374,6 @@ describe('Facts found', () => {
   const read = async () => {
     const v = await start()
     pick('Something else')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     return { ...v, card: await factsCard() }
@@ -664,9 +553,7 @@ describe('Facts found: reworded facts and credentials (#208)', () => {
 describe('the First-week plan', () => {
   async function plan() {
     const v = await start()
-    pick('Laid off or made redundant')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Laid off')
     await screen.findByRole('list', { name: 'First-week plan' })
     attach()
     await factsCard()
@@ -680,9 +567,9 @@ describe('the First-week plan', () => {
       'Add your resume when you’re ready, so the next steps use your own facts.Your resume is in your profile.',
       'Tell two or three people you trust what happened.',
       "Look at one job you're curious about.",
-      'Write down your last day and the dates your pay and benefits end.',
-      // The money line for the country the person is searching in (#294).
-      'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
+      'Write down your last day, the dates your pay and health cover end, and any date by which to sign a severance agreement.',
+      // The US money line (#294, #505).
+      'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim. If your health cover ends, ask HR about COBRA.',
       "Note three pieces of work at Northwind Labs you're proud of.",
       "Do one thing each day that isn't the search."
     ])
@@ -716,10 +603,8 @@ describe('the First-week plan', () => {
     expect(boxes.map((b) => b.checked)).toEqual([false, true, true, false, false, false, false])
     expect(boxes[2].disabled).toBe(true)
     expect(within(list).getByText("You've saved a job.")).toBeTruthy()
-    // No answer to "Where are you searching?": the neutral money line.
-    expect(boxes[4].labels?.[0].textContent).toBe(
-      'If money is a worry, look up what support your government offers people between jobs.'
-    )
+    // The US money line (#505).
+    expect(boxes[4].labels?.[0].textContent).toBe(FIRST_WEEK.money)
     expect(within(list).getByRole('button', { name: 'Add my resume' })).toBeTruthy()
   })
 
@@ -754,9 +639,7 @@ describe('the First-week plan', () => {
 describe('the questions carried over from the 1.x first run', () => {
   it('saves the role wanted and what the person won’t accept as the direction, and can be changed', async () => {
     const { repo } = await start()
-    pick('Changing fields')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Something else')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     await factsCard()
@@ -771,26 +654,9 @@ describe('the questions carried over from the 1.x first run', () => {
     await waitFor(() => expect(document.activeElement?.textContent).toBe('Change answers'))
   })
 
-  it('Changing fields offers Roles that fit before the questions, from the facts just read (#203)', async () => {
-    await start()
-    pick('Changing fields')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
-    await within(log()).findByText(RESUME_OFFER)
-    attach()
-    await factsCard()
-    const roles = await screen.findByRole('group', { name: 'Roles your facts point to' })
-    const questions = await screen.findByRole('group', { name: 'What you want next' }, { timeout: 3000 })
-    expect(roles.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // #468: the Credential card, with its status, is offered on this route.
-    expect(await within(log()).findByRole('button', { name: 'Add a credential' }, { timeout: 3000 })).toBeTruthy()
-  })
-
   it('Not now records the direction as skipped, as the 1.x first run did', async () => {
     const { repo } = await start()
     pick('Still working and looking')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
     await within(log()).findByText(RESUME_OFFER)
     attach()
     const card = (await screen.findByText('Questions for you', {}, { timeout: 3000 })).closest(
@@ -805,9 +671,7 @@ describe('the questions carried over from the 1.x first run', () => {
 describe('wellbeing', () => {
   it('words of crisis get the fixed reply and support lines; "Close the support lines" folds them away and keeps them', async () => {
     const { box, repo } = await start()
-    pick('Laid off or made redundant')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Laid off')
     await screen.findByRole('list', { name: 'First-week plan' })
     fireEvent.change(box(), { target: { value: "I don't want to be alive anymore" } })
     fireEvent.keyDown(box(), { key: 'Enter' })
@@ -815,9 +679,7 @@ describe('wellbeing', () => {
     expect(within(log()).getByText(/call or text 988/)).toBeTruthy()
     // The emergency line comes first; the card is named "Support"-kind with its title, says how to carry on, and the
     // reply has no "Written by" footer (#437). "Close the support lines" folds it and keeps the lines one press away.
-    expect(document.querySelector('.chat-lines li')?.textContent).toBe(
-      'In danger right now? Call your local emergency number.'
-    )
+    expect(document.querySelector('.chat-lines li')?.textContent).toBe('In danger right now? Call 911.')
     const support = within(log()).getByRole('group', { name: 'You can talk to someone now' })
     expect(within(support).getByText(WELLBEING_CARRY_ON)).toBeTruthy()
     const reply = support.closest('article') as HTMLElement
@@ -831,9 +693,7 @@ describe('wellbeing', () => {
 
   it('a distress reply names its button group "Support", not a cut-off sentence, and has no footer (#437)', async () => {
     const { box } = await start()
-    pick('Laid off or made redundant')
-    await within(log()).findByText(WHERE_SEARCHING)
-    pick('United States')
+    pick('Laid off')
     await screen.findByRole('list', { name: 'First-week plan' })
     fireEvent.change(box(), { target: { value: 'I feel so hopeless about all of this' } })
     fireEvent.keyDown(box(), { key: 'Enter' })

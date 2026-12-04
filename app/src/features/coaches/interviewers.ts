@@ -5,13 +5,5 @@ import type { Interviewer } from '../../model/types'
 
 export const INTERVIEWER_CARES: Record<Interviewer, string> = {
   'startup-cto':
-    '- Signal density: every line should say what was built, how big it was, and what changed because of it.\n- Ownership. "Led" and "drove" mean nothing; "I designed it, shipped it, and got paged for it" means a lot.\n- Real numbers, stated plainly, with no inflation you would catch in the first technical round.\n- Speed of learning and comfort with ambiguity over a long list of tools.\n- Honesty. One claim that falls apart in an interview sinks the whole candidate.',
-  'enterprise-director':
-    "- Getting through the process: a resume that parses cleanly and matches the posting's keywords before a person ever reads it.\n- Certifications and formal training that back up what the candidate says they can do.\n- Tenure and stability, and clear reasons for any short stints.\n- People leadership: team size, direct reports, how they developed others.\n- Measurable operational results: cost, on-time delivery, inventory, safety.",
-  'gcc-engineering-head':
-    '- What the candidate personally built, not what the client project or the team did.\n- Evidence of product thinking and ownership for people moving from services firms.\n- Depth in one or two areas over a long list of technologies.\n- Practical details that decide an offer: notice period, current and expected CTC, location.\n- Referrals and consistency between the resume, the profile and what they say in the interview.',
-  'nhs-ward-manager':
-    "- Evidence against each essential criterion. If it isn't in the application, you can't shortlist it.\n- Registration, right to work and mandatory training, stated clearly and correctly.\n- Patient safety and good clinical judgement, shown through real examples.\n- Fair treatment of career returners and internationally trained nurses.\n- Plain, honest language over corporate phrasing.",
-  'retail-regional-manager':
-    '- Reliability: showing up, covering shifts, being the person others count on.\n- Leading a team on the floor: training new hires, handling conflict, keeping people.\n- Store numbers: sales, shrink, labour against budget, audit scores.\n- Real experience over degrees and polished language.\n- Availability and willingness to work the schedule the job needs.'
+    '- Signal density: every line should say what was built, how big it was, and what changed because of it.\n- Ownership. "Led" and "drove" mean nothing; "I designed it, shipped it, and got paged for it" means a lot.\n- Real numbers, stated plainly, with no inflation you would catch in the first technical round.\n- Speed of learning and comfort with ambiguity over a long list of tools.\n- Honesty. One claim that falls apart in an interview sinks the whole candidate.'
 }

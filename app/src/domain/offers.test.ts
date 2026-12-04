@@ -56,7 +56,9 @@ describe('compareOffers (#358): plain sums of the person’s own figures', () =>
         { kind: 'bonus', amount: 18000, currency: 'USD', period: 'year' }
       ])
     ])
-    expect(f).toEqual(['acme PM', 'USD 180000', 'USD 18000', 'USD 198000'])
+    expect(f.slice(0, 4)).toEqual(['acme PM', 'USD 180000', 'USD 18000', 'USD 198000'])
+    // The yearly sums are code's too: the same 198,000 each year, 792,000 over four.
+    expect(f).toContain('USD 792000')
   })
 
   it('refuses an offer with no company, a bad amount, a currency that isn’t a code, or an unnamed other item', () => {
@@ -92,7 +94,7 @@ describe('executive offers (#476): target bonus, strike price, share class and t
     expect(col.targetBonus).toBe(true)
   })
 
-  it('lets a coach repeat the target bonus, the strike price and the terms as typed, and sums nothing from them', () => {
+  it('lets a coach repeat the target bonus, the strike price and the terms as typed, and never sums the terms', () => {
     const f = ownFigures([terms])
     expect(f).toEqual(
       expect.arrayContaining([
@@ -104,7 +106,10 @@ describe('executive offers (#476): target bonus, strike price, share class and t
         'USD 75,000 after 2 years'
       ])
     )
-    expect(f).not.toContain('USD 650000')
+    // The target bonus is in the year's sum at target (#509), 650,000; the retention term and the equity never are.
+    expect(f).toContain('USD 650000')
+    expect(f).not.toContain('USD 725000')
+    expect(f).not.toContain('USD 750000')
   })
 
   it('refuses words too long to keep', () => {
@@ -112,5 +117,97 @@ describe('executive offers (#476): target bonus, strike price, share class and t
     const [, , , equity] = exec.items
     expect(offerProblem({ company: 'A', items: [{ ...equity, shareClass: 'x'.repeat(81) }] })).toBe('long')
     expect(offerProblem(terms)).toBeNull()
+  })
+})
+
+describe('total compensation (#509): level, a bonus as a percent of base, RSUs on a schedule, sign-on once', () => {
+  // The board's two offers (docs/design/2.5/us-tech.html, section 3).
+  const stripe: Offer = {
+    ...offer('Stripe', [
+      { kind: 'base', amount: 235000, currency: 'USD', period: 'year' },
+      { kind: 'target-bonus', amount: 23500, percent: 10, currency: 'USD', period: 'year' },
+      {
+        kind: 'rsu',
+        amount: 520000,
+        currency: 'USD',
+        period: 'once',
+        schedule: 'even',
+        every: 'quarter',
+        cliff: '1 year'
+      },
+      { kind: 'sign-on', amount: 40000, currency: 'USD', period: 'once', payback: 'In full within 12 months' }
+    ]),
+    level: 'L4',
+    refreshers: 'Yearly, based on performance'
+  }
+  const datadog: Offer = {
+    ...offer('Datadog', [
+      { kind: 'base', amount: 215000, currency: 'USD', period: 'year' },
+      { kind: 'rsu', amount: 600000, currency: 'USD', period: 'once', schedule: '5-15-40-40', every: 'half-year' },
+      { kind: 'sign-on', amount: 75000, currency: 'USD', period: 'once' }
+    ]),
+    level: 'Senior II'
+  }
+
+  it('sums each year at target: base, the target bonus, the year’s vest at the grant’s value, and sign-on in year 1', () => {
+    const [s, d] = compareOffers([stripe, datadog]).columns
+    expect(s.targetPay).toEqual({ USD: 23500 })
+    expect(s.rsuByYear).toEqual([{ USD: 130000 }, { USD: 130000 }, { USD: 130000 }, { USD: 130000 }])
+    expect(s.years.map((y) => y.USD)).toEqual([428500, 388500, 388500, 388500])
+    expect(s.fourYears).toEqual({ USD: 1594000 })
+    expect(d.years.map((y) => y.USD)).toEqual([320000, 305000, 455000, 455000])
+    expect(d.fourYears).toEqual({ USD: 1535000 })
+    // Cash you're promised in year 1 is base and sign-on, as before: no target bonus, no RSUs.
+    expect(s.firstYear).toEqual({ USD: 275000 })
+    expect(d.firstYear).toEqual({ USD: 290000 })
+  })
+
+  it('works a percent of base out from the base pay each time, and gives no dollars without a base', () => {
+    const raised = { ...stripe, items: stripe.items.map((i) => (i.kind === 'base' ? { ...i, amount: 250000 } : i)) }
+    expect(compareOffers([raised]).columns[0].targetPay).toEqual({ USD: 25000 })
+    const noBase = offer('x', [{ kind: 'target-bonus', amount: 0, percent: 10, currency: 'USD', period: 'year' }])
+    expect(compareOffers([noBase]).columns[0].targetPay).toEqual({})
+  })
+
+  it('never splits a schedule in words, and never sums refreshers', () => {
+    const words = offer('w', [
+      { kind: 'base', amount: 100000, currency: 'USD', period: 'year' },
+      { kind: 'rsu', amount: 400000, currency: 'USD', period: 'once', schedule: 'words', vesting: 'Front-loaded' }
+    ])
+    const [col] = compareOffers([{ ...words, refreshers: 'USD 50,000 a year' }]).columns
+    expect(col.rsuInWords).toBe(true)
+    expect(col.years.map((y) => y.USD)).toEqual([100000, 100000, 100000, 100000])
+    expect(col.fourYears).toEqual({ USD: 400000 })
+  })
+
+  it('lets a coach repeat the level, the percent, the dollars it comes to, each vest and each sum; nothing else', () => {
+    const f = ownFigures([stripe, datadog])
+    expect(f).toEqual(
+      expect.arrayContaining([
+        'L4',
+        'Senior II',
+        '10%',
+        'USD 23500',
+        'USD 130000',
+        'USD 428500',
+        'USD 1594000',
+        'USD 1535000',
+        'In full within 12 months',
+        'Yearly, based on performance'
+      ])
+    )
+    expect(f.join(' ')).not.toMatch(/3,?000,?000/)
+  })
+
+  it('refuses an RSU grant with no schedule, or a schedule in words with no words, and words too long', () => {
+    const [, , rsu, signOn] = stripe.items
+    expect(offerProblem({ company: 'A', items: [{ ...rsu, schedule: undefined }] })).toBe('vesting')
+    expect(offerProblem({ company: 'A', items: [{ ...rsu, schedule: 'words' }] })).toBe('vesting')
+    expect(offerProblem({ company: 'A', items: [{ ...rsu, schedule: 'words', vesting: 'Front-loaded' }] })).toBeNull()
+    expect(offerProblem({ company: 'A', items: [rsu], level: 'x'.repeat(41) })).toBe('long')
+    expect(offerProblem({ company: 'A', items: [rsu], refreshers: 'x'.repeat(201) })).toBe('long')
+    expect(offerProblem({ company: 'A', items: [{ ...signOn, payback: 'x'.repeat(201) }] })).toBe('long')
+    expect(offerProblem({ company: 'A', items: [{ ...stripe.items[1], percent: NaN }] })).toBe('amount')
+    expect(offerProblem(stripe)).toBeNull()
   })
 })

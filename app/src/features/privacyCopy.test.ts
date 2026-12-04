@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BREAK_NOTE_HINT, LIMITS_HINT, UPLOAD_WARNING, UPLOAD_WARNING_MILITARY } from './chat/copy'
+import { BREAK_NOTE_HINT, LIMITS_HINT, UPLOAD_WARNING } from './chat/copy'
 import { LIMITS_FIELD_HINT } from './fit/copy'
 import { BREAK_REASON_HINT } from './profile/copy'
 import { DELETE_HINT } from './settings/copy'
@@ -10,9 +10,8 @@ import { DELETE_HINT } from './settings/copy'
 const privacy = readFileSync(join(__dirname, '../../../PRIVACY.md'), 'utf8')
 
 describe('privacy lines match PRIVACY.md (#440)', () => {
-  it('the upload warning is the same on every route, and names date of birth, photo, nationality and health', () => {
+  it('the upload warning names date of birth, photo, nationality and health', () => {
     for (const w of ['date of birth', 'photo', 'nationality', 'health']) expect(UPLOAD_WARNING).toContain(w)
-    expect(UPLOAD_WARNING_MILITARY.startsWith(UPLOAD_WARNING)).toBe(true)
   })
 
   it('a break note is not called private to "only you": it is in backups, as PRIVACY.md says', () => {

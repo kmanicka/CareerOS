@@ -1,5 +1,4 @@
 import type { z } from 'zod'
-import type { Where } from '../../domain/country'
 import type {
   CareerBreak,
   Contact,
@@ -41,7 +40,6 @@ export interface ToolContext {
   /** The person's LinkedIn text, when they gave it, for writeLinkedInEdits. */
   linkedin?: { headline: string; about: string; positions: { id: Id; description: string }[] }
   today: Date
-  where: Where
   /** The coach writing this turn, and the coaches that are on: `handOver` offers only another one of those (#352). */
   coach?: string
   coaches?: string[]
