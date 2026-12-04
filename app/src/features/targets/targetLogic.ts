@@ -72,6 +72,9 @@ export interface TargetInput {
   /** Given by hand when Claude could not read the posting. */
   company?: string
   role?: string
+  /** With company and role, the posting's own location and day (an inbox job, #534). */
+  location?: string
+  postedOn?: string
 }
 
 /**
@@ -92,6 +95,9 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
 
   // A posting read from its page and one pasted are held to the same size limits before anything is saved.
   const tooLong = (t: string) => t.length > MAX_CHARS || byteLength(t) > MAX_SOURCE_BYTES
+  const by = { company: input.company?.trim() ?? '', role: input.role?.trim() ?? '' }
+  // With company and role given, Claude reads nothing from the text, so it may be short (an inbox job, #534).
+  const given = !!(by.company && by.role)
   let text = input.text
   if (text === undefined) {
     if (!url) throw new TargetError(POSTING_TOO_SHORT)
@@ -111,7 +117,7 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
     if (signal?.aborted) throw new NeedsDetails('cancelled', text, url)
   } else if (tooLong(text)) {
     throw new TargetError(new PageTextError('long').message)
-  } else if (text.trim().length < MIN_CHARS) {
+  } else if (!given && text.trim().length < MIN_CHARS) {
     throw new TargetError(POSTING_TOO_SHORT)
   }
 
@@ -123,11 +129,17 @@ export async function addTarget(repo: Repo, rt: Runtime, input: TargetInput, sig
     text,
     addedAt: new Date().toISOString()
   }
-  const by = { company: input.company?.trim() ?? '', role: input.role?.trim() ?? '' }
   let read: PostingRead
   let gen: Generated | undefined
-  if (by.company && by.role) {
-    read = { company: by.company, role: by.role, requirements: [], knockouts: [] }
+  if (given) {
+    read = {
+      company: by.company,
+      role: by.role,
+      requirements: [],
+      knockouts: [],
+      ...(input.location ? { location: input.location } : {}),
+      ...(input.postedOn ? { postedOn: input.postedOn } : {})
+    }
   } else {
     try {
       await assertFits(rt, readPosting.prompt({ source }))

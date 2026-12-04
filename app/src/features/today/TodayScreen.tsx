@@ -13,6 +13,8 @@ import { pathDone, weekToShow } from '../../domain/paths'
 import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash, pathHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag, announce, focusSoon } from '../../ui'
 import { pathItems, tickPlan, weekPlans, type WeekPlan } from '../chat'
+import { FromClaude } from '../inbox'
+import type { Runtime } from '../../runtime/types'
 import { LoadFailed } from '../LoadFailed'
 import {
   BACK_ONE_THING,
@@ -152,7 +154,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** What to do next, in sections built from what is stored: what's due, questions, plans, facts and job steps. */
-export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; today?: () => Date }) {
+export function TodayScreen({
+  repo,
+  rt,
+  today = () => new Date()
+}: {
+  repo: Repo
+  /** From Claude (#534) saves an inbox job through it; without it the card is left out. */
+  rt?: Runtime
+  today?: () => Date
+}) {
   const [state, setState] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -422,6 +433,9 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
       {one && state && justBack(state.prefs, day) && <p className="hint">{BACK_ONE_THING}</p>}
       {state?.started && <p className="hint">{STARTED}</p>}
       {state?.started && <p className="hint">{BEFORE_YOU_START}</p>}
+
+      {/* What Claude found outside the page (PRD v2.5 5.3) comes first; on a break it waits (see above). */}
+      {rt && <FromClaude repo={repo} rt={rt} today={today} onChange={() => setAttempt((n) => n + 1)} />}
 
       {shows('due') && (due.length > 0 || (state?.copied.length ?? 0) > 0) && (
         <Section title={DUE}>

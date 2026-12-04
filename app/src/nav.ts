@@ -30,6 +30,9 @@ export const NAV: NavItem[] = [
 /** How many pages the phone's bottom bar shows; the rest are under More. */
 export const BAR_PAGES = 4
 
+/** Said when the last new item from Claude is accepted or dismissed. */
+export const NOTHING_NEW_FROM_CLAUDE = 'Nothing new from Claude'
+
 /**
  * The count of new items from Claude, beside Today: what shows (stopping at 99+) and what a screen reader hears. None
  * at zero, and none while the count is not known.

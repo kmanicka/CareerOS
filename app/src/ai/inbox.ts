@@ -13,13 +13,13 @@ import { sentenceSplitter } from './sentences'
 // its rule. There is no second look here, so a sentence about the person must mark the facts it rests on.
 
 /** Why a whole item was left out. Only the reason is kept, never its words. */
-type InboxDrop = 'too-big' | 'shape' | 'link' | 'missing' | 'claims'
+export type InboxDrop = 'too-big' | 'shape' | 'link' | 'missing' | 'claims'
 
 type Of<K extends InboxItem['kind']> = Extract<InboxItem, { kind: K }>
 type WithWhy<K extends 'job' | 'contactStep' | 'resource'> = Omit<Of<K>, 'why'> & { why?: SentenceItem }
 
 /** An item that may show: its prose checked, and the rule of each sentence the claim check dropped. */
-type ShownItem = (
+export type ShownItem = (
   | WithWhy<'job'>
   | WithWhy<'contactStep'>
   | WithWhy<'resource'>

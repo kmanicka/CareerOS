@@ -16,11 +16,11 @@ import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
-import { BAR_PAGES, NAV, fromClaudeCount, type NavItem } from './nav'
+import { BAR_PAGES, NAV, NOTHING_NEW_FROM_CLAUDE, fromClaudeCount, type NavItem } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
-import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
+import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, announce, applyTheme } from './ui'
 import {
   GOT_IT,
   NOT_NOW,
@@ -70,6 +70,16 @@ export function Shell({
 }) {
   const { hash, route } = useRoute()
   const data = useShellData(repo, hash, onWrite)
+  // The From Claude count beside Today is a number a screen reader doesn't see change: say each change, politely
+  // (docs/design/2.5/nav.html). Not the first count, and not on a break, when there is none.
+  const fromClaude = useRef<number | null>(null)
+  useEffect(() => {
+    const n = data.fromClaude
+    const was = fromClaude.current
+    if (data.hash === null || n === null) return
+    fromClaude.current = n
+    if (was !== null && was !== n) announce(fromClaudeCount(n)?.said ?? NOTHING_NEW_FROM_CLAUDE)
+  }, [data.fromClaude, data.hash])
   const [busy, setBusy] = useState(false)
   const [full, setFull] = useState(listFull)
   useEffect(() => onListFull(() => setFull(true)), [])
@@ -290,9 +300,9 @@ export function Shell({
       case 'target':
         return <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} />
       case 'home':
-        return trusted && !homeTo ? <TodayScreen repo={repo} /> : null
+        return trusted && !homeTo ? <TodayScreen repo={repo} rt={rt} /> : null
       default:
-        return <TodayScreen repo={repo} />
+        return <TodayScreen repo={repo} rt={rt} />
     }
   })()
 

@@ -242,6 +242,21 @@ describe('From Claude beside Today (#533)', () => {
     await waitFor(() => expect(within(bar).getByRole('link', { name: 'Today, 2 new from Claude' })).toBeTruthy())
   })
 
+  it('says each change of the count politely, after Dismiss on Today (#534)', async () => {
+    location.hash = '#/today'
+    await boot(async (r) => {
+      await r.inbox.put(note('n_1'))
+      await r.inbox.put(note('n_2'))
+    })
+    const today = screen.getByRole('navigation', { name: 'Main' })
+    await waitFor(() => expect(within(today).getByRole('link', { name: 'Today, 2 new from Claude' })).toBeTruthy())
+    const from = await screen.findByRole('region', { name: 'From Claude' })
+    fireEvent.click(within(from).getAllByRole('button', { name: /^Dismiss/ })[0])
+    await waitFor(() => expect(screen.getByTestId('announcer').textContent).toBe('1 new from Claude'))
+    fireEvent.click(within(from).getByRole('button', { name: /^Keep/ }))
+    await waitFor(() => expect(screen.getByTestId('announcer').textContent).toBe('Nothing new from Claude'))
+  })
+
   it('counts nothing on a break', async () => {
     window.innerWidth = 500
     await boot(async (r) => {

@@ -436,3 +436,99 @@ test('Learn and a learning path pass the axe check', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(h1(page, 'Kubernetes')).toBeVisible()
 })
+
+// From Claude on Today (#534): items Claude left in the inbox, grouped by kind, in both themes at desktop and phone
+// widths; Save to Jobs adds the job, Add to Network opens the event filled in, and Dismiss deletes with Undo.
+for (const [label, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 375, height: 812 }]
+] as const) {
+  test(`From Claude passes the axe check, with Accept and Dismiss, at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+    const at = new Date().toISOString()
+    const base = { at, via: 'chat' }
+    const backup = JSON.parse(fixture('backups/careeros-2.2-learning.json'))
+    backup.inbox = [
+      {
+        ...base,
+        id: 'job_1',
+        kind: 'job',
+        company: 'Globex',
+        role: 'Senior Product Manager, Payments',
+        location: 'Remote in the US',
+        link: 'https://globex.example.com/jobs/1',
+        says: 'Experience with usage-based pricing.'
+      },
+      { ...base, id: 'step_1', kind: 'contactStep', contactId: 'contact_sam', step: 'reconnect' },
+      { ...base, id: 'res_1', kind: 'resource', title: 'SQL for analysts', link: 'https://example.com/sql' },
+      {
+        ...base,
+        id: 'note_1',
+        kind: 'note',
+        coach: 'career',
+        text: 'Lead with the usage-based pricing you launched. [f:rec_ach] You were the best manager there.'
+      },
+      {
+        ...base,
+        id: 'ev_1',
+        kind: 'event',
+        name: 'Payments product meetup',
+        eventKind: 'meetup',
+        date: '2026-12-10',
+        link: 'https://example.com/meetup'
+      }
+    ]
+    await page.goto('/#/settings')
+    await page.getByLabel('Backup file').setInputFiles({
+      name: 'careeros-inbox.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup))
+    })
+    await page.getByRole('group', { name: 'Restore backup' }).getByRole('button', { name: 'Restore' }).click()
+    await expect(page.locator('#content').getByText('Restored.')).toBeVisible()
+
+    await page.goto('/#/today')
+    const from = page.getByRole('region', { name: 'From Claude' })
+    await expect(from.getByRole('heading', { level: 3 })).toHaveText([
+      'Jobs found',
+      'Contact steps',
+      'Resources',
+      'Notes',
+      'Events'
+    ])
+    await from.getByText('Part of this was left out. See why.').click()
+    await inBothThemes(page, 'From Claude')
+
+    // Accept: the job is saved to Jobs and the item becomes a line with a way to it.
+    await from.getByRole('button', { name: /^Save to Jobs/ }).click()
+    await expect(from.getByText('Saved to Jobs:')).toBeVisible()
+    await expect(page.getByText('Saved the Globex job to Jobs. You can also remove it there.')).toBeVisible()
+
+    // An event opens Add an event, filled in, and is saved only from there.
+    await from.getByRole('button', { name: /^Add to Network/ }).click()
+    const ev = page.getByRole('dialog', { name: 'Add an event' })
+    await expect(ev.getByRole('textbox', { name: 'Name' })).toHaveValue('Payments product meetup')
+    await inBothThemes(page, 'From Claude: Add an event')
+    await ev.getByRole('button', { name: 'Add event' }).click()
+    await expect(from.getByText('Added to Network:')).toBeVisible()
+
+    // Dismiss deletes the item; Undo puts it back, with focus on it.
+    await from.getByRole('button', { name: /^Dismiss: Reconnect with Sam Okafor/ }).click()
+    await expect(from.getByRole('button', { name: /^Add to This week/ })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(from.getByRole('button', { name: /^Add to This week/ })).toBeFocused()
+    // The count beside Today: the step, the resource and the note are still new.
+    await expect(page.getByRole('link', { name: /^Today ?, 3 new from Claude$/ }).first()).toBeVisible()
+    await inBothThemes(page, 'From Claude after Accept and Undo')
+
+    await page.goto('/#/targets')
+    await expect(
+      page
+        .locator('#content')
+        .getByText(/Globex/)
+        .first()
+    ).toBeVisible()
+  })
+}
