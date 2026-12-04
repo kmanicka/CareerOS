@@ -27,7 +27,7 @@ All coaches run in the one chat loop (`ai/chat.ts`). There are no separate agent
 
 Every coach also has `handOver` (below) and `profileStatus`. Offer comparison (`compareOffers`, `docs/specs/offers.md`) is the Career coach's.
 
-The tools a turn offers are the conversation type's tools (`toolsFor`) that are also in the coach's list. A tool call for a name the turn didn't offer is refused before it runs, and counts as a failed call.
+Tools are in named groups (`TOOL_GROUPS` in `ai/tools/index.ts`, #514): profile, jobs, fit, resume, interview, network, learn, offers, plans, drafts and browser; `handOver` is in none. A turn starts with the conversation type's groups (a topic: profile, jobs, plans; a job: jobs, fit, resume, drafts), the coach's own (`groups` in its definition: Career profile, Skill learn, Interview interview, Networking network and drafts, Offer offers), browser when something was pasted or a button pressed, and plans once a job is Accepted. Claude loads another group with `useTools({ group })`, offered only while a group the coach may use is left to load, and never in a pasted turn. A group the coach may use holds at least one tool on its list. The coach's list filters every tool: a turn offers the tools of its loaded groups that are also in the list. A tool call for a name the turn didn't offer is refused before it runs, and counts as a failed call.
 
 ## Hand-overs
 

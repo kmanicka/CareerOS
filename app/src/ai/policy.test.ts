@@ -56,7 +56,6 @@ describe('the model policy table', () => {
       writeResume: 'complex',
       writeLinkedInEdits: 'complex',
       chatTurn: 'default',
-      route: 'quick',
       secondOpinion: 'quick'
     }
     for (const [n, t] of Object.entries(today)) expect(POLICY[n as PolicyName].tier, n).toBe(t)

@@ -6,6 +6,8 @@ import type { Rec } from '../../model/types'
 
 const NOT_TERMS = new Set([
   'i',
+  // "It still needs your OK" (#518): the app's own word for confirming a fact, never a name.
+  'ok',
   'january',
   'february',
   'march',

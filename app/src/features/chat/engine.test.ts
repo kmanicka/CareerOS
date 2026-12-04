@@ -12,6 +12,7 @@ import {
   DIRECTION_INTRO,
   DISTRESS_REPLY,
   LONG_SEARCH_LINE,
+  ASK_ME,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -27,7 +28,7 @@ import {
   RESUME_OFFER,
   SAW_LINKS,
   NO_JOB_FOR_DRAFT,
-  NOT_YET,
+  BY_HAND,
   SAW_LINK,
   SAW_POSTING,
   SAW_RESUME,
@@ -60,6 +61,10 @@ describe('guided engine', () => {
     expect(blocks.every((b) => b.kind !== 'sentences' || b.items.every((i) => i.facts.length === 0))).toBe(true)
   })
 
+  it('where Claude-written replies run, says the coach answers the person’s own words (#515)', () => {
+    expect(texts(engine.welcome({ ...ctx, chat: true }))).toEqual([CAREER_HELLO, ASK_ME])
+  })
+
   it('names the current role from the records, citing that record', () => {
     const old = aRecord('position', {
       id: 'p_old',
@@ -80,10 +85,10 @@ describe('guided engine', () => {
     expect(b.kind === 'sentences' && b.items[1]).toEqual({ text: yourRole('Lead', 'Northwind'), facts: ['p_now'] })
   })
 
-  it('answers an open question honestly, with the guided actions', () => {
+  it('answers an open question with the by-hand fallback: steps that need no Claude (#512)', () => {
     const blocks = said(engine.answer(aPersonMessage('Should I take the Acme offer?'), ctx))
-    expect(texts(blocks)).toEqual([NOT_YET, FOR_NOW])
-    expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['add-resume', 'look-at-job', 'what-can-you-do'] })
+    expect(texts(blocks)).toEqual([BY_HAND])
+    expect(repliesOf(blocks)).toEqual({ kind: 'replies', options: ['open-profile', 'add-credential', 'open-jobs'] })
   })
 
   it.each([
@@ -385,6 +390,6 @@ describe('wellbeing comes first', () => {
 
   it('a figure of speech is not a crisis', () => {
     const turn = engine.answer(words('This market is killing me. Should I take the offer?'), ctx)
-    expect(texts(turn.kind === 'say' ? turn.blocks : [])).toEqual([NOT_YET, FOR_NOW])
+    expect(texts(turn.kind === 'say' ? turn.blocks : [])).toEqual([BY_HAND])
   })
 })

@@ -11,7 +11,7 @@ import { createChatStore } from './chatStore'
 import { deleteConversation, restoreConversation } from '../../domain/conversations'
 import type { CoachEngine } from './engine'
 import { guidedEngine } from './engine'
-import { CAREER_HELLO, CHIP_HELP, NOT_YET, SAW_LINK, TAGS_EXPLAINED, notAPerson } from './copy'
+import { CAREER_HELLO, CHIP_HELP, BY_HAND, SAW_LINK, TAGS_EXPLAINED, notAPerson } from './copy'
 
 const resume = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
 
@@ -40,7 +40,7 @@ describe('a new conversation', () => {
     fireEvent.keyDown(box(), { key: 'Enter', shiftKey: true })
     expect(await repo.chats.list()).toEqual([])
     fireEvent.keyDown(box(), { key: 'Enter' })
-    expect(await within(log()).findByText(NOT_YET)).toBeTruthy()
+    expect(await within(log()).findByText(BY_HAND)).toBeTruthy()
     expect(within(log()).getByText('Should I take the offer?')).toBeTruthy()
     expect((box() as HTMLTextAreaElement).value).toBe('')
     const [head] = await repo.chats.list()

@@ -2,7 +2,7 @@ import type { Interviewer, ReplyId } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
 import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
-import { COACH_WORDS, KEPT, WORK_QUESTION } from '../messages'
+import { COACH_WORDS, KEPT, WORK_QUESTION, reasonWords } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -417,17 +417,26 @@ export const OFFER_HELLO =
 export const yourRole = (title: string, organization: string) =>
   `Your facts include your role as ${title} at ${organization}.`
 export const FOR_NOW = 'For now I can read your resume or a job you paste here, and tell you what the coaches will do.'
-export const NOT_YET = "I can't answer open questions yet. Try one of these instead."
+/** The same line where Claude-written replies run (#515): the coach answers the person's own words. */
+export const ASK_ME = 'Ask me about your search in your own words, or paste a job or your resume here.'
+/**
+ * The set replies' answer to words they don't understand (#512): the by-hand fallback (PRD v2.5 section 5.4). With
+ * chat on, Claude answers instead (#515), so this shows where Claude-written replies can't run.
+ */
+export const BY_HAND = 'I can’t write a full answer in this view, but these steps work here by hand.'
 /** Once per conversation where Claude-written replies can't run (#334). */
 export const GUIDED_NOTICE = 'Claude-written replies aren’t available here, so the coach uses set replies.'
+/** The note that opens such a conversation (#517), with why in the diagnostics' words (#512) and where to see more. */
+export const GUIDED_NOTE =
+  'Claude isn’t available in this view, so the coach uses set replies and you can do things by hand.'
+export const guidedWhy = (reason: string) => `Why: ${reasonWords(reason)}.`
+export const SEE_DIAGNOSTICS = 'See Diagnostics in Settings'
 /** Before the button for a step the router found that reads or asks Claude (#333): the person presses it to start. */
-export const ROUTE_OFFER = 'Here is the step for that.'
 export const ADD_RESUME_HOW =
   "Choose your resume file, drop it here or use the paperclip below. You can also paste its text. I'll add what I find to your profile, and you confirm each fact yourself."
 /** After a link couldn't be read: the way round it, which the reply below it does. */
 export const PASTE_TEXT_INSTEAD = "Copy the posting's text from the page and paste it here. I'll read it as a job."
 export const PASTE_A_JOB = "Paste the job's link or the posting text here. Nothing is read until you choose."
-export const OPEN_LATER = 'Open questions and advice from the coaches arrive in a later update.'
 export const SAW_LINK = "That's a link. I won't open it until you say what it is."
 export const SAW_POSTING = 'That looks like a job posting. I read it only if you ask.'
 export const SAW_RESUME = 'That looks like a resume. I add it to your profile only if you ask.'
@@ -774,6 +783,7 @@ export const WRITING = 'Writing…'
 /** Said once when the person stops a Claude-written reply (#345). */
 export const STOPPED = 'Stopped.'
 export const usingTool = (what: string) => `Looking at ${what}…`
+export const usedTool = (what: string) => `Looked at ${what}`
 export const RULE_UNKNOWN = "It didn't pass the check against your facts."
 export const GENERAL = 'general'
 export const UNCONFIRMED = 'waiting for your OK'
@@ -801,6 +811,64 @@ export const factsRead = (n: number) =>
     : `${n} facts are from this. Nothing is confirmed until you confirm it.`
 export const SOURCE_GONE = 'This is no longer in your profile.'
 export const REVIEW_IN_PROFILE = 'Review in Profile'
+
+// ───────── next steps (#516): each button's words are code's, from its kind and the record it names
+export const NEXT_TITLE = 'Next steps'
+export const NEXT_PICKED = 'You picked this.'
+/** A saved job, as a step names it. */
+export interface StepJob {
+  company: string
+  role: string
+}
+export const NEXT_JOB_LABEL = {
+  openJob: (j: StepJob) => `Open the ${j.role} job at ${j.company}`,
+  readFit: (j: StepJob) => `Read your fit for the ${j.role} job at ${j.company}`,
+  talkJob: (j: StepJob) => `Talk about the ${j.role} job at ${j.company}`,
+  prepInterview: (j: StepJob) => `Prepare for the ${j.company} interview`,
+  draftFollowUp: (j: StepJob) => `Draft a follow-up to ${j.company}`
+}
+/** What a job's step sends as the person's words, when Claude does it in the conversation. */
+export const NEXT_JOB_WORDS = {
+  prepInterview: (j: StepJob) => `Help me prepare for the interview for the ${j.role} job at ${j.company}.`,
+  draftFollowUp: (j: StepJob) => `Draft a follow-up about the ${j.role} job at ${j.company}.`
+}
+export const confirmStep = (fact: string) => `Confirm ${fact}`
+export const NEXT_LABEL = {
+  addResume: 'Add your resume',
+  reviewFacts: 'Review your facts on Profile',
+  rolesFit: 'See which roles fit your background',
+  skillMap: 'See which skills your jobs ask for',
+  shortlist: 'Pick three jobs for this week',
+  myPitch: 'Work on “Tell me about yourself”',
+  takeBreak: 'Take a break for today',
+  inChat: 'Do this in Claude chat',
+  askInChat: 'Ask this in Claude chat',
+  keepGoing: 'Continue'
+}
+/** Continue at a limit (#517): the notice, and the words Continue sends. */
+export const LIMIT_REACHED = 'This reply reached the most steps one reply can take. What’s above is checked and kept.'
+export const CONTINUE_WHY = 'Continue sends “Keep going” and picks up from here.'
+export const KEEP_GOING = 'Keep going'
+/** The by-hand fallback's Claude chat step (#517): the person's own words, as a prompt. */
+export const ASK_IN_CHAT_WHY = 'Claude in a chat can still answer it.'
+export const askInChat = (words: string) => `Use CareerOS to help me with this: ${words}`
+
+// ───────── Do this in Claude chat (#517): a card drawn by code with the prompt to copy
+export const IN_CHAT_LEAD =
+  'Claude in a chat can search the web and read pages. This page can’t, so copy this prompt into a Claude chat.'
+export const THE_PROMPT = 'The prompt'
+export const COPY_PROMPT = 'Copy the prompt'
+export const PROMPT_IS_COPIED = 'Copied'
+export const COPIED_NOW = 'Copied. Now paste it in a Claude chat.'
+export const NOT_COPIED = 'That didn’t copy. Select the prompt above and copy it yourself.'
+export const PROMPT_COPIED = 'Prompt copied.'
+export const IN_CHAT_STEPS = [
+  'Open a Claude chat, in another tab or the Claude app. A new chat is fine.',
+  'Paste the prompt and send it.',
+  'Come back here. Nothing is saved in CareerOS until you add it.'
+]
+/** The trail under a Claude-written reply as it works (#517): what this turn has done, in the past tense. */
+export const DONE_SO_FAR = 'Done so far'
 
 // ───────── the job conversation (one per job) and its cards
 export const SAW_LINKS = (n: number) => `Those are ${n} links. I won't open any of them until you say so.`

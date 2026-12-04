@@ -46,6 +46,8 @@ export type Route =
   | { name: 'settings'; data: true }
   /** Settings with focus on its Feedback section (the 2.x Feedback page's address, #511). */
   | { name: 'settings'; feedback: true }
+  /** Settings with focus on its Diagnostics section (from the set-replies note, #517). */
+  | { name: 'settings'; diagnostics: true }
 
 const FIXED: Record<string, Route['name']> = {
   '': 'home',
@@ -90,6 +92,7 @@ export function parseRoute(hash: string): Route {
   if (hash === YOUR_DATA_HASH) return { name: 'settings', data: true }
   // Feedback is a section of Settings since 2.5 (D9); its old address opens it there.
   if (hash === '#/feedback') return { name: 'settings', feedback: true }
+  if (hash === DIAGNOSTICS_HASH) return { name: 'settings', diagnostics: true }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {
@@ -160,6 +163,8 @@ export function redirect(hash: string) {
 
 /** Settings, with focus on its Your data section. */
 export const YOUR_DATA_HASH = '#/settings?data'
+/** Settings, with focus on its Diagnostics section. */
+export const DIAGNOSTICS_HASH = '#/settings?diagnostics'
 export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
 /** The conversation about one job: opened if there is one, started if not. `fit` reads the fit once it is open. */
 export const jobChatHash = (targetId: string, fit = false) =>

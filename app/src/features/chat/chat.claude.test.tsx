@@ -1,4 +1,4 @@
-// The Claude path (#335): a free question the guided engine and the router can't place gets a Claude-written reply,
+// The Claude path (#335, #515): with chat on, a question in the person's own words gets a Claude-written reply,
 // checked sentence by sentence, with no real Claude call (the local runtime plays scripted turns).
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -9,15 +9,15 @@ import { JORDAN_CHAT } from '../../test/fixtures/chat/jordan'
 import { RESUME_RECORDS } from '../../test/fixtures/resumeFixtures'
 import type { MessageActions } from './actions'
 import { createChatStore } from './chatStore'
-import { BY_CLAUDE, CAREER_HELLO, NOT_YET, RATE_LIMITED, RETRY_WORDS, RULE_WORDS, TRY_AGAIN } from './copy'
+import { BY_CLAUDE, CAREER_HELLO, BY_HAND, RATE_LIMITED, RETRY_WORDS, RULE_WORDS, TRY_AGAIN } from './copy'
 import { MessageView } from './MessageView'
 
 afterEach(cleanup)
 
 const QUESTION = 'what should I lead with when I talk about pricing'
 
-async function storeWith(chat: ChatTurn[] | null, opts: { flag?: boolean; route?: unknown } = {}) {
-  const rt = fakeRuntime({ ai: { route: opts.route ?? { action: 'none' } }, ...(chat ? { chat } : {}) } as never)
+async function storeWith(chat: ChatTurn[] | null, opts: { flag?: boolean } = {}) {
+  const rt = fakeRuntime({ ...(chat ? { chat } : {}) } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]
@@ -46,7 +46,7 @@ describe('a free question, with chat on', () => {
       'You list SQL as a skill.'
     ])
     expect(s.items[0].facts).toEqual(['rec_ach_pricing'])
-    expect(JSON.stringify(store.getState().conv)).not.toContain(NOT_YET)
+    expect(JSON.stringify(store.getState().conv)).not.toContain(BY_HAND)
     // The coach is sent the Career coach definition and the person's question.
     expect(rt.chatCalls[0].system).toContain('You are the Career coach.')
     expect(JSON.stringify(rt.chatCalls[0].messages)).toContain(QUESTION)
@@ -135,14 +135,14 @@ describe('with the flag off, or no chat here', () => {
     const { rt, store, last } = await storeWith(JORDAN_CHAT.cited, { flag: false })
     await ask(store)
     expect(rt.chatCalls).toHaveLength(0)
-    expect(JSON.stringify(last())).toContain(NOT_YET)
+    expect(JSON.stringify(last())).toContain(BY_HAND)
   })
 
   it('no chat on this surface: guided', async () => {
     const { rt, store, last } = await storeWith(null)
     await ask(store)
     expect(rt.chatCalls).toHaveLength(0)
-    expect(JSON.stringify(last())).toContain(NOT_YET)
+    expect(JSON.stringify(last())).toContain(BY_HAND)
   })
 })
 

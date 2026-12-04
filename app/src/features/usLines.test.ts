@@ -5,7 +5,7 @@ import type { Direction, Target } from '../model/types'
 import { BASE as JORDAN } from '../test/eval/personas'
 import { TARGET } from '../test/fixtures/resumeFixtures'
 import { guidedEngine } from './chat/engine'
-import { NOT_YET, PREP_LINES, WORK_ASKED } from './chat/copy'
+import { BY_HAND, PREP_LINES, WORK_ASKED } from './chat/copy'
 import { prepLines } from './chat/screenPrep'
 import { PAY_CURRENCIES_DIFFER, PAY_HELP, WORK_HELP, WORK_QUESTION, dealBreakerQuestion } from './messages'
 
@@ -105,7 +105,7 @@ describe('questions about other countries', () => {
       const said = JSON.stringify(
         guidedEngine.answer({ id: 'm', at: '', from: 'person', blocks: [{ kind: 'words', text }] }, ctx)
       )
-      expect(said).toContain(NOT_YET)
+      expect(said).toContain(BY_HAND)
       expect(said).not.toMatch(/GOV\.UK|province|NMC/)
     }
   })

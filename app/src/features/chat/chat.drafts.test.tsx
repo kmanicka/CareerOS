@@ -307,9 +307,7 @@ describe('contacts come only from the person’s own typed words', () => {
     paste('Hi Jordan, Priya Shah works at Acme and can refer you.')
     await within(log()).findByText("I've kept that as material to look at, not as your own words.")
     type('I don’t know anyone at Acme yet.')
-    await waitFor(() =>
-      expect(within(log()).getAllByText(/I can't answer open questions yet/).length).toBeGreaterThan(0)
-    )
+    await waitFor(() => expect(within(log()).getAllByText(/these steps work here by hand/).length).toBeGreaterThan(0))
     expect(within(log()).queryAllByText('Contact, from your words', { selector: '.ui-card-kind' })).toHaveLength(0)
     expect(await repo.contacts.all()).toEqual([])
   })

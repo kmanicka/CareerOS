@@ -31,7 +31,7 @@ const STREAM: ChatTurn = [
 const SHOWN = ['You list SQL as a skill.', 'You raised trial-to-active conversion from 31% to 37%.']
 
 async function storeWith(hear: 'complete' | 'as-it-arrives', chat: ChatTurn[] = [STREAM]) {
-  const rt = fakeRuntime({ ai: { route: { action: 'none' } }, chat } as never)
+  const rt = fakeRuntime({ chat } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]
@@ -102,7 +102,7 @@ describe('heard as it arrives', () => {
 describe('held for the second opinion (#448)', () => {
   it('a sentence the second opinion takes back is never said; the ones it keeps are said once, in order', async () => {
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' }, secondOpinion: { verdicts: [{ index: 0, verdict: 'says-more' }] } },
+      ai: { secondOpinion: { verdicts: [{ index: 0, verdict: 'says-more' }] } },
       chat: [
         [
           {

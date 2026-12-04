@@ -20,6 +20,7 @@ import type {
   SentenceItem,
   Target
 } from '../../model/types'
+import { MAX_PROMPT } from '../../model/types'
 import { currentRole } from '../../domain/profile'
 import { coachOf, prepHandsOverTo } from './coaches'
 import {
@@ -29,6 +30,7 @@ import {
   DIRECTION_INTRO,
   DISTRESS_REPLY,
   LONG_SEARCH_LINE,
+  ASK_ME,
   FOR_NOW,
   GOT_A_JOB,
   HOW_ARE_YOU,
@@ -54,7 +56,9 @@ import {
   KEPT_AS_MATERIAL,
   ADD_BY_HAND_LATER,
   NO_LINK,
-  NOT_YET,
+  BY_HAND,
+  ASK_IN_CHAT_WHY,
+  askInChat,
   THEN_WAY_IN,
   thisJobGap,
   PASTE_TEXT_INSTEAD,
@@ -90,7 +94,6 @@ import {
   closestWork,
   rethinkMost,
   stayTop,
-  OPEN_LATER,
   PASTE_A_JOB,
   READ_STOPPED,
   SAW_LINK,
@@ -123,7 +126,7 @@ import { longSearch, wellbeingOf } from './wellbeing'
 export const START_ID = 'conv_start'
 
 /** What a coach turn may use: who is answering, the person's records as they are now, and the conversation so far. */
-export interface EngineContext {
+interface EngineContext {
   coach: CoachId
   records: Rec[]
   conv?: Conversation | null
@@ -139,6 +142,8 @@ export interface EngineContext {
   direction?: Direction | null
   /** The person's welcome answer in Getting started (welcomeOf), read in every conversation. */
   welcome?: ReplyId | null
+  /** True where Claude-written replies run: the welcome says the coach answers the person's own words (#515). */
+  chat?: boolean
 }
 
 /** A new plan or draft, as a turn makes it: the screen saves it as its own document, and the card points at it. */
@@ -252,6 +257,8 @@ function moodOf(conv?: Conversation | null): Mood | null {
 /** The welcome answer the person picked in Getting started, for the store to pass to other conversations. */
 export const welcomeOf = (conv?: Conversation | null): ReplyId | null => moodOf(conv)
 /** A new First-week plan, nothing ticked. */
+/** What works by hand where Claude can't write replies (PRD v2.5 section 5.4): add facts, a credential, the jobs. */
+const BY_HAND_STEPS: ReplyId[] = ['open-profile', 'add-credential', 'open-jobs']
 const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } }
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
@@ -580,7 +587,8 @@ export const guidedEngine: CoachEngine = {
     const role = currentRole(records)
     const mine = role ? [{ text: yourRole(role.title, role.organization), facts: [role.id] }] : []
     // The 2.1 coaches say what they help with; their starter prompts sit above the box (#352).
-    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, FOR_NOW)] : [say(coachOf(coach).hello, ...mine)]
+    const can = ctx.chat ? ASK_ME : FOR_NOW
+    return coach === 'career' ? [say(coachOf(coach).hello, ...mine, can)] : [say(coachOf(coach).hello, ...mine)]
   },
 
   suggestions({ records }) {
@@ -644,9 +652,24 @@ export const guidedEngine: CoachEngine = {
     if (ASKS_FLAGS.test(ownWords(message))) return flagsTurn()
     if (asksForPitch(ownWords(message))) return pitchTurn(ctx)
     if (ASKS_SCREEN.test(ownWords(message))) return prepTurn(ctx)
+    // The by-hand fallback (#512): steps that need no Claude in this view, and the same words in Claude chat (#517).
+    const words = ownWords(message).slice(0, MAX_PROMPT - 40)
     return {
       kind: 'say',
-      blocks: [say(NOT_YET, FOR_NOW), replies(guidedEngine.suggestions(ctx))]
+      blocks: [
+        say(BY_HAND),
+        replies(BY_HAND_STEPS),
+        ...(words
+          ? [
+              {
+                kind: 'next' as const,
+                steps: [
+                  { action: 'askInChat' as const, why: { text: ASK_IN_CHAT_WHY, facts: [] }, prompt: askInChat(words) }
+                ]
+              }
+            ]
+          : [])
+      ]
     }
   },
 
@@ -693,7 +716,7 @@ export const guidedEngine: CoachEngine = {
         return {
           kind: 'say',
           blocks: [
-            say(coachOf(ctx.coach).hello, FOR_NOW, OPEN_LATER),
+            say(coachOf(ctx.coach).hello, ctx.chat ? ASK_ME : FOR_NOW),
             replies(['look-at-job', 'add-resume', 'shortlist', 'learn-first', 'skill-map', 'see-flags', 'roles-fit'])
           ]
         }

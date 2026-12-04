@@ -12,7 +12,7 @@ export default defineConfig({
   root: import.meta.dirname,
   base: './',
   plugins: [react()],
-  define: { __APP_VERSION__: JSON.stringify(pkg.version), __RELEASE__: 'true', __CHAT__: 'false' },
+  define: { __APP_VERSION__: JSON.stringify(pkg.version), __RELEASE__: 'true', __CHAT__: 'true' },
   build: {
     outDir: resolve(import.meta.dirname, 'out/artifact'),
     emptyOutDir: true,

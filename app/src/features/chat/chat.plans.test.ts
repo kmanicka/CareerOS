@@ -106,8 +106,8 @@ describe('the savePlan tool', () => {
 describe('a plan made in a conversation', () => {
   it('is saved in plans, and Today shows the same weeks as the card', async () => {
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' } },
       chat: [
+        [{ toolCall: { name: 'useTools', input: { group: 'learn' } } }],
         [{ toolCall: { name: 'savePlan', input: { gap: SQL, targetIds: [JOB.id], weeks: 4 } } }],
         [{ text: 'Here is a four-week plan.' }]
       ]

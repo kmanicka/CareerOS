@@ -1,39 +1,55 @@
-import { checkChatSentence, type ChatCheckContext, type ChatRule, type Claim, type ReplyMode } from '../honesty/claims'
-import type { DiagnosticCode } from '../model/types'
+import { linksAmong } from '../domain/batch'
+import {
+  checkChatPrompt,
+  checkChatSentence,
+  type ChatCheckContext,
+  type ChatRule,
+  type Claim,
+  type ReplyMode
+} from '../honesty/claims'
+import type { DiagnosticCode, NextStep } from '../model/types'
 import { requestBytes } from '../runtime/chatTurns'
 import type { AiReason, ChatMessage, ChatResult, Runtime, ToolCall } from '../runtime/types'
 import { classifierGate } from '../honesty/classifierGate'
 import { recordText } from '../honesty/checks'
 import { refit, type TurnInput } from './context'
 import { inTurn, report } from './diagnostics'
+import { keptSteps, nextInput, nextTool, SUGGEST_NEXT } from './next'
 import { AiError } from './errors'
 import { tierOf } from './policy'
 import { sentenceSplitter } from './sentences'
 import { byteLength } from './size'
+import { stateSummary } from './state'
 import { runTask } from './task'
 import { secondOpinion } from './tasks/secondOpinion'
 import {
+  groupsAllowed,
   resultText,
+  startGroups,
+  TOOL_GROUPS,
   toSampleTools,
   toolsFor,
+  USE_TOOLS,
+  loaderTool,
   type CardRef,
   type ConversationType,
   type Tool,
-  type ToolContext
+  type ToolContext,
+  type ToolGroup
 } from './tools'
 
 // The chat loop for one coach turn (PRD v2.1 sections 6.4, 10 and 11.3, #327). It builds the turn, calls Claude with
 // the conversation's tools, runs the tools Claude asks for within hard limits, and shows only sentences that pass the
 // chat claim check. Only this file and ai/task.ts talk to runtime.ai, and the loop runs only behind `__CHAT__`.
 
-/** The limits of one message (PRD 10). */
+/** The limits of one message (PRD v2.5 section 5.1, #514; phase 2's evals set the final numbers). */
 export const LIMITS = {
-  /** Tool calls in one message; `batchRead` does not count. */
-  toolCalls: 8,
+  /** Tool calls in one message; `batchRead` and `useTools` do not count. */
+  toolCalls: 12,
   /** Calls of each generating tool in one message. */
   perGenerating: 2,
   /** Claude calls in one message, as a backstop to the limits above. */
-  rounds: 10
+  rounds: 16
 } as const
 
 export interface TurnRequest extends TurnInput {
@@ -65,6 +81,9 @@ export interface TurnOptions {
   enabled?: boolean
 }
 
+/** A next step as the loop keeps it: an unmarked why about the person goes to the second opinion too. */
+type TurnStep = Omit<NextStep, 'why'> & { why?: NextStep['why'] & { unmarked?: true } }
+
 type TurnEnd = 'end' | 'truncated' | 'cancelled' | 'limit' | 'repeat' | 'error'
 
 export interface TurnOutcome {
@@ -72,6 +91,8 @@ export interface TurnOutcome {
   shown: Claim[]
   /** The cards the propose tools returned, for the person to act on. */
   cards: CardRef[]
+  /** The next steps from suggestNext (#516): each names a record the person has, and its why passed the claim check. */
+  next: TurnStep[]
   /** The rule each dropped sentence failed, never its words. */
   leftOut: { rule: ChatRule }[]
   truncated: boolean
@@ -79,6 +100,8 @@ export interface TurnOutcome {
   end: TurnEnd
   /** The error that ended it, if any. A `rate-limited` one is never retried here. */
   error?: AiError['code']
+  /** Why Claude was unavailable or declined, when the runtime said (#517). */
+  reason?: AiReason
   /** Claude calls this message made, and their request bytes, for the budget test. */
   calls: { bytes: number }[]
 }
@@ -108,25 +131,32 @@ export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {})
   return inTurn(() => turnCalls(rt, input, opts))
 }
 
-async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
+async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable', undefined, 'chat-off')
+  // Where the search stands (#513), built by code once a message; a distress reply gets no counts or nudges.
+  const input: TurnRequest = req.state || opts.mode === 'distress' ? req : { ...req, state: stateSummary(req.tools) }
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
-  // With nothing pasted and no button pressed, the tools that fetch can't run: coaching tools take their places.
-  // Only the coach's own tools (#352): a call for any other is refused before it runs.
-  const all: Tool[] = toolsFor(input.conversationType, {
-    fetching: pasted || !!opts.pressedTool,
-    coach: input.coach.tools,
+  // With nothing pasted and no button pressed, the tools that fetch can't run, so the browser group isn't offered.
+  // The turn starts with its groups loaded; useTools loads another the coach may use (#514). Only the coach's own tools
+  // (#352): a call for any other is refused before it runs.
+  const offer = {
+    // Links in the person's own words may be read as jobs (batchRead, #515); readLink and readPosting still need a button.
+    fetching: pasted || !!opts.pressedTool || linksAmong(input.message.words).length > 0,
     // A job is Accepted (#361): in a job's conversation that job, in a topic conversation any job.
     started:
       input.conversationType === 'job'
         ? input.job?.target.status === 'Accepted'
         : input.tools.targets.some((t) => t.status === 'Accepted')
-  })
+  }
+  const loaded = new Set(startGroups(input.conversationType, input.coach.groups, offer))
+  const may = groupsAllowed(input.coach.tools, offer)
+  const offered = () => toolsFor(input.conversationType, { ...offer, coach: input.coach.tools, groups: [...loaded] })
+  let all: Tool[] = offered()
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words
-  const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
+  const out: TurnOutcome = { shown: [], cards: [], next: [], leftOut: [], truncated: false, end: 'end', calls: [] }
   const rounds: ChatMessage[] = []
   const ctx: ToolContext = { ...input.tools, rt, ...(opts.signal ? { signal: opts.signal } : {}) }
   let counted = 0
@@ -185,9 +215,19 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
         }
       }
     }
+    // useTools is offered while a group is left to load, and suggestNext in every round; neither in a pasted turn.
+    const loadable = pasted ? [] : may.filter((g) => !loaded.has(g))
     const request = {
       ...turn.request,
-      ...(finalRound ? {} : { tools: toSampleTools(all.filter(allowed)) }),
+      ...(finalRound
+        ? {}
+        : {
+            tools: [
+              ...toSampleTools(all.filter(allowed)),
+              ...(loadable.length ? [loaderTool(loadable, input.coach.tools)] : []),
+              ...(pasted ? [] : [nextTool()])
+            ]
+          }),
       tier: tierOf('chatTurn'),
       ...(opts.signal ? { signal: opts.signal } : {})
     }
@@ -200,9 +240,10 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       res = await rt.ai.chat({ ...request, onText: (d) => take(split.push(d)) })
     } catch (e) {
       const code = e instanceof AiError ? e.code : 'failed'
-      diagnose(started, bytes, 0, code, e instanceof AiError ? e.reason : undefined)
+      const reason = e instanceof AiError ? e.reason : undefined
+      diagnose(started, bytes, 0, code, reason)
       // Stop keeps what was shown; a rate limit stops at once and is never retried in a loop.
-      return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code }
+      return { ...out, end: code === 'cancelled' ? 'cancelled' : 'error', error: code, ...(reason ? { reason } : {}) }
     }
     diagnose(started, bytes, byteLength(res.text), res.stop === 'cancelled' ? 'cancelled' : 'ok')
     if (res.stop === 'cancelled') return { ...out, end: 'cancelled' }
@@ -219,6 +260,49 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
         break
       }
       seen.add(key)
+      if (call.name === SUGGEST_NEXT) {
+        // Next steps run nothing and are not counted. Pasted text can't steer them (#331), so a pasted turn has none.
+        if (pasted) {
+          refuse()
+          results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+          continue
+        }
+        const parsed = nextInput.safeParse(call.input)
+        if (!parsed.success) {
+          results.push({ call, content: JSON.stringify({ error: 'bad-input' }), isError: true })
+          continue
+        }
+        // Code keeps the steps whose record the person has; each why passes the claim check like any sentence, and a
+        // step whose why fails shows without it.
+        // A Claude chat step's prompt is checked too (#518): the person copies it as their own words.
+        const steps = keptSteps(input.tools, parsed.data.steps).filter(
+          (s) => !s.prompt || checkChatPrompt(s.prompt, check).ok
+        )
+        out.next = steps.map(({ why, ...step }) => {
+          const r = checkChatSentence(why, check)
+          return r.ok && r.text
+            ? { ...step, why: { text: r.text, facts: r.facts, ...(r.unmarked ? { unmarked: true as const } : {}) } }
+            : step
+        })
+        results.push({ call, content: JSON.stringify({ shown: out.next.length }) })
+        continue
+      }
+      if (call.name === USE_TOOLS) {
+        // Loading a group runs nothing and is not counted; the coach's list still filters every tool in it.
+        const group = (call.input as { group?: unknown })?.group as ToolGroup
+        if (pasted) {
+          refuse()
+          results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+        } else if (!may.includes(group)) {
+          results.push({ call, content: JSON.stringify({ error: 'not-allowed' }), isError: true })
+        } else {
+          loaded.add(group)
+          all = offered()
+          const tools = all.filter((x) => (TOOL_GROUPS[group] as readonly string[]).includes(x.name)).map((x) => x.name)
+          results.push({ call, content: JSON.stringify({ loaded: group, tools }) })
+        }
+        continue
+      }
       const t = all.find((x) => x.name === call.name)
       if (!t) {
         // In a pasted turn, a call for any tool not allowed is a refusal, whether or not this conversation has it.
@@ -234,10 +318,11 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
         continue
       }
       if (t.name === 'batchRead') {
-        // A batch read is a workflow run of its own, outside this message's limits.
+        // A batch read is a workflow run of its own (readJobs, with its run document), outside this message's limits.
         const parsed = t.input.safeParse(call.input)
-        if (parsed.success) opts.startRun?.((parsed.data as { text: string }).text)
-        results.push({ call, content: JSON.stringify({ started: parsed.success }) })
+        const jobs = parsed.success ? ((await t.run(ctx, parsed.data)) as { jobs: unknown[] }).jobs.length : 0
+        if (jobs) opts.startRun?.((parsed.data as { text: string }).text)
+        results.push({ call, content: JSON.stringify({ started: jobs > 0, ...(jobs ? { jobs } : {}) }) })
         continue
       }
       const used = perTool.get(t.name) ?? 0
@@ -270,6 +355,9 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
       }
     }
     if (stopLoop) return { ...out, end: 'repeat' }
+    // Next steps end the answer: when they were all this round asked for, after words or a card, nothing is left to write.
+    const said = out.shown.length + out.leftOut.length + out.cards.length > 0
+    if (said && res.toolCalls.every((c) => c.name === SUGGEST_NEXT)) return secondLook(rt, out, input, opts)
     rounds.push(
       {
         role: 'assistant',
@@ -303,8 +391,14 @@ async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Pr
  */
 async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (opts.mode === 'distress') return out
-  // Sentences that cite records, and unmarked sentences about the person, beside every record (#452).
-  const cited = out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0 || s.unmarked)
+  // Sentences that cite records, and unmarked sentences about the person, beside every record (#452). A next step's
+  // why that cites records, or is about the person unmarked, is asked about too (#516), with `step` set.
+  const cited: { s: Pick<Claim, 'text' | 'facts' | 'unmarked'>; i: number; step?: true }[] = [
+    ...out.shown.map((s, i) => ({ s, i })).filter(({ s }) => s.facts.length > 0 || s.unmarked),
+    ...out.next.flatMap((n, i) =>
+      n.why?.facts.length || n.why?.unmarked ? [{ s: n.why, i, step: true as const }] : []
+    )
+  ]
   if (cited.length === 0) return out
   const byId = new Map(input.records.map((r) => [r.id, r]))
   const everyRecord = input.records
@@ -328,11 +422,14 @@ async function secondLook(rt: Runtime, out: TurnOutcome, input: TurnRequest, opt
   }
   const failed = classifierGate(cited.length, answer)
   if (failed.size === 0) return out
-  const drop = new Set([...failed].map((k) => cited[k].i))
+  const drop = new Set([...failed].flatMap((k) => (cited[k].step ? [] : [cited[k].i])))
+  // A why the second opinion fails is left off its step; the step stays.
+  const noWhy = new Set([...failed].flatMap((k) => (cited[k].step ? [cited[k].i] : [])))
   for (const i of drop) opts.onRetract?.(out.shown[i])
   return {
     ...out,
     shown: out.shown.filter((_, i) => !drop.has(i)),
+    next: out.next.map(({ why, ...n }, i) => (noWhy.has(i) || !why ? n : { ...n, why })),
     leftOut: [...out.leftOut, ...[...drop].map(() => ({ rule: 'says-more' as const }))]
   }
 }
@@ -348,6 +445,12 @@ const FETCHES = new Set(['readLink', 'readPosting', 'batchRead', 'readResume'])
  * own words, never one that is only in pasted text (#331).
  */
 function mayFetch(t: Tool, input: unknown, ownWords: string, pressed?: string): boolean {
+  // A batch read without its button reads only links the person typed themselves (#515), never a link Claude made up.
+  if (t.name === 'batchRead' && pressed !== t.name) {
+    const links = linksAmong(String((input as { text?: unknown })?.text ?? ''))
+    const own = new Set(linksAmong(ownWords))
+    return links.length > 0 && links.every((l) => own.has(l))
+  }
   if (t.name !== 'readLink' && t.name !== 'readPosting') return true
   if (pressed !== t.name) return false
   if (t.name === 'readLink') {

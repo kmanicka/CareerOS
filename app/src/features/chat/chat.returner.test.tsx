@@ -125,7 +125,6 @@ describe('a break’s reason never reaches Claude', () => {
       updatedAt: AT
     }
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' } },
       chat: [
         [
           { toolCall: { name: 'profileStatus', input: {} } },

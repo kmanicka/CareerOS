@@ -23,7 +23,7 @@ import {
   UPLOAD_WARNING,
   JUST_ASK,
   MOOD_ACK,
-  NOT_YET,
+  BY_HAND,
   PASTE_A_JOB,
   PLAN_INTRO,
   RESUME_OFFER,
@@ -282,7 +282,7 @@ describe('Getting started: the ways to begin', () => {
     await waitFor(() => expect(document.activeElement).toBe(box()))
     fireEvent.change(box(), { target: { value: 'What should I wear on the first day?' } })
     fireEvent.keyDown(box(), { key: 'Enter' })
-    expect(await within(log()).findByText(NOT_YET)).toBeTruthy()
+    expect(await within(log()).findByText(BY_HAND)).toBeTruthy()
   })
 
   it('Add my resume reads a file through the resume path, then a layoff gets the plan and the questions', async () => {

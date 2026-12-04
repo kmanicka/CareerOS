@@ -28,7 +28,6 @@ export const POLICY = {
   writeLinkedInEdits: { tier: 'complex', evidence: 'none yet: same line rules as writeResume' },
   // 2.0b (#327, #329, #333)
   chatTurn: { tier: 'default', evidence: 'none yet: chat eval set (#346)' },
-  route: { tier: 'quick', evidence: 'none yet: 20 fixed phrasings in the eval harness (#333, #346)' },
   mockFeedback: {
     tier: 'quick',
     evidence: 'none yet: short points on one answer, each checked; chat.mock.test.tsx (#355)'

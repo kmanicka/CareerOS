@@ -22,7 +22,7 @@ const ACME: Offer = {
 
 async function start(o: { chat?: unknown[]; offers?: Offer[]; guided?: boolean } = {}) {
   const rt = fakeRuntime({
-    ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+    ai: { secondOpinion: { verdicts: [] } },
     chat: o.chat ?? []
   } as never)
   const repo = await seededRepo(rt, {
@@ -72,6 +72,8 @@ describe('offers in a conversation (#358)', () => {
     const { store } = await start({
       offers: [ACME],
       chat: [
+        // The Career coach loads the offers group first (#514).
+        [{ toolCall: { name: 'useTools', input: { group: 'offers' } } }],
         [{ toolCall: { name: 'compareOffers', input: {} } }],
         [
           {

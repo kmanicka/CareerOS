@@ -49,6 +49,18 @@ export const READING = 'Claude is reading. This can take a minute.'
 /** While Claude writes resume lines or LinkedIn wording. */
 export const WRITING = 'Claude is writing. This can take a minute.'
 /** The buttons on LoadFailed and SaveError. */
+/**
+ * Why Claude was unavailable or declined (#486), in Diagnostics and with the set-replies notice (#512). The platform's
+ * code is kept as it is, so it can be reported.
+ */
+const REASON_WORDS: Record<string, string> = {
+  'no-sample': 'this page has no access to Claude here',
+  'no-chat': 'Claude here cannot write coach replies',
+  'chat-off': 'coach replies are turned off in this version',
+  not_granted: 'you haven’t allowed this page to use Claude',
+  'signed-out': 'you’re not signed in to Claude'
+}
+export const reasonWords = (reason: string): string => REASON_WORDS[reason] ?? `Claude said ${reason}`
 export const TRY_AGAIN = 'Try again'
 export const DISMISS = 'Dismiss'
 /** A line or record in the person's own words for a fact ("your words", see honesty/bridge.ts). */

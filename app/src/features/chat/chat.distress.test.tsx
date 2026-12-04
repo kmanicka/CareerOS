@@ -20,7 +20,7 @@ const CRISIS = "I don't want to be alive anymore"
 const say = (...sentences: string[]): ChatTurn => [{ text: sentences.join(' ') }]
 
 async function storeWith(chat: ChatTurn[]) {
-  const rt = fakeRuntime({ ai: { route: { action: 'none' } }, chat } as never)
+  const rt = fakeRuntime({ chat } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]

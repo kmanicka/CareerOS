@@ -14,7 +14,7 @@ afterEach(() => {
 
 async function typeAbout(chat: boolean) {
   if (chat) (globalThis as { __CAREEROS_CHAT__?: boolean }).__CAREEROS_CHAT__ = true
-  const rt = fakeRuntime({ ai: { route: { action: 'none' } }, ...(chat ? { chat: [] } : {}) } as never)
+  const rt = fakeRuntime({ ...(chat ? { chat: [] } : {}) } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]

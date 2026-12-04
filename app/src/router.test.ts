@@ -14,6 +14,7 @@ describe('parseRoute', () => {
     ['#/learn', { name: 'learn' }],
     ['#/coaches', { name: 'coaches' }],
     ['#/feedback', { name: 'settings', feedback: true }],
+    ['#/settings?diagnostics', { name: 'settings', diagnostics: true }],
     ['#/settings', { name: 'settings' }],
     ['#/start', { name: 'start' }],
     ['#/gallery', { name: 'gallery' }],

@@ -162,7 +162,7 @@ describe('the "not advice" line (#360, PRD 9.8)', () => {
 })
 
 async function start(chat: unknown[]) {
-  const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat } as never)
+  const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat } as never)
   const repo = await seededRepo(rt, {
     records: RECORDS,
     offers: [ACME],

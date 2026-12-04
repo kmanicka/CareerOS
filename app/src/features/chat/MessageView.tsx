@@ -8,6 +8,7 @@ import {
   Divider,
   FileMessage,
   LeftOutLine,
+  NextSteps,
   Note,
   PastedBlock,
   PersonMessage,
@@ -27,6 +28,7 @@ import { ContactCard, DraftCard, FlagsCard } from './DraftCards'
 import { CredentialCard } from './CredentialCards'
 import { BreakCard } from './BreakCards'
 import { PitchCard } from './PitchCard'
+import { ClaudeChatCard } from './ClaudeChatCard'
 import { countsThings } from '../../domain/pace'
 import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
@@ -37,11 +39,14 @@ import { OfferFormCard, OffersCard } from './OfferCards'
 import { isListItem, richText } from './richText'
 import { Chip, Gutter, needsOk, numberer, short, stateOf } from './Chip'
 import { coachOf } from './coaches'
+import { drawStep } from './nextSteps'
 import {
   ADDED_KIND,
   BY_CAREEROS,
   BY_CLAUDE,
   GENERAL,
+  NEXT_PICKED,
+  NEXT_TITLE,
   PASTED_LINK,
   PASTED_TEXT,
   REPLIES,
@@ -223,6 +228,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           return <BreakCard msg={msg} card={card} a={a} />
         case 'work-questions':
           return <WorkQuestionsCard a={a} />
+        case 'claude-chat':
+          return <ClaudeChatCard prompt={card.prompt} />
         case 'retry':
           return (
             <Card
@@ -256,6 +263,45 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
           stale={!block.picked && !!a.latestReplies && a.latestReplies !== msg.id}
           onPick={(id) => {
             if (!a.busy) a.onPick(msg.id, id as ReplyId)
+          }}
+        />
+      )
+    }
+    case 'next': {
+      // Drawn by code from each step's kind and the record it names (#516): a step whose record is gone isn't drawn,
+      // and a why that rests on a fact rejected since is left off. Quieter mode shows the first step only (#343).
+      const drawn = block.steps.flatMap((step, i) => {
+        const d = drawStep(step, a)
+        return d ? [{ i, step, d }] : []
+      })
+      const shown = a.quiet && block.picked === undefined ? drawn.slice(0, 1) : drawn
+      return (
+        <NextSteps
+          title={NEXT_TITLE}
+          pickedWords={NEXT_PICKED}
+          steps={shown.map(({ i, step, d }) => {
+            const why = step.why && !step.why.facts.some((id) => stateOf(id, a) === 'rejected') ? step.why : undefined
+            return {
+              id: String(i),
+              label: d.label,
+              why: why ? (
+                <>
+                  {why.text}
+                  {why.facts.map((id) => (
+                    <Fragment key={id}>
+                      {' '}
+                      <Chip id={id} a={a} />
+                    </Fragment>
+                  ))}
+                </>
+              ) : undefined
+            }
+          })}
+          picked={block.picked === undefined ? undefined : String(block.picked)}
+          // Only the conversation's last message can still be acted on.
+          stale={a.lastMessage !== msg.id}
+          onPick={(id) => {
+            if (!a.busy) a.onNext(msg.id, Number(id))
           }}
         />
       )

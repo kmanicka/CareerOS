@@ -184,7 +184,17 @@ const NOT_NAMES = new Set([
   'both',
   'several',
   'many',
-  'few'
+  'few',
+  // What a search is made of: "look for jobs", "apply for roles", "at work" (#518).
+  'job',
+  'jobs',
+  'role',
+  'roles',
+  'work',
+  'openings',
+  'postings',
+  'applications',
+  'interviews'
 ])
 // In a distress reply: a push to apply more, and a promise of how it will turn out (#342).
 const PUSHES =
@@ -475,3 +485,35 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
   // verb to another's object: the second opinion reads it beside every record (#452).
   return facts.length ? { ok: true, text, facts } : { ok: true, text, facts, unmarked: true }
 }
+
+// ───────── A Claude chat prompt (#517, #518)
+
+// What a request says about the person without claiming anything: "help me", "for me", "I'm looking for", "my saved
+// jobs", "my background". A noun after "my" is a claim again once it says where or what ("my work at Google").
+const REQUEST_WORDS =
+  /\b(?:help|find|show|give|tell|send|let|get|remind|ask|brief)\s+me\b|\b(?:for|to|with)\s+me\b|\bI\s*(?:['’]d|would)\s+(?:like|love|prefer)\b|\bI\s+(?:want|need|hope|prefer|plan|can|could|should|might|may)\b|\bI\s*(?:['’]m|am)\s+(?:looking|interested|open|hoping|trying|planning|aiming|searching|considering|targeting|applying|thinking)\b|\bmy\s+(?:own\s+)?(?:saved\s+)?(?:jobs?|profile|resume|cv|facts|records|search|direction|plans?|pipeline|network|contacts|learning(?:\s+paths?)?|careeros|data|inbox|targets?|applications?|interviews?|offers?|calendar|email|gmail|background|experience|skills|goals?|week)\b(?!\s+(?:at|with|from|in|as|on|is|are|was|were|has|have|had|shows?|says?|includes?)\b)/gi
+const LEAD = /^\s*use careeros to\s*/i
+
+/**
+ * Checks the prompt of a Claude chat step (#518): text Claude wrote that the person copies into a Claude chat. It is a
+ * request, so a place, a company or a role to search for is not a claim about the person and is not checked against
+ * their facts. What holds for every sentence holds for it: no pay figure, visa rule or promise from memory, no pressure
+ * about an offer, no protected trait the person didn't raise. A clause that speaks of the person in the first person
+ * beyond asking ("I led a team of 50", "my 12 years at Google") must pass the claim check like a draft's sentence; the
+ * chat reads the person's facts from CareerOS itself, so the prompt needn't carry any.
+ */
+export function checkChatPrompt(prompt: string, ctx: ChatCheckContext): ChatChecked {
+  const text = prompt.replace(LEAD, '').trim()
+  const words = { ...ctx, bridgeTerms: [...(ctx.bridgeTerms ?? []), 'CareerOS', 'Claude'] }
+  const all = checkChatSentence(text, words)
+  if (!all.ok && ANY_SENTENCE.has(all.rule)) return all
+  for (const clause of clausesOf(text)) {
+    if (!FIRST_PERSON.test(clause.replace(REQUEST_WORDS, ' '))) continue
+    const r = checkChatSentence(clause, { ...words, mode: 'draft' })
+    if (!r.ok) return r
+  }
+  return { ok: true, text: prompt.trim(), facts: [] }
+}
+
+/** The rules that hold whatever a sentence is about: they run before the check asks whether it is about the person. */
+const ANY_SENTENCE = new Set<ChatRule>(['link', 'pay', 'pressure', 'visa', 'fairness', 'promises', 'marker'])

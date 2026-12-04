@@ -3,6 +3,7 @@ import type {
   CareerBreak,
   Contact,
   Direction,
+  Draft,
   EligibilityAnswer,
   FitRead,
   Id,
@@ -37,6 +38,8 @@ export interface ToolContext {
   /** Saved interview stories (#354) and offers (#358); missing where a surface has none. */
   stories?: Story[]
   offers?: Offer[]
+  /** Draft messages (#513): the state summary reads which notes to a contact are due a follow-up. */
+  drafts?: Draft[]
   /** The person's LinkedIn text, when they gave it, for writeLinkedInEdits. */
   linkedin?: { headline: string; about: string; positions: { id: Id; description: string }[] }
   today: Date

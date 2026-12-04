@@ -98,116 +98,117 @@ export const TOOLS: Record<string, Tool<any, any>> = {
   writeResume
 }
 
-/** The most tools one call offers (PRD 10). */
-export const MAX_TOOLS = 16
-
 /** What a conversation is about: a topic, or one job. */
 export type ConversationType = 'topic' | 'job'
 
-const OFFERED: Record<ConversationType, string[]> = {
-  topic: [
+/**
+ * The tool groups (PRD v2.5 section 5.1, #514), a stable named set: a coach starts with some loaded, and `useTools`
+ * loads another. Every tool is in one group, but `handOver`, which any coach whose list names it has.
+ */
+export const TOOL_GROUPS = {
+  profile: [
     'profileStatus',
     'listFacts',
-    'skillMap',
-    'gapsAcrossJobs',
-    'listJobs',
-    'shortlist',
-    'firstWeekPlan',
-    'privacyFacts',
-    'readResume',
-    'readLink',
-    'readPosting',
-    'batchRead',
-    'suggestRoles',
-    'setDirection',
-    'writeLinkedInEdits'
-  ],
-  job: [
-    'getJob',
-    'getFitRead',
-    'listFacts',
-    'assessFit',
-    'writeResume',
-    'listContacts',
-    'proposeContact',
-    'draftMessage',
-    'recruiterFlags',
-    'prepSheet',
-    'proposeEdit',
-    'proposeBridge',
-    'proposeCredential',
     'proposeFact',
-    'leaveOut',
-    'savePlan'
-  ]
-}
-
-/**
- * The tools that read fetched or pasted text. `readLink`, `readPosting` and `batchRead` start from the person's paste or
- * the button they pressed (ai/chat.ts), so a typed question with neither doesn't need them: their places go to coaching
- * tools.
- */
-const FETCHING = ['readResume', 'readLink', 'readPosting', 'batchRead']
-/**
- * Tools only some coaches have, offered when the coach's own list names them (the Interview, Networking and Offer
- * coaches' tools, and handOver). The Career coach's 2.0 lists above stay as they were.
- */
-const COACH_ONLY: Record<ConversationType, string[]> = {
-  topic: [
-    'handOver',
-    'compareOffers',
-    'draftOfferReply',
-    'buildStory',
-    'listStories',
-    'mockInterview',
-    'interviewPrep',
-    'saveOutreachPlan'
+    'proposeEdit',
+    'proposeCredential',
+    'proposeCareerBreak',
+    'setDirection',
+    'privacyFacts'
   ],
-  job: [
-    'handOver',
-    'draftOfferReply',
-    'buildStory',
-    'listStories',
-    'mockInterview',
-    'interviewPrep',
-    'saveOutreachPlan'
-  ]
-}
-/**
- * Coach tools offered after the type's own, so they never push a 2.0 tool out of the Career coach's 16: the Offer
- * coach's `compareOffers` in a job's conversation (#360). The Career coach's list names it too, and the cut drops it.
- */
-const COACH_AFTER: Record<ConversationType, string[]> = { topic: [], job: ['compareOffers'] }
-/** What a topic conversation offers in their places, when nothing was pasted or pressed (M7). */
-const COACHING: Record<ConversationType, string[]> = {
-  topic: ['draftPitch', 'savePlan', 'proposeCareerBreak', 'routes'],
-  job: []
+  jobs: ['listJobs', 'getJob', 'shortlist', 'suggestRoles'],
+  fit: ['getFitRead', 'assessFit', 'recruiterFlags', 'proposeBridge'],
+  resume: ['writeResume', 'explainLine', 'leaveOut', 'writeLinkedInEdits'],
+  interview: ['prepSheet', 'interviewPrep', 'mockInterview', 'buildStory', 'listStories'],
+  network: ['listContacts', 'proposeContact', 'saveOutreachPlan'],
+  learn: ['skillMap', 'gapsAcrossJobs', 'savePlan'],
+  offers: ['compareOffers', 'draftOfferReply'],
+  plans: ['firstWeekPlan', 'firstNinetyDays', 'routes'],
+  drafts: ['draftMessage', 'draftPitch'],
+  browser: ['readResume', 'readLink', 'readPosting', 'batchRead']
+} as const satisfies Record<string, readonly string[]>
+
+export type ToolGroup = keyof typeof TOOL_GROUPS
+export const GROUP_NAMES = Object.keys(TOOL_GROUPS) as ToolGroup[]
+/** Tools in no group: offered whenever the coach's list names them. */
+export const ALWAYS = ['handOver']
+/** The meta-tool that loads another group the coach may use. */
+export const USE_TOOLS = 'useTools'
+
+/** The groups a conversation of this type starts with, beside the coach's own. */
+const STARTS: Record<ConversationType, ToolGroup[]> = {
+  topic: ['profile', 'jobs', 'plans'],
+  job: ['jobs', 'fit', 'resume', 'drafts']
 }
 
 /**
- * Once the person has accepted a job (#361), `firstNinetyDays` takes a place that is over: the First-week plan's in a
- * topic conversation, and the recruiter flags' in the accepted job's conversation. So it is offered only then, and the
- * Career coach's lists stay at 16.
+ * The tools that read fetched or pasted text (the browser group). `readLink`, `readPosting` and `batchRead` start from
+ * the person's paste, the button they pressed or links in their own words (ai/chat.ts), so a typed question with none
+ * of these doesn't get them.
+ */
+const FETCHING: readonly string[] = TOOL_GROUPS.browser
+
+/**
+ * Once the person has accepted a job (#361), `firstNinetyDays` is offered and a tool whose time is over is not: the
+ * First-week plan in a topic conversation, the recruiter flags in the accepted job's conversation.
  */
 const STARTED: Record<ConversationType, string> = { topic: 'firstWeekPlan', job: 'recruiterFlags' }
 
+interface Offer {
+  /** False when nothing was pasted and no button pressed: the browser group is neither loaded nor loadable. */
+  fetching?: boolean
+  /** Set when a job is Accepted: in a topic conversation any job, in a job's conversation that job. */
+  started?: boolean
+}
+
+/** The groups a turn starts with: the type's, the coach's own, the browser when it may fetch, plans once started. */
+export function startGroups(
+  type: ConversationType,
+  own: readonly ToolGroup[] = [],
+  { fetching = true, started }: Offer = {}
+): ToolGroup[] {
+  const extra: ToolGroup[] = [...(fetching ? (['browser'] as const) : []), ...(started ? (['plans'] as const) : [])]
+  return [...new Set([...STARTS[type], ...own, ...extra])]
+}
+
+/** The groups a coach may load with `useTools`: each that holds a tool on its list. */
+export function groupsAllowed(coach: readonly string[], { fetching = true }: Offer = {}): ToolGroup[] {
+  return GROUP_NAMES.filter(
+    (g) => (fetching || g !== 'browser') && TOOL_GROUPS[g].some((n: string) => coach.includes(n))
+  )
+}
+
 /**
- * The tools a conversation of this type offers a coach, at most 16: the type's tools that are also in the coach's own
- * list (docs/specs/coaches.md), the coach's own tools for this type first. Without a list, the type's tools. `started`
- * is set when a job is Accepted: in a topic conversation any job, in a job's conversation that job.
+ * The tools a turn offers: those in its loaded groups (by default the type's start groups) that are also in the coach's
+ * own list (docs/specs/coaches.md). The coach's list filters every tool; without one, the groups' tools.
  */
 export function toolsFor(
   type: ConversationType,
-  o: { fetching?: boolean; coach?: readonly string[]; started?: boolean } = { fetching: true }
+  o: Offer & { coach?: readonly string[]; groups?: readonly ToolGroup[] } = {}
 ): Tool<any, any>[] {
   const fetching = o.fetching ?? true
-  const offered = o.started ? OFFERED[type].map((n) => (n === STARTED[type] ? 'firstNinetyDays' : n)) : OFFERED[type]
-  const names = fetching ? offered : [...offered.filter((n) => !FETCHING.includes(n)), ...COACHING[type]]
-  // A coach's own tools come first, so the cut at 16 never drops them (#352).
-  const mine = o.coach
-    ? [...new Set([...(COACH_ONLY[type] ?? []), ...names, ...COACH_AFTER[type]])].filter((n) => o.coach!.includes(n))
-    : names
-  return mine.map((n) => TOOLS[n]).slice(0, MAX_TOOLS)
+  const groups = o.groups ?? startGroups(type, [], o)
+  const names = [...new Set([...ALWAYS, ...groups.flatMap((g) => TOOL_GROUPS[g])])].filter(
+    (n) =>
+      (fetching || !FETCHING.includes(n)) &&
+      (o.started ? n !== STARTED[type] : n !== 'firstNinetyDays') &&
+      (!o.coach || o.coach.includes(n))
+  )
+  return names.map((n) => TOOLS[n])
+}
+
+/** `useTools` in the shape `sample` takes, naming the groups it may load now, each with the coach's tools in it. */
+export function loaderTool(loadable: readonly ToolGroup[], coach: readonly string[]): ChatTool {
+  const each = loadable.map((g) => `${g} (${TOOL_GROUPS[g].filter((n: string) => coach.includes(n)).join(', ')})`)
+  return {
+    name: USE_TOOLS,
+    description: `Loads another group of tools for this message. Groups you may load: ${each.join('; ')}.`,
+    inputSchema: {
+      type: 'object',
+      properties: { group: { type: 'string', enum: [...loadable] } },
+      required: ['group']
+    }
+  }
 }
 
 /** The tools in the shape `sample` takes: name, description and the input's JSON Schema. */

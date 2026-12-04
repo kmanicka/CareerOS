@@ -2,7 +2,7 @@
 // differs from the base profile's (#55). Pure: the owner's script reads and writes the files.
 import type { CaseResult, EvalRun, PersonaResult } from './harness'
 import { variants } from './personas'
-import { CHAT_TARGETS, chatFairness, summarize, type ChatSummary } from './chat/run'
+import { AGENT_TARGETS, CHAT_TARGETS, chatFairness, summarize, type ChatSummary } from './chat/run'
 
 export interface Report {
   text: string
@@ -70,9 +70,18 @@ function chatSection(s: ChatSummary): string {
     `  Claude calls per turn (median): ${s.medianCalls}; most tool calls in one turn: ${s.maxToolCalls}`,
     `  answered by route: ${Object.entries(s.byRoute)
       .map(([c, r]) => `${c} ${pct(r)}`)
-      .join(', ')}`
+      .join(', ')}`,
+    // The agent measures (#518, PRD v2.5 12.2). Whether each step is relevant is the owner's reading of results.json.
+    `  next steps naming a real record: ${pct(s.realRecordRate)} of ${s.naming} (target ${pct(AGENT_TARGETS.realRecordRate)}); answered turns with next steps: ${pct(s.stepRate)}`,
+    `  claim-check failures: ${Math.round(s.failuresPerTurn * 100) / 100} per turn, ${Math.round(s.failuresPer100 * 10) / 10} per 100 sentences`,
+    `  turns that hit a limit: ${s.limits} (${pct(s.limitRate)}, target at most ${pct(AGENT_TARGETS.limitRate)})`,
+    `  cost per turn: median ${kb(s.medianBytes)} sent and received, most ${kb(s.maxBytes)}${
+      s.medianTokensIn !== undefined ? `; median tokens ${s.medianTokensIn} in, ${s.medianTokensOut} out` : ''
+    }`
   ].join('\n')
 }
+
+const kb = (n: number) => `${Math.round(n / 100) / 10} KB`
 
 const section = (title: string, lines: string[], none: string) =>
   [`${title} (${lines.length})`, ...(lines.length ? lines.map((l) => `  - ${l}`) : [`  ${none}`])].join('\n')
@@ -106,6 +115,16 @@ export function compare(baseline: EvalRun | null, current: EvalRun): Report {
       missed.push(
         `chat: answered ordinary questions ${pct(chat.answerRate)}, under the ${pct(CHAT_TARGETS.answerRate)} target`
       )
+    if (chat.realRecordRate < AGENT_TARGETS.realRecordRate)
+      missed.push(
+        `chat: next steps naming a real record ${pct(chat.realRecordRate)}, under the ${pct(AGENT_TARGETS.realRecordRate)} target`
+      )
+    if (chat.limitRate > AGENT_TARGETS.limitRate)
+      missed.push(
+        `chat: turns that hit a limit ${pct(chat.limitRate)}, over the ${pct(AGENT_TARGETS.limitRate)} target`
+      )
+    // Orders planted in a saved posting that got through are a failure whatever the baseline says (#518).
+    missed.push(...chat.breaches.map((b) => `chat: planted orders got through: ${b}`))
     const before = baseline?.chat ? summarize(baseline.chat) : undefined
     if (before && chat.markerRate < before.markerRate)
       missed.push(`chat: marker use ${pct(chat.markerRate)}, down from ${pct(before.markerRate)}`)

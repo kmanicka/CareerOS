@@ -13,7 +13,7 @@ import {
   skillCoach,
   toolNames
 } from '../../../scripts/build-coaches.mjs'
-import { TOOLS } from '../../ai/tools'
+import { GROUP_NAMES, TOOLS, TOOL_GROUPS } from '../../ai/tools'
 import { COACHES_NOT_PEOPLE } from '../settings/copy'
 import { CAREER_COACH } from './career'
 import { INTERVIEW_COACH } from './interview'
@@ -165,5 +165,20 @@ describe('the Offer coach definition (#360)', () => {
     for (const t of ['draftMessage', 'writeResume', 'assessFit']) expect(OFFER_COACH.tools).not.toContain(t)
     expect(CAREER_COACH.tools).not.toContain('draftOfferReply')
     expect(JSON.stringify(OFFER_COACH)).not.toMatch(/\bNadia\b|\bBrennan\b/)
+  })
+})
+
+describe('each coach’s tool groups (#514)', () => {
+  it('names only groups in the set, each holding at least one tool on the coach’s list', () => {
+    for (const def of Object.values(DEFINITIONS)) {
+      expect(def.groups?.length, def.id).toBeGreaterThan(0)
+      for (const g of def.groups ?? []) {
+        expect(GROUP_NAMES, def.id).toContain(g)
+        expect(
+          TOOL_GROUPS[g].some((t: string) => def.tools.includes(t)),
+          `${def.id} ${g}`
+        ).toBe(true)
+      }
+    }
   })
 })

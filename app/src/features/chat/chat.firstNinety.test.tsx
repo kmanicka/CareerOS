@@ -7,7 +7,7 @@ import { firstNinetySteps, latestAccepted } from '../../domain/firstNinety'
 import type { FitRead, Plan, Target } from '../../model/types'
 import { AT, aConversation, aCoachMessage, aLearningPlan, aTarget, fakeRuntime, seededRepo } from '../../test/builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
-import { MAX_TOOLS, TOOLS, toolsFor } from '../../ai/tools'
+import { TOOLS, startGroups, toolsFor } from '../../ai/tools'
 import { CAREER_COACH } from '../coaches/career'
 import { TodayScreen } from '../today'
 import { BEFORE_YOU_START, PLANS, PLANS_ONGOING, STARTED } from '../today/copy'
@@ -130,14 +130,18 @@ describe('firstNinetyDays, the Career coach’s tool (#361)', () => {
     expect(out).toMatchObject({ card: 'first-90', targetId: ACCEPTED.id })
     expect(out.wording).toEqual({ people: 'Meet the people you will work with most.' })
   })
-  it('is offered only once a job is Accepted, in the places of the First-week plan and the recruiter flags', () => {
+  it('is offered only once a job is Accepted, and the First-week plan and the recruiter flags then are not', () => {
     const names = (type: 'topic' | 'job', started: boolean, fetching = false) =>
-      toolsFor(type, { coach: CAREER_COACH.tools, started, fetching }).map((t) => t.name)
+      toolsFor(type, {
+        coach: CAREER_COACH.tools,
+        started,
+        fetching,
+        groups: startGroups(type, CAREER_COACH.groups, { started, fetching })
+      }).map((t) => t.name)
     for (const type of ['topic', 'job'] as const) {
       expect(names(type, false)).not.toContain('firstNinetyDays')
       expect(names(type, true)).toContain('firstNinetyDays')
       expect(names(type, true, true)).toContain('firstNinetyDays')
-      expect(names(type, true).length).toBeLessThanOrEqual(MAX_TOOLS)
     }
     expect(names('topic', true)).not.toContain('firstWeekPlan')
     expect(names('job', true)).not.toContain('recruiterFlags')
@@ -147,7 +151,7 @@ describe('firstNinetyDays, the Career coach’s tool (#361)', () => {
 
 async function start(o: { coach?: 'career' | 'offer'; targets?: Target[]; job?: string; chat?: unknown[] } = {}) {
   const coach = o.coach ?? 'career'
-  const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat: o.chat } as never)
+  const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat: o.chat } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS,
     targets: o.targets ?? [ACCEPTED, GLOBEX],

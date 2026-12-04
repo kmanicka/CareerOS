@@ -12,7 +12,19 @@ import { AT, aRecord, aSource, fakeRuntime } from '../../test/builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
 import { CAREER_COACH } from '../../features/coaches/career'
 import { POLICY } from '../policy'
-import { MAX_TOOLS, TOOLS, resultText, toSampleTools, toolsFor, type ToolContext } from './index'
+import {
+  ALWAYS,
+  GROUP_NAMES,
+  TOOL_GROUPS,
+  TOOLS,
+  groupsAllowed,
+  resultText,
+  startGroups,
+  toSampleTools,
+  toolsFor,
+  loaderTool,
+  type ToolContext
+} from './index'
 
 const fixture = (p: string) => readFileSync(join(__dirname, '../../../fixtures', p), 'utf8')
 
@@ -160,11 +172,13 @@ describe('the tool registry', () => {
       expect(readFileSync(join(dir, f), 'utf8'), f).not.toMatch(/model\/repo/)
   })
 
-  it('offers at most 16 tools for any conversation type and coach, each a registered tool', () => {
+  it('offers registered tools only, and only those on the coach’s list', () => {
     for (const type of ['topic', 'job'] as const) {
-      const list = toolsFor(type, { coach: Object.keys(TOOLS) })
-      expect(list.length).toBeLessThanOrEqual(MAX_TOOLS)
-      for (const t of list) expect(TOOLS[t.name]).toBe(t)
+      for (const t of toolsFor(type, { coach: Object.keys(TOOLS), groups: GROUP_NAMES })) expect(TOOLS[t.name]).toBe(t)
+      expect(toolsFor(type, { coach: ['listFacts', 'getJob'], groups: GROUP_NAMES }).map((t) => t.name)).toEqual([
+        'listFacts',
+        'getJob'
+      ])
     }
   })
 
@@ -234,6 +248,71 @@ describe('what a tool never gives back (#326)', () => {
   })
 })
 
+describe('tool groups (#514)', () => {
+  it('is the stable named set, and puts every tool but handOver in exactly one group', () => {
+    expect(GROUP_NAMES).toEqual([
+      'profile',
+      'jobs',
+      'fit',
+      'resume',
+      'interview',
+      'network',
+      'learn',
+      'offers',
+      'plans',
+      'drafts',
+      'browser'
+    ])
+    const grouped = GROUP_NAMES.flatMap((g) => [...TOOL_GROUPS[g]])
+    expect(new Set(grouped).size).toBe(grouped.length)
+    expect([...grouped, ...ALWAYS].sort()).toEqual(Object.keys(TOOLS).sort())
+  })
+
+  it('starts with the type’s groups and the coach’s own; the browser only when the turn may fetch, plans once started', () => {
+    expect(startGroups('topic', [], { fetching: false })).toEqual(['profile', 'jobs', 'plans'])
+    expect(startGroups('job', ['interview'], { fetching: false })).toEqual([
+      'jobs',
+      'fit',
+      'resume',
+      'drafts',
+      'interview'
+    ])
+    expect(startGroups('job', [], { fetching: true, started: true })).toEqual([
+      'jobs',
+      'fit',
+      'resume',
+      'drafts',
+      'browser',
+      'plans'
+    ])
+  })
+
+  it('lets a coach load only groups that hold a tool on its list; the browser only when the turn may fetch', () => {
+    const coach = ['listFacts', 'buildStory', 'readResume', 'handOver']
+    expect(groupsAllowed(coach)).toEqual(['profile', 'interview', 'browser'])
+    expect(groupsAllowed(coach, { fetching: false })).toEqual(['profile', 'interview'])
+  })
+
+  it('offers no tool of a group that isn’t loaded, and no browser tool when the turn can’t fetch', () => {
+    const coach = Object.keys(TOOLS)
+    const names = toolsFor('topic', { coach, groups: ['profile', 'browser'], fetching: false }).map((t) => t.name)
+    expect(names).toEqual(['handOver', ...TOOL_GROUPS.profile])
+  })
+
+  it('describes useTools with the groups it may load, as an enum', () => {
+    expect(loaderTool(['interview', 'learn'], ['buildStory', 'listStories', 'savePlan'])).toEqual({
+      name: 'useTools',
+      description:
+        'Loads another group of tools for this message. Groups you may load: interview (buildStory, listStories); learn (savePlan).',
+      inputSchema: {
+        type: 'object',
+        properties: { group: { type: 'string', enum: ['interview', 'learn'] } },
+        required: ['group']
+      }
+    })
+  })
+})
+
 describe('handOver (#352)', () => {
   it('offers another coach that is on, never the same one, never one that is off', async () => {
     const ctx = context({ coach: 'career', coaches: ['career', 'skill'] })
@@ -281,26 +360,26 @@ describe('draftOfferReply (#360)', () => {
       refused: 'no-offer'
     })
   })
-  it('is offered to a coach that names it, in a topic and in a job’s conversation, with compareOffers', () => {
+  it('is offered with compareOffers in the offers group, to a coach that names it, in a topic and a job’s conversation', () => {
     const coach = ['compareOffers', 'draftOfferReply', 'getJob', 'listFacts', 'handOver']
-    expect(toolsFor('topic', { coach }).map((t) => t.name)).toEqual([
+    expect(toolsFor('topic', { coach, groups: startGroups('topic', ['offers']) }).map((t) => t.name)).toEqual([
       'handOver',
-      'compareOffers',
-      'draftOfferReply',
-      'listFacts'
-    ])
-    expect(toolsFor('job', { coach }).map((t) => t.name)).toEqual([
-      'handOver',
-      'draftOfferReply',
-      'getJob',
       'listFacts',
-      'compareOffers'
+      'getJob',
+      'compareOffers',
+      'draftOfferReply'
+    ])
+    expect(toolsFor('job', { coach, groups: startGroups('job', ['offers']) }).map((t) => t.name)).toEqual([
+      'handOver',
+      'getJob',
+      'compareOffers',
+      'draftOfferReply'
     ])
   })
-  it('never pushes a 2.0 tool out of the Career coach’s list in a job’s conversation', () => {
-    const names = toolsFor('job', { coach: CAREER_COACH.tools }).map((t) => t.name)
-    expect(names).toHaveLength(MAX_TOOLS)
+  it('the Career coach never has it, and keeps its 2.0 tools in a job’s conversation', () => {
+    const names = toolsFor('job', { coach: CAREER_COACH.tools, groups: GROUP_NAMES }).map((t) => t.name)
     expect(names).toContain('leaveOut')
-    expect(names).not.toContain('compareOffers')
+    expect(names).toContain('compareOffers')
+    expect(names).not.toContain('draftOfferReply')
   })
 })

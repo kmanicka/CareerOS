@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { localDay } from '../../domain/days'
+import { COPIED_FOLLOW_UP_DAYS } from '../../domain/followUp'
 import { isOfferReply } from '../../domain/drafts'
 import { jobVerdict, openQuestions, type DealBreaker, type JobVerdict } from '../../domain/dealBreakers'
 import { titleOf } from '../../domain/targets'
@@ -81,8 +82,6 @@ const jobHref = (id: string | undefined) => `#/targets/${encodeURIComponent(id ?
 const hrefOf = (a: Action) => (a.kind === 'review-facts' ? '#/profile' : jobHref(a.targetId))
 /** The steps a job's status and dates give: due now, whatever the tier. */
 const DUE_KINDS: Action['kind'][] = ['follow-up', 'prepare', 'decide']
-/** A copied note is followed up only after this many days with no change to the job. */
-const COPIED_FOLLOW_UP_DAYS = 5
 const RUNWAY_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/
 
 /**

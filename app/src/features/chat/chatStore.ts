@@ -36,6 +36,7 @@ import type {
   HandoverBrief,
   Id,
   Message,
+  NextStep,
   Notice,
   Offer,
   Plan,
@@ -50,7 +51,7 @@ import type {
   Target
 } from '../../model/types'
 import { CONTACT_LIMITS, MAX_CONTACTS, MAX_CONVERSATIONS, MAX_MESSAGES, MAX_PASTE_BYTES } from '../../runtime/limits'
-import type { Runtime } from '../../runtime/types'
+import type { AiReason, Runtime } from '../../runtime/types'
 import { createRunner, type Outcome } from '../../workflows/runner'
 import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
@@ -163,10 +164,9 @@ import { mockFeedback } from '../../ai/tasks/mockFeedback'
 import { buildStory, checkStory } from '../../honesty/stories'
 import { OFFER_TERMS, offerProblem } from '../../domain/offers'
 import { INTERVIEWER_CARES, definitionOf } from '../coaches'
-import { notUnderstood, routed } from './router'
-import { toolStep } from './toolSteps'
+import { toolDone, toolStep } from './toolSteps'
 import { announce } from '../../ui'
-import { chatFlag, coachMode, type CoachMode } from './mode'
+import { chatFlag, coachState, type CoachMode } from './mode'
 import { BREAK_RULES, DISTRESS_RULES, LONG_SEARCH_RULE, QUIET_RULES, cardBlocks, claudeReply } from './claude'
 import { countsThings, onBreak } from '../../domain/pace'
 import { longSearch, wellbeingOf } from './wellbeing'
@@ -183,6 +183,8 @@ export interface ChatState extends AsyncSlice {
   mode: CoachMode
   /** The flag is on but Claude-written replies can't run here, or stopped mid-conversation: say so, once (#334). */
   modeNotice: boolean
+  /** Why set replies, when known at load: a diagnostics reason code, shown with the notice (#512). */
+  modeWhy?: AiReason
   saved: boolean
   /** The address named a conversation that isn't stored. */
   missing: boolean
@@ -241,6 +243,8 @@ export interface ChatState extends AsyncSlice {
   step: string | null
   /** The checked sentences of the Claude-written reply being written (#335), shown as they pass; null otherwise. */
   live: Claim[] | null
+  /** What the reply being written has done so far, in the past tense (#517): the trail under it. */
+  trail: string[]
   /** A read that can be stopped is running. */
   stoppable: boolean
   /** The runs started from this conversation, by id, which their cards draw live (model/runs.ts). */
@@ -253,6 +257,13 @@ export interface ChatState extends AsyncSlice {
   /** Sends a suggested message. */
   ask(id: ReplyId): Promise<void>
   pick(messageId: string, reply: ReplyId): Promise<void>
+  /**
+   * A next step pressed (#516): its list locks with the step marked, and the step comes back for the screen to run.
+   * Null when it can't be picked: the coach is busy, the list is already picked, or it isn't the last message.
+   */
+  pickNext(messageId: Id, step: number): Promise<NextStep | null>
+  /** Do this in Claude chat (#517): the coach adds the card with the prompt to copy. */
+  handOff(prompt: string): Promise<void>
   attach(file: File): Promise<void>
   switchCoach(coach: CoachId): Promise<void>
   rename(title: string): Promise<boolean>
@@ -440,7 +451,7 @@ export interface ChatOptions {
   referralOnOpen?: boolean
   /** Today, for counting years from dates. */
   today?: () => Date
-  /** The chat flag (#272): with it on, words the engine can't understand go to the quick-tier router (#333). */
+  /** The chat flag (#272): with it on, and chat available here, Claude answers the person's own words (#515). */
   chat?: boolean
 }
 
@@ -451,6 +462,7 @@ const wordsOf = (m: Message) =>
     .flatMap((b) => (b.kind === 'words' ? [b.text] : []))
     .join(' ')
     .trim()
+const hasPaste = (m: Message) => m.blocks.some((b) => b.kind === 'pasted')
 /** The facts whose name Facts found offers other spellings for (PRD 6.5): a role's organisation, a school, a credential. */
 /** A note about the search to one contact (#475): no job, and the facts chosen once by draftFacts. */
 const searchNote = (contactId: Id, records: Rec[]) => searchDraft({ kind: 'search', targetId: '', contactId, records })
@@ -566,7 +578,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       contacts: get().contacts,
       drafts: get().drafts,
       direction: get().direction,
-      welcome: get().welcomeAnswer
+      welcome: get().welcomeAnswer,
+      chat: get().mode === 'chat'
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -1081,8 +1094,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       if (!conv) return false
       const ctl = new AbortController()
       claudeRun = ctl
-      set({ step: WRITING, stoppable: true, live: [], hushed: get().hear === 'as-it-arrives' })
+      set({ step: WRITING, stoppable: true, live: [], trail: [], hushed: get().hear === 'as-it-arrives' })
       held = []
+      // The tool running now: when the next round or tool starts, it joins the trail (#517).
+      let tool: string | null = null
+      // The links Claude asked to read as jobs (batchRead): a readJobs run, started once the reply is stored (#515).
+      let batch = null as string | null
       let reply
       try {
         const { sources, breaks, resumes } = await toolData()
@@ -1106,6 +1123,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               plans: [...get().plans.values()],
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
+              drafts: [...get().drafts.values()],
               today: today()
             }
           },
@@ -1118,12 +1136,22 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               held = held.filter((x) => x !== c)
               set({ live: (get().live ?? []).filter((x) => x !== c) })
             },
-            onStatus: (t) => set({ step: t ? toolStep(t) : WRITING })
+            onStatus: (t) => {
+              const done = tool ? toolDone(tool) : null
+              tool = t
+              set({
+                step: t ? toolStep(t) : WRITING,
+                ...(done && !get().trail.includes(done) ? { trail: [...get().trail, done] } : {})
+              })
+            },
+            startRun: (text) => {
+              batch = text
+            }
           }
         )
       } finally {
         claudeRun = null
-        set({ step: null, stoppable: false, live: null })
+        set({ step: null, stoppable: false, live: null, trail: [] })
       }
       // Heard as it arrives: the held sentences that survived the second opinion are said now, in order (#448). A reply
       // that fell back says only its fallback, in afterHeard.
@@ -1137,15 +1165,26 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         set({ notice: RATE_LIMITED })
         return false
       }
-      if (reply.error === 'unavailable') set({ mode: 'guided', modeNotice: true })
+      // Claude went away, or its permission was taken back: set replies from here, with why when the runtime said (#517).
+      const gone = reply.error === 'unavailable' || reply.reason === 'not_granted'
+      if (gone) set({ mode: 'guided', modeNotice: true, modeWhy: reply.reason })
       if (!reply.blocks.length) {
         // Stopped before anything was said: nothing to keep.
         if (reply.error === 'cancelled' || reply.outcome?.end === 'cancelled') return true
+        // Claude went away mid-conversation: the set replies answer, the message stays, and the notice shows (#334).
+        if (gone) {
+          await play(engine.answer(msg, engineCtx()))
+          return true
+        }
         await coachSays(card({ type: 'retry', code: reply.error ?? 'failed' }))
         return true
       }
       await coachSays(...reply.blocks)
       afterHeard()
+      if (batch) {
+        const { jobs } = CAPABILITIES.batchRead.run({ text: batch })
+        if (jobs.length) await readJobsFrom(jobs)
+      }
       return true
     }
 
@@ -1527,14 +1566,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       missingJob: false,
       step: null,
       live: null,
+      trail: [],
       stoppable: false,
       runs: new Map(),
       load: withLoad({
         set,
         refresh: async () => {
           const flag = opts.chat ?? chatFlag()
-          const mode = await coachMode(rt, flag)
-          set({ mode, modeNotice: flag && mode === 'guided' })
+          const { mode, why } = await coachState(rt, flag)
+          set({ mode, modeNotice: flag && mode === 'guided', modeWhy: why })
           await refresh()
           if (opts.job && !id) {
             await openJob(opts.job)
@@ -1596,17 +1636,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           await comfortWithClaude(msg, turn)
           return true
         }
-        if (get().mode !== 'chat' || !notUnderstood(turn)) {
+        // With chat on, Claude decides what the person's own words ask for, through its tools (PRD v2.5 section 5.1,
+        // #515). Code still answers a crisis, sorts anything pasted (nothing is read until the person picks), and reads
+        // the job the person was just asked for. Set replies answer only where chat can't run.
+        if (get().mode !== 'chat' || wellbeingOf(wordsOf(msg)) === 'crisis' || hasPaste(msg) || turn.kind === 'job') {
           await play(turn)
           return true
         }
-        const r = await routed(rt, msg, turn, engineCtx())
-        // Claude went away mid-conversation: this turn is the guided answer, the message stays, and the notice shows.
-        if (r.unavailable) set({ mode: 'guided', modeNotice: true })
-        // Nothing the guided engine has fits: the Career coach answers in its own words (#335).
-        if (r.none) return answerWithClaude(msg)
-        await play(r.turn)
-        return true
+        return answerWithClaude(msg)
       },
       async setQuiet(on) {
         if (await runSave(ctx, () => repo.setPrefs({ quiet: on }))) set({ quiet: on })
@@ -1654,6 +1691,27 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!(await commit(locked))) return
         const about = block.about ? conv.messages.find((m) => m.id === block.about) : undefined
         await play(engine.pick(reply, about, engineCtx()))
+      },
+      async pickNext(messageId, step) {
+        const conv = get().conv
+        if (!conv || get().busy || get().step || conv.messages.at(-1)?.id !== messageId) return null
+        const block = conv.messages.at(-1)?.blocks.find((b) => b.kind === 'next')
+        const chosen = block?.kind === 'next' && block.picked === undefined ? block.steps[step] : undefined
+        if (!chosen) return null
+        const locked: Conversation = {
+          ...conv,
+          messages: conv.messages.map((m) =>
+            m.id !== messageId
+              ? m
+              : { ...m, blocks: m.blocks.map((b) => (b.kind === 'next' ? { ...b, picked: step } : b)) }
+          ),
+          updatedAt: now()
+        }
+        return (await commit(locked)) ? chosen : null
+      },
+      async handOff(prompt) {
+        if (get().busy || get().step) return
+        await coachSays(card({ type: 'claude-chat', prompt }))
       },
       async attach(file) {
         if (get().busy || get().step) return

@@ -647,3 +647,20 @@
   gap: var(--space-3, 0.75rem);
   padding-left: 1.1em;
 }
+
+/* Do this in Claude chat (#517): where to paste the prompt. */
+.chat-steps {
+  display: grid;
+  gap: var(--space-2, 0.5rem);
+  margin: 0;
+  padding-left: 1.1em;
+}
+/* What a Claude-written reply has done so far, under it as it works (#517). Quiet, never a count of the limit. */
+.chat-trail {
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.chat-trail ul {
+  margin: var(--space-1, 0.25rem) 0 0;
+  padding-left: 1.1em;
+}

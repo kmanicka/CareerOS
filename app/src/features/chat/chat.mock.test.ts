@@ -16,7 +16,7 @@ const POINTS = { points: [{ text: 'Say how it turned out for the team.', facts: 
 
 async function start(ai: Record<string, unknown> = { mockFeedback: POINTS }, records = ALL, repo0?: unknown) {
   const rt = fakeRuntime({
-    ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] }, ...ai },
+    ai: { secondOpinion: { verdicts: [] }, ...ai },
     chat: [
       [{ toolCall: { name: 'mockInterview', input: { interviewer: 'startup-cto', targetId: TARGET.id } } }],
       [{ text: 'Here is a mock interview.' }]

@@ -227,10 +227,15 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
         }
       },
       async chatAvailable() {
+        // No Claude and no one signed in: that is the reason the note gives (#517).
+        if (!sample && !uid) throw new AiError('unavailable', undefined, 'signed-out')
         if (!chatSample) return false
         try {
           return !!(await chatSample.limits()).tools
-        } catch {
+        } catch (e) {
+          // A known platform reason, such as not_granted, is passed on for the note; any other failure is just "no".
+          const err = mapAiError(e)
+          if (err.reason) throw err
           return false
         }
       },

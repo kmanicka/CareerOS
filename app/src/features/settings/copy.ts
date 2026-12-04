@@ -1,6 +1,6 @@
 import { BROWSER_UNAVAILABLE, SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
 import { DOWNLOAD_PRE_UPDATE as PRE_UPDATE, ENGLISH_PHRASES, KIND_WORDS } from '../messages'
-import { COACH_WORDS, DELETE_KEEPS, KEPT, NEVER_SENT } from '../messages'
+import { COACH_WORDS, DELETE_KEEPS, KEPT, NEVER_SENT, reasonWords } from '../messages'
 import { CAPS } from '../../runtime/limits'
 
 // Every user-facing string the settings screen shows.
@@ -136,14 +136,8 @@ export const CODE_WORDS = {
   cancelled: 'stopped',
   refused: 'a tool refused because the message held pasted text'
 } as const
-/** Why Claude was unavailable or declined (#486). The platform's code is kept as it is, so it can be reported. */
-const REASON_WORDS: Record<string, string> = {
-  'no-sample': 'this page has no access to Claude here',
-  'no-chat': 'Claude here cannot write coach replies',
-  'chat-off': 'coach replies are turned off in this version'
-}
 export const couldNotFinish = (count: number, code: keyof typeof CODE_WORDS, reason?: string) =>
-  `${n(count)} couldn't finish: ${CODE_WORDS[code]}${reason ? ` (${REASON_WORDS[reason] ?? `Claude said ${reason}`})` : ''}`
+  `${n(count)} couldn't finish: ${CODE_WORDS[code]}${reason ? ` (${reasonWords(reason)})` : ''}`
 export const MOST_SENT = 'Sent the most this week'
 const kb = (bytes: number) => `${(bytes / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} KB`
 export const taskSent = (task: string, bytes: number) => `${task}: ${kb(bytes)}`

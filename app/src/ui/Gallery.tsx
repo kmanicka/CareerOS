@@ -50,6 +50,7 @@ import {
   Outcome,
   PageHeader,
   PastedBlock,
+  NextSteps,
   QuickReplies,
   RailItem,
   RailSection,
@@ -495,6 +496,15 @@ export function Gallery() {
                   { id: 'laid-off', label: 'Just laid off', primary: true },
                   { id: 'while', label: 'Been searching a while' },
                   { id: 'skip', label: 'Not now' }
+                ]}
+              />
+              <NextSteps
+                title="Next steps"
+                pickedWords="You picked this."
+                onPick={() => {}}
+                steps={[
+                  { id: '0', label: 'Read your fit for the Staff Engineer job at Acme', why: 'You saved it today.' },
+                  { id: '1', label: 'Take a break for today' }
                 ]}
               />
             </CoachMessage>

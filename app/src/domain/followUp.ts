@@ -3,6 +3,8 @@ import { daysBetween } from './days'
 
 /** Days after applying (or after the status last changed to Applied) before a follow-up is due. */
 const FOLLOW_UP_DAYS = 7
+/** Days after the person copied a note for a job still to apply for before Today offers a follow-up (#210). */
+export const COPIED_FOLLOW_UP_DAYS = 5
 
 /**
  * Whether a job applied to is due a follow-up on `today` ('YYYY-MM-DD'): the day the person set has come, or, with no

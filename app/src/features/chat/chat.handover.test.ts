@@ -13,7 +13,7 @@ const sql = RESUME_RECORDS.find((r) => r.kind === 'skill' && r.name === 'SQL')!
 const EARLIER = 'You know SQL well.'
 
 async function start(chat: unknown[]) {
-  const rt = fakeRuntime({ ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } }, chat } as never)
+  const rt = fakeRuntime({ ai: { secondOpinion: { verdicts: [] } }, chat } as never)
   const repo = await seededRepo(rt, {
     records: RESUME_RECORDS.map((r) => ({ ...r, prov: { ...r.prov, review: 'confirmed' as const } })),
     conversations: [aConversation({ id: 'c1', messages: [aCoachMessage([CAREER_HELLO], 'h')] })]
@@ -84,7 +84,7 @@ describe('a hand-over (#352)', () => {
 
   it("a coach can't call a tool outside its own list: the Skill coach and writeResume", async () => {
     const rt = fakeRuntime({
-      ai: { route: { action: 'none' }, secondOpinion: { verdicts: [] } },
+      ai: { secondOpinion: { verdicts: [] } },
       chat: [[{ toolCall: { name: 'writeResume', input: { targetId: 'tgt_x' } } }], [{ text: 'I can’t do that here.' }]]
     } as never)
     const repo = await seededRepo(rt, {

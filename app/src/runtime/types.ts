@@ -12,6 +12,8 @@ export const AI_REASONS = [
   'no-chat',
   /** Claude-written replies are turned off in this build. */
   'chat-off',
+  /** No `sample` and no signed-in user: the person isn't signed in to Claude (#517). */
+  'signed-out',
   'not_granted',
   'sampling_disabled',
   'not_declared',
@@ -83,7 +85,10 @@ export interface Runtime {
     available(): Promise<boolean>
     maxPromptBytes(): Promise<number>
     json(task: string, prompt: string, opts?: { tier?: Tier; signal?: AbortSignal }): Promise<unknown>
-    /** True only where the runtime can take turns, tools and streaming. */
+    /**
+     * True only where the runtime can take turns, tools and streaming. It may reject with an `AiError` whose reason says
+     * why not (signed out, a declined permission), for the set-replies note (#517).
+     */
     chatAvailable(): Promise<boolean>
     /** Behind `__CHAT__`; only `ai/` calls it. */
     chat(req: ChatRequest): Promise<ChatResult>

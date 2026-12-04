@@ -33,7 +33,7 @@ import type { Repo } from '../../model/repo'
 import type { CoachId, Conversation, Id, Message, ReplyId } from '../../model/types'
 import { jobVerdict } from '../../domain/dealBreakers'
 import type { Runtime } from '../../runtime/types'
-import { chatHash, jobChatHash, navigate, redirect } from '../../router'
+import { DIAGNOSTICS_HASH, chatHash, jobChatHash, navigate, redirect } from '../../router'
 import { titleOf } from '../../domain/targets'
 import { labelOf } from '../../domain/labels'
 import { TargetScreen } from '../fit'
@@ -78,12 +78,18 @@ import {
   deleteThisMessage,
   TAKES_A_MINUTE,
   GUIDED_NOTICE,
+  GUIDED_NOTE,
+  DONE_SO_FAR,
+  SEE_DIAGNOSTICS,
+  guidedWhy,
   CHIP_HELP,
   TALK_TO
 } from './copy'
 import { CHIP_HELP_ID } from './Chip'
 import type { MessageActions } from './actions'
 import { MessageView } from './MessageView'
+import { drawStep, type StepEffect } from './nextSteps'
+import { localDay } from '../../domain/days'
 import { ChecksPanel, CoachInfo } from './Panels'
 import { ConversationMenu } from './ConversationMenu'
 import { splitDraft } from './paste'
@@ -331,6 +337,18 @@ export function ChatScreen({
       choose(reply)
       void s.ask(reply)
     },
+    lastMessage: conv.messages.at(-1)?.id ?? null,
+    onNext: (mid, i) => {
+      const block = conv.messages.find((m) => m.id === mid)?.blocks.find((b) => b.kind === 'next')
+      const step = block?.kind === 'next' ? block.steps[i] : undefined
+      const drawn = step && drawStep(step, { targets: s.targets, byId })
+      if (!drawn || busy) return
+      // "Add your resume" opens the file picker at once, while the press still counts as the person's own.
+      if (drawn.effect.do === 'ask') choose(drawn.effect.reply)
+      void s.pickNext(mid, i).then((ok) => {
+        if (ok) runStep(drawn.effect)
+      })
+    },
     onGo: navigate,
     onConfirm: (ids) =>
       void s.confirmFacts(ids).then((ok) => {
@@ -446,6 +464,30 @@ export function ChatScreen({
   const spoke = [...new Set(conv.messages.flatMap((m) => (m.from === 'coach' ? [m.coach] : [])))]
   const names = (spoke.length ? spoke : [conv.coach]).map((c) => coachOf(c).name).join(' · ')
   const title = s.saved || start ? conv.title : NEW_CONVERSATION
+
+  /** What a next step does once its list is locked (#516). */
+  const runStep = (e: StepEffect) => {
+    switch (e.do) {
+      case 'open-job':
+        return a.onOpenJob(e.targetId)
+      case 'read-fit':
+        return a.onReadFit(e.targetId)
+      case 'talk':
+        return a.onTalk(e.targetId)
+      case 'fact':
+        return a.onFact(e.id)
+      case 'ask':
+        return void s.ask(e.reply)
+      case 'say':
+        // Sent as its own message: whatever the person has in the box stays there.
+        return void s.send([{ kind: 'words', text: e.words }])
+      case 'break':
+        announce(BREAK_STARTED)
+        return void s.setBreak(localDay(today))
+      case 'chat':
+        return void s.handOff(e.prompt)
+    }
+  }
 
   const send = async (text: string) => {
     const blocks = splitDraft(text, pasted.current)
@@ -571,6 +613,13 @@ export function ChatScreen({
           <p id={CHIP_HELP_ID} hidden>
             {CHIP_HELP}
           </p>
+          {s.modeNotice && (
+            // Where Claude can't write here, a quiet note opens the conversation: what is off, why, and where to see more.
+            <Banner>
+              {GUIDED_NOTE}
+              {s.modeWhy && ` ${guidedWhy(s.modeWhy)}`} <a href={DIAGNOSTICS_HASH}>{SEE_DIAGNOSTICS}</a>
+            </Banner>
+          )}
           {shown.map((m) => (
             <div key={m.id} className={pruning ? 'chat-prune' : undefined}>
               <MessageView msg={m} a={a} explainTags={m.id === firstTagged} />
@@ -610,6 +659,17 @@ export function ChatScreen({
                 }}
                 a={a}
               />
+            </div>
+          )}
+          {s.trail.length > 0 && (
+            // What this reply has done, in the past tense (#517). The status line says each step once; this isn't read.
+            <div className="chat-trail" aria-live="off">
+              {DONE_SO_FAR}
+              <ul>
+                {s.trail.map((t) => (
+                  <li key={t}>{t}</li>
+                ))}
+              </ul>
             </div>
           )}
           {s.step && (

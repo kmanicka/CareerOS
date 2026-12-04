@@ -93,9 +93,8 @@ describe('running the eval with a mocked client', () => {
       'draftPitch.jordan'
     ])
     expect(run.cases.every((c) => c.schemaValid && !c.error)).toBe(true)
-    // Every task, and the router's 20 phrasings (#333).
-    expect(new Set(seen)).toEqual(new Set([...Object.keys(CANNED), 'route']))
-    expect(run.routes).toHaveLength(20)
+    // Every task (the router went in 2.5, #515).
+    expect(new Set(seen)).toEqual(new Set(Object.keys(CANNED)))
     const fit = run.cases.find((c) => c.id === 'assessFit.acme')!
     expect(fit.facts.verdict).toBe('apply-with-referral')
     expect(fit.facts.tier).toBe(2)
@@ -305,18 +304,5 @@ describe('the eval command', () => {
     expect((await evalMain(parseArgs(['--update-baseline']), canned(), first.io)).code).toBe(0)
     const again = memoryIo(first.saved.baseline!)
     expect((await evalMain(parseArgs([]), canned(), again.io)).code).toBe(0)
-  })
-})
-
-describe('the router cases (#333)', () => {
-  it('has 20 fixed phrasings, each wanting an offered action or none, and scores a scripted answer', async () => {
-    const { ROUTE_CASES, runRoutes } = await import('./routes')
-    expect(ROUTE_CASES).toHaveLength(20)
-    const ask: Ask = async (prompt) => {
-      const c = ROUTE_CASES.find((x) => prompt.includes(x.words))!
-      return JSON.stringify({ action: c.want })
-    }
-    const out = await runRoutes(ask)
-    expect(out.filter((r) => r.got === r.want)).toHaveLength(20)
   })
 })

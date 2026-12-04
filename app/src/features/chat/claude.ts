@@ -14,21 +14,22 @@ import type {
   Rec,
   Target
 } from '../../model/types'
-import type { Runtime } from '../../runtime/types'
+import type { AiReason, Runtime } from '../../runtime/types'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { definitionOf } from '../coaches'
 import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
 import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
+import { CONTINUE_WHY, LIMIT_REACHED } from './copy'
 import { isOfferReply } from './drafts'
 import { notAdviceFor } from './notAdvice'
 import { isInterviewer, mockQuestions } from './mockInterview'
 import { wellbeingOf } from './wellbeing'
 
-// The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). A message the guided engine
-// can't understand, and the router maps to no action, is answered by the Career coach through the chat loop
-// (ai/chat.ts). Only sentences that passed the chat claim check are kept; cards come only from tool results, drawn by
+// The Claude path of the chat feature (PRD v2.1 sections 5, 6.4, 9.1 and 9.2, #335). With chat on, the person's own
+// words are answered by the conversation's coach through the chat loop (ai/chat.ts), which decides through its tools
+// what to do (PRD v2.5 section 5.1, #515). Only sentences that passed the chat claim check are kept; cards come only from tool results, drawn by
 // code from the person's data. Claude's text can refer to a card but never build one.
 
 export interface ClaudeTurnInput {
@@ -53,6 +54,8 @@ export interface ClaudeTurnHooks {
   onSentence?(s: Claim): void
   onRetract?(s: Claim): void
   onStatus?(tool: string | null): void
+  /** Claude asked to read several jobs: the store starts the readJobs run once the reply is stored (#515). */
+  startRun?(text: string): void
   /** The flag the loop runs behind: the store passes its mode. */
   enabled: boolean
 }
@@ -63,6 +66,8 @@ export interface ClaudeReply {
   outcome: TurnOutcome | null
   /** Why the turn failed, if it did. */
   error?: AiError['code']
+  /** Why Claude was unavailable or declined, when the runtime said: the set-replies notice shows it (#517). */
+  reason?: AiReason
 }
 
 const ownWords = (m: Message) =>
@@ -170,15 +175,18 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
         ...(hooks.signal ? { signal: hooks.signal } : {}),
         ...(hooks.onSentence ? { onSentence: hooks.onSentence } : {}),
         ...(hooks.onRetract ? { onRetract: hooks.onRetract } : {}),
-        ...(hooks.onStatus ? { onStatus: hooks.onStatus } : {})
+        ...(hooks.onStatus ? { onStatus: hooks.onStatus } : {}),
+        ...(hooks.startRun ? { startRun: hooks.startRun } : {})
       }
     )
   } catch (e) {
-    return { blocks: [], outcome: null, error: e instanceof AiError ? e.code : 'failed' }
+    return e instanceof AiError
+      ? { blocks: [], outcome: null, error: e.code, ...(e.reason ? { reason: e.reason } : {}) }
+      : { blocks: [], outcome: null, error: 'failed' }
   }
   // An error before any sentence or card: the person sees the error card, not an empty message.
   if (outcome.error && outcome.shown.length === 0 && outcome.cards.length === 0)
-    return { blocks: [], outcome, error: outcome.error }
+    return { blocks: [], outcome, error: outcome.error, ...(outcome.reason ? { reason: outcome.reason } : {}) }
   // A distress reply (#342) that lost too much, or was cut off, is left out: the fixed reply stands alone. It never
   // shows the left-out line or the narrower-question fallback, and it carries no card.
   if (input.mode === 'distress') {
@@ -197,7 +205,29 @@ export async function claudeReply(rt: Runtime, input: ClaudeTurnInput, hooks: Cl
   const said = shown.flatMap((b) => (b.kind === 'sentences' ? b.items.map((i) => i.text) : [])).join(' ')
   const notAdvice: OutBlock[] =
     conv.coach === 'offer' ? notAdviceFor(ownWords(message), said).map((text) => ({ kind: 'note', text })) : []
-  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message))], outcome }
+  // Next steps close the turn (#516), drawn by code from each step's kind and record. A reply that fell back to the
+  // narrower questions shows those instead, and one that reached a limit has Continue as its one step (#517).
+  const fellBack = text.some((b) => b.kind === 'sentences' && b.quiet)
+  const next: OutBlock[] = fellBack
+    ? []
+    : outcome.end === 'limit'
+      ? [
+          { kind: 'note', text: LIMIT_REACHED },
+          { kind: 'next', steps: [{ action: 'keepGoing', why: { text: CONTINUE_WHY, facts: [] } }] }
+        ]
+      : nextBlock(outcome.next)
+  return { blocks: [...shown, ...notAdvice, ...cardBlocks(outcome.cards, input, ownWords(message)), ...next], outcome }
+}
+
+/** The turn's next steps as a block to store, or none; an unmarked why keeps only its text and records. */
+function nextBlock(steps: TurnOutcome['next']): OutBlock[] {
+  if (!steps.length) return []
+  return [
+    {
+      kind: 'next',
+      steps: steps.map(({ why, ...s }) => (why ? { ...s, why: { text: why.text, facts: why.facts } } : s))
+    }
+  ]
 }
 
 /**

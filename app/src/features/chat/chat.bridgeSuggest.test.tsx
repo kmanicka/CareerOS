@@ -20,7 +20,7 @@ const INVENTED = 'Raised conversion from 31% to 52% across 14 experiments'
 
 async function bridgeTurn(suggest: unknown) {
   const rt = fakeRuntime({
-    ai: { route: { action: 'none' }, suggestBridge: suggest },
+    ai: { suggestBridge: suggest },
     chat: [
       [{ toolCall: { name: 'proposeBridge', input: { recordId: FACT } } }],
       [{ text: 'Here is a card to put that in product words.' }]

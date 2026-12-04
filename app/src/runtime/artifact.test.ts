@@ -452,9 +452,13 @@ describe('contract: sample chat', () => {
   })
 
   it('is unavailable without sample, and chatAvailable needs a callable sample with tools', async () => {
+    // No sample and no one signed in: the reason is signed-out (#517).
     const none = await artifactRuntime(fake({}))
-    expect(await none.ai.chatAvailable()).toBe(false)
+    await expect(none.ai.chatAvailable()).rejects.toMatchObject({ code: 'unavailable', reason: 'signed-out' })
     await expect(none.ai.chat({ messages: [user('x')] })).rejects.toMatchObject({ code: 'unavailable' })
+    // Signed in, with no sample on this surface: just no chat.
+    const noSample = await artifactRuntime(fake({ user: { id: async () => 'u1' } }))
+    expect(await noSample.ai.chatAvailable()).toBe(false)
 
     const jsonOnly = await artifactRuntime(
       fake({
@@ -472,6 +476,15 @@ describe('contract: sample chat', () => {
       throw { code: 'upstream_error' }
     }
     expect(await (await artifactRuntime(fake({ sample: broken }))).ai.chatAvailable()).toBe(false)
+
+    // A declined permission is passed on with its reason, for the set-replies note (#517).
+    const declined = chatSample(reply('x')).sample
+    declined.limits = async () => {
+      throw { code: 'not_granted' }
+    }
+    await expect((await artifactRuntime(fake({ sample: declined }))).ai.chatAvailable()).rejects.toMatchObject({
+      reason: 'not_granted'
+    })
 
     const full = await artifactRuntime(fake({ sample: chatSample(reply('x')).sample }))
     expect(await full.ai.chatAvailable()).toBe(true)
