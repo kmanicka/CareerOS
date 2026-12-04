@@ -22,7 +22,6 @@ import { labelOf, titleOf } from '../../domain/labels'
 import { EditsPanel } from '../linkedin'
 import { AnswersPanel } from '../fit'
 import { AddSource } from './AddSource'
-import { Contacts } from './Contacts'
 import { CareerBreaks } from './CareerBreaks'
 import { hasAliases, nameOf } from './recordFields'
 import { LoadFailed } from '../LoadFailed'
@@ -483,15 +482,6 @@ export function ProfileScreen({
         onPutBack={s.putBackBreak}
       />
       <AnswersPanel repo={repo} records={s.records} />
-      <Contacts
-        contacts={s.contacts}
-        targets={s.targets}
-        records={s.records}
-        busy={s.busy}
-        onUpdate={s.updateContact}
-        onRemove={s.removeContact}
-        onPutBack={s.putBackContact}
-      />
       {visible.length > 0 && sourcesCard}
       <EditsPanel
         repo={repo}

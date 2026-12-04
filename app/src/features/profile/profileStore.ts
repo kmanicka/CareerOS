@@ -3,8 +3,7 @@ import { AiError, aiNotice } from '../../ai/errors'
 import { addSourceAndRead, applyDrafts } from '../../ai/tasks/readResume'
 import { newId } from '../../model/ids'
 import type { Repo } from '../../model/repo'
-import type { Achievement, CareerBreak, Contact, Id, Rec, Review, Source, Target } from '../../model/types'
-import { cleanContact, type ContactFields } from '../../domain/contacts'
+import type { Achievement, CareerBreak, Id, Rec, Review, Source } from '../../model/types'
 import type { BreakFields } from '../../domain/breaks'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import type { Runtime } from '../../runtime/types'
@@ -52,7 +51,6 @@ import {
   TYPED_SOURCE,
   UNSUPPORTED_FILE,
   YOUR_LINKEDIN,
-  CONTACT_NEEDS,
   BREAK_END_BAD,
   BREAK_START_BAD,
   SPELLING_FULL,
@@ -103,16 +101,6 @@ export interface ProfileState extends AsyncSlice<Notice | null> {
    */
   addCredential(values: Values): Promise<Id | null>
   setHandOpen(open: boolean): void
-  /** The contacts the person added in a conversation (docs/specs/networking.md). */
-  contacts: Contact[]
-  /** The saved jobs, so a contact can offer Draft a note about a job at their company. */
-  targets: Target[]
-  /** Saves a contact's changed fields: null when saved, else why not. */
-  updateContact(id: Id, fields: ContactFields): Promise<string | null>
-  /** Removes a contact; the removed contact, for Undo, or null when nothing was removed. */
-  removeContact(id: Id): Promise<Contact | null>
-  /** Undo: puts a removed contact back as it was. */
-  putBackContact(contact: Contact): Promise<boolean>
   /** The career breaks the person added (PRD 6.5). */
   breaks: CareerBreak[]
   /** Adds a career break, or changes one with `id`: null when saved, else why not. */
@@ -137,14 +125,12 @@ export function createProfileStore(
   let running: AbortController | null = null
   return createStore<ProfileState>()((set, get) => {
     const refresh = async () => {
-      const [records, sources, contacts, breaks, targets] = await Promise.all([
+      const [records, sources, breaks] = await Promise.all([
         repo.records.all(),
         repo.sources.all(),
-        repo.contacts.all(),
-        repo.careerBreaks.all(),
-        repo.targets.all()
+        repo.careerBreaks.all()
       ])
-      set({ records, sources, contacts, breaks, targets, loaded: true, loadError: false })
+      set({ records, sources, breaks, loaded: true, loadError: false })
     }
 
     async function typedSource(line: string): Promise<Source> {
@@ -497,8 +483,6 @@ export function createProfileStore(
         return ok ? id : null
       },
       setHandOpen: (handOpen) => set({ handOpen }),
-      contacts: [],
-      targets: [],
       breaks: [],
       async saveBreak(f, bid) {
         const checked = CAPABILITIES.proposeCareerBreak.run(f)
@@ -523,25 +507,7 @@ export function createProfileStore(
         if (ok) set({ breaks: get().breaks.filter((b) => b.id !== bid) })
         return ok ? had : null
       },
-      putBackBreak: (b) => write(() => repo.careerBreaks.put(b)),
-      async updateContact(cid, fields) {
-        const had = get().contacts.find((c) => c.id === cid)
-        if (!had) return null
-        const f = cleanContact(fields)
-        if (!f) return CONTACT_NEEDS
-        // Role, how-you-know-them and the private note are the person's to clear: what they left empty is dropped.
-        const { role: _r, how: _h, note: _n, quote: _q, ...rest } = had
-        void [_r, _h, _n, _q]
-        return (await write(() => repo.contacts.put({ ...rest, ...f, updatedAt: new Date().toISOString() })))
-          ? null
-          : SAVE_FAILED
-      },
-      async removeContact(cid) {
-        const had = get().contacts.find((c) => c.id === cid)
-        if (!had) return null
-        return (await write(() => repo.contacts.remove(cid))) ? had : null
-      },
-      putBackContact: (c) => write(() => repo.contacts.put(c))
+      putBackBreak: (b) => write(() => repo.careerBreaks.put(b))
     }
   })
 }

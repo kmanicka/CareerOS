@@ -14,7 +14,7 @@ The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area
 
 ## The rail
 
-- At the top, the brand "CareerOS". Then the pages lead, since they are where the work lives in 2.5 (nav board, #511): under "Main" (a navigation landmark), the pages from `nav.ts`, in order: Today, Jobs, Network, Learn, Coaches, Profile, Settings. Jobs shows how many jobs there are once there is one. The page shown is marked current; a job counts as Jobs, the permissions screen as Settings.
+- At the top, the brand "CareerOS". Then the pages lead, since they are where the work lives in 2.5 (nav board, #511): under "Main" (a navigation landmark), the pages from `nav.ts`, in order: Today, Jobs, Network, Learn, Coaches, Profile, Settings. Jobs shows how many jobs there are once there is one. The page shown is marked current; a job counts as Jobs, a contact's page as Network, the permissions screen as Settings.
 - Today shows the count of new items from Claude, once there is one: an accent pill whose number is hidden from screen readers, who hear "Today, 3 new from Claude". None at zero (not a "0"), none while it is not known, and it stops at 99+ (heard as the full number). The inbox (PRD 2.5 section 5.3) gives the count; until it lands there is none.
 - Under a rule, "New conversation", which opens `#/c/new`, then under "Conversations" (a navigation landmark), the conversations grouped as Topics and Jobs, most recently updated first. Each shows the coach's initial, the title and the coach's role name, links to `#/c/<id>`, and the one shown is marked current. With no conversations the group is left out.
 - Beside each conversation, a menu button named "Options for <title>" (44px, always shown) with "Delete conversation" (see Deleting a conversation in [chat.md](chat.md)). Deleting one that is not open keeps the page and moves focus to New conversation; Undo on the toast puts it back and focuses its link in the rail. While Settings restores or deletes everything, these are off too.
@@ -23,7 +23,7 @@ The 2.0 frame (PRD §6.1), built on `AppShell` in `ui/`: the rail, the main area
 ## The main area
 
 - Shows the screen for the address.
-- Network (`#/network`), Learn (`#/learn`) and Coaches (`#/coaches`) show their title and one line about what they will hold, until their phases land (PRD 2.5 sections 6 to 8).
+- Learn (`#/learn`) shows its title and one line about what it will hold, until its phase lands (PRD 2.5 section 8). Network (`#/network`, a contact's page `#/network/<id>`, networking.md) and Coaches (`#/coaches`) are built.
 - The 2.x Feedback address, `#/feedback`, opens Settings with focus on its Feedback section (D9).
 - The home address (`#/`, or none) opens the most recent conversation. With no conversation yet, a new person (no sources, records or jobs, and 1.x setup not skipped) goes to Getting started (`#/start`); anyone else gets Today there. `#/today` is always Today. `#/jobs` opens Jobs, the same as `#/targets`; any other address that isn't the app's opens Today. After a write, the home address redirects only once the rail has been read again, so it never opens a conversation that was just deleted.
 - The 1.x screens work in it unchanged and scroll on their own; a conversation fills it and scrolls its log.

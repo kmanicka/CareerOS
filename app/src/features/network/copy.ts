@@ -1,6 +1,170 @@
-// Every user-facing string the Network page shows.
+// Every user-facing string the Network tab and a contact's page show (docs/design/2.5/network.html).
+import type { Relationship, Warmth } from '../../model/types'
+import { MAX_CONTACTS, NETWORK_LIMITS } from '../../runtime/limits'
+import type { Sort, View } from './network'
 
 export const NETWORK = 'Network'
-/** Until the Network page is built (PRD 2.5 section 7): what it will hold. */
-export const NETWORK_SOON =
-  'Your contacts, when you were last in touch and the events you go to will be here, with next steps from the Networking coach.'
+export const NETWORK_LEDE = 'The people you know, and one next step with each. CareerOS keeps only the people you add.'
+export const ADD_CONTACT = 'Add a contact'
+export const AT_LIMIT = `You have ${MAX_CONTACTS} contacts, the most CareerOS keeps. Remove someone to add another.`
+export const READING = 'Reading your contacts…'
+export const NETWORK_FAILED = "CareerOS couldn't read your contacts. Check your connection."
+
+// The view switch
+export const SHOW = 'Show'
+export const VIEW_WORDS: Record<View, string> = {
+  due: 'Due this week',
+  warm: 'Warm',
+  company: 'By company',
+  all: 'All'
+}
+
+// No one yet
+export const NO_ONE = 'No one here yet'
+export const NO_ONE_BODY =
+  "Most jobs are found through someone. Start with a few people you'd be glad to hear from: a former colleague, a manager, a friend from school."
+export const OR = 'Or'
+export const TELL_COACH = 'tell the Networking coach'
+export const TELL_COACH_AFTER =
+  "about someone, in your own words, and it offers to save them. Claude never sees a contact's name, role or note."
+
+// Words for the fixed lists
+export const RELATIONSHIP_WORDS: Record<Relationship, string> = {
+  recruiter: 'Recruiter',
+  'hiring-manager': 'Hiring manager',
+  referrer: 'Referrer',
+  peer: 'Peer',
+  'former-colleague': 'Former colleague',
+  alumni: 'Alumni',
+  manager: 'Manager',
+  mentor: 'Mentor',
+  other: 'Other'
+}
+export const WARMTH_WORDS: Record<Warmth, string> = {
+  close: 'Close',
+  'know-well': 'Know well',
+  'met-once': 'Met once',
+  'not-met': 'Not yet met'
+}
+
+// Dates. Days are kept as 'YYYY-MM-DD' and shown as that calendar day, whatever the time zone.
+const asDate = (day: string) => new Date(`${day}T00:00:00Z`)
+const say = (day: string, o: Intl.DateTimeFormatOptions) =>
+  asDate(day).toLocaleDateString('en-US', { ...o, timeZone: 'UTC' })
+/** "Oct 2", with the year when it isn't this year's. */
+export const shortDay = (day: string, today: string) =>
+  say(day, { month: 'short', day: 'numeric', ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {}) })
+/** "Friday, October 2", with the year when it isn't this year's. */
+export const longDay = (day: string, today: string) =>
+  say(day, {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    ...(day.slice(0, 4) !== today.slice(0, 4) ? { year: 'numeric' } : {})
+  })
+export const TODAY = 'Today'
+/** When a next step is due, in the Due this week table: "Today" or "Sat, Dec 5". */
+export const byDay = (day: string, today: string) =>
+  day === today ? TODAY : say(day, { weekday: 'short', month: 'short', day: 'numeric' })
+
+// Rows
+export const NONE = '—'
+export const roleAt = (role: string | undefined, company: string) => (role ? `${role} at ${company}` : company)
+export const companyRole = (company: string, role: string | undefined) => (role ? `${company} · ${role}` : company)
+export const stepBy = (text: string, due: string | undefined, today: string) =>
+  due ? `${text}, by ${shortDay(due, today)}` : text
+
+// Due this week
+export const NEXT_STEPS_SET = 'Next steps you set'
+export const DUE_CAPTION = 'Next steps due this week'
+export const NOTHING_DUE = "No next steps due by Sunday. Set one with Edit on a contact's page."
+export const COL_CONTACT = 'Contact'
+export const COL_NEXT_STEP = 'Next step'
+export const COL_BY = 'By'
+
+// Warm
+export const WARM_CAPTION = 'Warm contacts'
+export const warmCount = (n: number) =>
+  `${n} ${n === 1 ? 'person' : 'people'} you're close to or know well, longest since you were in touch first.`
+export const NO_WARM = "No one is marked close or know well yet. Set warmth with Edit on a contact's page."
+export const COL_NAME = 'Name'
+export const COL_RELATIONSHIP = 'Relationship'
+export const COL_WARMTH = 'Warmth'
+export const COL_LAST = 'Last contact'
+
+// By company
+export const PEOPLE = 'People'
+export const SAVED_JOBS = 'Saved jobs'
+export const noJobsAt = (company: string) => `No saved jobs at ${company}.`
+export const ALONE_TITLE = "Saved jobs where you don't know anyone yet"
+export const ALONE_HINT = 'Ask the people you know who has worked there, or ask for an informational interview.'
+
+// All
+export const SEARCH = 'Search contacts'
+export const SEARCH_PLACEHOLDER = 'Name, company, role or tag'
+export const SORT_BY = 'Sort by'
+export const SORT_WORDS: Record<Sort, string> = {
+  last: 'Last contact',
+  name: 'Name',
+  company: 'Company',
+  next: 'Next step date'
+}
+export const allCount = (n: number) => `${n} ${n === 1 ? 'contact' : 'contacts'}`
+export const matchCount = (shown: number, total: number, q: string) =>
+  `${shown} of ${total} ${total === 1 ? 'contact matches' : 'contacts match'} “${q}”.`
+export const ALL_CAPTION = 'Contacts'
+export const matchCaption = (q: string) => `Contacts matching ${q}`
+export const COL_COMPANY_ROLE = 'Company and role'
+export const COL_TAGS = 'Tags'
+
+// A contact's page
+export const CONTACT_GONE = 'Contact not found'
+export const CONTACT_GONE_BODY = "This contact was removed, or the link is to someone who isn't in your contacts."
+export const DRAFT_A_NOTE = 'Draft a note'
+export const draftNoteLabel = (name: string, role: string, company: string) =>
+  `Draft a note to ${name} about the ${role} role at ${company}`
+export const noJobForNote = (company: string, first: string) => `Add a job at ${company} to draft a note to ${first}.`
+export const EDIT = 'Edit'
+export const moreFor = (name: string) => `More for ${name}`
+export const REMOVE_CONTACT = 'Remove from contacts'
+export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
+export const UNDO = 'Undo'
+export const aboutOf = (first: string) => `About ${first}`
+export const HOW = 'How you know them'
+export const LAST_CONTACT = 'Last contact'
+export const NEXT_STEP = 'Next step'
+export const TAGS = 'Tags'
+export const NOT_SET = 'Not set'
+export const stepByLong = (text: string, due: string | undefined, today: string) =>
+  due ? `${text}, by ${longDay(due, today)}` : text
+export const jobsAtTitle = (company: string) => `Saved jobs at ${company}`
+/** What Claude is given about a contact today (domain/contacts.ts coachSees): its id and company. */
+export const claudeSees = (first: string) =>
+  `Claude sees ${first} only as a contact number and a company. Never their name, role, tags or note.`
+
+// The contact form
+export const editTitle = (name: string) => `Edit ${name}`
+export const FORM_LINE = "Add only what they'd expect you to keep. Claude never sees their name, role, tags or note."
+export const NAME = 'Name'
+export const COMPANY = 'Company'
+export const ROLE = 'Role'
+export const RELATIONSHIP = 'Relationship'
+export const WARMTH = 'Warmth'
+export const LAST_CONTACT_FIELD = 'Last contact (optional)'
+export const NEXT_STEP_FIELD = 'Next step (optional)'
+export const NEXT_STEP_PLACEHOLDER = 'Such as: ask about the SRE team'
+export const BY = 'By'
+export const LINKED_JOBS = 'Linked saved jobs'
+export const LINK_NEEDS_COMPANY = 'Add a company to link the saved jobs there.'
+export const noJobsToLink = (company: string) => `No saved jobs at ${company} yet.`
+export const TAGS_FIELD = `Tags (up to ${NETWORK_LIMITS.tags})`
+export const TAG_PLACEHOLDER = 'Type a tag and press Enter'
+export const tagCount = (n: number) => `${n} / ${NETWORK_LIMITS.tags}`
+export const removeTag = (t: string) => `Remove the tag ${t}`
+export const NEEDS_NAME = 'A contact needs a name.'
+export const needsCompany = (first: string) =>
+  first ? `A contact needs a company. Add where ${first} works.` : 'A contact needs a company.'
+export const NEEDS_STEP = 'Say what the next step is, or clear its date.'
+export const ADD = 'Add contact'
+export const SAVE = 'Save'
+export const CANCEL = 'Cancel'

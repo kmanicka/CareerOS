@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { Contact, EligibilityAnswer, Rec } from '../../model/types'
+import type { EligibilityAnswer, Rec } from '../../model/types'
 import { AT, aRecord, aSource, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
 import { addPasted, byKind, region, setup } from '../../test/screens/profile'
@@ -11,13 +11,12 @@ afterEach(cleanup)
 const filter = (name: RegExp | string) =>
   within(screen.getByRole('group', { name: 'Show facts' })).getByRole('button', { name })
 
-/** Profile over a store with these records, answers, direction and contacts. */
+/** Profile over a store with these records, answers and direction. */
 async function open(
   data: {
     records?: Rec[]
     answers?: EligibilityAnswer[]
     limits?: string
-    contacts?: Contact[]
   } = {}
 ) {
   const rt = fakeRuntime()
@@ -31,7 +30,6 @@ async function open(
         : {})
     }
   })
-  for (const c of data.contacts ?? []) await repo.contacts.put(c)
   const view = renderWithStore({ rt, repo }, ({ repo, rt }) => <ProfileScreen repo={repo} rt={rt} />)
   await screen.findByRole('region', { name: 'Sources' })
   return view
@@ -217,70 +215,9 @@ describe('your answers · deal-breakers (#166)', () => {
   })
 })
 
-const priya: Contact = {
-  id: 'contact_1',
-  name: 'Priya Shah',
-  company: 'Acme',
-  role: 'platform engineer',
-  how: 'Introduced by Sam',
-  quote: 'Sam put me in touch with Priya Shah, a platform engineer at Acme.',
-  addedAt: AT,
-  updatedAt: AT
-}
-const lee: Contact = {
-  ...priya,
-  id: 'contact_2',
-  name: 'Lee Wong',
-  company: 'Globex',
-  quote: 'Lee Wong works at Globex.'
-}
-
-describe('contacts (#166)', () => {
-  it('says CareerOS saves only the contacts you add, and has none until you do', async () => {
+describe('contacts (#524)', () => {
+  it('are in Network now, not on Profile', async () => {
     await open()
-    const contacts = await screen.findByRole('region', { name: 'Contacts' })
-    expect(within(contacts).getByText(/CareerOS saves only contacts you add/)).toBeTruthy()
-    expect(within(contacts).getByText(/^No contacts yet/)).toBeTruthy()
-  })
-
-  it('lists each contact with your words, and edits one', async () => {
-    const { repo } = await open({ contacts: [priya] })
-    const contacts = await screen.findByRole('region', { name: 'Contacts' })
-    expect(within(contacts).getByText('Priya Shah · Acme')).toBeTruthy()
-    expect(within(contacts).getByText('Introduced by Sam')).toBeTruthy()
-    // The sentence a contact came from isn't shown or kept any more (#213); the private note is.
-    expect(within(contacts).queryByText(`“${priya.quote}”`)).toBeNull()
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
-    await waitFor(() => expect(document.activeElement).toBe(within(contacts).getByLabelText('Name')))
-    fireEvent.change(within(contacts).getByLabelText('Company'), { target: { value: '' } })
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Save' }))
-    expect((await within(contacts).findByRole('alert')).textContent).toBe('A contact needs a name and a company.')
-    fireEvent.change(within(contacts).getByLabelText('Company'), { target: { value: 'Acme Corp' } })
-    fireEvent.change(within(contacts).getByLabelText('How you know them'), { target: { value: '' } })
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Save' }))
-    expect(await within(contacts).findByText('Priya Shah · Acme Corp')).toBeTruthy()
-    const saved = await repo.contacts.get('contact_1')
-    expect(saved).toMatchObject({ company: 'Acme Corp', role: 'platform engineer' })
-    expect(saved).not.toHaveProperty('how')
-    expect(saved).not.toHaveProperty('quote')
-    await waitFor(() =>
-      expect(document.activeElement).toBe(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
-    )
-  })
-
-  it('removes a contact, moves focus to the next, and puts it back with Undo', async () => {
-    const { repo } = await open({ contacts: [priya, lee] })
-    const contacts = await screen.findByRole('region', { name: 'Contacts' })
-    // Listed by name: Lee, then Priya.
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Remove Lee Wong from your contacts' }))
-    await waitFor(() => expect(within(contacts).queryByText('Lee Wong · Globex')).toBeNull())
-    expect(await repo.contacts.get('contact_2')).toBeFalsy()
-    await waitFor(() =>
-      expect(document.activeElement).toBe(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
-    )
-    expect(screen.getByText('Removed Lee Wong from your contacts')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
-    expect(await within(contacts).findByText('Lee Wong · Globex')).toBeTruthy()
-    expect(await repo.contacts.get('contact_2')).toMatchObject({ name: 'Lee Wong', quote: lee.quote })
+    expect(screen.queryByRole('region', { name: 'Contacts' })).toBeNull()
   })
 })

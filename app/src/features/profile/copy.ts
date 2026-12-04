@@ -173,26 +173,7 @@ export const SOURCE_KINDS = {
 export const sourceFacts = (n: number, toConfirm: number) =>
   toConfirm ? `${facts(n)} · ${toConfirm} to confirm` : `${facts(n)} · all confirmed`
 
-// Contacts
-export const CONTACTS = 'Contacts'
-export const ONLY_YOUR_CONTACTS = 'CareerOS saves only contacts you add, and never sends them to Claude.'
-export const NO_CONTACTS =
-  'No contacts yet. Tell the Career coach about someone you know at a company, in your own words, and it offers to save them.'
-export const contactTitle = (name: string, company: string) => `${name} · ${company}`
-export const CONTACT_FIELDS = 'About this contact'
-export const CONTACT_NAME = 'Name'
-export const CONTACT_COMPANY = 'Company'
-export const CONTACT_ROLE = 'Role'
-export const CONTACT_HOW = 'How you know them'
-export const CONTACT_NEEDS = 'A contact needs a name and a company.'
 export const REMOVE = 'Remove'
-export const editContactLabel = (name: string) => `Edit ${name}`
-export const removeContactLabel = (name: string) => `Remove ${name} from your contacts`
-export const contactRemoved = (name: string) => `Removed ${name} from your contacts`
-export const DRAFT_A_NOTE = 'Draft a note'
-export const draftNoteLabel = (name: string, role: string, company: string) =>
-  `Draft a note to ${name} about the ${role} role at ${company}`
-export const noJobForNote = (company: string, first: string) => `Add a job at ${company} to draft a note to ${first}.`
 
 // AddSource
 export const ADD_RESUME_FILE = 'Add a resume file'

@@ -1,0 +1,230 @@
+/* The Network tab and a contact's page (docs/design/2.5/network.html) */
+.network {
+  display: grid;
+  gap: var(--space-5);
+  align-content: start;
+}
+.network > * {
+  min-width: 0;
+}
+.net-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.net-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+}
+.net-toolbar .field {
+  flex: 1 1 240px;
+}
+.net-toolbar .net-sort {
+  flex: 0 1 220px;
+}
+.net-count,
+.net-sub {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.net-section-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+.net-retry,
+.net-empty-actions {
+  margin-top: var(--space-2);
+  justify-content: center;
+}
+
+/* The Jobs table's classes, for contacts: fewer columns, so no sideways minimum on a wide screen */
+.jobs-table.net {
+  min-width: 0;
+}
+.jobs-table.net tbody th {
+  min-width: 10em;
+}
+.jobs-table.net th .net-sub {
+  font-weight: 400;
+}
+.jobs-table.net td .tag {
+  white-space: nowrap;
+}
+
+/* By company: the people on the left, the saved jobs at that company on the right */
+.net-company-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+}
+.net-company-col {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.net-company-col h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-2);
+}
+.net-plain {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.net-plain li {
+  display: grid;
+  gap: 2px;
+}
+.net-plain .net-sub,
+.net-list .net-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: center;
+}
+
+/* A contact's page */
+.net-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--target);
+  font-weight: 600;
+  text-decoration: none;
+  justify-self: start;
+}
+.net-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-5);
+  margin: 0;
+}
+.net-facts > div {
+  display: contents;
+}
+.net-facts dt {
+  color: var(--text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  padding-top: 2px;
+}
+.net-facts dd {
+  margin: 0;
+}
+.net-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* The private note: a lock, its own label, the never-sent line, then the note */
+.net-private {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-md);
+  background: var(--sunk);
+}
+.net-private-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+}
+.net-private-line {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.net-private-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+/* The contact form */
+.net-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.net-form-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+.net-form-pair.is-step {
+  grid-template-columns: minmax(0, 1fr) 168px;
+}
+.net-tag-input {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.net-tag-remove {
+  display: inline-grid;
+  place-items: center;
+  width: var(--target-min);
+  height: var(--target-min);
+  margin: -2px -6px -2px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  border-radius: var(--r-pill);
+  cursor: pointer;
+}
+.net-tag-remove:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Phone: contact lists are lists of links, not tables; buttons and the view switch are full-size targets */
+.net-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.net-list li + li {
+  border-top: 1px solid var(--rule);
+}
+.net-list a {
+  display: grid;
+  gap: 2px;
+  min-height: var(--target);
+  padding: var(--space-3) var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+}
+.net-list a b {
+  font-weight: 600;
+}
+@media (max-width: 767px) {
+  .network .ui-segmented {
+    border-radius: var(--r-lg);
+  }
+  .network .ui-segmented button,
+  .network .btn {
+    min-height: var(--target);
+  }
+  .net-company-grid,
+  .net-form-pair,
+  .net-form-pair.is-step {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

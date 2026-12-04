@@ -11,6 +11,9 @@ describe('parseRoute', () => {
     ['#/targets', { name: 'targets' }],
     ['#/jobs', { name: 'targets' }],
     ['#/network', { name: 'network' }],
+    ['#/network/contact_a1', { name: 'contact', id: 'contact_a1' }],
+    ['#/network/a%20b', { name: 'contact', id: 'a b' }],
+    ['#/network/%E0%A4%A', { name: 'network' }],
     ['#/learn', { name: 'learn' }],
     ['#/coaches', { name: 'coaches' }],
     ['#/coaches/networking', { name: 'coach', id: 'networking' }],
@@ -60,7 +63,8 @@ describe('parseRoute', () => {
     '#/c/',
     '#/c/%E0%A4%A',
     '#/c/a/b',
-    '#/coaches/a/b'
+    '#/coaches/a/b',
+    '#/network/a/b'
   ])('resolves %s to Today without throwing', (hash) => {
     expect(parseRoute(hash)).toEqual({ name: 'today' })
   })

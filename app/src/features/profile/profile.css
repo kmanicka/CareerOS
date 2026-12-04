@@ -22,17 +22,10 @@
   font-size: var(--text-lg);
   margin: 0 0 var(--space-3);
 }
-.profile-source-url,
-.profile-contact-line,
-.profile-contact-quote {
+.profile-source-url {
   display: block;
   overflow-wrap: anywhere;
 }
-.profile-contact-quote {
-  margin-top: 2px;
-  quotes: none;
-}
-.profile-contact-form,
 .answer-pay-form {
   display: grid;
   gap: var(--space-3);

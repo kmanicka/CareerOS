@@ -8,7 +8,7 @@ Claude-written chat (`runtime.ai.chat()`, #272) is behind the `__CHAT__` build f
 
 - `#/start` opens Getting started, the first run (below). Once it is saved it lives at `#/c/conv_start`, and `#/start` goes there.
 - `#/c/new` opens a new conversation with the Career coach. In 2.0 the Career coach is the only coach (see Coaches), so `?coach=` with any other coach, `skill` included, or one not known, starts the Career coach too.
-- `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit; with `&then=follow-up` (from Today) it drafts a follow-up, as "Draft a follow-up" does; with `&then=referral` (from a contact in Profile, networking.md) it drafts the referral ask, as "Draft a referral ask" does. A job that is not stored says "This job is no longer in your list."
+- `#/c/new?job=<targetId>` opens that job's conversation, or starts and saves it at once (one per job; see The job conversation), and the address becomes `#/c/<id>`. With `&then=fit` it also reads the fit; with `&then=follow-up` (from Today) it drafts a follow-up, as "Draft a follow-up" does; with `&then=referral` (from Draft a note on a contact's page in Network, networking.md) it drafts the referral ask, as "Draft a referral ask" does. A job that is not stored says "This job is no longer in your list."
 - `#/c/<id>` opens a stored conversation. An id that is not stored shows "This conversation isn't here any more." with "Start a new conversation".
 - "New conversation" (`#/c/new`) always starts a fresh one, also from inside a conversation; `#/c/new?job=<id>` opens or continues that job's one conversation.
 - A new conversation is not saved until the person does something: sends a message, picks a starter prompt or attaches a file. Then it is saved with the coach's welcome first, and the address becomes `#/c/<id>` without a new history entry.
@@ -191,7 +191,7 @@ Every word of a draft is a fixed template in `copy.ts`, filled by code from the 
 
 ## Contacts (PRD 6.5, 9.3, 11.1)
 
-- Contacts, the Contact card and Profile's Draft a note are in [networking.md](networking.md).
+- Contacts, the Contact card, the Network tab and Draft a note are in [networking.md](networking.md).
 
 ## Credentials (PRD 6.5, #297)
 - "Add a credential" (reply `add-credential`; offered under a licence or clearance that isn't met on the Fit read card) says "Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”." with the form: "Name, exactly as written", Type (Licence, Certification, Clearance, Degree recognition), Issuer, "Where it holds (state, province or country)" and Status (Active, In progress, Lapsed, Expired; a clearance also offers "Eligible, not read in", a degree recognition "Applied" and "Assessed as equivalent", #442), with "Only you set this. A credential in progress is never shown as held." "Save credential" needs a name ("Add its name first, as it reads on the credential."). It saves through the profile store (profile.md) as a confirmed record whose quote is the name, then the card points at the record and the coach says "<name> is in your profile now." Cancel closes it: "No credential added. You can add one any time on Profile."

@@ -113,7 +113,7 @@ export function contactNameAt(target: Target, contacts: Contact[], spellings: st
 }
 
 /**
- * The saved job a note to this contact is about (Profile's Draft a note): a job at their company, the most recent still
+ * The saved job a note to this contact is about (Draft a note on a contact's page): a job at their company, the most recent still
  * to apply for, else the most recent; undefined when the person saved no job there.
  */
 export function jobForContact(contact: Contact, targets: Target[], spellings: string[][]): Target | undefined {

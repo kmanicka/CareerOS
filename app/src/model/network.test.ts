@@ -5,6 +5,7 @@ import { MAX_EVENTS, MAX_INTERACTIONS, NETWORK_LIMITS } from '../runtime/limits'
 import { localRuntime } from '../runtime/local'
 import { exportBackup, importBackup } from './backup'
 import { FullError } from './errors'
+import { putBackContact, removeContact } from './network'
 import { createRepo } from './repo'
 import { ContactSchema, InteractionSchema, NetworkEventSchema } from './schemas'
 import type { Contact, Interaction, NetworkEvent } from './types'
@@ -205,5 +206,60 @@ describe('the interactions and events collections', () => {
       expect(await repo.interactions.all()).toEqual([{ ...COFFEE, rev: 1 }])
       expect(await repo.events.all()).toEqual([{ ...MIXER, rev: 1 }])
     }
+  })
+})
+
+// The owner's decision (#524): removing a contact takes its log lines and its place on events with it; Undo puts all
+// of it back.
+describe('removing a contact', () => {
+  const LEE: Contact = { id: 'contact_lee', name: 'Lee Wong', company: 'Globex', addedAt: AT, updatedAt: AT }
+  async function seeded() {
+    const repo = createRepo(localRuntime().store)
+    await repo.contacts.put(PRIYA)
+    await repo.contacts.put(LEE)
+    await repo.interactions.put(COFFEE)
+    await repo.interactions.put({ ...line(2), kind: 'messaged' })
+    await repo.interactions.put({ ...line(3), contactId: LEE.id })
+    await repo.events.put({ ...MIXER, followUp: [LEE.id, PRIYA.id] })
+    await repo.events.put({ ...event(2), followUp: [LEE.id] })
+    return repo
+  }
+
+  it('removes its interactions and its id from every follow-up list, and leaves everyone else as they were', async () => {
+    const repo = await seeded()
+    const gone = await removeContact(repo, PRIYA.id)
+    expect(gone?.contact).toMatchObject({ name: 'Priya Shah', note: PRIYA.note })
+    expect(gone?.interactions.map((i) => i.id).sort()).toEqual(['interaction_1', 'interaction_2'])
+    expect(gone?.events).toEqual([{ id: MIXER.id, followUp: [LEE.id, PRIYA.id] }])
+    expect(await repo.contacts.get(PRIYA.id)).toBeFalsy()
+    expect((await repo.interactions.all()).map((i) => i.id)).toEqual(['interaction_3'])
+    expect((await repo.events.get(MIXER.id))?.followUp).toEqual([LEE.id])
+    expect((await repo.events.get('event_2'))?.followUp).toEqual([LEE.id])
+    expect(await removeContact(repo, 'contact_none')).toBeNull()
+  })
+
+  it('Undo puts back the contact with its note, its log lines, and its place in each list', async () => {
+    const repo = await seeded()
+    const gone = (await removeContact(repo, PRIYA.id))!
+    // Someone added to the list meanwhile stays, after the contact put back where it was.
+    const mixer = (await repo.events.get(MIXER.id))!
+    await repo.events.put({ ...mixer, followUp: [LEE.id, 'contact_new'] })
+    await putBackContact(repo, gone)
+    expect(await repo.contacts.get(PRIYA.id)).toMatchObject({ ...PRIYA, rev: 1 })
+    expect((await repo.interactions.all()).map((i) => i.id).sort()).toEqual([
+      'interaction_1',
+      'interaction_2',
+      'interaction_3'
+    ])
+    expect((await repo.events.get(MIXER.id))?.followUp).toEqual([LEE.id, PRIYA.id, 'contact_new'])
+  })
+
+  it('Undo leaves an event removed meanwhile removed', async () => {
+    const repo = await seeded()
+    const gone = (await removeContact(repo, PRIYA.id))!
+    await repo.events.remove(MIXER.id)
+    await putBackContact(repo, gone)
+    expect(await repo.events.get(MIXER.id)).toBeFalsy()
+    expect(await repo.contacts.get(PRIYA.id)).toBeTruthy()
   })
 })

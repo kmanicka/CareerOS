@@ -119,8 +119,8 @@ for (const [label, viewport] of [
     await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
 
-    // The 2.5 pages: Network and Learn are placeholders until their phase lands (#511); Coaches and a coach's page
-    // are built (#520), and the coach editor and its templates (#521).
+    // The 2.5 pages: Learn is a placeholder until its phase lands (#511); Network with no one yet (#524); Coaches and
+    // a coach's page are built (#520), and the coach editor and its templates (#521).
     for (const [hash, name] of [
       ['#/network', 'Network'],
       ['#/learn', 'Learn'],
@@ -140,6 +140,50 @@ for (const [label, viewport] of [
       await bar.getByRole('button', { name: /^More/ }).click()
       await expect(bar.getByRole('menu')).toBeVisible()
       await inBothThemes(page, 'More open')
+    }
+  })
+}
+
+// The Network tab (#524): the Add a contact form with a problem, each view and a contact's page pass the axe check
+// in both themes, at desktop and phone widths, with the form used from the keyboard.
+for (const [label, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 375, height: 812 }]
+] as const) {
+  test(`the Network tab passes the axe check at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+    await page.goto('/#/network')
+    await expect(page.getByText('No one here yet')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a contact' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a contact' })
+    await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused()
+    await page.keyboard.type('Priya Shah')
+    await form.getByRole('button', { name: 'Add contact' }).click()
+    await expect(form.getByRole('textbox', { name: 'Company' })).toBeFocused()
+    await expect(form.getByText('A contact needs a company. Add where Priya works.')).toBeVisible()
+    await inBothThemes(page, 'Add a contact with a problem')
+    await page.keyboard.type('Stripe')
+    await form.getByRole('textbox', { name: 'Role' }).fill('Staff Engineer')
+    await form.getByLabel('Relationship').selectOption('Former colleague')
+    await form.getByRole('radio', { name: 'Know well' }).check()
+    await form.getByRole('textbox', { name: 'Next step (optional)' }).fill('Ask about the Payments role')
+    await form.getByLabel('By').fill(new Date().toISOString().slice(0, 10))
+    await form.getByRole('textbox', { name: 'Tags (up to 5)' }).fill('payments')
+    await form.getByRole('textbox', { name: 'Tags (up to 5)' }).press('Enter')
+    await form.getByRole('textbox', { name: 'Private note' }).fill('Prefers email.')
+    await form.getByRole('button', { name: 'Add contact' }).click()
+    await expect(h1(page, 'Priya Shah')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Private note' })).toContainText('Prefers email.')
+    await inBothThemes(page, "A contact's page")
+
+    await page.getByRole('link', { name: 'Network' }).first().click()
+    await expect(h1(page, 'Network')).toBeVisible()
+    for (const view of ['Due this week', 'Warm', 'By company', 'All']) {
+      await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: view }).click()
+      await expect(page.getByRole('link', { name: 'Priya Shah' }).first()).toBeVisible()
+      await expectAccessible(page, `Network: ${view}`)
     }
   })
 }

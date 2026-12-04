@@ -825,10 +825,10 @@ export const RELATIONSHIPS = [
   'mentor',
   'other'
 ] as const
-type Relationship = (typeof RELATIONSHIPS)[number]
+export type Relationship = (typeof RELATIONSHIPS)[number]
 /** How well the person knows a contact, closest first (PRD v2.5 7.1). */
 export const WARMTHS = ['close', 'know-well', 'met-once', 'not-met'] as const
-type Warmth = (typeof WARMTHS)[number]
+export type Warmth = (typeof WARMTHS)[number]
 /** What happened, in an interactions log line (PRD v2.5 7.2). */
 export const INTERACTION_KINDS = ['messaged', 'replied', 'call', 'intro', 'referral', 'thanks'] as const
 type InteractionKind = (typeof INTERACTION_KINDS)[number]

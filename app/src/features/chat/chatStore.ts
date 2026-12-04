@@ -18,6 +18,7 @@ import { titleOf } from '../../domain/targets'
 import { checkChatSentence, checkClaims } from '../../honesty/claims'
 import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
+import { putBackContact, removeContact as removeContactAndLog, type RemovedContact } from '../../model/network'
 import type { Repo } from '../../model/repo'
 import type {
   Block,
@@ -508,6 +509,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
   const engine = opts.engine ?? guidedEngine
   let reader: ReturnType<typeof createProfileStore> | null = null
   const id = opts.start ? START_ID : opts.id
+  // What removing each contact took with it (its log lines, its place on events), for Undo.
+  const removedWith = new Map<Id, RemovedContact>()
 
   return createStore<ChatState>()((set, get) => {
     const readRecords = async () => {
@@ -2079,7 +2082,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async removeContact(cid) {
         const had = get().contacts.find((c) => c.id === cid)
         if (!had) return
-        if (!(await runSave(ctx, () => repo.contacts.remove(cid)))) return
+        // Its log lines and its place on events go with it, and come back with Undo (model/network.ts).
+        let gone = null as RemovedContact | null
+        const ok = await runSave(ctx, async () => {
+          gone = await removeContactAndLog(repo, cid)
+        })
+        if (!ok) return
+        if (gone) removedWith.set(cid, gone)
         set({
           contacts: get().contacts.filter((c) => c.id !== cid),
           removedContacts: new Map([...get().removedContacts, [cid, had]])
@@ -2088,7 +2097,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async undoRemoveContact(cid) {
         const had = get().removedContacts.get(cid)
         if (!had) return
-        if (!(await runSave(ctx, () => repo.contacts.put(had)))) return
+        const gone = removedWith.get(cid)
+        if (!(await runSave(ctx, () => (gone ? putBackContact(repo, gone) : repo.contacts.put(had))))) return
+        removedWith.delete(cid)
         const rest = new Map(get().removedContacts)
         rest.delete(cid)
         set({ removedContacts: rest })

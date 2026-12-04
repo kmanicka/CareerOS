@@ -20,13 +20,16 @@ test('a 2.2 backup comes up in 2.5 with its facts, its private fields and the US
   await expect(note).toContainText('Advice on work permits, pay and support now follows US rules.')
   await expectAccessible(page, 'Settings with the US note')
 
-  // Every confirmed fact is kept, and the contact's private note and the break's reason read back in.
+  // Every confirmed fact is kept, and the break's reason and the contact's private note (in Network since #524) read
+  // back in.
   await page.goto('/#/profile')
   await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible()
   await expect(page.getByText('Northwind Payments').first()).toBeVisible()
   await expect(page.getByText('Launched usage-based pricing for 4,000 merchants').first()).toBeVisible()
-  await expect(page.getByText('Met at the payments meetup. Prefers email.').first()).toBeVisible()
   await expect(page.getByText('Looked after my father after his operation.').first()).toBeVisible()
+  await page.goto('/#/network/contact_sam')
+  await expect(page.getByRole('heading', { level: 1, name: 'Sam Okafor' })).toBeVisible()
+  await expect(page.getByText('Met at the payments meetup. Prefers email.')).toBeVisible()
 
   // OK dismisses the note for good.
   await note.getByRole('button', { name: 'OK' }).click()

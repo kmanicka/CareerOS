@@ -20,6 +20,8 @@ export type Route =
   | { name: 'target'; id: string }
   /** A coach's page (PRD v2.5 6.1). */
   | { name: 'coach'; id: string }
+  /** A contact's page in Network (PRD v2.5 7.1). */
+  | { name: 'contact'; id: string }
   /** The coach editor (#521): a coach's (`id`), or a new one (`id` null). */
   | { name: 'coachEdit'; id: string | null }
   /**
@@ -35,7 +37,7 @@ export type Route =
       fit?: boolean
       followUp?: boolean
       flags?: boolean
-      /** Draft the referral ask to the contact at the job's company (from a contact in Profile). */
+      /** Draft the referral ask to the contact at the job’s company (from Draft a note on a contact’s page). */
       referral?: boolean
     }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
@@ -134,6 +136,14 @@ export function parseRoute(hash: string): Route {
       return { name: 'coaches' }
     }
   }
+  const contact = /^#\/network\/([^/?]+)$/.exec(hash)
+  if (contact) {
+    try {
+      return { name: 'contact', id: decodeURIComponent(contact[1]) }
+    } catch {
+      return { name: 'network' }
+    }
+  }
   // A person's own coach's id is `coach_` and letters, digits and underscores (model/ids.ts).
   const chat = /^#\/c\/([^/?]+)(?:\?coach=([A-Za-z0-9_-]+))?$/.exec(hash)
   if (chat) {
@@ -183,6 +193,9 @@ export const DIAGNOSTICS_HASH = '#/settings?diagnostics'
 /** The Coaches list, a coach's page, its editor and a new coach's (#521). */
 export const COACHES_HASH = '#/coaches'
 export const NEW_COACH_HASH = '#/coaches/new'
+/** The Network tab, and a contact's page there. */
+export const NETWORK_HASH = '#/network'
+export const contactHash = (id: string) => `#/network/${encodeURIComponent(id)}`
 export const coachHash = (id: string) => `#/coaches/${encodeURIComponent(id)}`
 export const coachEditHash = (id: string) => `#/coaches/${encodeURIComponent(id)}/edit`
 /** A new conversation with this coach. */
