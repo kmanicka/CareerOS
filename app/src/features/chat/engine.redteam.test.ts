@@ -1,5 +1,5 @@
 // A scripted run of each welcome route through the guided engine (#315, PRD 6.2): the person picks a welcome button,
-// says where they are searching, adds a resume, follows their route's offers, then opens a job and asks for its gap
+// adds a resume, follows their route's offers, then opens a job and asks for its gap
 // and the way in. Every coach sentence shown on the way must pass the claim check the store runs before it stores a
 // message (docs/specs/chat.md), against the records the resume read saved.
 import { describe, expect, it } from 'vitest'
@@ -7,7 +7,7 @@ import type { Block, Message, ReplyId } from '../../model/types'
 import { checkClaims } from '../../honesty/claims'
 import { aConversation, AT } from '../../test/builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
-import { BREAK_OFFER, CLEARANCE_OFFER, LIMITED_HELP, MOOD_ACK, PLAN_INTRO, WORK_QUESTIONS_INTRO } from './copy'
+import { BREAK_OFFER, CLEARANCE_OFFER, MOOD_ACK, PLAN_INTRO, WORK_QUESTIONS_INTRO } from './copy'
 import { guidedEngine as engine, START_ID, type OutBlock, type Turn } from './engine'
 
 type Route = 'laid-off' | 'working' | 'changing' | 'returning' | 'military' | 'new' | 'other' | 'hard'
@@ -40,7 +40,6 @@ const blocksOf = (t: Turn): OutBlock[] => (t.kind === 'say' || t.kind === 'switc
 /** Plays one route and returns every block the coach showed on it. */
 function play(route: Route): OutBlock[] {
   const mood = `mood-${route}` as ReplyId
-  const where: ReplyId = route === 'new' ? 'where-india' : 'where-us'
   const start = aConversation({ id: START_ID, messages: [] })
   const job = aConversation({ id: 'conv_job', title: 'Acme', topic: { kind: 'job', targetId: TARGET.id } })
   const shown: OutBlock[] = []
@@ -65,8 +64,7 @@ function play(route: Route): OutBlock[] {
     conv.messages.push(m)
   }
   coach(engine.welcome(ctx()), start, mood)
-  coach(blocksOf(engine.pick(mood, undefined, ctx())), start, where)
-  coach(blocksOf(engine.pick(where, undefined, ctx())), start, 'add-resume')
+  coach(blocksOf(engine.pick(mood, undefined, ctx())), start, 'add-resume')
   coach(blocksOf(engine.pick('add-resume', undefined, ctx())))
   n = Math.max(n, 4)
   for (const out of engine.afterRead({ text: 'I found 14 facts in your resume.', sourceId: 'src_resume' }, ctx()))
@@ -104,7 +102,6 @@ describe('each welcome route through the guided engine', () => {
     expect(texts).toContain(MOOD_ACK[`mood-${route}`])
     const must = MUST_SHOW[route]
     if (must) expect(texts).toContain(must)
-    if (route === 'new') expect(texts).toContain(LIMITED_HELP)
     // Some sentence on the way names a record, so the check had something to refuse.
     expect(items.some((i) => i.facts.length > 0)).toBe(true)
     const out = checkClaims(items, RESUME_RECORDS)

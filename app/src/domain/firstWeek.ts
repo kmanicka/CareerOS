@@ -1,11 +1,4 @@
-import {
-  FIRST_WEEK_ITEMS,
-  type FirstWeekItem,
-  type Position,
-  type Rec,
-  type Searching,
-  type Source
-} from '../model/types'
+import { FIRST_WEEK_ITEMS, type FirstWeekItem, type Position, type Rec, type Source } from '../model/types'
 import { currentRole } from './profile'
 
 // The First-week plan (PRD 6.5, 10): its items in order, each ticked from the person's data where the data shows it,
@@ -26,8 +19,6 @@ export interface FirstWeekPlan {
   steps: FirstWeekStep[]
   /** The most recent role that isn't rejected, which "work you're proud of" names. */
   role?: Position
-  /** Where the person is searching, which the money item's words follow; no answer yet reads as somewhere else. */
-  country: Searching
 }
 
 /** How many achievements at the most recent role, not rejected, count as "three pieces of work you're proud of". */
@@ -37,13 +28,11 @@ export function firstWeekPlan({
   records,
   sources,
   targets,
-  searching,
   done = []
 }: {
   records: Rec[]
   sources: Pick<Source, 'kind'>[]
   targets: readonly unknown[]
-  searching?: Searching
   /** The person's own ticks. */
   done?: readonly FirstWeekItem[]
 }): FirstWeekPlan {
@@ -64,7 +53,6 @@ export function firstWeekPlan({
       const w = why(id)
       return w ? { id, done: true, why: w } : { id, done: done.includes(id) }
     }),
-    role,
-    country: searching ?? 'elsewhere'
+    role
   }
 }

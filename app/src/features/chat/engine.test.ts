@@ -18,7 +18,8 @@ import {
   HOW_ARE_YOU,
   PRIVACY_LINE,
   START_HELLO,
-  WHERE_SEARCHING,
+  ENGLISH_ONLY,
+  UPLOAD_WARNING,
   MOOD_ACK,
   PLAN_INTRO,
   ROLES_INTRO,
@@ -207,16 +208,23 @@ describe('Getting started', () => {
     })
   })
 
-  it.each(['mood-laid-off', 'mood-working', 'mood-hard', 'mood-new'] as const)(
-    '%s gets its fixed acknowledgement, then asks where once',
+  it.each(['mood-working', 'mood-hard', 'mood-new'] as const)(
+    '%s gets its fixed acknowledgement, then the ways to begin, never asking where (#505)',
     (mood) => {
       const turn = engine.pick(mood, undefined, ctx)
       const blocks = turn.kind === 'say' ? turn.blocks : []
-      expect(texts(blocks)).toEqual([MOOD_ACK[mood], WHERE_SEARCHING])
+      expect(texts(blocks)).toEqual([MOOD_ACK[mood], ENGLISH_ONLY, UPLOAD_WARNING, RESUME_OFFER])
       expect(MOOD_ACK[mood]).not.toMatch(/!/)
-      expect(repliesOf(blocks)?.options).toHaveLength(6)
+      expect(repliesOf(blocks)).toMatchObject({ options: ['add-resume', 'see-sample', 'just-ask'] })
     }
   )
+
+  it('a layoff gets its acknowledgement, then the First-week plan', () => {
+    const turn = engine.pick('mood-laid-off', undefined, ctx)
+    const blocks = turn.kind === 'say' ? turn.blocks : []
+    expect(texts(blocks)).toEqual([MOOD_ACK['mood-laid-off'], ENGLISH_ONLY, PLAN_INTRO])
+    expect(blocks.at(-1)).toEqual({ kind: 'new-plan', plan: { kind: 'first-week', targetIds: [], done: [] } })
+  })
 
   it.each(['mood-searching', 'mood-skip'] as const)(
     'an older %s answer still goes straight to the ways to begin',

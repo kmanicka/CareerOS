@@ -111,8 +111,7 @@ describe('firstNinetyDays, the Career coach’s tool (#361)', () => {
       breaks: [],
       resumes: [],
       plans: [],
-      today: new Date(AT),
-      where: { searching: 'us' }
+      today: new Date(AT)
     }) as never
   it('offers a card only for an accepted job, and keeps only wording that passes the checks', async () => {
     expect(await TOOLS.firstNinetyDays.run(ctx([TARGET]), {})).toEqual({ card: 'none', refused: 'not-accepted' })

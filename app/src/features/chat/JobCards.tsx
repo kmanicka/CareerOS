@@ -8,16 +8,13 @@ import {
   jobVerdict,
   type DealBreaker
 } from '../../domain/dealBreakers'
-import { NOTICES, countryOf, noticeMet } from '../../domain/country'
 import {
   acceptedInstead,
   answerIn,
   answerKey,
-  asksForNotice,
   degreeAnswer,
   isCredentialAsk,
   isDegreeAsk,
-  isNoticeAsk,
   isSoftAsk,
   mayNotBeNeeded,
   rolesPicked,
@@ -41,9 +38,6 @@ import {
   ANSWER_WORDS,
   CAN_YOU_MEET,
   CHECK_NAMES,
-  HOW_SOON,
-  NOTICE_KEPT,
-  NOTICE_WORDS,
   DEAL_BREAKERS,
   DEAL_BREAKER_KEPT,
   MET,
@@ -54,7 +48,7 @@ import {
   VERDICT_WORDS,
   dealBreakerNote,
   dealBreakerQuestion,
-  countryLines,
+  WORK_HELP,
   dealBreakerReason,
   yearsFromPicked
 } from '../messages'
@@ -125,7 +119,7 @@ import {
   runLeft,
   runPaused,
   WORK_QUESTIONS_KIND,
-  authorisedIn,
+  WORK_ASKED,
   BATCH_ANSWER_NOTE,
   BATCH_QUESTIONS_KIND,
   BATCH_QUESTIONS_TITLE,
@@ -145,10 +139,8 @@ const inCard = (root: HTMLElement | null, key: string) => () =>
   [...(root?.querySelectorAll<HTMLElement>('[data-focus]') ?? [])].find((el) => el.dataset.focus === key)
 
 /** The one verdict for the job, as every screen shows it: deal-breakers first, then the latest read. */
-const verdictOf = (
-  t: Target,
-  a: Pick<MessageActions, 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where'>
-) => jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
+const verdictOf = (t: Target, a: Pick<MessageActions, 'fits' | 'records' | 'answers' | 'direction' | 'today'>) =>
+  jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today)
 
 /** A job removed from a card: it says so, and Undo puts it back while this session holds what was removed. */
 function Gone({ kind, targetId, a }: { kind: string; targetId: Id; a: MessageActions }) {
@@ -256,11 +248,11 @@ function questionOf(
   a: MessageActions
 ): { title: string; sub?: string; help?: string; ask: string } | null {
   if (check === 'must') {
-    const req = t.requirements.find((r) => answerKey(r, a.where.searching) === key)
+    const req = t.requirements.find((r) => answerKey(r) === key)
     return req ? { title: req.text, ask: CAN_YOU_MEET } : null
   }
   const d = verdictOf(t, a).dealBreakers.find((x) => x.key === key)
-  return d ? dealBreakerQuestion(d, t.company, a.where.searching) : null
+  return d ? dealBreakerQuestion(d, t.company) : null
 }
 
 /**
@@ -287,38 +279,7 @@ function QuestionItem({
   const [changing, setChanging] = useState(false)
   const q = questionOf(t, check, k, a)
   if (!q) return <p>{QUESTION_GONE}</p>
-  const req = check === 'must' ? t.requirements.find((r) => answerKey(r, a.where.searching) === k) : undefined
-  // A notice must-have asks the notice period once; after that the period decides it, for every job.
-  if (req && asksForNotice(req, a.where))
-    return (
-      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
-        <p className="chat-question-title">{q.title}</p>
-        <p>{HOW_SOON}</p>
-        {countryLines(a.where.searching).noticeHelp && (
-          <p className="chat-meta">{countryLines(a.where.searching).noticeHelp}</p>
-        )}
-        <div className="ui-actions">
-          {NOTICES.map((n) => (
-            <Button
-              key={n}
-              disabled={a.busy}
-              aria-label={answerTo(NOTICE_WORDS[n], q.title)}
-              onClick={() => a.onNotice(n)}
-            >
-              {NOTICE_WORDS[n]}
-            </Button>
-          ))}
-        </div>
-        <p className="chat-meta">{NOTICE_KEPT}</p>
-      </div>
-    )
-  if (req && a.where.notice && isNoticeAsk(req, a.where) && noticeMet(req, a.where.notice))
-    return (
-      <div ref={ref} className="chat-question" role="group" aria-label={q.title}>
-        <p className="chat-question-title">{q.title}</p>
-        <p>{youSaid(NOTICE_WORDS[a.where.notice])}</p>
-      </div>
-    )
+  const req = check === 'must' ? t.requirements.find((r) => answerKey(r) === k) : undefined
   const said = answerIn(a.answers, k, t.id)
   // "Yes, with adjustments" is for one job only, so a question for several jobs is Yes or No. It means something only
   // for place, office days, travel and other must-haves; work, sponsorship and pay are Yes or No (#430).
@@ -446,7 +407,7 @@ function BatchQuestions({
   const asking = (check: Exclude<Ask, 'years'>, key: string) =>
     jobs.filter((t) =>
       check === 'must'
-        ? t.requirements.some((r) => answerKey(r, a.where.searching) === key)
+        ? t.requirements.some((r) => answerKey(r) === key)
         : verdictOf(t, a).dealBreakers.some((d) => d.key === key)
     )
   return (
@@ -471,12 +432,12 @@ function BatchQuestions({
 function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActions }) {
   const ref = useRef<HTMLDivElement>(null)
   const [changing, setChanging] = useState(false)
-  const title = check === 'work' ? authorisedIn(countryOf(a.where.searching).name) : SPONSOR_ASKED
+  const title = check === 'work' ? WORK_ASKED : SPONSOR_ASKED
   const said = answerIn(a.answers, check === 'work' ? WORK_KEY : SPONSOR_KEY)
   return (
     <div ref={ref} className="chat-question" role="group" aria-label={title}>
       <p className="chat-question-title">{title}</p>
-      {check === 'work' && <p className="chat-meta">{countryLines(a.where.searching).workHelp}</p>}
+      {check === 'work' && <p className="chat-meta">{WORK_HELP}</p>}
       {check === 'sponsor' && <p className="chat-meta">{SPONSOR_HELP}</p>}
       {said && !changing ? (
         <div className="ui-actions">
@@ -515,8 +476,7 @@ function WorkQuestion({ check, a }: { check: 'work' | 'sponsor'; a: MessageActio
 }
 
 /**
- * Getting started's work permit questions (PRD 6.2, 9.9): work authorisation in the country the person is searching in
- * and sponsorship, asked once with no job and drawn live from the answers, which every job's fit read then uses.
+ * Getting started's work permit questions (PRD 6.2, 9.9): work authorization in the US and sponsorship, asked once with no job and drawn live from the answers, which every job's fit read then uses.
  */
 export function WorkQuestionsCard({ a }: { a: MessageActions }) {
   return (
@@ -890,7 +850,7 @@ type BatchCardData = { total: number; tried: number; targetIds: Id[]; stopped?: 
 /** What the Batch summary draws from: the jobs, their reads and what the verdict and next step read. */
 export type BatchView = Pick<
   MessageActions,
-  'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'where' | 'contacts' | 'firstSkip' | 'onTalk'
+  'targets' | 'fits' | 'records' | 'answers' | 'direction' | 'today' | 'contacts' | 'firstSkip' | 'onTalk'
 >
 
 /** The Batch summary under Jobs' Paste many (#302): the same card, with no conversation around it. */

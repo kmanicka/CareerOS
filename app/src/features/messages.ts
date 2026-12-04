@@ -2,7 +2,7 @@ import { MIN_CHARS } from '../ingest/pageText'
 import type { DealBreaker } from '../domain/dealBreakers'
 import type { Action } from '../domain/nextActions'
 import type { Meeting, NextStep } from '../domain/nextStep'
-import type { Block, DraftKind, FitResult, Notice, Searching, Target, Verdict } from '../model/types'
+import type { Block, DraftKind, FitResult, Notice, Target, Verdict } from '../model/types'
 import { CAPS } from '../runtime/limits'
 
 // Copy that more than one feature shows. Copy used by one feature is in that feature's copy.ts.
@@ -12,7 +12,6 @@ import { CAPS } from '../runtime/limits'
 //   domain/profile.ts       no profile yet, job not found
 //   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
-//   domain/country.ts       each country's name as it reads in a sentence ("the UK")
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
@@ -232,8 +231,7 @@ const belowFloor = (floor: string) => `below your lowest figure of ${floor}`
 export const SKIP_LINE =
   "A skip means this posting asks for things your facts don't show yet. It isn't a verdict on you."
 export const CAN_YOU_MEET = 'Can you meet this?'
-/** The notice period, asked once at the first job with a notice must-have (domain/country.ts), then used for every job. */
-export const HOW_SOON = 'How soon could you start?'
+/** A notice period the person gave before 2.5 (model/types.ts Prefs), as screen prep shows it. */
 export const NOTICE_WORDS: Record<Notice, string> = {
   now: 'Can start now',
   '2-weeks': '2 weeks',
@@ -241,7 +239,6 @@ export const NOTICE_WORDS: Record<Notice, string> = {
   '2-months': '2 months',
   '3-months-plus': '3 months or more'
 }
-export const NOTICE_KEPT = 'I ask this once and use it for every job. It is never sent to Claude.'
 export const ANSWER_WORDS = {
   yes: 'Yes',
   no: 'No',
@@ -253,77 +250,15 @@ export const ANSWER_WORDS = {
 export const FROM_YOUR_RESUME = 'From your resume:'
 /** The employer line a role sits under, kept apart from the role's own lines (#433). */
 export const listedUnder = (line: string) => `Listed under “${line}”`
-/** "authorized" for the US, "authorised" for every other country: one spelling per country (#430). */
-// Canada writes "authorized" too (#467).
-export const authorisedWord = (country?: string) =>
-  country && (/\bUS\b|\bU\.S\.|United States/i.test(country) || isCanada(country)) ? 'authorized' : 'authorised'
-/** Canada, its provinces and territories, and their two-letter codes after a comma ("Toronto, ON") (#467). */
-const CANADA_NAMES =
-  /\bCanada\b|\b(?:Ontario|Quebec|Québec|British Columbia|Alberta|Manitoba|Saskatchewan|Nova Scotia|New Brunswick|Newfoundland(?: and Labrador)?|Prince Edward Island|Yukon|Northwest Territories|Nunavut)\b/i
-// Codes in capitals only: ", on" is a word, ", ON" is Ontario.
-const CANADA_CODES = /,\s*(?:ON|QC|BC|AB|MB|SK|NS|NB|NL|PE|PEI|YT|NT|NU)\b/
-const isCanada = (s: string) => CANADA_NAMES.test(s) || CANADA_CODES.test(s)
-/**
- * The lines that depend on where the person is searching (PRD v2.1 sections 9.5, 9.9 and 14, #340), keyed by country so
- * a later country is data, not code. The US, the UK and Canada are written; anywhere else gets the general words.
- */
-type CountryKey = 'us' | 'uk' | 'canada' | 'general'
-interface CountryLines {
-  /** The work question, naming the country as it reads in a sentence. */
-  workQuestion: (country: string) => string
-  /** Under the work question: it asks about the right to work, not citizenship; sponsorship is its own question. */
-  workHelp: string
-  /** Under "How soon could you start?". */
-  noticeHelp?: string
-  /** Under a pay question: the period and what the figure includes, in the country's currency. */
-  payHelp: string
-}
-export const COUNTRY_LINES: Record<CountryKey, CountryLines> = {
-  us: {
-    workQuestion: (c) => `Are you authorized to work in ${c}?`,
-    workHelp:
-      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
-    payHelp:
-      'Check whether the figure is a yearly salary or an hourly rate, before tax, in US dollars, and whether it includes bonus or benefits.'
-  },
-  uk: {
-    workQuestion: (c) => `Do you have the right to work in ${c}?`,
-    workHelp:
-      'This asks whether you have the right to work there, as a British or Irish citizen, with settled or pre-settled status, or with a visa. You don’t need to say which. The employer checks your documents before you start. Sponsorship is a separate question.',
-    noticeHelp:
-      'In the UK, notice is often one to three months, and NHS notice is set by how long you have worked there. During probation it is often shorter, sometimes a week. Give yours as it is in your contract.',
-    payHelp:
-      'Check whether the figure is a yearly salary before tax in pounds, an hourly or day rate, or an NHS band, and whether it includes pension, allowances or bonus.'
-  },
-  canada: {
-    workQuestion: (c) => `Are you authorized to work in ${c}?`,
-    workHelp:
-      'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.',
-    noticeHelp:
-      'This is the notice you would give your current employer before you start. In Canada, two weeks is common, and the minimums are set by each province. Give yours as it is in your contract, and check your province’s employment standards if you aren’t sure.',
-    payHelp:
-      'Check whether the figure is a yearly salary or an hourly rate, before tax, in Canadian dollars, and whether it includes bonus or benefits.'
-  },
-  general: {
-    workQuestion: (c) => `Are you authorised to work in ${c}?`,
-    workHelp:
-      'This asks whether you can work there, not whether you are a citizen. Sponsorship is a separate question.',
-    payHelp:
-      'Check whether the figure is a yearly salary or an hourly rate, which currency it is in, and what it includes.'
-  }
-}
-/** The lines for a country, by the person's answer to "Where are you searching?" or a country named in a sentence. */
-export function countryLines(where?: Searching | string): CountryLines {
-  if (where === 'us' || where === 'uk' || where === 'canada') return COUNTRY_LINES[where]
-  if (typeof where !== 'string') return COUNTRY_LINES.general
-  if (/\bUS\b|\bU\.S\.|United States/i.test(where)) return COUNTRY_LINES.us
-  if (/\bUK\b|United Kingdom|Britain/i.test(where)) return COUNTRY_LINES.uk
-  if (isCanada(where)) return COUNTRY_LINES.canada
-  return COUNTRY_LINES.general
-}
-/** The work question for a country named in a sentence, or for the job's country when none is known. */
-export const workQuestion = (country?: string) =>
-  country ? countryLines(country).workQuestion(country) : 'Are you authorised to work in the country of this job?'
+// The work and pay questions' words (PRD v2.1 sections 9.5 and 9.9): CareerOS 2.5 is for the US only (PRD v2.5 D2).
+/** The work question: it asks about authorization, never citizenship. */
+export const WORK_QUESTION = 'Are you authorized to work in the US?'
+/** Under the work question: it asks about the right to work, not citizenship; sponsorship is its own question. */
+export const WORK_HELP =
+  'This asks whether you can work there, as a citizen, a permanent resident or with a work permit. You don’t need to say which. Sponsorship is a separate question.'
+/** Under a pay question: the period and what the figure includes. */
+export const PAY_HELP =
+  'Check whether the figure is a yearly salary or an hourly rate, before tax, in US dollars, and whether it includes bonus or benefits.'
 /** A pay range and the person's lowest figure in different currencies are never converted or compared (#340). */
 export const PAY_CURRENCIES_DIFFER =
   'Your lowest figure and the posting’s range are in different currencies, so I haven’t compared them. Set your lowest figure in the job’s currency, or answer it yourself.'
@@ -382,21 +317,17 @@ export const dealBreakerReason = (d: DealBreaker) =>
 /** The question an unknown deal-breaker asks, and whether "With sponsorship" is a fair answer. */
 export function dealBreakerQuestion(
   d: DealBreaker,
-  company: string,
-  searching?: Searching
+  company: string
 ): { title: string; sub?: string; help?: string; ask: string; sponsor: boolean } {
   switch (d.check) {
-    case 'work': {
-      // It names the country the person is searching in, and asks about authorisation, never citizenship.
-      const q = workQuestion(d.country)
+    case 'work':
       return {
-        title: q,
+        title: WORK_QUESTION,
         sub: `${company} asks: ${d.asked}`,
-        help: countryLines(d.country).workHelp,
-        ask: q,
+        help: WORK_HELP,
+        ask: WORK_QUESTION,
         sponsor: false
       }
-    }
     case 'sponsor':
       return {
         title: d.asked,
@@ -410,45 +341,22 @@ export function dealBreakerQuestion(
       return {
         title: `${company} pays ${d.asked}`,
         ...(d.currencies === 'differ' ? { sub: PAY_CURRENCIES_DIFFER } : {}),
-        help: countryLines(searching).payHelp,
+        help: PAY_HELP,
         ask: 'Is that at or above the lowest pay you’d take?',
         sponsor: false
       }
   }
 }
-/** The answers to "Where are you searching?" (PRD 6.2): the Getting started buttons and the Settings choice. */
-export const SEARCHING_WORDS: Record<Searching, string> = {
-  us: 'United States',
-  uk: 'United Kingdom',
-  canada: 'Canada',
-  india: 'India',
-  australia: 'Australia',
-  elsewhere: 'Somewhere else'
-}
 /** The support lines (PRD 9.6): fixed words, never Claude's. On the wellbeing card in a conversation and in Settings. */
 export const SUPPORT_TITLE = 'You can talk to someone now'
 /**
- * Emergency line first, then five countries, then everywhere else (design decision 7). Re-check before each release.
- * Checked 2026-11-29 against each service's own site (#309): 988lifeline.org and 988.ca (call or text 988, 24/7),
- * samaritans.org (116 123, free, 24 hours, UK and Ireland), lifeline.org.au (13 11 14, 24/7), dghs.mohfw.gov.in
- * (Tele-MANAS toll-free short code 14416, 24x7; telemanas.mohfw.gov.in did not load) and findahelpline.com.
+ * The emergency line, then the US crisis line (PRD v2.5 Appendix A). Re-check before each release. Checked 2026-11-29
+ * against 988lifeline.org (call or text 988, 24/7) (#309).
  */
-const SUPPORT_LINES = [
-  'In danger right now? Call your local emergency number.',
-  'US and Canada: call or text 988, at any hour.',
-  'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
-  'Australia: call Lifeline on 13 11 14, at any hour.',
-  'India: call Tele-MANAS on 14416, free, at any hour.',
-  'Everywhere else: findahelpline.com lists free, confidential lines by country.'
+export const SUPPORT_LINES = [
+  'In danger right now? Call 911.',
+  'In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour.'
 ]
-/** Which of the lines above is the person's country's, from where they said they are searching. */
-const COUNTRY_LINE: Record<Searching, number> = { us: 1, canada: 1, uk: 2, australia: 3, india: 4, elsewhere: 5 }
-/** The support lines in order: the emergency line, then the person's country line, then the rest as above. */
-export function supportLines(searching?: Searching): string[] {
-  if (!searching) return SUPPORT_LINES
-  const mine = COUNTRY_LINE[searching]
-  return [SUPPORT_LINES[0], SUPPORT_LINES[mine], ...SUPPORT_LINES.slice(1).filter((_, i) => i + 1 !== mine)]
-}
 /** The phrase lists that bring up these lines are English only (PRD 9.6). */
 export const ENGLISH_PHRASES =
   'CareerOS notices words of crisis or distress only in English. The lines are here whenever you need them.'

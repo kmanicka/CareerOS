@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Searching } from '../model/types'
 import { aProv, aRecord, aSource, aTarget } from '../test/builders'
-import { FIRST_WEEK, FIRST_WEEK_MONEY, FIRST_WEEK_WHY, proudDone } from '../features/chat/copy'
+import { FIRST_WEEK, FIRST_WEEK_WHY, proudDone } from '../features/chat/copy'
 import { firstWeekItems } from '../features/chat/plans'
 import { firstWeekPlan } from './firstWeek'
 
@@ -65,24 +64,14 @@ describe('firstWeekPlan (PRD 6.5, 10)', () => {
   })
 })
 
-describe('the money item, per country (PRD 6.5)', () => {
-  const money = (searching?: Searching) =>
-    firstWeekItems(firstWeekPlan({ ...empty, searching })).find((i) => i.id === 'money')?.label
+describe('the US items (PRD 6.5, v2.5 Appendix A)', () => {
+  const label = (id: string) => firstWeekItems(firstWeekPlan(empty)).find((i) => i.id === id)?.label
 
-  it.each([
-    ['us', /unemployment insurance in your state/],
-    ['uk', /Universal Credit/],
-    ['canada', /Employment Insurance/],
-    ['india', /final settlement.*provident fund/],
-    ['australia', /Services Australia/]
-  ] as const)('names the right kind of help in %s', (searching, words) => {
-    expect(money(searching)).toBe(FIRST_WEEK_MONEY[searching])
-    expect(money(searching)).toMatch(words)
-  })
-
-  it('gives somewhere else, or no answer yet, the neutral line', () => {
-    expect(money('elsewhere')).toBe(FIRST_WEEK.money)
-    expect(money(undefined)).toBe(FIRST_WEEK.money)
-    expect(FIRST_WEEK.money).not.toMatch(/insurance|Credit|Australia|provident/)
+  it('points to state unemployment insurance and COBRA for money, and severance and health cover dates', () => {
+    expect(label('money')).toBe(FIRST_WEEK.money)
+    expect(label('money')).toMatch(/unemployment insurance in your state/)
+    expect(label('money')).toMatch(/COBRA/)
+    expect(label('dates')).toMatch(/health cover/)
+    expect(label('dates')).toMatch(/severance agreement/)
   })
 })

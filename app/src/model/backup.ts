@@ -2,7 +2,7 @@ import type { z } from 'zod'
 import { STEPS, currentSchema, type Step } from './migrations'
 import type { Repo } from './repo'
 import { BackupSchema } from './schemas'
-import { SCHEMA_VERSION, type Conversation, type SchemaDoc } from './types'
+import { SCHEMA_VERSION, type Conversation, type Prefs, type SchemaDoc } from './types'
 
 type Backup = z.infer<typeof BackupSchema>
 
@@ -216,7 +216,8 @@ async function replaceWith(
   for (const x of offers) await step(repo.offers.put(x))
   for (const c of conversations) await step(repo.chats.save(c as Conversation))
   for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
-  if (d.prefs) await step(repo.setPrefs(d.prefs))
+  // Kept as stored, with an older answer to "Where are you searching?" (#505) for the format 4 migration (#510).
+  if (d.prefs) await step(repo.setPrefs(d.prefs as Prefs))
   if (schema) await repo.meta.put('schema', schema)
 }
 

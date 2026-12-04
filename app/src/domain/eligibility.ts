@@ -7,11 +7,9 @@ import type {
   Id,
   Rec,
   Requirement,
-  Searching,
   Target,
   Verdict
 } from '../model/types'
-import { countryOf, noticeDays, noticeMet, type Where } from './country'
 
 // Must-haves the profile cannot show, and what the person says about them. None of this calls Claude.
 
@@ -46,32 +44,12 @@ const ONE_ANSWER = new Set<GateKind>(['work-authorization', 'relocation'])
 
 const plainWords = (s: string) => s.toLowerCase().replace(/\s+/g, ' ').trim()
 
-// The countries a work authorisation must-have may name, by the answers to "Where are you searching?": full names in
-// any case, short forms only in capitals ("US", not "us").
-const NAMED: [Searching, RegExp, RegExp?][] = [
-  ['us', /\bunited states\b/i, /\bU\.S\.|\bUSA\b|\bUS\b/],
-  ['uk', /\bunited kingdom\b|\bgreat britain\b/i, /\bU\.K\.|\bUK\b/],
-  ['canada', /\bcanada\b/i],
-  ['india', /\bindia\b/i],
-  ['australia', /\baustralia\b/i]
-]
-
-/** The country a must-have names ("authorized to work in the United States"), if it names one of them. */
-export function countryNamed(text: string): Searching | undefined {
-  return NAMED.find(([, full, short]) => full.test(text) || short?.test(text))?.[0]
-}
-
 /**
- * The key an answer about this requirement is kept under. A work authorisation answer is about one country: the one
- * the person is searching in (`searching`) is kept under the plain key, and once they have said where they search, a
- * must-have that names another country gets that country's own key, so a Yes for one country never answers for another (#424).
+ * The key an answer about this requirement is kept under. Work authorization is about the US (PRD v2.5 D2), so one
+ * answer covers every job that asks it, as relocation does.
  */
-export function answerKey(req: Pick<Requirement, 'text'>, searching?: Searching): string {
+export function answerKey(req: Pick<Requirement, 'text'>): string {
   const kind = gateKind(req.text)
-  if (kind === 'work-authorization') {
-    const named = countryNamed(req.text)
-    return searching && named && named !== searching ? `${kind}:${named}` : kind
-  }
   return ONE_ANSWER.has(kind) ? kind : `${kind}:${plainWords(req.text)}`
 }
 
@@ -185,10 +163,9 @@ export function answerIn(answers: EligibilityAnswer[], key: string, targetId?: I
 export function answerFor(
   req: Pick<Requirement, 'text'>,
   answers: EligibilityAnswer[],
-  targetId?: Id,
-  searching?: Searching
+  targetId?: Id
 ): EligibilityAnswer | undefined {
-  return answerIn(answers, answerKey(req, searching), targetId)
+  return answerIn(answers, answerKey(req), targetId)
 }
 
 // Years of experience and degrees are gaps, never deal-breakers or must-haves to say No to (PRD 9.7, 9.9).
@@ -279,37 +256,18 @@ export const SAID_YES = 'You said you can meet this.'
 const SAID_NO = "You said you can't meet this."
 export const ASK_NOTE = 'Not shown in your profile. Say below whether you can meet it.'
 export const saidNoReason = (req: string) => `You said you can't meet this must-have: ${req}`
-// The same, for a notice must-have read against the notice period the person gave once (domain/country.ts).
-const NOTICE_FITS = 'Your notice period fits this.'
-const NOTICE_LONGER = 'Your notice period is longer than this allows.'
-const ASK_NOTICE_NOTE = 'Not shown in your profile. Say below how soon you could start.'
-const noticeReason = (req: string) => `Your notice period is longer than this must-have allows: ${req}`
-
-/** True when a must-have is a notice period code can read, where the person's country asks it. */
-export const isNoticeAsk = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
-  countryOf(where.searching).asksNotice && gateKind(req.text) === 'notice' && noticeDays(req.text) !== undefined
-
-/**
- * True when this must-have asks the person's notice period (from the fixed list) instead of Yes or No: the first job
- * with a notice must-have, before they have given one.
- */
-export const asksForNotice = (req: Pick<Requirement, 'text'>, where: Where): boolean =>
-  !where.notice && isNoticeAsk(req, where)
-
 type Applied = Pick<FitRead, 'items' | 'verdict' | 'reason' | 'asks' | 'baseVerdict' | 'baseReason'>
 
 /**
  * Applies the person's answers to the must-haves a read could not show (a gate with no record behind it): "yes" meets
  * it, "no" forces "skip", and no answer leaves it to ask about. The verdict and reason otherwise are the read's own, kept
  * in baseVerdict and baseReason, so an answer can be changed or removed later without asking Claude again. A notice
- * must-have whose wording code reads is decided by the notice period the person gave once (`where`), and before they
- * give one it asks for it; wording code can't read is asked Yes or No.
+ * must-have is asked Yes or No, as is usual in the US.
  */
 export function applyAnswers(
   fit: Pick<FitRead, 'items' | 'verdict' | 'reason' | 'baseVerdict' | 'baseReason'> & { targetId?: Id },
   requirements: Requirement[],
-  answers: EligibilityAnswer[],
-  where: Where = {}
+  answers: EligibilityAnswer[]
 ): Applied {
   const baseVerdict: Verdict = fit.baseVerdict ?? fit.verdict
   const baseReason = fit.baseReason ?? fit.reason
@@ -319,16 +277,10 @@ export function applyAnswers(
     const req = requirements.find((r) => r.id === it.requirementId)
     // Years and degrees stay gaps (PRD 9.7); a posting phrase that may not be needed is never asked about.
     if (!req || req.tier !== 'gate' || it.recordIds.length > 0 || isSoftAsk(req) || mayNotBeNeeded(req)) return it
-    const byNotice = where.notice && isNoticeAsk(req, where) ? noticeMet(req, where.notice) : undefined
-    if (byNotice === 'met') return { ...it, result: 'met' as const, note: NOTICE_FITS }
-    if (byNotice === 'not-met') {
-      failed.push(noticeReason(req.text))
-      return { ...it, result: 'new' as const, note: NOTICE_LONGER }
-    }
-    const a = answerFor(req, answers, fit.targetId, where.searching)
+    const a = answerFor(req, answers, fit.targetId)
     if (!a) {
       asks.push(req.id)
-      return { ...it, result: 'new' as const, note: asksForNotice(req, where) ? ASK_NOTICE_NOTE : ASK_NOTE }
+      return { ...it, result: 'new' as const, note: ASK_NOTE }
     }
     if (meets(req, a.answer)) return { ...it, result: 'met' as const, note: SAID_YES }
     failed.push(saidNoReason(req.text))

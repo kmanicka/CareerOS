@@ -40,7 +40,7 @@ describe('the fit, for a screen reader (#67)', () => {
     await screen.findByRole('heading', { name: /Apply|Skip this one/ })
     await waitFor(() => expect(screen.queryByText(READING, { selector: '.hint' })).toBeNull())
     // Change the work authorisation answer, then answer No to the question it asks again.
-    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Are you authorised/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Change your answer: Are you authorized/ }))
     const dbs = within(screen.getByRole('region', { name: 'Deal-breakers, checked first' }))
     fireEvent.click(await dbs.findByRole('button', { name: /^No: / }))
     expect((screen.getByRole('button', { name: 'Read again' }) as HTMLButtonElement).disabled).toBe(true) // saving

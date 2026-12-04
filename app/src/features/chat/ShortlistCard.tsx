@@ -18,7 +18,7 @@ const GROUPS = ['thisWeek', 'afterThat', 'answerFirst', 'skip'] as const
  * says where the shortlist comes from and offers Jobs.
  */
 export function ShortlistCard({ msg, a }: { msg: Message; a: MessageActions }) {
-  const verdictOf = (t: Target) => jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today, a.where)
+  const verdictOf = (t: Target) => jobVerdict(t, a.fits.get(t.id), a.records, a.answers, a.direction, a.today)
   const list = shortlist({ targets: [...a.targets.values()], fits: a.fits, verdictOf })
   const openJobs = <Button onClick={() => a.onGo('#/targets')}>{REPLY_WORDS['open-jobs']}</Button>
   if (isEmpty(list))

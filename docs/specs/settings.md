@@ -1,6 +1,6 @@
 # Settings
 
-The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Where you’re searching, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
+The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
 
 ## Appearance
 - "Theme": System, Light or Dark (a group of pressed buttons), with "System follows the light or dark setting of your device." It applies at once as `data-theme` on the root (System removes it) and is saved for the person (meta `prefs`), so it comes back on the next visit (shell.md).
@@ -19,12 +19,8 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - **Take a break**: "For today", "For a week" or "Until I pick up again"; while on, "You’re taking a break (until <day>)." with "Pick up again". "Pauses Today’s suggestions, the coach’s starter suggestions and follow-up reminders. Nothing is lost, and nothing piles up while you’re away."
 - Both are prefs (`quiet`, `breakUntil`; `backFrom` is the day the person picked up again), saved in backups. The conversation's options menu has the same two choices ("Turn on quieter mode" / "Turn off quieter mode", "Take a break" / "Pick up again"). Neither changes the honesty, wellbeing or fairness rules, and neither hides the Wellbeing card or the support lines.
 
-## Where you’re searching
-- The answer to "Where are you searching?" from Getting started (PRD 6.2, meta `prefs.searching`), as a "Country" list: United States, United Kingdom, Canada, India, Australia or Somewhere else, "Not answered yet" until there is one. "It sets what CareerOS says about work permits, pay, notice periods and support lines. Change it here any time."
-- A change saves at once and applies to every job again (`keepWhere` in `features/fit`): the work authorisation question names the new country, a lowest pay figure with no currency mark takes its currency, and a job's tier, reason and next step move with it when the app set them. If it doesn't save, it goes back and the page says so, as in Appearance.
-
 ## Support
-- Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: the emergency line first ("In danger right now? Call your local emergency number."), then the line for the country the person is searching in, then the rest (US and Canada 988, UK and Ireland Samaritans 116 123, Australia Lifeline 13 11 14, India Tele-MANAS 14416, findahelpline.com everywhere else). Somewhere else puts findahelpline.com second; with no answer yet the order is as listed. Fixed words (`features/messages.ts`), never Claude's.
+- Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: "In danger right now? Call 911." then "In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour." CareerOS 2.5 is for the US only (PRD v2.5 D2, #505), so there is no country choice here. Fixed words (`SUPPORT_LINES` in `features/messages.ts`), never Claude's.
 
 ## About the coaches
 - "The coaches aren't people. Their words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).

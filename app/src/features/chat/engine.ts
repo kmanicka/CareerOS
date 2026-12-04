@@ -17,7 +17,6 @@ import type {
   Message,
   Rec,
   ReplyId,
-  Searching,
   SentenceItem,
   Target
 } from '../../model/types'
@@ -43,9 +42,7 @@ import {
   ROLES_NONE,
   START_HELLO,
   PRIVACY_LINE,
-  WHERE_SEARCHING,
   ENGLISH_ONLY,
-  LIMITED_HELP,
   UPLOAD_WARNING,
   UPLOAD_WARNING_MILITARY,
   BREAK_OFFER,
@@ -111,8 +108,6 @@ import {
   PREP_INTRO,
   PREP_NO_JOB,
   ROUTES_INTRO,
-  CANADIAN_EXPERIENCE,
-  UK_CV,
   EXPLAIN_BREAK_INTRO,
   EXPLAIN_BREAK_SHAPE,
   EXPLAIN_BREAK_AFTER,
@@ -242,11 +237,6 @@ const MOODS = [
 const OLD_MOODS = ['mood-searching', 'mood-skip'] as const
 type Mood = (typeof MOODS)[number] | (typeof OLD_MOODS)[number]
 const isMood = (r: ReplyId): r is Mood => ([...MOODS, ...OLD_MOODS] as readonly ReplyId[]).includes(r)
-const WHERES = ['where-us', 'where-uk', 'where-canada', 'where-india', 'where-australia', 'where-elsewhere'] as const
-type Where = (typeof WHERES)[number]
-const isWhere = (r: ReplyId): r is Where => (WHERES as readonly ReplyId[]).includes(r)
-/** Where the person said they are searching, as a preference. */
-export const searchingOf = (r: ReplyId): Searching | null => (isWhere(r) ? (r.slice(6) as Searching) : null)
 
 /** The resume offer for a welcome answer, with the upload warning before the first resume (PRD 6.2 step 3). */
 const resumeOffer = (mood: Mood | null): Block[] => [
@@ -254,6 +244,15 @@ const resumeOffer = (mood: Mood | null): Block[] => [
   replies(BEGIN)
 ]
 const BEGIN: ReplyId[] = ['add-resume', 'see-sample', 'just-ask']
+
+/**
+ * After the welcome answer: a layoff gets the First-week plan, with "Add my resume" as one of its steps; everyone
+ * else the resume offer.
+ */
+const afterWelcome = (mood: Mood | null, ack: string[]): Turn =>
+  mood === 'mood-laid-off'
+    ? { kind: 'say', blocks: [say(...ack, ENGLISH_ONLY, PLAN_INTRO), FIRST_WEEK_PLAN] }
+    : { kind: 'say', blocks: [say(...ack, ENGLISH_ONLY), ...resumeOffer(mood)] }
 
 const isStart = (conv?: Conversation | null) => conv?.id === START_ID
 /** How the person said they are, from the reply they picked in Getting started. */
@@ -496,10 +495,6 @@ function pitchTurn(ctx: EngineContext): Turn {
     : { kind: 'say', blocks: [say(PITCH_NONE), replies(['open-profile'])] }
 }
 
-/** Searching outside the US (#340): fixed general lines, never advice. */
-const ASKS_CANADIAN = /\bcanadian (?:work )?experience\b/i
-const ASKS_UK_CV = /\b(?:uk|british|english) (?:cv|resume)\b|\bwhat (?:goes|should go|do i put) (?:on|in) a cv\b/i
-
 /** Returners (#339): asking how to explain a break, and asking about ways back in. */
 const ASKS_EXPLAIN_BREAK =
   /\b(?:explain|talk about|account for|cover|answer questions about)\b[^.?!]{0,40}\b(?:break|gap|time (?:off|away))\b/i
@@ -581,7 +576,7 @@ const interviewPrepTurn = (ctx: EngineContext): Turn => {
     ]
   }
 }
-/** The routes back in (#339), drawn by code for where the person is searching. */
+/** The routes back in (#339), drawn by code in fixed words for the US. */
 const routesTurn = (): Turn => ({
   kind: 'say',
   blocks: [say(ROUTES_INTRO), { kind: 'card', card: { type: 'routes' } }]
@@ -674,8 +669,6 @@ export const guidedEngine: CoachEngine = {
     // Someone the person named, in their own words only: never from anything pasted.
     const contact = contactTurn(ownWords(message), ctx)
     if (contact) return contact
-    if (ASKS_CANADIAN.test(ownWords(message))) return { kind: 'say', blocks: [say(...CANADIAN_EXPERIENCE)] }
-    if (ASKS_UK_CV.test(ownWords(message))) return { kind: 'say', blocks: [say(...UK_CV)] }
     if (ASKS_EXPLAIN_BREAK.test(ownWords(message))) return explainBreakTurn()
     if (ASKS_ROUTES.test(ownWords(message))) return routesTurn()
     if (ASKS_STORY.test(ownWords(message))) return storyTurn(ownWords(message), ctx)
@@ -702,23 +695,11 @@ export const guidedEngine: CoachEngine = {
 
   pick(reply, about, ctx) {
     const pasted = about?.blocks.find((b) => b.kind === 'pasted')
-    // A 2.1 welcome answer: an acknowledgement, then "Where are you searching?" once. Older answers go to the resume.
+    // A 2.1 welcome answer: an acknowledgement, then the next step. Older answers go to the resume.
     if (isMood(reply))
       return (OLD_MOODS as readonly ReplyId[]).includes(reply)
         ? { kind: 'say', blocks: [say(MOOD_ACK[reply], RESUME_OFFER), replies(BEGIN)] }
-        : { kind: 'say', blocks: [say(MOOD_ACK[reply], WHERE_SEARCHING), replies([...WHERES])] }
-    if (isWhere(reply)) {
-      const mood = moodOf(ctx.conv)
-      const note =
-        mood === 'mood-new' && !['where-us', 'where-uk', 'where-canada'].includes(reply) ? [LIMITED_HELP] : []
-      // A layoff gets the First-week plan next, with "Add my resume" as one of its steps.
-      if (mood === 'mood-laid-off')
-        return {
-          kind: 'say',
-          blocks: [say(ENGLISH_ONLY, PLAN_INTRO), FIRST_WEEK_PLAN]
-        }
-      return { kind: 'say', blocks: [say(ENGLISH_ONLY, ...note), ...resumeOffer(mood)] }
-    }
+        : afterWelcome(reply, [MOOD_ACK[reply]])
     switch (reply) {
       case 'show-lines':
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }

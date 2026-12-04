@@ -107,7 +107,6 @@ for (const width of [1280, 375]) {
     await expect(page.getByRole('heading', { level: 1, name: 'Getting started' })).toBeVisible()
     await layoutHolds(page)
     await page.getByRole('button', { name: 'Laid off or made redundant' }).click()
-    await page.getByRole('button', { name: 'United States' }).click()
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.getByRole('button', { name: 'Add my resume' }).click()

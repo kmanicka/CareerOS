@@ -84,7 +84,7 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
   const now = today()
   // One verdict for each job, as on every screen: deal-breakers first, then the latest fit read.
   const verdicts = new Map<Id, JobVerdict>(
-    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now, s.where)])
+    s.targets.map((t) => [t.id, jobVerdict(t, s.fits.get(t.id), s.records, s.answers, s.direction, now)])
   )
   const verdictOf = (id: Id) => verdicts.get(id)!
   // The names the person saved for one company, so a contact at "IBM" is the way in to a job at its other name.
@@ -211,7 +211,6 @@ export function TargetsScreen({ repo, rt, today = () => new Date() }: { repo: Re
                 answers: s.answers,
                 direction: s.direction,
                 today: now,
-                where: s.where,
                 contacts: s.contacts,
                 onTalk: (id) => navigate(jobChatHash(id))
               }}

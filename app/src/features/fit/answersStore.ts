@@ -1,6 +1,6 @@
 import { createStore } from 'zustand'
 import type { Repo } from '../../model/repo'
-import type { Direction, EligibilityAnswer, GateAnswer, Searching } from '../../model/types'
+import type { Direction, EligibilityAnswer, GateAnswer } from '../../model/types'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
 import { forgetAnswer, keepAnswer, settleTarget } from './fit'
@@ -10,8 +10,6 @@ export interface AnswersState extends AsyncSlice {
   answers: EligibilityAnswer[]
   /** What the person said they want and won't accept; the lowest pay is read from their own words in it. */
   direction: Direction | null
-  /** Where the person is searching: a lowest figure with no currency mark takes its currency. */
-  searching?: Searching
   load(): Promise<void>
   /** Changes an answer; it carries over to every job that asks the same. */
   change(a: EligibilityAnswer, answer: GateAnswer): Promise<boolean>
@@ -24,8 +22,8 @@ export interface AnswersState extends AsyncSlice {
 export function createAnswersStore(repo: Repo) {
   return createStore<AnswersState>()((set) => {
     const refresh = async () => {
-      const [answers, direction, prefs] = await Promise.all([repo.answers(), repo.direction(), repo.prefs()])
-      set({ answers, direction: direction ?? null, searching: prefs.searching, loaded: true, loadError: false })
+      const [answers, direction] = await Promise.all([repo.answers(), repo.direction()])
+      set({ answers, direction: direction ?? null, loaded: true, loadError: false })
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     return {

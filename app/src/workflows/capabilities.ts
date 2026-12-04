@@ -40,7 +40,6 @@ import {
   type Id,
   type Rec,
   type ResumeDoc,
-  type Searching,
   type Target
 } from '../model/types'
 import type { Runtime } from '../runtime/types'
@@ -88,13 +87,6 @@ const targets = z.array(TargetSchema)
 const fits = z.map(id, FitReadSchema)
 const answers = EligibilitySchema.shape.answers
 const direction = DirectionSchema.nullable().optional()
-const searching = z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere'])
-const where = z
-  .object({
-    searching: searching.optional(),
-    notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional()
-  })
-  .optional()
 const jobsInput = z.object({
   targets,
   fits,
@@ -102,8 +94,7 @@ const jobsInput = z.object({
   answers,
   direction,
   contacts: z.array(ContactSchema).optional(),
-  today: z.date(),
-  where
+  today: z.date()
 })
 const verdict = z.enum(['apply', 'apply-with-referral', 'skip'])
 const fitResult = z.enum(['met', 'partly', 'transferable', 'new'])
@@ -137,7 +128,7 @@ const resumeLine = z.object({
 const READ = { wordsOf, properTerms }
 
 const verdictsOf = (i: JobsInput) => (t: Target) =>
-  jobVerdict(t, i.fits.get(t.id), i.records, i.answers, i.direction ?? null, i.today, i.where)
+  jobVerdict(t, i.fits.get(t.id), i.records, i.answers, i.direction ?? null, i.today)
 
 /** A Claude task as a capability: the 1.x task through runTask, with its own answer schema as the output. */
 function generate<I, O>(task: Task<I, O>, input: z.ZodType): Capability<I, Promise<O>> {
@@ -245,7 +236,6 @@ export const CAPABILITIES = {
       records,
       sources: z.array(SourceSchema.pick({ kind: true })),
       targets: z.array(z.unknown()),
-      searching: searching.optional(),
       done: z.array(z.enum(FIRST_WEEK_ITEMS)).optional()
     }),
     output: z.object({
@@ -256,12 +246,11 @@ export const CAPABILITIES = {
           why: z.enum(['resume', 'linkedin', 'job', 'proud']).optional()
         })
       ),
-      roleId: id.optional(),
-      country: searching
+      roleId: id.optional()
     }),
     run: (i: Parameters<typeof firstWeekPlan>[0]) => {
       const p = firstWeekPlan(i)
-      return { steps: p.steps, ...(p.role ? { roleId: p.role.id } : {}), country: p.country as Searching }
+      return { steps: p.steps, ...(p.role ? { roleId: p.role.id } : {}) }
     }
   }),
   privacyFacts: capability({

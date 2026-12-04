@@ -300,10 +300,13 @@ export const ContactSchema = z.object({
   rev
 })
 
+/** The countries other than the US that "Where are you searching?" offered before 2.5 (#505). */
+const OLD_SEARCHING = ['uk', 'canada', 'india', 'australia', 'elsewhere'] as const
 const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
-  searching: z.enum(['us', 'uk', 'canada', 'india', 'australia', 'elsewhere']).optional(),
+  // Answers from before 2.5 stay readable until the format 4 migration sets them to 'us' (#510).
+  searching: z.enum(['us', ...OLD_SEARCHING]).optional(),
   notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional(),
   hideDone: z.boolean().optional(),
   runway: z
@@ -344,6 +347,7 @@ const REPLY_IDS = [
   'mood-new',
   'mood-other',
   'mood-hard',
+  // "Where are you searching?" from before 2.5 (#505): still read in conversations that have it, never offered.
   'where-us',
   'where-uk',
   'where-canada',

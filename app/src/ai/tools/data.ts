@@ -13,8 +13,7 @@ export const jobsData = (ctx: ToolContext) => ({
   answers: ctx.answers,
   direction: ctx.direction,
   contacts: ctx.contacts,
-  today: ctx.today,
-  where: ctx.where
+  today: ctx.today
 })
 
 /** A saved source by id, or a failed call Claude is told about. */

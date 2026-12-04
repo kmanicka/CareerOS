@@ -32,7 +32,7 @@ export function ScreenPrepCard({ msg, card, a }: { msg: Message; card: Prep; a: 
   const t = a.targets.get(card.targetId)
   if (!t) return null
   const me = a.records.find((r) => r.kind === 'person' && r.prov.review === 'confirmed')
-  const lines = prepLines(t, a.answers, a.direction, a.where, me?.kind === 'person' ? me.location : undefined)
+  const lines = prepLines(t, a.answers, a.direction, a.noticePeriod, me?.kind === 'person' ? me.location : undefined)
   // An outline sentence on a fact rejected or removed since is dropped, as in any message.
   const live = (facts: string[]) => facts.every((id) => a.byId.get(id) && a.byId.get(id)!.prov.review !== 'rejected')
   const questions = card.questions.length

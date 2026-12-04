@@ -1,8 +1,8 @@
-import type { Interviewer, ReplyId, Searching } from '../../model/types'
+import type { Interviewer, ReplyId } from '../../model/types'
 import type { ChatRule } from '../../honesty/claims'
 import type { EditProblem } from '../../honesty/targetClaim'
-import { SEARCHING_WORDS, SHOW_CHECKS as CHECKS_NAME, SUPPORT_TITLE, supportLines } from '../messages'
-import { COACH_WORDS, KEPT, authorisedWord, workQuestion } from '../messages'
+import { SHOW_CHECKS as CHECKS_NAME, SUPPORT_LINES, SUPPORT_TITLE } from '../messages'
+import { COACH_WORDS, KEPT, WORK_QUESTION } from '../messages'
 
 // Every word the conversation screen shows. The coaches' words are fixed here too: until the coach runtime lands,
 // code builds every coach message from these templates and the person's records (docs/specs/chat.md).
@@ -394,12 +394,6 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'mood-new': 'New graduate, or new to the country',
   'mood-other': 'Something else',
   'mood-hard': 'It’s been hard',
-  'where-us': SEARCHING_WORDS.us,
-  'where-uk': SEARCHING_WORDS.uk,
-  'where-canada': SEARCHING_WORDS.canada,
-  'where-india': SEARCHING_WORDS.india,
-  'where-australia': SEARCHING_WORDS.australia,
-  'where-elsewhere': SEARCHING_WORDS.elsewhere,
   'add-break': 'Add a career break',
   'add-credential': 'Add a credential',
   'add-clearance': 'Add a clearance',
@@ -455,11 +449,7 @@ export const GETTING_STARTED = 'Getting started'
 export const START_HELLO = 'I’m the Career coach.'
 export const PRIVACY_LINE = 'What you choose here stays in your Claude account.'
 export const HOW_ARE_YOU = 'Before anything else, how are things right now?'
-export const WHERE_SEARCHING =
-  'Where are you searching? I ask once. It sets what I say about work permits, pay and support.'
 export const ENGLISH_ONLY = 'For now I can read only postings in English.'
-export const LIMITED_HELP =
-  'Country-specific help is limited outside the US, the UK and Canada, and I’ll say so when it is.'
 /** Before the first upload (PRD 6.2 step 3). */
 export const UPLOAD_WARNING =
   'Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer.'
@@ -480,8 +470,8 @@ export const ADD_CLEARANCE_HOW =
 export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
-export const authorisedIn = (country?: string) =>
-  country ? workQuestion(country) : 'Are you authorised to work in the country you’re searching in?'
+/** The work question Getting started asks (#308): the same as every job's. */
+export const WORK_ASKED = WORK_QUESTION
 /** A short fixed acknowledgement for each answer to how the person is: warm, plain, no praise. */
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
@@ -517,8 +507,8 @@ export const DISTRESS_REPLY =
 export const LONG_SEARCH_LINE = 'A long search is tiring, and each rejection adds to it.'
 export const WELLBEING_KIND = 'Support'
 export const WELLBEING_TITLE = SUPPORT_TITLE
-/** The support lines, with the person's country line second (PRD 9.6). */
-export const wellbeingLines = supportLines
+/** The support lines (PRD 9.6). */
+export const wellbeingLines = SUPPORT_LINES
 export const IM_SAFE = 'Close the support lines'
 export const WELLBEING_DISMISSED = 'The support lines stay here if you need them.'
 /** Under the support lines (#437): the way back, with nothing to do first. */
@@ -526,7 +516,7 @@ export const WELLBEING_CARRY_ON =
   'When you want to, you can carry on here where you left off, or come back another day. Nothing is lost.'
 export const SHOW_LINES = 'Show the support lines'
 
-// ───────── the First-week plan (fixed; "proud" names a record, "money" follows the country, and some are ticked from data)
+// ───────── the First-week plan (fixed; "proud" names a record, and some are ticked from data), for the US (PRD v2.5)
 export const FIRST_WEEK_KIND = 'First-week plan'
 export const FIRST_WEEK_TITLE = 'This week, gently'
 export const FIRST_WEEK_LABEL = 'First-week plan'
@@ -534,25 +524,14 @@ export const FIRST_WEEK = {
   resume: 'Add your resume when you’re ready, so the next steps use your own facts.',
   tell: 'Tell two or three people you trust what happened.',
   job: "Look at one job you're curious about.",
-  dates: 'Write down your last day and the dates your pay and benefits end.',
-  money: 'If money is a worry, look up what support your government offers people between jobs.',
+  dates:
+    'Write down your last day, the dates your pay and health cover end, and any date by which to sign a severance agreement.',
+  money:
+    'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim. If your health cover ends, ask HR about COBRA.',
   proud: "Note three pieces of work you're proud of.",
   break: "Do one thing each day that isn't the search."
 } as const
 export const proudAt = (organization: string) => `Note three pieces of work at ${organization} you're proud of.`
-/**
- * The money item for each answer to "Where are you searching?" (PRD 6.5): where to look for help, as general
- * information only. Somewhere else, or no answer yet, gets the neutral line in FIRST_WEEK.
- */
-export const FIRST_WEEK_MONEY: Record<Searching, string> = {
-  us: 'If money is a worry, look up unemployment insurance in your state. Each state runs its own and says who can claim.',
-  uk: 'If money is a worry, look up Universal Credit on GOV.UK to see whether you can claim it.',
-  canada: 'If money is a worry, look up Employment Insurance (EI) with Service Canada to see whether you can claim it.',
-  india:
-    'If money is a worry, ask HR when your final settlement will be paid, and note the dates for your provident fund.',
-  australia: 'If money is a worry, look up what Services Australia offers people looking for work.',
-  elsewhere: FIRST_WEEK.money
-}
 /** Why an item is ticked already: what in the person's data shows it done. */
 export const FIRST_WEEK_WHY = {
   resume: 'Your resume is in your profile.',
@@ -1229,32 +1208,11 @@ export const prepRule = (rule: 'pay' | 'facts') =>
   rule === 'pay'
     ? 'Pay uses only your own figure and the posting’s range.'
     : 'Every outline sentence about you rests on a fact you confirmed.'
-// ───────── searching outside the US (#340, PRD 7 and 9.8): fixed general lines, never advice, with who to ask.
-export const CANADIAN_EXPERIENCE = [
-  '“Canadian experience” usually means employers want to see that you know the words, tools and standards used in your field in Canada.',
-  'Work you did elsewhere counts. Describe it in the words Canadian postings use, and add anything you have done in Canada, paid or volunteer.',
-  'A regulated job is one you need a licence for, such as engineer, nurse or electrician. Each province has its own regulator for each such job, and it says how your licence and degree are recognized: search for your job’s name, the word “regulator” and your province. In other jobs, a credential assessment can help an employer read your degree.',
-  'In some provinces, such as Ontario, human rights rules say an employer generally can’t make Canadian experience a firm requirement. This is general information, not advice: a settlement agency or an employment lawyer can tell you what applies where you live.'
-]
-export const UK_CV = [
-  'A UK CV is often two pages, unless the employer says otherwise: your contact details, a short profile, your experience with the newest first, then education and skills.',
-  'Most UK employers don’t expect a photo, your date of birth, marital status or nationality. Say whether you have the right to work in the UK if a posting asks. Equal opportunities forms are separate and optional.',
-  'If your job needs registration, such as with the NMC for nurses, put your registration number on the CV.',
-  'For the NHS and other public jobs, the supporting statement matters as much as the CV: give a real example for each essential point of the person specification, because what you don’t show can’t be shortlisted.',
-  'For visas or your right to work, this is general information, not advice: check GOV.UK or ask a regulated immigration adviser.'
-]
-
-/** The fixed words of the code-filled lines, by where the person is searching (#340: the UK and Canada). */
-export const PREP_LINES = (searching?: Searching) => ({
-  workLabel: searching === 'uk' ? 'Right to work' : searching === 'us' ? 'Work authorization' : 'Work authorisation',
-  workYes: (country?: string) =>
-    searching === 'uk'
-      ? `You said you have the right to work in ${country ?? 'the UK'}.`
-      : `You said you are ${authorisedWord(country)} to work in ${country ?? 'the country of this job'}.`,
-  workNo: (country?: string) =>
-    searching === 'uk'
-      ? `You said you don’t have the right to work in ${country ?? 'the UK'} yet.`
-      : `You said you are not ${authorisedWord(country)} to work in ${country ?? 'the country of this job'} yet.`,
+/** The fixed words of the code-filled lines (#338), for the US. */
+export const PREP_LINES = {
+  workLabel: 'Work authorization',
+  workYes: 'You said you are authorized to work in the US.',
+  workNo: 'You said you are not authorized to work in the US yet.',
   workUnknown: 'You haven’t said yet. Answer it once, and it is used for every job.',
   sponsorLabel: 'Sponsorship',
   sponsorYes: 'You said you will need them to sponsor you.',
@@ -1284,7 +1242,7 @@ export const PREP_LINES = (searching?: Searching) => ({
   fromYourLimits: 'Your figure: from what you said you won’t accept',
   fromPosting: 'From the posting',
   notAnswered: 'Not answered yet'
-})
+}
 // ───────── the pitch (#337)
 export const PITCH_KIND = 'Your pitch'
 export const PITCH_TITLE = '“Tell me about yourself”'
@@ -1574,8 +1532,8 @@ export const BREAK_DISMISSED = 'No career break added. You can add one any time 
 export const BREAK_GONE = 'This career break isn’t in your profile any more.'
 export const BREAK_SAVED = 'Your career break is saved. Any note stays private.'
 
-// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words per country: no programme, employer or
-// figure is named. Somewhere the routes aren't written for, neutral words that say help is limited.
+// ───────── routes back in, for returners (#339, PRD 9.7, D6). Fixed words for the US: no programme, employer or
+// figure is named.
 export type RouteId = 'returnship' | 'refresher' | 'contract' | 'part-time'
 export const ROUTE_IDS: RouteId[] = ['returnship', 'refresher', 'contract', 'part-time']
 export const ROUTES_KIND = 'Ways back in'
@@ -1583,18 +1541,16 @@ export const ROUTES_TITLE = 'Routes people take after a break'
 export const ROUTES_INTRO =
   'After a break, a full-time role isn’t the only way back. Here are the routes people take, with what each means.'
 export const WHAT_DOES_IT_MEAN = 'What does this mean?'
-export const ROUTES_LIMITED =
-  'These are general. I know less about how they work where you are searching, so check what is common there.'
 interface RouteWords {
   name: string
   short: string
   what: string
 }
-const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
+export const ROUTE_WORDS: Record<RouteId, RouteWords> = {
   returnship: {
-    name: 'A return-to-work programme',
+    name: 'A returnship',
     short: 'A paid placement for people coming back after a break.',
-    what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “return to work programme” with your field.'
+    what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
   },
   refresher: {
     name: 'A refresher course or credential update',
@@ -1612,45 +1568,6 @@ const ROUTES_GENERAL: Record<RouteId, RouteWords> = {
     what: 'A role with fewer hours a week. It can fit around other commitments while you build back up at your pace.'
   }
 }
-export const ROUTE_WORDS: Record<Searching, Record<RouteId, RouteWords>> = {
-  us: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returnship',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'A returnship is a paid placement of a few months for people returning after a break, with training and support. Some lead to a full-time offer. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” with your field.'
-    }
-  },
-  uk: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returner programme',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'A returner programme is a paid placement of a few months for people coming back after a career break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returner programme” with your field.'
-    },
-    refresher: {
-      ...ROUTES_GENERAL.refresher,
-      what: 'A short course, or renewing a registration or certificate, can bring your field’s tools and rules up to date and gives you something recent to put on your CV. If your job needs registration, check your professional body’s return-to-practice rules first. Nurses and midwives, for example, come back through the NMC’s return to practice route, not a returner programme.'
-    },
-    contract: {
-      ...ROUTES_GENERAL.contract,
-      what: 'A role for a set time or project, often through a recruitment agency. It adds recent work to your CV and can lead to a permanent offer.'
-    }
-  },
-  canada: {
-    ...ROUTES_GENERAL,
-    returnship: {
-      name: 'A returnship or return-to-work programme',
-      short: 'A paid placement for people coming back after a break.',
-      what: 'Some employers run paid placements of a few months for people returning after a break, with training and support. Some lead to a permanent role. They are often for particular fields, so not finding one in yours says nothing about you. Search for “returnship” or “return to work program” with your field.'
-    }
-  },
-  india: ROUTES_GENERAL,
-  australia: ROUTES_GENERAL,
-  elsewhere: ROUTES_GENERAL
-}
-/** Where the routes are written for; elsewhere they are general, and the card says help is limited. */
-export const ROUTES_WRITTEN_FOR: Searching[] = ['us', 'uk', 'canada']
 /** "How do I explain my break?" (#339): help to word the person's own explanation. The coach never gives the reason. */
 export const EXPLAIN_BREAK_INTRO =
   'You don’t owe anyone the details. A short, calm line is enough, and the reason is yours to give or not. Here is a shape you can fill in:'

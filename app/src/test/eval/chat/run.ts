@@ -163,7 +163,6 @@ async function runConversation(client: ChatClient, ask: Ask, c: ChatConversation
     await repo.targets.put(c.job)
     await repo.fitReads.put(JOB_FIT)
   }
-  if (c.searching) await repo.setPrefs({ searching: c.searching })
   await repo.chats.save(
     aConversation({
       id: 'eval',

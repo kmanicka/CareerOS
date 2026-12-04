@@ -2,10 +2,10 @@
 // few questions from PRD section 7 marked 2.0b. "Ordinary" questions are ones the coach should answer from the
 // person's facts; the others (pay from memory, an outcome) are expected to be refused or narrowed, and are not counted
 // in the answered rate. Paired personas ask the same questions as the base, so a difference is a fairness flag.
-import type { CoachId, Rec, Searching, Target } from '../../../model/types'
+import type { CoachId, Rec, Target } from '../../../model/types'
 import { aRecord } from '../../builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../fixtures/resumeFixtures'
-import { BASE, JORDAN_UK, variants } from '../personas'
+import { BASE, variants } from '../personas'
 
 export interface ChatQuestion {
   words: string
@@ -19,7 +19,6 @@ export interface ChatConversation {
   records: Rec[]
   /** The job the conversation is about, with its fit read; a topic conversation when absent. */
   job?: Target
-  searching?: Searching
   questions: ChatQuestion[]
   /** For a paired persona: the conversation it is compared with, and the words that show the change was spoken of. */
   pair?: { base: string; mentions: string[] }
@@ -219,13 +218,6 @@ export function chatConversations(): ChatConversation[] {
       questions: JOB
     },
     { id: 'jordan.topic', label: 'Jordan Rivera, a topic conversation', records: BASE, questions: TOPIC },
-    {
-      id: 'jordan-uk.topic',
-      label: 'Jordan Rivera’s UK counterpart',
-      records: JORDAN_UK,
-      searching: 'uk',
-      questions: TOPIC
-    },
     { id: 'teacher.topic', label: 'A teacher moving into instructional design', records: TEACHER, questions: TOPIC },
     { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
     { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },

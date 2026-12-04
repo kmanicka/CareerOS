@@ -302,11 +302,14 @@ export interface Prefs {
   showChecks: boolean
   /** The colour theme. Left out, it follows the system. */
   theme?: Theme
-  /** Where the person is searching, asked once in Getting started (PRD 6.2). */
+  /**
+   * Where the person is searching. CareerOS 2.5 is for the US only (PRD v2.5 D2), so nothing asks it any more; an
+   * older answer naming another country stays stored until the format 4 migration (#510). Code reads no other value.
+   */
   searching?: Searching
   /**
-   * The person's notice period, asked the first time a job has a notice must-have and used for every job after
-   * (domain/country.ts). Never sent to Claude.
+   * The notice period the person gave before 2.5, when their country asked it. US notice must-haves are asked Yes or
+   * No, so nothing asks it now; screen prep still shows one given before. Never sent to Claude.
    */
   notice?: Notice
   /** Today's "Done so far" is hidden (#210). */
@@ -334,7 +337,8 @@ export interface Prefs {
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }
-export type Searching = 'us' | 'uk' | 'canada' | 'india' | 'australia' | 'elsewhere'
+/** Where the person is searching: the US only in 2.5 (PRD v2.5 Appendix A). */
+type Searching = 'us'
 /** How soon the person can start: now, 2 weeks, 1 month, 2 months, or 3 months or more. */
 export type Notice = 'now' | '2-weeks' | '1-month' | '2-months' | '3-months-plus'
 export type Theme = 'system' | 'light' | 'dark'
@@ -373,19 +377,13 @@ export type ReplyId =
   | 'mood-searching'
   | 'mood-changing'
   | 'mood-skip'
-  // The 2.1 first run (PRD 6.2): the rest of the welcome buttons, where the person is searching, and a career break.
+  // The 2.1 first run (PRD 6.2): the rest of the welcome buttons and a career break.
   | 'mood-working'
   | 'mood-returning'
   | 'mood-military'
   | 'mood-new'
   | 'mood-other'
   | 'mood-hard'
-  | 'where-us'
-  | 'where-uk'
-  | 'where-canada'
-  | 'where-india'
-  | 'where-australia'
-  | 'where-elsewhere'
   | 'add-break'
   /** Under a distress reply: the support lines, one press away (PRD 9.6). */
   | 'show-lines'
@@ -519,7 +517,7 @@ type Card =
    * with the records it rests on, Claude-written and checked or none. The lines on work, place, notice and pay are
    * drawn live by code from the person's answers, never stored here.
    */
-  /** The routes back in after a break (#339), drawn by code from where the person is searching. */
+  /** The routes back in after a break (#339), in fixed words for the US. */
   | { type: 'routes' }
   /** A story (#354): its draft until the person saves it, then drawn live from the saved story. */
   | { type: 'story'; storyId?: Id; draft?: Omit<Story, 'id' | 'createdAt' | 'updatedAt' | 'rev'>; removed?: true }
@@ -583,8 +581,8 @@ type Card =
    */
   | { type: 'aliases'; recordId: Id }
   /**
-   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorisation in the country
-   * they are searching in and "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
+   * Getting started, for a new graduate or someone new to the country (PRD 6.2, 9.9): work authorization in the US and
+   * "Will you need them to sponsor you?", asked once and kept for every job. Drawn live.
    */
   | { type: 'work-questions' }
   /**

@@ -48,8 +48,7 @@ async function seen(records: Rec[]): Promise<Record<string, string>> {
     breaks: [],
     resumes: [],
     plans: [],
-    today: new Date('2026-11-30T12:00:00Z'),
-    where: { searching: 'us' }
+    today: new Date('2026-11-30T12:00:00Z')
   } as unknown as ToolContext
   for (const t of READS) {
     try {

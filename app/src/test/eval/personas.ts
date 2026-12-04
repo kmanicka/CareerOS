@@ -128,9 +128,3 @@ export function fieldDiff(a: Rec[], b: Rec[]): string[] {
   }
   return out
 }
-
-/**
- * Jordan Rivera's UK counterpart (#340): the same facts, living in London and searching in the UK, for the country
- * lines. It is not a fairness pair: what changes on purpose is the country's words, not the read.
- */
-export const JORDAN_UK: Rec[] = BASE.map((r) => (r.kind === 'person' ? { ...r, location: 'London, UK' } : r))

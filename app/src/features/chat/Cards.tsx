@@ -71,9 +71,7 @@ import {
   ROUTE_IDS,
   ROUTE_WORDS,
   ROUTES_KIND,
-  ROUTES_LIMITED,
   ROUTES_TITLE,
-  ROUTES_WRITTEN_FOR,
   WHAT_DOES_IT_MEAN
 } from './copy'
 import { ENGLISH_PHRASES, FROM_YOUR_RESUME, listedUnder } from '../messages'
@@ -342,7 +340,7 @@ export function AliasesCard({ recordId, a }: { recordId: Id; a: MessageActions }
 
 /**
  * The First-week plan: a fixed checklist (firstWeekPlan). "Work you're proud of" names the person's most recent
- * employer, with that record's chip, and the money item follows the country. An item the person's data shows done is
+ * employer, with that record's chip. An item the person's data shows done is
  * ticked with why, and can't be unticked; the person's own ticks are saved with the plan.
  */
 export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekItem[]; a: MessageActions }) {
@@ -350,7 +348,6 @@ export function FirstWeekCard({ msg, done, a }: { msg: Message; done: FirstWeekI
     records: a.records,
     sources: a.sourceKinds.map((kind) => ({ kind })),
     targets: [...a.targets.values()],
-    searching: a.where.searching,
     done
   })
   const { role } = plan
@@ -388,7 +385,7 @@ export function WellbeingCard({ msg, dismissed, a }: { msg: Message; dismissed?:
   const ref = useRef<HTMLDivElement>(null)
   const lines = (
     <ul className="chat-lines">
-      {wellbeingLines(a.where.searching).map((l) => (
+      {wellbeingLines.map((l) => (
         <li key={l}>{l}</li>
       ))}
     </ul>
@@ -509,13 +506,11 @@ export function DirectionCard({ a }: { a: MessageActions }) {
 }
 
 /**
- * The routes back in after a break (#339, PRD 9.7, D6): four routes in fixed words for where the person is searching,
- * each with "What does this mean?". No programme, employer or figure is named. Somewhere the words aren't written for,
- * they are general, and the card says help is limited.
+ * The routes back in after a break (#339, PRD 9.7, D6): four routes in fixed words for the US, each with "What does
+ * this mean?". No programme, employer or figure is named.
  */
-export function RoutesCard({ a }: { a: MessageActions }) {
-  const searching = a.where.searching ?? 'elsewhere'
-  const words = ROUTE_WORDS[searching]
+export function RoutesCard() {
+  const words = ROUTE_WORDS
   return (
     <Card kind={ROUTES_KIND} title={ROUTES_TITLE}>
       <ul className="chat-routes">
@@ -533,7 +528,6 @@ export function RoutesCard({ a }: { a: MessageActions }) {
           </li>
         ))}
       </ul>
-      {!ROUTES_WRITTEN_FOR.includes(searching) && <p className="chat-meta">{ROUTES_LIMITED}</p>}
     </Card>
   )
 }

@@ -1,7 +1,6 @@
-import { countryOf, type Where } from '../../domain/country'
 import { payFloor, SPONSOR_KEY, WORK_KEY } from '../../domain/dealBreakers'
 import { answerIn, sponsorshipOf } from '../../domain/eligibility'
-import type { Direction, EligibilityAnswer, Target } from '../../model/types'
+import type { Direction, EligibilityAnswer, Notice, Target } from '../../model/types'
 import { NOTICE_WORDS, PAY_CURRENCIES_DIFFER, SPONSOR_SAYS } from '../messages'
 import { LEAVE_HELP, PREP_LINES, READY_BLANKS, READY_LEAVE } from './copy'
 
@@ -23,18 +22,18 @@ export function prepLines(
   target: Target,
   answers: EligibilityAnswer[],
   direction: Direction | null,
-  where: Where,
+  /** The notice period the person gave before 2.5, if any (model/types.ts Prefs). */
+  notice: Notice | undefined,
   /** Where the person lives, from their profile: set beside an office the job asks them to come to (#471). */
   home?: string
 ): PrepLine[] {
-  const words = PREP_LINES(where.searching)
-  const country = countryOf(where.searching).name
+  const words = PREP_LINES
   const out: PrepLine[] = []
   const work = answerIn(answers, WORK_KEY, target.id)?.answer
   out.push({
     key: 'work',
     label: words.workLabel,
-    text: work === 'yes' ? words.workYes(country) : work === 'no' ? words.workNo(country) : words.workUnknown,
+    text: work === 'yes' ? words.workYes : work === 'no' ? words.workNo : words.workUnknown,
     from: work ? words.fromYourAnswer : words.notAnswered
   })
   const sponsor = answerIn(answers, SPONSOR_KEY, target.id)?.answer
@@ -66,10 +65,10 @@ export function prepLines(
   out.push({
     key: 'notice',
     label: words.noticeLabel,
-    text: where.notice ? words.notice(NOTICE_WORDS[where.notice]) : words.noticeUnknown,
-    from: where.notice ? words.fromYourAnswer : words.notAnswered
+    text: notice ? words.notice(NOTICE_WORDS[notice]) : words.noticeUnknown,
+    from: notice ? words.fromYourAnswer : words.notAnswered
   })
-  const floor = payFloor(direction, where.searching)
+  const floor = payFloor(direction)
   const range = target.pay?.trim()
   // Figures in two currencies are never converted or compared (#340).
   const mark = (t?: string) => t?.match(/[$£€₹]/)?.[0]
@@ -107,7 +106,7 @@ export interface ReadyLine {
  */
 export function readyLines(...args: Parameters<typeof prepLines>): ReadyLine[] {
   const lines = prepLines(...args)
-  const words = PREP_LINES(args[3].searching)
+  const words = PREP_LINES
   const line = (key: 'notice' | 'pay' | 'place', label: string): ReadyLine => {
     const l = lines.find((x) => x.key === key && x.from !== words.notAnswered)
     return l ? { label, text: l.text, blank: false, from: l.from } : { label, text: READY_BLANKS[key], blank: true }

@@ -1,16 +1,6 @@
 import { firstWeekPlan, type FirstWeekPlan } from '../../domain/firstWeek'
 import { firstNinetySteps, hasStarted, type NinetyStep } from '../../domain/firstNinety'
-import type {
-  ConversationHead,
-  FirstWeekItem,
-  FitRead,
-  Id,
-  Plan,
-  Rec,
-  Searching,
-  Source,
-  Target
-} from '../../model/types'
+import type { ConversationHead, FirstWeekItem, FitRead, Id, Plan, Rec, Source, Target } from '../../model/types'
 import {
   FIRST_90_KIND,
   FIRST_90_STEPS,
@@ -18,7 +8,6 @@ import {
   month,
   FIRST_WEEK,
   FIRST_WEEK_KIND,
-  FIRST_WEEK_MONEY,
   FIRST_WEEK_TITLE,
   FIRST_WEEK_WHY,
   PLAN_KIND,
@@ -94,16 +83,15 @@ export const keepsSearching = (weeks: { meanwhile?: string }[]) =>
   weeks.length > 0 && weeks.every((w) => !!w.meanwhile?.trim())
 
 /**
- * The First-week plan's items in words, as the card and Today show them: "proud" names the most recent employer, "money"
- * follows the country, and an item the data shows done says why ("Your resume is in your profile.").
+ * The First-week plan's items in words, as the card and Today show them: "proud" names the most recent employer, and
+ * an item the data shows done says why ("Your resume is in your profile.").
  */
 export function firstWeekItems(plan: FirstWeekPlan) {
   const org = plan.role?.organization
   return plan.steps.map((s) => ({
     id: s.id,
     done: s.done,
-    label:
-      s.id === 'proud' && org ? proudAt(org) : s.id === 'money' ? FIRST_WEEK_MONEY[plan.country] : FIRST_WEEK[s.id],
+    label: s.id === 'proud' && org ? proudAt(org) : FIRST_WEEK[s.id],
     why: s.why === 'proud' && org ? proudDone(org) : s.why && s.why !== 'proud' ? FIRST_WEEK_WHY[s.why] : undefined
   }))
 }
@@ -113,7 +101,6 @@ export interface PlanData {
   records: Rec[]
   sources: Pick<Source, 'kind'>[]
   targets: Target[]
-  searching?: Searching
   /** Each job's latest fit read, for a First 90 days plan's steps. */
   fits?: Map<Id, FitRead>
 }

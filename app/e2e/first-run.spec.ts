@@ -30,7 +30,6 @@ test('a new person goes from Getting started to a tailored resume download', asy
   await expect(log(page).getByText('Before anything else, how are things right now?')).toBeVisible()
   await reply(page, 'Laid off or made redundant').click()
   await expect(log(page).getByText("I'm sorry. A layoff is a lot to take in")).toBeVisible()
-  await reply(page, 'United States').click()
 
   // A layoff gets the First-week plan first; adding the resume is one of its steps.
   const plan = page.getByRole('list', { name: 'First-week plan' })
@@ -104,7 +103,6 @@ test('with Claude unavailable, the conversation says so and everything can be do
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, 'Something else').click()
-  await reply(page, 'United States').click()
   await addResume(page)
   await expect(log(page).getByText(notice)).toBeVisible()
   await reply(page, 'Open Profile').click()
@@ -135,7 +133,6 @@ test('a new person sees a checked resume and a Skip in the sample, with Claude o
 
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, 'Changing fields').click()
-  await reply(page, 'United States').click()
   await reply(page, 'See a sample first').click()
 
   await expect(page).toHaveURL(/#\/sample$/)

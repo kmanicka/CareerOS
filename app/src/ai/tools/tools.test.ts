@@ -61,7 +61,6 @@ function context(over: Partial<ToolContext> = {}): ToolContext {
     plans: [],
     linkedin: { headline: 'Product manager', about: 'I build pricing.', positions: [] },
     today: new Date('2026-11-28T12:00:00Z'),
-    where: { searching: 'us' },
     rt: fakeRuntime({
       ai: {
         readResume: readResumeJson,

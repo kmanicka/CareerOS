@@ -800,7 +800,7 @@ export function Gallery() {
               <h4>Deal-breakers, first</h4>
               <Rows label="Deal-breakers">
                 <Row label="Work authorisation" trailing={<Outcome met={false}>Not met</Outcome>}>
-                  Right to work in the UK
+                  Authorized to work in the US
                 </Row>
               </Rows>
               <h4>Sponsorship</h4>

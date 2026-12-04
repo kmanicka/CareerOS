@@ -10,7 +10,6 @@ import type {
   Target,
   Verdict
 } from '../model/types'
-import type { Where } from './country'
 import { jobVerdict } from './dealBreakers'
 import { localDay } from './days'
 import { nextStep, type NextStepKind } from './nextStep'
@@ -29,7 +28,6 @@ export interface JobsInput {
   direction?: Direction | null
   contacts?: Contact[]
   today: Date
-  where?: Where
 }
 
 export interface JobItem {
@@ -50,7 +48,7 @@ export interface JobItem {
 
 function itemOf(t: Target, i: JobsInput): JobItem {
   const fit = i.fits.get(t.id)
-  const verdict = jobVerdict(t, fit, i.records, i.answers, i.direction ?? null, i.today, i.where)
+  const verdict = jobVerdict(t, fit, i.records, i.answers, i.direction ?? null, i.today)
   const step = nextStep({
     target: t,
     fit,

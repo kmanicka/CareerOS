@@ -3,7 +3,6 @@ import { localDay } from '../../domain/days'
 import { createStore } from 'zustand/vanilla'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { AiError, aiNotice } from '../../ai/errors'
-import { countryOf, type Where } from '../../domain/country'
 import {
   SPONSOR_ASKED,
   SPONSOR_KEY,
@@ -57,7 +56,7 @@ import { StepFailed, type Workflow } from '../../workflows/workflow'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { jobChatHash } from '../../router'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED, batchReads, failedWhat } from '../messages'
-import { keepAnswer, keepWhere, runFit, settleTarget } from '../fit'
+import { keepAnswer, runFit, settleTarget } from '../fit'
 import { createProfileStore, hasAliases, nameOf } from '../profile'
 import { removeTarget } from '../targets'
 import {
@@ -107,7 +106,7 @@ import {
   contactSaved,
   reading,
   andMore,
-  authorisedIn,
+  WORK_ASKED,
   CREDENTIAL_NEEDS_NAME,
   credentialSaved,
   BREAK_END_BAD,
@@ -147,7 +146,6 @@ import { eachLogged, factDone, logActivity } from '../../state/activity'
 import {
   START_ID,
   guidedEngine,
-  searchingOf,
   welcomeOf,
   type CoachEngine,
   type JobRequest,
@@ -216,8 +214,8 @@ export interface ChatState extends AsyncSlice {
   onBreak: boolean
   /** What the person said they want and won't accept, as the fit read uses it; null until answered or skipped. */
   direction: Direction | null
-  /** Where the person is searching and their notice period (prefs), as the deal-breakers and support lines read it. */
-  where: Where
+  /** The notice period the person gave before 2.5 (prefs), as screen prep shows it. */
+  noticePeriod?: Notice
   /** The jobs the conversation's cards point at, their latest fit reads, and what the person said about must-haves. */
   targets: Map<Id, Target>
   fits: Map<Id, FitRead>
@@ -273,8 +271,6 @@ export interface ChatState extends AsyncSlice {
   readFit(targetId: Id): Promise<void>
   /** The person's answer to a Question for you card, kept for every job; then the fit read goes on, if it was waiting. */
   answer(messageId: Id, targetId: Id, check: DealBreakerCheck | 'must', key: string, answer: GateAnswer): Promise<void>
-  /** Keeps the person's notice period, asked once, and applies it to every job. */
-  setNotice(notice: Notice): Promise<void>
   /**
    * Getting started's work permit questions (PRD 6.2, 9.9): kept with no job, under the keys the deal-breakers read,
    * so every job's fit read uses them and doesn't ask again.
@@ -545,7 +541,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         onBreak: onBreak(prefs, localDay(today())),
         hear: prefs.hear ?? 'complete',
         direction,
-        where: { searching: prefs.searching, notice: prefs.notice },
+        noticePeriod: prefs.notice,
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
         drafts: new Map(drafts.map((x) => [x.id, x])),
@@ -934,7 +930,6 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       stories: [...get().stories.values()],
       offers: [...get().offers.values()],
       today: today(),
-      where: get().where,
       rt,
       signal
     })
@@ -1036,7 +1031,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             bridgeTerms: [],
             mode: 'distress',
             extraRules: [...(longSearch(wordsOf(msg)) ? [LONG_SEARCH_RULE] : []), ...DISTRESS_RULES],
-            tools: { ...(await toolData()), answers: [], contacts: [], plans: [], today: today(), where: get().where }
+            tools: { ...(await toolData()), answers: [], contacts: [], plans: [], today: today() }
           },
           {
             enabled: true,
@@ -1109,8 +1104,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               plans: [...get().plans.values()],
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
-              today: today(),
-              where: get().where
+              today: today()
             }
           },
           {
@@ -1441,7 +1435,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       const jobs = jobsOf(run)
         .read.map((id) => get().targets.get(id))
         .filter((t): t is Target => t !== undefined)
-      const open = batchQuestions(jobs, usable(get().records), get().answers, get().direction, get().where, today())
+      const open = batchQuestions(jobs, usable(get().records), get().answers, get().direction, today())
       if (!open.length) await get().continueRun(run.id)
     }
 
@@ -1515,7 +1509,6 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       silent: null,
       hushed: false,
       direction: null,
-      where: {},
       targets: new Map(),
       fits: new Map(),
       answers: [],
@@ -1657,9 +1650,6 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           updatedAt: now()
         }
         if (!(await commit(locked))) return
-        // Where the person is searching is kept as a preference, so later screens read it without asking again.
-        const searching = searchingOf(reply)
-        if (searching) await runSave(ctx, () => keepWhere(repo, { searching }))
         const about = block.about ? conv.messages.find((m) => m.id === block.about) : undefined
         await play(engine.pick(reply, about, engineCtx()))
       },
@@ -1737,15 +1727,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           if (!records.length)
             return void (await coachSays(say(NO_PROFILE), { kind: 'replies', options: ['add-resume'] }))
           // Deal-breakers first, by code: a failed one is a Skip whatever the skills, an unknown one is asked.
-          const { failed, unknown } = jobVerdict(
-            target,
-            null,
-            records,
-            get().answers,
-            get().direction,
-            today(),
-            get().where
-          )
+          const { failed, unknown } = jobVerdict(target, null, records, get().answers, get().direction, today())
           if (failed) {
             // The job on Jobs says the same: Skip, from this deal-breaker.
             await runSave(ctx, () => settleTarget(repo, targetId))
@@ -1753,9 +1735,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           }
           // Every unknown deal-breaker is asked together, once, sponsorship first (PRD 9.9).
           if (unknown) {
-            const open = openQuestions(
-              jobVerdict(target, null, records, get().answers, get().direction, today(), get().where)
-            )
+            const open = openQuestions(jobVerdict(target, null, records, get().answers, get().direction, today()))
             const items = [...open.filter((d) => d.check === 'sponsor'), ...open.filter((d) => d.check !== 'sponsor')]
             return void (await coachSays(
               say(BEFORE_FIT),
@@ -1789,7 +1769,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               card({
                 type: 'questions',
                 targetId,
-                items: asks.map((r) => ({ check: 'must', key: answerKey(r, get().where.searching) }))
+                items: asks.map((r) => ({ check: 'must', key: answerKey(r) }))
               })
             )
           await coachSays(...blocks)
@@ -1802,18 +1782,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (!target || get().busy || get().step) return
         let asked: { asked: string; kind: EligibilityAnswer['kind'] } | undefined
         if (check === 'must') {
-          const req = target.requirements.find((r) => answerKey(r, get().where.searching) === key)
+          const req = target.requirements.find((r) => answerKey(r) === key)
           if (req) asked = { asked: req.text, kind: gateKind(req.text) }
         } else {
-          const d = jobVerdict(
-            target,
-            null,
-            get().records,
-            get().answers,
-            get().direction,
-            today(),
-            get().where
-          ).dealBreakers.find((x) => x.key === key)
+          const d = jobVerdict(target, null, get().records, get().answers, get().direction, today()).dealBreakers.find(
+            (x) => x.key === key
+          )
           if (d) asked = { asked: d.asked, kind: d.kind }
         }
         if (!asked) return
@@ -1827,20 +1801,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (batch) return continueAnswered()
         if (check === 'must' || conv?.messages[conv.messages.length - 1]?.id !== messageId) return
         await refresh()
-        const now = jobVerdict(
-          target,
-          null,
-          usable(get().records),
-          get().answers,
-          get().direction,
-          today(),
-          get().where
-        )
+        const now = jobVerdict(target, null, usable(get().records), get().answers, get().direction, today())
         if (!now.unknown) await get().readFit(targetId)
-      },
-      async setNotice(notice) {
-        if (get().busy || get().step) return
-        await runSave(ctx, () => keepWhere(repo, { notice }))
       },
       async gapAnswer(targetId, requirementId, ans, roles) {
         if (get().busy || get().step) return
@@ -1863,11 +1825,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         if (get().busy || get().step) return
         const asked =
           check === 'work'
-            ? {
-                key: WORK_KEY,
-                kind: 'work-authorization' as const,
-                asked: authorisedIn(countryOf(get().where.searching).name)
-              }
+            ? { key: WORK_KEY, kind: 'work-authorization' as const, asked: WORK_ASKED }
             : { key: SPONSOR_KEY, kind: 'sponsorship' as const, asked: SPONSOR_ASKED }
         await runSave(ctx, () => keepAnswer(repo, { ...asked, answer: ans }))
       },

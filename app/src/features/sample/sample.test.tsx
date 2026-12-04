@@ -26,7 +26,6 @@ describe('the sample, from Getting started', () => {
     const { json, put, remove } = newPerson()
     await h1('Getting started')
     fireEvent.click(screen.getByRole('button', { name: 'Something else' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'United States' }))
     fireEvent.click(await screen.findByRole('button', { name: 'See a sample first' }))
     await waitFor(() => expect(location.hash).toBe('#/sample'))
     await h1('A sample: Jordan Rivera, made up')

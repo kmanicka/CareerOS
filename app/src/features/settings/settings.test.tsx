@@ -70,7 +70,6 @@ describe('Settings', () => {
     for (const h of [
       'Appearance',
       'Conversations',
-      'Where you’re searching',
       'Support',
       'Your data',
       'Delete everything',
@@ -454,39 +453,17 @@ describe('Settings', () => {
       expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' })).toBeTruthy()
     })
 
-    it('shows the support lines, always', () => {
+    it('shows the US support lines, always, and asks nowhere where the person is searching (#505)', () => {
       open()
       const support = screen.getByRole('region', { name: 'Support' })
       expect(support.textContent).toContain('You can talk to someone now')
       expect(Array.from(support.querySelectorAll('li')).map((l) => l.textContent)).toEqual([
-        'In danger right now? Call your local emergency number.',
-        'US and Canada: call or text 988, at any hour.',
-        'UK and Ireland: call Samaritans on 116 123, free, at any hour.',
-        'Australia: call Lifeline on 13 11 14, at any hour.',
-        'India: call Tele-MANAS on 14416, free, at any hour.',
-        'Everywhere else: findahelpline.com lists free, confidential lines by country.'
+        'In danger right now? Call 911.',
+        'In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour.'
       ])
       expect(support.textContent).toContain('only in English')
-    })
-
-    it('changes where the person is searching, and puts their country line after the emergency line (#293)', async () => {
-      const { repo } = open()
-      const where = await screen.findByRole('region', { name: 'Where you’re searching' })
-      const country = within(where).getByLabelText('Country') as HTMLSelectElement
-      expect(country.value).toBe('')
-      fireEvent.change(country, { target: { value: 'India' } })
-      await waitFor(async () => expect((await repo.prefs()).searching).toBe('india'))
-      const lines = () =>
-        Array.from(screen.getByRole('region', { name: 'Support' }).querySelectorAll('li')).map((l) => l.textContent)
-      expect(lines().slice(0, 3)).toEqual([
-        'In danger right now? Call your local emergency number.',
-        'India: call Tele-MANAS on 14416, free, at any hour.',
-        'US and Canada: call or text 988, at any hour.'
-      ])
-      fireEvent.change(country, { target: { value: 'United Kingdom' } })
-      await waitFor(async () => expect((await repo.prefs()).searching).toBe('uk'))
-      expect(lines()[1]).toBe('UK and Ireland: call Samaritans on 116 123, free, at any hour.')
-      expect(lines()).toHaveLength(6)
+      expect(screen.queryByRole('region', { name: 'Where you’re searching' })).toBeNull()
+      expect(screen.queryByLabelText('Country')).toBeNull()
     })
 
     it('says who writes the coaches’ words, as the chat’s info panel and PRIVACY.md do (#429)', () => {

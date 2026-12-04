@@ -14,20 +14,14 @@ const said = (page: Page, text: string) => log(page).getByText(text, { exact: fa
 /** Reply groups are named after the question they answer, so the newest button of that name is the one to press. */
 const reply = (page: Page, name: string) => log(page).getByRole('button', { name, exact: true }).last()
 
-/** Opens Getting started, picks the welcome button and says where the person is searching. */
-async function begin(
-  page: Page,
-  button: string,
-  ack: string,
-  o: { where?: string; resume?: 'jordan' | 'veteran' } = {}
-) {
+/** Opens Getting started and picks the welcome button; nothing asks where the person is searching (#505). */
+async function begin(page: Page, button: string, ack: string, o: { resume?: 'jordan' | 'veteran' } = {}) {
   await page.addInitScript({ content: seedScript('good', o.resume) })
   await page.goto('/')
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, button).click()
   await expect(said(page, ack)).toBeVisible()
-  await expect(said(page, 'Where are you searching?')).toBeVisible()
-  await reply(page, o.where ?? 'United States').click()
+  await expect(said(page, 'Where are you searching?')).toHaveCount(0)
 }
 
 /** "Add my resume" opens the file picker itself; the file chosen there is read in the conversation. */
@@ -78,7 +72,7 @@ async function aJobAndAWayIn(page: Page) {
   await expect(log(page).getByRole('button', { name: 'Copy' }).last()).toBeVisible()
 }
 
-test('Laid off: where are you searching, the First-week plan, the resume, then a job', async ({ page }) => {
+test('Laid off: the First-week plan, the resume, then a job', async ({ page }) => {
   await begin(page, 'Laid off or made redundant', "I'm sorry. A layoff is a lot to take in")
   const plan = page.getByRole('list', { name: 'First-week plan' })
   await expect(plan).toBeVisible()
@@ -201,13 +195,8 @@ test('Leaving the military: the resume, the word map in Bridge wording, then a c
   await expectAccessible(page, 'Leaving the military: the job and its way in')
 })
 
-test('New graduate, or new to the country: limited help, credentials, the work questions, then a job', async ({
-  page
-}) => {
-  await begin(page, 'New graduate, or new to the country', 'Starting out, or starting again in a new country', {
-    where: 'India'
-  })
-  await expect(said(page, 'Country-specific help is limited outside the US, the UK and Canada')).toBeVisible()
+test('New graduate, or new to the country: credentials, the work questions, then a job', async ({ page }) => {
+  await begin(page, 'New graduate, or new to the country', 'Starting out, or starting again in a new country')
   await addResume(page)
   await expect(said(page, 'If you hold a licence, a certification or a degree recognised here')).toBeVisible()
   await expect(said(page, 'Employers ask these first. I ask once')).toBeVisible()
