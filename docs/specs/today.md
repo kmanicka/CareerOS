@@ -4,7 +4,7 @@ What needs the person next, in a few calm sections built from what is stored. Ne
 
 ## The page
 - The heading is "Today", with the lede "What is waiting for you, from your jobs, your plans and your facts. Take it one thing at a time."
-- Sections, in this order, each a card with its own heading, shown only when it has something: **What's due**, **Questions waiting**, **This week's plan**, **Facts waiting for you**, **Next steps on your jobs**.
+- **From Claude** comes first, when the inbox has something to show (inbox.md, #534). Then the sections, in this order, each a card with its own heading, shown only when it has something: **What's due**, **Questions waiting**, **This week's plan**, **Facts waiting for you**, **Next steps on your jobs**.
 - Today is the person's day in their own time zone. Days are counted from the stored dates (see Status dates in the targets spec), never guessed.
 
 ## The steps (what's due, facts a resume relies on, next steps)

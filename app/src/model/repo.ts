@@ -33,6 +33,7 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  InboxItem,
   Interaction,
   KeptPlans,
   LearnLogEntry,
@@ -161,6 +162,11 @@ export interface Repo {
   /** The learning log (PRD v2.5 8.2): a new line past MAX_LEARN_LOG is refused (FullError). */
   learnLog: Col<LearnLogEntry>
   /**
+   * The inbox (PRD v2.5 5.3): written by Claude outside the page, so `all` gives each document unread, for `ai/inbox.ts`
+   * to check. The app only marks an item accepted (`put`) and removes one; it never adds one.
+   */
+  inbox: { all(): Promise<unknown[]>; put(item: InboxItem): Promise<number>; remove(id: Id): Promise<void> }
+  /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
    */
@@ -287,6 +293,7 @@ export const COLLECTIONS: readonly string[] = [
   'events',
   'learningPaths',
   'learnLog',
+  'inbox',
   'private',
   'runs',
   'activity',
@@ -569,6 +576,7 @@ export function createRepo(store: Runtime['store']): Repo {
   const events = capped<NetworkEvent>('events', MAX_EVENTS)
   const learningPaths = capped<LearningPath>('learningPaths', MAX_LEARNING_PATHS)
   const learnLog = capped<LearnLogEntry>('learnLog', MAX_LEARN_LOG)
+  const inbox = col<InboxItem>('inbox')
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -806,6 +814,7 @@ export function createRepo(store: Runtime['store']): Repo {
     events,
     learningPaths,
     learnLog,
+    inbox,
     aliases,
     runs,
     activity,

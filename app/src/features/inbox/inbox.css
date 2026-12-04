@@ -1,0 +1,115 @@
+/* From Claude (docs/design/2.5/inbox.html): inbox items grouped by kind, each with Accept and Dismiss. */
+.ib {
+  container-type: inline-size;
+}
+.ib-lede,
+.ib-does,
+.ib-meta,
+.ib-done-line {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+.ib-group {
+  display: grid;
+  gap: var(--space-1);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--rule);
+}
+.ib-group-title {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+.ib-group-title svg {
+  color: var(--text-2);
+}
+.ib-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.ib-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-4);
+  align-items: start;
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+.ib-item:first-child {
+  border-top: 0;
+}
+.ib-item.done {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ib-main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ib-main p {
+  margin: 0;
+}
+.ib-title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.ib-quote,
+.ib-body {
+  margin-top: var(--space-1) !important;
+}
+.ib-quote {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  quotes: none;
+  overflow-wrap: anywhere;
+}
+.ib-link {
+  justify-self: start;
+  padding-block: 2px;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.ib-link svg {
+  margin-left: var(--space-1);
+  vertical-align: -2px;
+}
+.ib-main .ui-left-out,
+.ib-main .field {
+  margin-top: var(--space-2);
+}
+.ib-error {
+  color: var(--problem);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.ib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+.ib-actions .btn {
+  min-height: var(--target);
+}
+.ib-done-line b {
+  color: var(--text);
+}
+@container (max-width: 560px) {
+  .ib-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ib-actions {
+    justify-content: flex-start;
+  }
+  .ib-actions .btn {
+    flex: 1 1 auto;
+  }
+}

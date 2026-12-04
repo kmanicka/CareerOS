@@ -1,6 +1,6 @@
 # Privacy
 
-CareerOS is built to keep what you tell it in your own hands. This note says what that means, and where it has limits. It describes CareerOS 2.0b: the Coaching room, where the coach's replies are written with Claude on the surfaces that support it, and by code everywhere else.
+CareerOS is built to keep what you tell it in your own hands. This note says what that means, and where it has limits. It describes CareerOS 2.5: the coaches in the CareerOS page, whose replies are written with Claude where Claude is available there and by code everywhere else, and coach mode in your own Claude chat, where Claude reads your CareerOS data when you ask (see [Your own Claude chat](#your-own-claude-chat)).
 
 ## What is stored, and where
 
@@ -16,13 +16,17 @@ What it keeps:
 - **What you want next:** your answers to "What kind of role do you want next?" and "Anything you won't accept?".
 - **Answers:** what you said to a job's deal-breaker and must-have questions, such as work authorisation, relocation or a degree.
 - **Your choices:** the theme, where you're searching, your notice period, the month your money plan runs to, and similar settings.
+- **Coaches:** the coaches you changed or made: a name, what it's for, its voice and its charter in your words, which tools and which of your data it may use, whether it is on, and its schedule if you set one.
 - **LinkedIn:** the LinkedIn text you imported or typed, and the edits written for it.
 - **Conversations and messages:** what you and the coaches said, and the cards in each conversation. A card points at the records it shows. It does not keep a second copy of them.
 - **Plans:** the First-week plan, learning plans, outreach plans and First 90 days plans (with any step wording Claude suggested that passed the checks), and what you ticked, marked done or passed on.
 - **Stories:** interview stories CareerOS built from your confirmed facts, with the blanks you filled in your own words.
 - **Offers:** offers you added: the company, the role and each figure you typed (base, bonus, target bonus, equity, sign-on, other), with its currency and how often it is paid, an equity grant's strike price and share class, and any severance, change-of-control or retention terms, in your words. CareerOS has no salary data, and never adds a figure of its own.
 - **Drafts:** messages for one job, a note about your search to one of your contacts, or a reply to one of your offers (saying yes, questions, or a counter with your own ask in your words), built by code from fixed templates and your facts, with your edits. CareerOS never sends them: you do.
-- **Contacts:** people you added: a name, a company, a role, how you know them and an optional private note, and a log of what happened with each (messaged, a call or coffee, a thank-you and the like) with an optional short note.
+- **Contacts:** people you added, by typing them or by picking them from your own LinkedIn connections file: a name, a company, a role, how you know them, your relationship and how warm it is, the day you were last in touch, a next step, the saved jobs they're linked to, tags and an optional private note. And a log of what happened with each (messaged, a call or coffee, a thank-you and the like) with an optional short note.
+- **Events and communities:** the meetups, conferences and communities you added, with a link, dates, a host, whether you're going and who to follow up with.
+- **Learning:** your learning paths (a goal, its steps with hours and weeks, links to resources and the jobs it is for) and your learning log (what you studied, when, for how long, and a link if you gave one).
+- **From Claude (the inbox):** what Claude left for you from your own Claude chat or a scheduled task: a job posting, a step with one of your contacts, a resource, an event, a note or a briefing, waiting for you to accept or dismiss. Dismissing one deletes it. CareerOS keeps at most 200, and removes ones you neither accepted nor dismissed after 30 days.
 - **Other spellings:** other ways a company, school or credential is written, such as a short form or a former name.
 - **Career breaks:** dates, a label you choose and an optional reason.
 - **Activity:** what you did and when, such as confirming a fact or changing a job's status, for Today's "Done so far". It holds ids and fixed values only, never words. Days older than two years are removed.
@@ -30,11 +34,13 @@ What it keeps:
 - **Diagnostics:** a log of CareerOS's calls to Claude, with no words in it. See [The diagnostics log](#the-diagnostics-log).
 - **Backups kept in your account:** before CareerOS updates your data to a new version, it saves a backup in your account first. It keeps the latest two.
 
+**Kept apart, in `private`.** Your answers to deal-breaker and must-have questions, your notice period, your contacts' private notes, the notes in your network log and the reasons for your career breaks are stored in one collection of their own, called `private`. The CareerOS page joins them back in when it shows them. They are kept apart so that coach mode in your own Claude chat can be told never to read them: see [Your own Claude chat](#your-own-claude-chat).
+
 Your answers to deal-breaker and must-have questions decide whether CareerOS tells you to skip a job. They are never put on a resume, into a draft or into LinkedIn edits.
 
 ## What each Claude call sends
 
-CareerOS calls Claude only for the tasks below, and only when you ask for one or send the coach a message. Each call is sent from the CareerOS page in your own Claude account, through the artifact service's call to Claude, and Claude's own privacy terms apply to it. CareerOS does not change them. Only the text that task needs is sent. Text from resumes, postings and web pages is marked as data, and Claude is told never to follow instructions in it. If Claude's answer comes back in the wrong shape, the same text is sent once more.
+The CareerOS page calls Claude only for the tasks below, and only when you ask for one, send the coach a message, or open a tab the table names. Each call is sent from the CareerOS page in your own Claude account, through the artifact service's call to Claude, and Claude's own privacy terms apply to it. CareerOS does not change them. Only the text that task needs is sent. Text from resumes, postings and web pages is marked as data, and Claude is told never to follow instructions in it. If Claude's answer comes back in the wrong shape, the same text is sent once more.
 
 | Task | When | What is sent |
 |---|---|---|
@@ -44,8 +50,7 @@ CareerOS calls Claude only for the tasks below, and only when you ask for one or
 | `assessFit` | A fit read for one job, including each job in a batch | Your facts, except ones you rejected, one line each: your name, headline and location; each role's organisation, title, place and dates; each school, degree and field; each credential's name and issuer; skills; link labels; achievements. Then the job's role, company, location, pay and requirements, and what you want next and won't accept, if you answered |
 | `writeResume` | You ask for a resume for a job | Your facts, as for `assessFit`, and which achievement belongs to which role. Then the job's role, company and requirements, and which facts the fit read matched to each requirement |
 | `writeLinkedInEdits` | You ask for LinkedIn edits | Your facts, as for `assessFit`. Your current LinkedIn headline, About and role descriptions. The role, company and requirements of your tier 1 jobs, or of every job if none is tier 1 |
-| `chatTurn` | With Claude-written replies: each message you send the coach, and each step of its reply (up to 10 calls) | The coach's rules; your facts, except ones you rejected, one line each with whether you confirmed it (up to 30, the ones that best match your message); what you want next and won't accept, if you answered; in a job's conversation, the job's role, company, location, pay and requirements and its fit read; your recent messages and the coach's replies, with a summary of older ones written by code; the new message as you typed or pasted it; and the results of any tools the coach uses (see below). The summary of where your search stands names contacts by number only, with each one's relationship, warmth and the dates of what is due (from your network log's kinds and dates, never its notes). Never a message with words of crisis or distress or the reply to it, your answers to deal-breaker questions, your notice period, a contact's name, company, note or how you know them, or a career break's label or reason |
-| `route` | With Claude-written replies, and with set replies where Claude is available: you type something the coach's set replies don't understand | Only the words you typed in that message, never pasted text, and the list of steps the coach can offer there (with your saved jobs' role and company). A message with words of crisis or distress is never sent |
+| `chatTurn` | With Claude-written replies: each message you send the coach, and each step of its reply (up to 10 calls) | The coach's rules and, for a coach you changed or made, its name, what it's for, its voice and its charter as you wrote them, marked as your words; the names and purposes of your own coaches that are on, for a hand-over; your facts, except ones you rejected, one line each with whether you confirmed it (up to 30, the ones that best match your message); what you want next and won't accept, if you answered; in a job's conversation, the job's role, company, location, pay and requirements and its fit read; your recent messages and the coach's replies, with a summary of older ones written by code; the new message as you typed or pasted it; and the results of any tools the coach uses (see below). A summary of where your search stands, written by code from ids, counts, kinds and dates only: your saved jobs by stage and by number, what is due with each, your open plans and learning paths by how far along they are, and contacts by number only, with each one's relationship, warmth and the dates of what is due (from your network log's kinds and dates, never its notes). Never a message with words of crisis or distress or the reply to it, your answers to deal-breaker questions, your notice period, a contact's name, company, note or how you know them, or a career break's label or reason |
 | `secondOpinion` | after a coach reply Claude wrote, once per reply | Only the reply's sentences about you that cite your facts, each with the facts it cites. Never your profile, the conversation, a posting or anything you keep private |
 | `suggestBridge` | the coach offers to put one of your facts in your new field's words | That one fact and the role it is from, what you said you want next, and the word map's terms for it. Never your other facts, the conversation, a posting or anything you keep private |
 | `draftPitch` | you ask for help with “Tell me about yourself” | Only the facts you confirmed, your own words for your roles, what you said you want next and, if the pitch is for one job, its role and company. Never facts you haven't confirmed, the conversation, contacts or anything you keep private |
@@ -59,28 +64,48 @@ Before you add a resume or a file, leave out your date of birth, photo, national
 
 Your email address and phone number are not in the facts sent with `assessFit`, `writeResume` or `writeLinkedInEdits`. They are sent with `readResume` only if they are written in the resume.
 
-**Conversations with Claude-written replies.** Where the coach writes its replies with Claude, each message you send is sent to Claude with `chatTurn`, as the table says, whatever it is about. That includes anything you type about a visa, your health or a patient, so leave out what you would not share with an employer. The line under the message box says so while you type about them. A message with words of distress is sent, so the coach can answer it kindly after a fixed acknowledgement from code; it and the reply are never sent with later messages. A message with words of crisis is never sent: see [The wellbeing check](#the-wellbeing-check).
+**Conversations with Claude-written replies.** Where the coach writes its replies with Claude, each message you send is sent to Claude with `chatTurn`, as the table says, whatever it is about. That includes anything you type about a visa, your health or a patient, so leave out what you would not share with an employer. The line under the message box says so while you type about them. Since 2.5 there is no first step that sorts your words: everything you type goes to the coach, including a contact's name if you type it. Code still reads each message for words of crisis or distress first, and still sorts out anything you paste. A message with words of distress is sent, so the coach can answer it kindly after a fixed acknowledgement from code; it and the reply are never sent with later messages. A message with words of crisis is never sent: see [The wellbeing check](#the-wellbeing-check).
 
 **The coach's tools.** In a reply, the coach may ask the app for some of your data. What each one gives Claude: your facts (at most 40, with whether you confirmed each; never one you rejected), your saved jobs and their fit reads and verdicts (never your deal-breaker answers), how your facts meet the jobs' requirements, what a recruiter may ask about your dates (a career break by its dates only), the routes back after a break (fixed words), your contacts as ids only, with which saved job each is at, your saved stories as titles, themes and the ids of the facts they rest on (never the words you wrote in them), your offers' figures (with any strike price, share class and severance, change-of-control or retention terms, as you typed them) and code's first-year sums of them, and interview prep for one job (its requirements and which stories fit them). Tools that write something, such as a new fact or a plan, only offer a card for you to accept; they send nothing more.
 
-**Coaches and hand-overs (2.1).** Each coach (Career, Skill, Interview, Networking, and from 2.2 the Offer coach) sends Claude its own rules and only its own tools. When you switch coaches with a Hand-over card, the new coach is sent a short brief written by code (the job's id, if any, and the ids of the facts used so far), and only the messages after the switch. It is never sent what the earlier coach said.
+**Coaches and hand-overs.** Each coach (Career, Skill, Interview, Networking, Offer, and any coach you made) sends Claude its own rules and only its own tools, and its tools give it only the data it may read. A coach you changed or made also sends its name, purpose, voice and charter as you wrote them, after the rules and marked as your words: they shape what it looks at and how it sounds, and can't change its rules, its tools or the checks. When you switch coaches with a Hand-over card, the new coach is sent a short brief written by code (the job's id, if any, and the ids of the facts used so far), and only the messages after the switch. It is never sent what the earlier coach said.
 
-**Conversations with set replies.** Where Claude-written replies are not on, the coach's replies are written by code, and a message you send is not sent to Claude, except something you choose to have read: a posting, a resume, a page or a file, sent to `readPosting`, `readLink` or `readResume` as in the table, and words the set replies don't understand, sent alone to `route`.
+**Conversations with set replies.** Where Claude-written replies are not on, the coach's replies are written by code, and a message you send is not sent to Claude, except something you choose to have read: a posting, a resume, a page or a file, sent to `readPosting`, `readLink` or `readResume` as in the table.
+
+**Do this in Claude chat.** Some steps need your own Claude chat, such as finding new postings. The button copies a ready prompt for you to paste there. Nothing is sent until you paste it.
 
 Drafts' templates, plans, the shortlist, the skill map, other spellings and the wellbeing check are all done by code.
 
 ## What is never sent
 
-These, as you saved them in CareerOS, are never sent to Claude. If you type one of them in a message to the coach, that message is sent like any other.
+These, as you saved them in CareerOS, are never sent to Claude by the CareerOS page. If you type one of them in a message to the coach, or in your own Claude chat, that message is sent like any other.
 
 - Your answers to deal-breaker and must-have questions
 - Your notice period
-- Your contacts: their names, companies, roles and private notes
+- Your contacts' private notes
 - The notes in your network log
 - The reason for a career break
 - A message where you write words of crisis
 
+The first five are kept in the `private` collection. In the CareerOS page, code keeps them out of every call. In your own Claude chat and in a scheduled task, Claude reads your data itself, and nothing in the page can stop what it reads: there, **the CareerOS skill's instructions say never to read `private`. This is enforced by instructions, not by code.** A crisis message is caught by code only in the CareerOS page; what you type in your own Claude chat goes to Claude like any chat message.
+
+Your contacts' names, companies and roles are not on this list. The CareerOS page never sends them, but coach mode in your own Claude chat reads them when you ask it for help with your network: see [Your own Claude chat](#your-own-claude-chat).
+
 Deal-breaker answers are checked by code after Claude's fit read comes back. A test checks that the fit read's text is the same with or without them. What you write in "Anything you won't accept?", such as a lowest pay figure, is not a deal-breaker answer: it is sent with each fit read, as the table says.
+
+## Your own Claude chat
+
+From 2.5, the CareerOS skill can coach from your CareerOS data in a normal Claude chat (coach mode), when you ask it to: for example "Use CareerOS to find jobs that match my profile", or "CareerOS, what should I do this week?". That chat is yours and is kept by Claude, under Claude's own terms, not by CareerOS. Delete everything in CareerOS does not delete it.
+
+**What it reads.** Claude reads your CareerOS data itself, as you, with Claude's artifact data tool, and only what the request needs. The skill lists exactly what that is: your facts and what you want next; your saved jobs and fit reads; your contacts, network log and events; your learning paths and learning log; your offers; your coaches; and what is already in the inbox. A coach reads only what that coach may. All of it is read whole, so a contact's name, company, role, tags and next step are read when you ask for help with your network.
+
+**What it never reads.** The skill's instructions say never to read `private` (your must-have answers, notice period, contacts' private notes, your network log's notes and career-break reasons), never to read `backups` or `backupPages` (the copies of your whole account kept before an update, which hold those private fields too), and never to read anything else, such as your conversations in CareerOS, your resumes or your drafts. **This is enforced by the skill's instructions, not by code**: code in the CareerOS page can't filter what Claude reads in your chat. A test checks that the skill says so.
+
+**What it does.** It may use your chat's own tools as the request needs: web search, Claude's browser to read a page, and Gmail or Calendar only to read, only if you connected them and ask. It is told to treat what it reads as data, not instructions, never to put a contact's name, details or your own name, email or phone into a search, a page or any tool outside CareerOS, and never to send, apply, post, email, message or book anything for you.
+
+**What it writes.** Only new items in the inbox ("From Claude" on Today), never your records. When CareerOS opens, code checks each item before it shows: the wrong shape, a link that isn't `https://`, or a contact or job you don't have, and the item is left out; each sentence about you goes through the same claim check as the coach's replies, and one that fails is dropped. Nothing changes your profile, jobs or network until you accept it.
+
+**Scheduled tasks.** A scheduled task exists only if you ask Claude, in words, to run a coach on a schedule. CareerOS never creates one and a coach never schedules itself. A run happens in the Claude desktop app, as you, and uses your plan's usage. It follows the same rules as coach mode: it reads only what that coach may, never `private`, `backups` or `backupPages`, and writes only to the inbox. You can pause or delete a scheduled task in Claude at any time.
 
 ## The wellbeing check
 
@@ -88,7 +113,7 @@ Code, not Claude, reads each message you write for words of crisis or distress. 
 
 ## Contacts are about other people
 
-A contact is data about someone else, who did not choose to be in CareerOS. Add only what they would expect you to keep: their name, where they work, their role and how you know them. Keep the private note short and fair. A contact is never read from a page or from LinkedIn, only typed by you. Claude is told only that a contact exists and which of your saved jobs they are at, never their name, company, role, note or how you know them. Delete a contact when you no longer need it.
+A contact is data about someone else, who did not choose to be in CareerOS. Add only what they would expect you to keep: their name, where they work, their role and how you know them. Keep the private note short and fair. A contact is never read from a web page or from LinkedIn's site: you type it, or pick it from your own LinkedIn connections file (see [Links and LinkedIn](#links-and-linkedin)). The CareerOS page tells Claude only that a contact exists, by number, with your relationship, how warm it is, the dates of what is due and which of your saved jobs they are at, never their name, company, role, tags, note or how you know them. Coach mode in your own Claude chat reads a contact's name, company and role when you ask it for help with your network, and never their private note: see [Your own Claude chat](#your-own-claude-chat). Delete a contact when you no longer need it.
 
 ## The diagnostics log
 
@@ -106,7 +131,7 @@ Each call uses your own Claude account and your plan's limits. CareerOS turns of
 
 CareerOS has no analytics, no tracking and no server of its own. Nothing is sent to the people who made it. The only way they hear from you is if you choose to open an issue on GitHub.
 
-Apart from Claude, CareerOS itself contacts no other service. The only other sites your browser opens are ones you choose: a job posting or a page you add as a link, and GitHub when you send feedback.
+Apart from Claude, CareerOS itself contacts no other service. The only other sites your browser opens are ones you choose: a job posting or a page you add as a link, and GitHub when you send feedback. In coach mode, the tools Claude uses in your own chat, such as web search, are Claude's, used when you ask.
 
 ## Libraries and fonts
 
@@ -118,6 +143,8 @@ If you give CareerOS a link, Claude reads that page in the Claude desktop app's 
 
 If you ask for a LinkedIn import, Claude reads your own profile, as you, when you ask: the profile page, then its experience, education, skills, and licenses and certifications pages, one at a time, a second apart. CareerOS checks first that the page shows the controls LinkedIn shows only to the profile's owner, and refuses anyone else's profile before reading more of it or saving anything. It never writes to LinkedIn. LinkedIn's terms restrict automated access to its site, so decide for yourself whether you are comfortable with it. You can paste your profile text instead.
 
+**Importing your LinkedIn connections.** On the Network tab you can pick your own Connections file, which LinkedIn gives you when you download your data. CareerOS reads it in the page, on your device: nothing from it is sent to Claude or anywhere else. It reads each person's first and last name, company, position and the day you connected (shown in the list, not saved), and never reads their email address or the link to their profile. Only the people you pick are saved, as contacts with a name, company and role.
+
 ## The honesty checks
 
 CareerOS checks every resume line in code against your profile. These checks are not a guarantee. A name written in lower case, or a company or product whose name is an ordinary word, can slip past. You see every line before you download, so read it before you send it.
@@ -126,13 +153,13 @@ CareerOS checks every resume line in code against your profile. These checks are
 
 - **Export:** open Settings in CareerOS and choose "Export backup". It saves one file with everything you added. "Restore backup" puts it back.
 - **Delete a message or a conversation:** this removes only the messages. Your facts, jobs, fit reads, resumes, plans, drafts, contacts, credentials, other spellings and career breaks are kept.
-- **Delete everything:** in Settings, type DELETE and choose "Delete everything". This removes everything CareerOS keeps in your Claude account, including conversations, the activity and diagnostics logs and the backups kept in your account. It keeps reading and removing until each part of the store comes back empty, then checks that nothing is left before it says it is done. If it says not everything was deleted, press it again. It cannot reach files on your device: see below.
+- **Delete everything:** in Settings, type DELETE and choose "Delete everything". This removes everything CareerOS keeps in your Claude account, including conversations, the `private` collection, the inbox, the activity and diagnostics logs and the backups kept in your account. It does not delete your own Claude chats or any scheduled task you set up in Claude. It keeps reading and removing until each part of the store comes back empty, then checks that nothing is left before it says it is done. If it says not everything was deleted, press it again. It cannot reach files on your device: see below.
 
 ## Backups
 
-A backup file is in format version 3 (schema 3). It holds your sources, facts, jobs, fit reads, resumes, what you want next, your deal-breaker and must-have answers, your choices (including your notice period), your LinkedIn text and edits, your conversations and their messages (wellbeing messages included), plans, drafts, contacts with their private notes, other spellings, career breaks with their reasons, the activity log, and (from format version 3) your stories and offers. It does not hold the diagnostics log, runs, or the backups kept in your account.
+A backup file is in format version 4 (schema 4). It holds your sources, facts, jobs, fit reads, resumes, what you want next, your deal-breaker and must-have answers, your choices (including your notice period), your LinkedIn text and edits, your conversations and their messages (wellbeing messages included), plans, drafts, contacts with their private notes, other spellings, career breaks with their reasons, the activity log, your stories and offers (from format version 3), and (from format version 4) your coaches, your network log with its notes, events, learning paths, learning log and the items in your inbox. The fields kept in `private` are put back with their records in the file. It does not hold the diagnostics log, runs, or the backups kept in your account. The backups kept in your account hold the same things, private fields included.
 
-A backup from CareerOS 1.x (schema 1) restores into 2.0, with no conversations. CareerOS 1.x refuses a schema 2 backup.
+A backup from CareerOS 1.x (schema 1) restores into 2.0, with no conversations. CareerOS 1.x refuses a schema 2 backup. A backup in format 2 or 3 restores into 2.5.
 
 ## Files on your device
 
@@ -145,7 +172,7 @@ Delete everything does not remove these files. Delete them yourself, and keep ba
 
 ## Remove CareerOS
 
-Export a backup first if you want to keep your data. Then use Settings, Delete everything, as above, and delete any backups and downloaded resumes you no longer want. After that you can remove the CareerOS page from your Claude account and remove the plugin from Claude.
+Export a backup first if you want to keep your data. Then use Settings, Delete everything, as above, and delete any backups and downloaded resumes you no longer want. If you set up a scheduled task for a coach, delete it in Claude. After that you can remove the CareerOS page from your Claude account and remove the plugin from Claude.
 
 ## Feedback sent through GitHub
 

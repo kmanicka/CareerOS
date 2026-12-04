@@ -266,7 +266,7 @@ export const CAPABILITIES = {
   listContacts: capability({
     kind: 'read',
     input: z.object({ contacts: z.array(ContactSchema) }),
-    output: z.array(z.object({ id, company: z.string() })),
+    output: z.array(z.object({ id })),
     run: (i: { contacts: Parameters<typeof listContacts>[0] }) => listContacts(i.contacts)
   }),
   recruiterFlags: capability({

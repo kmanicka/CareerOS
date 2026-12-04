@@ -220,3 +220,52 @@ describe('on a phone', () => {
     expect(rail.hasAttribute('inert')).toBe(true)
   })
 })
+
+describe('From Claude beside Today (#533)', () => {
+  const note = (id: string) => ({
+    id,
+    kind: 'note' as const,
+    at: new Date().toISOString(),
+    via: 'chat' as const,
+    text: 'A short note works best.'
+  })
+
+  it('counts the checked items not yet accepted, and none that failed', async () => {
+    window.innerWidth = 500
+    await boot(async (r) => {
+      await r.inbox.put(note('n_1'))
+      await r.inbox.put(note('n_2'))
+      await r.inbox.put({ ...note('n_3'), accepted: { at: new Date().toISOString() } })
+      await r.inbox.put({ ...note('n_4'), text: 'Apply at http://evil.example now.' })
+    })
+    const bar = screen.getByRole('navigation', { name: 'Main sections' })
+    await waitFor(() => expect(within(bar).getByRole('link', { name: 'Today, 2 new from Claude' })).toBeTruthy())
+  })
+
+  it('says each change of the count politely, after Dismiss on Today (#534)', async () => {
+    location.hash = '#/today'
+    await boot(async (r) => {
+      await r.inbox.put(note('n_1'))
+      await r.inbox.put(note('n_2'))
+    })
+    const today = screen.getByRole('navigation', { name: 'Main' })
+    await waitFor(() => expect(within(today).getByRole('link', { name: 'Today, 2 new from Claude' })).toBeTruthy())
+    const from = await screen.findByRole('region', { name: 'From Claude' })
+    fireEvent.click(within(from).getAllByRole('button', { name: /^Dismiss/ })[0])
+    await waitFor(() => expect(screen.getByTestId('announcer').textContent).toBe('1 new from Claude'))
+    fireEvent.click(within(from).getByRole('button', { name: /^Keep/ }))
+    await waitFor(() => expect(screen.getByTestId('announcer').textContent).toBe('Nothing new from Claude'))
+  })
+
+  it('counts nothing on a break', async () => {
+    window.innerWidth = 500
+    await boot(async (r) => {
+      await r.inbox.put(note('n_1'))
+      await r.setPrefs({ breakUntil: 'open' })
+    })
+    const bar = screen.getByRole('navigation', { name: 'Main sections' })
+    // The rail's data is read again after start-up; the count would show by then.
+    await act(() => new Promise((r) => setTimeout(r, 300)))
+    expect(within(bar).getByRole('link', { name: 'Today' })).toBeTruthy()
+  })
+})

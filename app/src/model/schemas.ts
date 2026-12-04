@@ -2,8 +2,10 @@ import { z } from 'zod'
 import {
   COACH_LIMITS,
   CONTACT_LIMITS,
+  INBOX_LIMITS,
   LEARN_LIMITS,
   MAX_EVENTS,
+  MAX_INBOX,
   MAX_INTERACTIONS,
   MAX_LEARN_LOG,
   MAX_LEARNING_PATHS,
@@ -18,9 +20,13 @@ import {
   EVENT_KINDS,
   INTERACTION_KINDS,
   BREAK_LABELS,
+  CODE_STEPS,
   COACH_READS,
   COACH_TOOL_GROUPS,
+  CONTACT_STEPS,
+  DUE_KINDS,
   FIRST_WEEK_ITEMS,
+  INBOX_VIA,
   INTERVIEWERS,
   MAX_NEXT_STEPS,
   MAX_PROMPT,
@@ -438,6 +444,99 @@ export const LearnLogEntrySchema = z.object({
   updatedAt: str,
   rev
 })
+
+// The inbox (PRD v2.5 5.3, 9.3). Claude writes it from outside the page, so every item is strict: an unknown field,
+// a link that isn't a plain https:// address or a field over its most fails, and the item is left out.
+const L = INBOX_LIMITS
+const words = (max: number) => z.string().trim().min(1).max(max)
+const inboxId = z.string().regex(new RegExp(`^[\\w-]{1,${L.id}}$`))
+/** An https:// link to a host, with no user name or password in it. */
+const inboxLink = https(L.link).refine((s) => {
+  try {
+    const u = new URL(s)
+    return u.protocol === 'https:' && u.hostname.includes('.') && !u.username && !u.password
+  } catch {
+    return false
+  }
+})
+const inboxBase = {
+  id: inboxId,
+  at: z.iso.datetime(),
+  via: z.enum(INBOX_VIA),
+  coach: inboxId.optional(),
+  accepted: z.strictObject({ at: z.iso.datetime(), id: str.optional() }).optional(),
+  rev
+}
+const why = words(L.why).optional()
+export const InboxItemSchema = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...inboxBase,
+    kind: z.literal('job'),
+    company: words(L.title),
+    role: words(L.title),
+    location: words(L.place).optional(),
+    posted: day.optional(),
+    link: inboxLink,
+    says: words(L.says).optional(),
+    why
+  }),
+  z.strictObject({
+    ...inboxBase,
+    kind: z.literal('contactStep'),
+    contactId: inboxId,
+    step: z.enum(CONTACT_STEPS),
+    targetId: inboxId.optional(),
+    why
+  }),
+  z.strictObject({
+    ...inboxBase,
+    kind: z.literal('resource'),
+    title: words(L.title),
+    link: inboxLink,
+    says: words(L.says).optional(),
+    pathId: inboxId.optional(),
+    why
+  }),
+  z.strictObject({ ...inboxBase, kind: z.literal('note'), text: words(L.text) }),
+  z.strictObject({
+    ...inboxBase,
+    kind: z.literal('event'),
+    name: words(NETWORK_LIMITS.eventName),
+    eventKind: z.enum(EVENT_KINDS),
+    date: day.optional(),
+    time: time.optional(),
+    place: words(NETWORK_LIMITS.eventHost).optional(),
+    link: inboxLink
+  }),
+  z.strictObject({
+    ...inboxBase,
+    kind: z.literal('briefing'),
+    coach: inboxId,
+    since: words(L.text).optional(),
+    due: z
+      .array(
+        z.strictObject({
+          kind: z.enum(DUE_KINDS),
+          contactId: inboxId.optional(),
+          targetId: inboxId.optional(),
+          date: day,
+          time: time.optional()
+        })
+      )
+      .max(L.rows),
+    next: z
+      .array(
+        z.strictObject({
+          action: z.enum(NEXT_ACTION_NAMES).refine((a) => !CODE_STEPS.includes(a)),
+          why: words(200),
+          target: inboxId.optional(),
+          prompt: words(MAX_PROMPT).optional()
+        })
+      )
+      .max(MAX_NEXT_STEPS),
+    found: z.array(inboxId).max(L.found)
+  })
+])
 
 /** The mock interviewers 2.5 dropped with their personas (#507, PRD v2.5 Appendix A). */
 const OLD_INTERVIEWERS = [
@@ -981,5 +1080,7 @@ export const BackupSchema = z.object({
   events: z.array(NetworkEventSchema).max(MAX_EVENTS).optional(),
   /** Learning paths and the learning log (format 4, PRD v2.5 8.1, 8.2); a backup without them has none. */
   learningPaths: z.array(LearningPathSchema).max(MAX_LEARNING_PATHS).optional(),
-  learnLog: z.array(LearnLogEntrySchema).max(MAX_LEARN_LOG).optional()
+  learnLog: z.array(LearnLogEntrySchema).max(MAX_LEARN_LOG).optional(),
+  /** The inbox (format 4, PRD v2.5 5.3, 10.4); only items that fit are exported, and the claim check runs on load. */
+  inbox: z.array(InboxItemSchema).max(MAX_INBOX).optional()
 })

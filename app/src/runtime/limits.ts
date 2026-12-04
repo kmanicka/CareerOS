@@ -76,6 +76,24 @@ export const LEARN_LIMITS = {
 export const MAX_LEARNING_PATHS = 50
 export const MAX_LEARN_LOG = 900
 
+// The inbox (PRD v2.5 5.3). Claude writes it from outside the page, so every item is read as untrusted: one over
+// `itemBytes` (UTF-8 JSON) is left out unread, and each field has its most, in characters. On open, items neither
+// accepted nor dismissed go after `keepDays`, and past MAX_INBOX the oldest accepted ones go first.
+export const INBOX_LIMITS = {
+  itemBytes: 16000,
+  id: 100,
+  title: 200,
+  place: 200,
+  says: 1000,
+  why: 300,
+  text: 1500,
+  link: 500,
+  rows: 10,
+  found: 20,
+  keepDays: 30
+} as const
+export const MAX_INBOX = 200
+
 // Coaches (PRD v2.5 6.2, 6.4). The most coaches of the person's own (built-in ones not counted), and how long each
 // field may be, in characters.
 export const MAX_OWN_COACHES = 10

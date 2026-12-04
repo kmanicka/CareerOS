@@ -14,13 +14,39 @@ const STORED = [
   'plans',
   'drafts',
   'contacts',
+  'network-log',
+  'events',
   'career-breaks',
+  'stories',
+  'offers',
+  'coaches',
+  'learning',
+  'inbox',
   'activity'
 ] as const
 /** What is sent to Claude to be read or written. */
-const SENT_TO_CLAUDE = ['sources', 'facts', 'jobs', 'fit-reads', 'resumes', 'linkedin'] as const
-/** What is never sent to Claude. */
-const NEVER_SENT = ['answers', 'contacts', 'contact-notes', 'career-break-reasons'] as const
+const SENT_TO_CLAUDE = [
+  'sources',
+  'facts',
+  'jobs',
+  'fit-reads',
+  'resumes',
+  'linkedin',
+  'conversations',
+  'coaches'
+] as const
+/**
+ * What is never sent to Claude: the `private` collection (PRD v2.5 10.3) and a crisis message. In the person's own Claude
+ * chat, the skill's instructions keep `private` out, not code (PRIVACY.md).
+ */
+const NEVER_SENT = [
+  'answers',
+  'notice-period',
+  'contact-notes',
+  'network-log-notes',
+  'career-break-reasons',
+  'crisis-messages'
+] as const
 
 export interface PrivacyFacts {
   stored: string[]

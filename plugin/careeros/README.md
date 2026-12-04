@@ -53,6 +53,17 @@ You get the same link and your data is still there. You can also ask "is CareerO
 
 Everything you put into CareerOS is stored in your own Claude account, in storage that belongs to the CareerOS page. It is not sent to the people who made CareerOS. Claude will not read it back or summarise it in chat unless you ask.
 
+## Coach mode in your chat
+
+You can also ask Claude in a chat to work on your search with CareerOS, for example "Use CareerOS to find jobs that match my profile". When you ask:
+
+- Claude reads only the parts of your CareerOS data that request needs, as you, in your own account.
+- It never reads your private answers, notice period, contacts' private notes, your network log's notes, career-break reasons or the backups kept in your account. **This is enforced by the skill's instructions, not by code**: the CareerOS page can't filter what Claude reads in your chat.
+- It reads your contacts' names, companies and roles when you ask for help with your network, and is told never to put them into a search, a page or any tool outside CareerOS.
+- It never sends, applies, posts or books anything for you, and never changes your records. It leaves what it found in CareerOS's inbox, and CareerOS checks each item before you see it under From Claude on Today. Nothing is saved until you accept it.
+
+A coach runs on a schedule only if you ask Claude for that schedule in words. You can pause or delete a scheduled task in Claude at any time. `PRIVACY.md` in the CareerOS repository has the full detail.
+
 To remove your data, open Settings in CareerOS and choose Delete everything. If it says not everything was deleted, press it again. After that you can remove the CareerOS page from your Claude account. Export a backup first if you want to keep your data.
 
 ## Get help
@@ -61,6 +72,6 @@ Open the Feedback screen inside CareerOS, or open an issue at https://github.com
 
 ## What the plugin contains and fetches
 
-The plugin holds one skill, one small page (`app/careeros.html`, under 4 KB) and the app's two files (`app/app.js` and `app/app.css`). When you say "open CareerOS", Claude checks that the two app files match the fingerprints (SHA-256) the small page names, then publishes all three to your account. Your browser refuses to run any app file that doesn't match, so only the files from this plugin version can run. Nothing is downloaded to your computer. The open-source libraries it uses (pdf.js, mammoth, docx, pdf-lib) and its two typefaces are bundled into those files, so the page fetches nothing from any other site.
+The plugin holds one skill (with a guide for writing to CareerOS's inbox), one small page (`app/careeros.html`, under 4 KB) and the app's two files (`app/app.js` and `app/app.css`). When you say "open CareerOS", Claude checks that the two app files match the fingerprints (SHA-256) the small page names, then publishes all three to your account. Your browser refuses to run any app file that doesn't match, so only the files from this plugin version can run. Nothing is downloaded to your computer. The open-source libraries it uses (pdf.js, mammoth, docx, pdf-lib) and its two typefaces are bundled into those files, so the page fetches nothing from any other site.
 
 Maintainers: how releases are made and tested is in `docs/RELEASING.md` in the CareerOS repository.

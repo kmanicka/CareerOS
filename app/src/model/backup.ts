@@ -1,7 +1,8 @@
 import type { z } from 'zod'
 import { STEPS, currentSchema, type Step } from './migrations'
 import type { Repo } from './repo'
-import { BackupSchema } from './schemas'
+import { MAX_INBOX } from '../runtime/limits'
+import { BackupSchema, InboxItemSchema } from './schemas'
 import { SCHEMA_VERSION, type Conversation, type Prefs, type SchemaDoc } from './types'
 
 type Backup = z.infer<typeof BackupSchema>
@@ -37,6 +38,14 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const events = await repo.events.all()
   const learningPaths = await repo.learningPaths.all()
   const learnLog = await repo.learnLog.all()
+  // Only items that fit go in a file (Claude wrote them outside the page); the claim check runs again on load.
+  const inbox = (await repo.inbox.all())
+    .flatMap((d) => {
+      const r = InboxItemSchema.safeParse(d)
+      return r.success ? [r.data] : []
+    })
+    .sort((a, b) => b.at.localeCompare(a.at))
+    .slice(0, MAX_INBOX)
   return {
     app: 'careeros',
     schema,
@@ -66,7 +75,8 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     ...(interactions.length ? { interactions } : {}),
     ...(events.length ? { events } : {}),
     ...(learningPaths.length ? { learningPaths } : {}),
-    ...(learnLog.length ? { learnLog } : {})
+    ...(learnLog.length ? { learnLog } : {}),
+    ...(inbox.length ? { inbox } : {})
   }
 }
 
@@ -96,7 +106,8 @@ const FILE_COLLECTIONS = [
   'interactions',
   'events',
   'learningPaths',
-  'learnLog'
+  'learnLog',
+  'inbox'
 ] as const
 
 /** The steps an older file still needs. */
@@ -188,6 +199,7 @@ async function replaceWith(
   const events = d.events ?? []
   const learningPaths = d.learningPaths ?? []
   const learnLog = d.learnLog ?? []
+  const inbox = d.inbox ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -209,6 +221,7 @@ async function replaceWith(
     events.length +
     learningPaths.length +
     learnLog.length +
+    inbox.length +
     extra
   let wiped = 0
   await repo.wipe(
@@ -259,6 +272,7 @@ async function replaceWith(
   for (const x of events) await step(repo.events.put(x))
   for (const x of learningPaths) await step(repo.learningPaths.put(x))
   for (const x of learnLog) await step(repo.learnLog.put(x))
+  for (const x of inbox) await step(repo.inbox.put(x))
   for (const c of conversations) await step(repo.chats.save(c as Conversation))
   for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
   // Kept as stored, with an older answer to "Where are you searching?" (#505) for the format 4 migration (#510).

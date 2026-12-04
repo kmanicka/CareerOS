@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Ellipsis, Plus } from 'lucide-react'
+import { cleanInbox } from './ai/inbox'
 import type { Repo } from './model/repo'
 import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
@@ -15,11 +16,11 @@ import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
-import { BAR_PAGES, NAV, fromClaudeCount, type NavItem } from './nav'
+import { BAR_PAGES, NAV, NOTHING_NEW_FROM_CLAUDE, fromClaudeCount, type NavItem } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
-import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
+import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, announce, applyTheme } from './ui'
 import {
   GOT_IT,
   NOT_NOW,
@@ -54,10 +55,6 @@ const TABS = 'Main sections'
 const MORE = 'More'
 const showing = (page: string) => `, showing ${page}`
 
-// The number of new items from Claude, beside Today. The inbox (PRD 2.5 section 5.3) gives it; until then there is
-// none, and no count shows.
-const FROM_CLAUDE: number | null = null
-
 /**
  * The 2.0 frame (docs/specs/shell.md): the rail with the conversations and the pages, the screen for the current
  * address in the main area, and the canvas, a side panel any screen can open through `useCanvas()`.
@@ -73,6 +70,16 @@ export function Shell({
 }) {
   const { hash, route } = useRoute()
   const data = useShellData(repo, hash, onWrite)
+  // The From Claude count beside Today is a number a screen reader doesn't see change: say each change, politely
+  // (docs/design/2.5/nav.html). Not the first count, and not on a break, when there is none.
+  const fromClaude = useRef<number | null>(null)
+  useEffect(() => {
+    const n = data.fromClaude
+    const was = fromClaude.current
+    if (data.hash === null || n === null) return
+    fromClaude.current = n
+    if (was !== null && was !== n) announce(fromClaudeCount(n)?.said ?? NOTHING_NEW_FROM_CLAUDE)
+  }, [data.fromClaude, data.hash])
   const [busy, setBusy] = useState(false)
   const [full, setFull] = useState(listFull)
   useEffect(() => onListFull(() => setFull(true)), [])
@@ -94,6 +101,8 @@ export function Shell({
           ...(!p.backupRemindFrom ? { backupRemindFrom: today } : {})
         }
         if (Object.keys(next).length) await repo.setPrefs(next).catch(() => undefined)
+        // The inbox's clean-up on open (PRD v2.5 5.3): old items no one accepted, and the oldest past the most.
+        await cleanInbox(repo).catch(() => undefined)
         const [latest] = await repo.backups.list().catch(() => [])
         if (alive && latest && latest.id !== p.updateSeen) setUpdated(latest.id)
       },
@@ -291,9 +300,9 @@ export function Shell({
       case 'target':
         return <TargetScreen key={shown.id} repo={repo} rt={rt} targetId={shown.id} />
       case 'home':
-        return trusted && !homeTo ? <TodayScreen repo={repo} /> : null
+        return trusted && !homeTo ? <TodayScreen repo={repo} rt={rt} /> : null
       default:
-        return <TodayScreen repo={repo} />
+        return <TodayScreen repo={repo} rt={rt} />
     }
   })()
 
@@ -314,7 +323,7 @@ export function Shell({
                   ? 'learn'
                   : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null
-  const count = fromClaudeCount(FROM_CLAUDE)
+  const count = fromClaudeCount(data.fromClaude)
   const asTab = (n: NavItem) => ({
     id: n.id,
     label: n.label,

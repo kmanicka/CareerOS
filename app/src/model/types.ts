@@ -965,6 +965,73 @@ export interface LearnLogEntry {
   rev?: number
 }
 
+// ───────── 2.5 inbox (PRD v2.5 5.3, 9.3, decision D5; docs/specs/model.md "Inbox")
+
+/** Where an item came from: the person's own Claude chat, or a coach's scheduled run. */
+export const INBOX_VIA = ['chat', 'schedule'] as const
+/** A suggested step with a contact, named by id; its words are code's (the same kinds as This week). */
+export const CONTACT_STEPS = ['referral', 'reconnect', 'follow-up', 'thank'] as const
+/** A briefing's Due row: a follow-up with a contact, or a saved job's interview or deadline. */
+export const DUE_KINDS = ['follow-up', 'interview', 'deadline'] as const
+
+/** What every item carries. `accepted` is the app's own: Accept sets it, and Dismiss deletes the item. */
+interface InboxBase {
+  /** Letters, digits, `_` and `-` only: the item's document id too. */
+  id: Id
+  /** When Claude wrote it, ISO. */
+  at: string
+  via: (typeof INBOX_VIA)[number]
+  /** The coach it came from, if any (a briefing always has one). */
+  coach?: CoachId
+  /** When the person accepted it, and the record it became. */
+  accepted?: { at: string; id?: Id }
+  rev?: number
+}
+/**
+ * One item in the inbox (collection `inbox`), as Claude wrote it in the host chat or a scheduled run. Nothing here is
+ * trusted: `ai/inbox.ts` checks each against `InboxItemSchema` and runs the claim check before anything shows, and
+ * nothing in it changes a record until the person accepts it (D5). Prose about the person (`why`, `text`, `since`,
+ * a next step's why) may mark facts with `[f:<id>]`, as in chat. Links start with https://.
+ */
+export type InboxItem = InboxBase &
+  (
+    | {
+        kind: 'job'
+        company: string
+        role: string
+        location?: string
+        /** 'YYYY-MM-DD'. */
+        posted?: string
+        link: string
+        /** The posting's own words. */
+        says?: string
+        why?: string
+      }
+    | { kind: 'contactStep'; contactId: Id; step: (typeof CONTACT_STEPS)[number]; targetId?: Id; why?: string }
+    | { kind: 'resource'; title: string; link: string; says?: string; pathId?: Id; why?: string }
+    | { kind: 'note'; text: string }
+    | {
+        kind: 'event'
+        name: string
+        eventKind: (typeof EVENT_KINDS)[number]
+        date?: string
+        time?: string
+        place?: string
+        link: string
+      }
+    | {
+        kind: 'briefing'
+        coach: CoachId
+        /** Since last time, in sentences. */
+        since?: string
+        due: { kind: (typeof DUE_KINDS)[number]; contactId?: Id; targetId?: Id; date: string; time?: string }[]
+        /** In suggestNext's shape (ai/next.ts). */
+        next: { action: NextAction; why: string; target?: string; prompt?: string }[]
+        /** The ids of the items this run added. */
+        found: Id[]
+      }
+  )
+
 /** The fixed labels for a career break (PRD 6.5): "Personal reasons" is the default. */
 export const BREAK_LABELS = ['personal', 'caring', 'health', 'study', 'relocation', 'other'] as const
 export type BreakLabel = (typeof BREAK_LABELS)[number]

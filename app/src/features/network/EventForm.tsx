@@ -272,9 +272,10 @@ function PeoplePicker({
 
 /**
  * Add or edit an event: `open` shows the drawer (an event to edit, one filled in to add, or nothing for a new one),
- * `drawer` is it. Saving closes it; Remove says so with Undo, which puts focus on the event's name again.
+ * `drawer` is it. Saving closes it; Remove says so with Undo, which puts focus on the event's name again. `onAdded` hears
+ * the id of a new event once it is saved (From Claude, #534).
  */
-export function useEvent(s: NetworkState) {
+export function useEvent(s: NetworkState, onAdded?: (id: Id) => void) {
   const [event, setEvent] = useState<Partial<NetworkEvent> | null>(null)
   const toast = useToast()
   const drawer = event && (
@@ -288,7 +289,10 @@ export function useEvent(s: NetworkState) {
         const r = await s.saveEvent(f, event.id)
         if (r && 'problem' in r) return r.problem
         // Closing gives focus back to what opened the drawer: Add an event, or the event's name.
-        if (r) setEvent(null)
+        if (r) {
+          setEvent(null)
+          if (!event.id) onAdded?.(r.id)
+        }
         return null
       }}
       onRemove={async () => {

@@ -529,11 +529,13 @@ export const SHORTLIST_NOTE =
 /** With nothing read yet: where the shortlist comes from. */
 export const SHORTLIST_EMPTY = 'The shortlist comes from fit reads. Read the fit of a job you want, and it shows here.'
 // What is never sent to Claude (PRIVACY.md, #313): one fixed list. Settings shows it, and settings/privacy.test.ts
-// checks that PRIVACY.md names each item in these exact words.
+// checks that PRIVACY.md names each item in these exact words. A contact's name, company and role are not on it: the page
+// never sends them, but coach mode in the person's own Claude chat reads the contacts collection when asked (PRD v2.5
+// 10.3, #536), and PRIVACY.md says so.
 export const NEVER_SENT = [
   'Your answers to deal-breaker and must-have questions',
   'Your notice period',
-  'Your contacts: their names, companies, roles and private notes',
+  "Your contacts' private notes",
   'The notes in your network log',
   'The reason for a career break',
   'A message where you write words of crisis'
