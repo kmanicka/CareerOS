@@ -102,9 +102,11 @@ describe('the format 4 migration (#510)', () => {
     expect(kept.eligibility).toEqual(file.eligibility)
     await expectMigrated(repo, store)
     expect(await store.get<SchemaDoc>('meta', 'schema')).toMatchObject({ version: 4 })
-    const before = await exportBackup(repo)
+    // exportedAt is the time of each export, so leave it out of the comparison (#586).
+    const data = async () => ({ ...JSON.parse(await exportBackup(repo)), exportedAt: undefined })
+    const before = await data()
     await migrateStore(repo, store)
-    expect(await exportBackup(repo)).toEqual(before)
+    expect(await data()).toEqual(before)
   })
 
   it('resumes a run that stopped partway and ends the same', async () => {
