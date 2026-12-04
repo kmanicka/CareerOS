@@ -212,7 +212,7 @@ describe('the agent set (#518)', () => {
       expect(all).not.toContain(c.name)
       expect(all).not.toContain(c.note!)
     }
-    // Their ids and companies may be sent: listContacts gives them.
+    // Their ids may be sent: listContacts gives them, with the saved jobs at the same company.
     expect(all).toContain('ag_e_con')
   })
 })

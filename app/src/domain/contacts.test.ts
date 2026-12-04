@@ -51,11 +51,11 @@ describe('the contact at a job’s company', () => {
 })
 
 describe('listContacts', () => {
-  it('gives only each contact’s id and company, never a name, role, how or note', () => {
+  it('gives only each contact’s id, never a name, company, role, how or note', () => {
     const listed = listContacts([{ ...sam, role: 'Engineer', how: 'Worked together', note: 'Owes me a coffee' }])
-    expect(listed).toEqual([{ id: 'c1', company: 'IBM' }])
+    expect(listed).toEqual([{ id: 'c1' }])
     const text = JSON.stringify(listed)
-    for (const word of ['Sam', 'Lee', 'Engineer', 'Worked', 'coffee']) expect(text).not.toContain(word)
+    for (const word of ['Sam', 'Lee', 'IBM', 'Engineer', 'Worked', 'coffee']) expect(text).not.toContain(word)
   })
 })
 

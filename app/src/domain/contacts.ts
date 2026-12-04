@@ -34,13 +34,14 @@ export const isSearchContact = (c: Pick<Contact, 'how' | 'role'>): boolean =>
   c.how === SEARCH_FIRM || /\b(?:recruit\w*|headhunt\w*|search (?:partner|consultant|firm))\b/i.test(c.role ?? '')
 
 /**
- * All a coach is ever given about a contact: its id and company (D4, decision C). Code puts the name into a finished
- * draft; the name, role, how and the private note never reach Claude.
+ * All the page ever gives a coach about a contact: its id (D4, D8, decision C). The listContacts tool adds the saved
+ * jobs at the same company, matched by code. Code puts the name into a finished draft; the name, company, role, how and
+ * the private note never reach Claude from the page.
  */
-export const coachSees = (c: Contact): { id: string; company: string } => ({ id: c.id, company: c.company })
+export const coachSees = (c: Contact): { id: string } => ({ id: c.id })
 
-/** The person's contacts as a coach may see them (PRD 10): each one's id and company only, never a name or a note. */
-export const listContacts = (contacts: Contact[]): { id: string; company: string }[] => contacts.map(coachSees)
+/** The person's contacts as a coach may see them (PRD 10): each one's id only, never a name, company or note. */
+export const listContacts = (contacts: Contact[]): { id: string }[] => contacts.map(coachSees)
 
 /** The fields, trimmed and within their limits; null without a name and a company. */
 export function cleanContact(f: ContactFields): ContactFields | null {

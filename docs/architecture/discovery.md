@@ -170,7 +170,7 @@ Nothing about the person lives only in a conversation. Any conversation can be d
 | Prompt size | `maxPromptBytes` 262,144 | The digest and summary have to stay within budget, and the size check runs before each round. |
 | Prompt caching | none through `sample` | Cost grows with history, so summaries and short digests matter. |
 | Model choice | `modelTier` (quick, default or complex); named models only when asked | A tier abstraction, not model ids. |
-| Execution | only while the page is open; no background jobs, cron or push | Proactive features run on open (13.4). |
+| Execution | only while the page is open; no background jobs, cron or push of CareerOS's own. From 2.5, nothing runs on a schedule unless the person asked for that schedule in words: then a Claude scheduled task runs a coach in their desktop app (PRD v2.5 9) | Proactive features run on open (13.4). A scheduled run writes only to the inbox, which the page checks on open. |
 | Usage | the person's Claude plan limits, including the free plan | Call budgets per turn and per batch, and a clear message when a limit is hit. |
 | Consent | each capability asks the viewer, and a denial is final for that load | Feature detection and a degrade path for every capability. |
 | Browser read | works in a chat in the desktop app; `server_not_connected` in the installed window | Paste is always the fallback. |
@@ -186,7 +186,7 @@ Nothing about the person lives only in a conversation. Any conversation can be d
 - A distribution channel (the directory).
 
 **What we give up:**
-- **No server-side work:** no scheduled jobs, no webhooks and no long jobs while the page is closed.
+- **No server-side work:** no scheduled jobs of CareerOS's own, no webhooks and no long jobs while the page is closed. From 2.5, a Claude scheduled task the person asked for in words may run a coach while the page is closed (13.4); it runs in their Claude desktop app, as them, not on a server.
 - **No telemetry,** by choice as well as by platform.
 - **No prompt caching or token counts:** bytes are the measurable proxy.
 - **Limited model control:** tiers, not exact models.
@@ -311,7 +311,7 @@ Add:
 - **Loop detection:** the same tool with the same arguments twice in one message stops the loop.
 - **A byte budget per turn** in addition to the call count.
 - **Batches capped at 10**, run one at a time, with Stop.
-- **No self-scheduling:** nothing re-runs without a person's action.
+- **No self-scheduling:** nothing runs on a schedule unless the person asked for that schedule in words (2.5, PRD v2.5 9.4). The app never creates a scheduled task, and a coach never schedules itself. Within a turn or a batch, nothing re-runs without a person's action.
 - **`rate-limited` handled kindly:** stop, say so, keep the finished results, and never retry in a loop.
 - **A soft daily notice** from the local diagnostics ("You've used Claude a lot today. Long chats use more of your plan."). It informs and never blocks.
 
@@ -362,7 +362,7 @@ This is A7. Without it, nothing can be audited, replayed or migrated later.
 - **One chat loop per conversation at a time.** The composer is busy while a turn runs, and Stop aborts it through `AbortSignal`.
 - **Runs (A6) work one at a time inside a run** (as the batch does today), so the person's rate limit isn't spent all at once. At most one batch runs at a time across the app.
 - **Two tabs or devices:** `db` syncs, so two open windows can edit the same document. **Add a `rev` number to every stored document.** Write only when the stored `rev` matches what was read; otherwise reload and say "This changed in another window". There is no `rev` today.
-- **"Background"** means "while the page is open". On reload, runs resume from their document.
+- **"Background"** means "while the page is open". On reload, runs resume from their document. The one exception, from 2.5, is a Claude scheduled task the person asked for: it runs outside the page and only adds inbox items, so it never races the page for a record.
 
 ### 4.6 How do we stop one failing component from bringing down the whole system?
 
@@ -395,6 +395,7 @@ This is A7. Without it, nothing can be audited, replayed or migrated later.
 
 ### 5.1 How do we keep user data, career history and documents secure and private?
 
+- **From 2.5, Claude in the person's own chat (coach mode) and a scheduled task they set up read their data with `ArtifactData`,** as them, and only the collections a request needs. They never read `private` (must-have answers, notice period, contact and log notes, career-break reasons), `backups` or `backupPages`. **That is enforced by the skill's instructions, not by code**: the page can't filter what Claude reads there (PRD v2.5 10.3, PRIVACY.md). They write only new `inbox` items, which code checks before they show.
 - **They never leave the person's Claude account** except in Claude calls, and those send the minimum (PRD 11.2):
   - no deal-breaker answers
   - no contact names or notes
@@ -711,7 +712,8 @@ Build it in layers. Each runs at a different cost.
 | Create, change, confirm or reject a fact, job, answer, plan or contact | **the person, on a card** |
 | Read a link | **the person presses the offer** (the URL must be in their own message) |
 | Download, copy, export | **the person** |
-| Send, apply, post, email, schedule | **never** (non-goal) |
+| Send, apply, post, email, book a meeting | **never** (non-goal) |
+| Run a coach on a schedule (2.5) | **only when the person asks, in words**; the run writes only to the inbox |
 | Anything through a connector (later) | **the person, on a card, every time** |
 
 ### 9.4 How do people pause, resume, cancel or change a run?
@@ -948,7 +950,7 @@ Allow customisation of **how** the coach helps, never of **what is true** or **w
 
 ### 13.4 How do we design for proactive agents that watch for opportunities and suggest actions?
 
-The platform runs nothing while the page is closed, and the PRD rules out finding or scraping jobs. So:
+The page runs nothing while it is closed, and the PRD rules out scraping jobs. So:
 
 - **Proactive on open** (recommended): when the app opens, code checks for follow-ups due, jobs gone quiet, stale fit reads (answers or facts changed since), plan steps for this week and unfinished runs. Results go to Today's "Coming up". No Claude call is needed.
 - **The installed window** can show desktop notifications while it is running (the `desktop` capability's `notifications`). Use them only for things the person scheduled, such as a follow-up date. Make them opt-in.
@@ -958,6 +960,8 @@ The platform runs nothing while the page is closed, and the PRD rules out findin
   - later, a mail connector that reads only messages the person picks
 - **Never autonomous action.** A proactive agent suggests a card. The person acts.
 - **True background monitoring** (job boards, inboxes) needs a server or scheduled agent. That conflicts with A4 and the non-goals, so it stays out of scope unless the owner revisits those promises.
+
+**2.5 adopts scheduled tasks** (PRD v2.5 9, decisions D3 and D7). The owner revisited the promise above without adding a server: a coach can run as a Claude scheduled task in the person's own desktop app, created by the CareerOS skill only when the person asks in words. A run reads what that coach may, never `private` or the account backups, finds postings or resources with the chat's own tools when the coach may, and writes one briefing and its items to the inbox. The page checks every item on open, and nothing changes a record until the person accepts it. A schedule counts as the person asking, for the skill's "never read back unless they ask" rule. Take a break pauses it, and the person can pause or delete the task in Claude. Because a desktop task runs only while the desktop app is open, briefings on open (#539) are the fallback, and the scheduled path ships only after the live check in [SPIKE-SCHEDULED.md](../proofs/SPIKE-SCHEDULED.md).
 
 ### 13.5 How do we eventually support many models and many agents?
 

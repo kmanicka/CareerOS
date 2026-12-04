@@ -98,7 +98,7 @@ The 2.0a features from PRD section 13, on the guided engine. Much of the screen 
 | Skill coach folded in | Task | #304 | The Skill coach's work becomes Career coach tools, and the hand-over is removed for 2.0. |
 | Skill map and gaps across jobs | Feature | #305 | Skills from facts with the jobs that ask for them, and gaps sorted must-haves first, each with its kind. |
 | Recruiter flags | Feature | #306 | Short tenures, overlapping dates and gaps over six months, shown when asked or when tailoring. |
-| Contacts | Feature | #307 | Contacts the person adds, with a "how you know them" value from a fixed list and a private note. Claude sees only an id and company. |
+| Contacts | Feature | #307 | Contacts the person adds, with a "how you know them" value from a fixed list and a private note. Claude sees only an id (from 2.5, with the saved jobs at the same company). |
 | Drafts from templates | Feature | #308 | "Who do you know?" notes, referral asks, informational-interview requests and follow-ups, written by code templates and checked by the draft rules. |
 | Wellbeing and support lines | Feature | #309 | Code-detected crisis and distress, a Wellbeing card with fixed support lines per country, and no job tasks in that reply. Includes #223. |
 | Gentle labels and glossary | Feature | #310 | Fixed copy that describes the posting, never the person, and "What does this mean?" on every card. |

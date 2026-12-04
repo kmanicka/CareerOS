@@ -50,10 +50,9 @@ describe('a contact', () => {
     await waitFor(async () => expect((await repo.contacts.get('contact_1'))?.note).toBe('Owes me a coffee'))
   })
 
-  it('gives a coach only its id and company', () => {
+  it('gives a coach only its id', () => {
     expect(coachSees({ ...priya, note: 'private', role: 'engineer', tags: ['x'], warmth: 'close' })).toEqual({
-      id: 'contact_1',
-      company: 'Acme'
+      id: 'contact_1'
     })
   })
 

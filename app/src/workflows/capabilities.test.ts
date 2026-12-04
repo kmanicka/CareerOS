@@ -214,6 +214,6 @@ describe('a read', () => {
     expect(read?.items[0].recordIds).toEqual(['rec_a1', 'rec_k1'])
     expect(read?.verdict).toBe('apply')
     expect(CAPABILITIES.recruiterFlags.run({ records, breaks, today }).map((f) => f.kind)).toContain('break')
-    expect(CAPABILITIES.listContacts.run({ contacts })).toEqual([{ id: 'contact_1', company: 'Initech' }])
+    expect(CAPABILITIES.listContacts.run({ contacts })).toEqual([{ id: 'contact_1' }])
   })
 })
