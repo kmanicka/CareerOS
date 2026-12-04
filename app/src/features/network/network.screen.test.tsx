@@ -83,7 +83,11 @@ describe('Add a contact', () => {
     const { repo } = await open([], [aTarget({ id: 'tgt_sre', company: 'Stripe', role: 'Staff SRE' })])
     fireEvent.click(await screen.findByRole('button', { name: 'Add a contact' }))
     const form = screen.getByRole('dialog', { name: 'Add a contact' })
-    expect(within(form).getByText(/Claude never sees their name, role, tags or note/)).toBeTruthy()
+    expect(
+      within(form).getByText(
+        /Here, Claude never sees their name, role, tags or note\. When you ask Claude in your own chat to use CareerOS, or schedule a coach, it can read all but the note\./
+      )
+    ).toBeTruthy()
     expect(within(form).getByText('Add a company to link the saved jobs there.')).toBeTruthy()
     // The form starts at Name.
     await waitFor(() => expect(document.activeElement).toBe(within(form).getByLabelText('Name')))

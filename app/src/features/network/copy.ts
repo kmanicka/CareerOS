@@ -30,7 +30,7 @@ export const NO_ONE_BODY =
 export const OR = 'Or'
 export const TELL_COACH = 'tell the Networking coach'
 export const TELL_COACH_AFTER =
-  "about someone, in your own words, and it offers to save them. Claude never sees a contact's name, role or note."
+  'about someone, in your own words, and it offers to save them. Once saved, Claude here sees a contact only as a number. When you ask Claude in your own chat to use CareerOS, or schedule a coach, it can read your contacts but never their notes.'
 
 // Words for the fixed lists
 export const RELATIONSHIP_WORDS: Record<Relationship, string> = {
@@ -148,11 +148,12 @@ export const stepByLong = (text: string, due: string | undefined, today: string)
 export const jobsAtTitle = (company: string) => `Saved jobs at ${company}`
 /** What Claude is given about a contact (D8, #526): a number, relationship, warmth, dates and the saved jobs there. */
 export const claudeSees = (first: string) =>
-  `Claude sees ${first} only as a contact number, with relationship, warmth, dates and which saved jobs they're at. Never their name, company, role, tags or notes.`
+  `Here, Claude sees ${first} only as a contact number, with relationship, warmth, dates and which saved jobs they're at. Never their name, company, role, tags or notes. When you ask Claude in your own chat to use CareerOS, or schedule a coach, it can read all but the notes.`
 
 // The contact form
 export const editTitle = (name: string) => `Edit ${name}`
-export const FORM_LINE = "Add only what they'd expect you to keep. Claude never sees their name, role, tags or note."
+export const FORM_LINE =
+  "Add only what they'd expect you to keep. Here, Claude never sees their name, role, tags or note. When you ask Claude in your own chat to use CareerOS, or schedule a coach, it can read all but the note."
 export const NAME = 'Name'
 export const COMPANY = 'Company'
 export const ROLE = 'Role'

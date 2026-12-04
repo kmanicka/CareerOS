@@ -70,7 +70,7 @@ describe('a contact’s page', () => {
     ).toEqual(['#/targets/tgt_pay'])
     expect(
       screen.getByText(
-        /Claude sees Priya only as a contact number, with relationship, warmth, dates and which saved jobs they're at\./
+        /Here, Claude sees Priya only as a contact number, with relationship, warmth, dates and which saved jobs they're at\./
       )
     ).toBeTruthy()
   })

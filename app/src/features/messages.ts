@@ -542,11 +542,11 @@ export const NEVER_SENT = [
 ] as const
 
 /**
- * Who writes the coaches' words in 2.0a (#429): one sentence for the chat's info panel and Settings, matching
- * PRIVACY.md ("Conversations"). Rewrite it, and PRIVACY.md, before the coaches' replies come from Claude.
+ * Who writes the coaches' replies (#429, Claude-written since #512): one sentence for the chat's info panel and
+ * Settings, matching PRIVACY.md ("Conversations with Claude-written replies" and "with set replies").
  */
 export const COACH_WORDS =
-  "words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it."
+  "replies are written by Claude where it is available, and set by CareerOS from your facts where it isn't. Code checks what Claude writes about you against your facts before you see it."
 
 // ───────── pace (#343, PRD 9.6): Take a break and quieter mode, in Settings, the conversation menu and Today
 export const PACE = 'Pace'

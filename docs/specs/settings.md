@@ -23,7 +23,7 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 - Always here (PRD 9.6): "You can talk to someone now" and the fixed lines of the conversation's Support card, in the same order: "In danger right now? Call 911." then "In the US, call or text 988, the Suicide and Crisis Lifeline, at any hour." CareerOS 2.5 is for the US only (PRD v2.5 D2, #505), so there is no country choice here. Fixed words (`SUPPORT_LINES` in `features/messages.ts`), never Claude's.
 
 ## About the coaches
-- "The coaches aren't people. Their words are set by CareerOS and filled in from your facts. Claude reads your resume, the links you share and each job's fit, and code checks what it finds before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).
+- "The coaches aren't people. Their replies are written by Claude where it is available, and set by CareerOS from your facts where it isn't. Code checks what Claude writes about you against your facts before you see it." The same words as the chat's info panel, from one string (`COACH_WORDS`), to match PRIVACY.md (#429).
 
 ## Your data
 - When it opens it reads the records, sources, jobs, fit reads and resumes. Once any of them reaches 80% of the most CareerOS keeps (`CAPS` and `NEAR_FULL` in `runtime/limits.ts`), it says "You're getting close to the most CareerOS can keep. Removing old items you no longer need leaves room for new ones." and lists each count, for example "400 of 500 sources". Below that it shows no counts.
