@@ -129,22 +129,6 @@ test('the capabilities block in SKILL.md equals capabilities.json', () => {
   assert.deepEqual(JSON.parse(block[1]), json(join(repo, 'app/src/runtime/capabilities.json')))
 })
 
-test('the installed window may ask only for notifications, and the README says so (#540)', () => {
-  // The page's desktop manifest is built from app/src/runtime/manifest.json. A feature branch keeps the last released
-  // page, so the committed page may list less than the source, never more; a release PR's fresh build makes them equal.
-  const source = json(join(repo, 'app/src/runtime/manifest.json')).permissions
-  assert.ok(Array.isArray(source), 'app/src/runtime/manifest.json needs a permissions list')
-  for (const p of source)
-    assert.ok(['notifications'].includes(p), `the desktop manifest asks for ${p}: a new desktop permission needs the owner's approval, a README row and PRIVACY.md`)
-  const tag = read(htmlPath).match(/<script type="application\/json" id="claude-artifacts-manifest">([^<]*)<\/script>/)
-  assert.ok(tag, 'the plugin page has no claude-artifacts-manifest tag')
-  for (const p of JSON.parse(tag[1]).permissions ?? [])
-    assert.ok(source.includes(p), `the plugin page asks for ${p}, which app/src/runtime/manifest.json does not list`)
-  const readme = read(join(plugin, 'README.md'))
-  for (const p of source) assert.ok(readme.includes(`\`${p}\``), `README.md has no row naming \`${p}\``)
-  assert.ok(read(join(repo, 'PRIVACY.md')).includes('**Notifications.**'), 'PRIVACY.md does not say what a notification shows')
-})
-
 test('the contract block in SKILL.md equals contract.json, and every publish passes it', () => {
   // contract.json is the only place the runtime contract version lives; the build writes it into this block (#271).
   const s = read(skillPath)

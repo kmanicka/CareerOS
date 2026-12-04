@@ -344,10 +344,6 @@ export interface Prefs {
   missedSeen?: string
   /** Something has been in From Claude (#538): its "Nothing from Claude yet" shows only before then. */
   inboxUsed?: boolean
-  /** "Tell me when a briefing arrives" (#540): a desktop notification in the installed window. Off by default. */
-  notify?: boolean
-  /** ISO: briefings up to this time have had their chance of a notification (#540), so none is said twice. */
-  notifySince?: string
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
   rev?: number
 }

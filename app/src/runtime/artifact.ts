@@ -1,15 +1,7 @@
 import { LIST_LIMIT, markListFull } from './limits'
 import { bytes, requestBytes, turnsOf } from './chatTurns'
 import type { Capabilities, CapabilityName, ChatSample, Claude, ContentBlock, SampleTool } from './platform'
-import {
-  AiError,
-  type AiReason,
-  type ChatRequest,
-  type ChatResult,
-  type NotifyState,
-  type Runtime,
-  type ToolCall
-} from './types'
+import { AiError, type AiReason, type ChatRequest, type ChatResult, type Runtime, type ToolCall } from './types'
 
 const code = (e: unknown): string | undefined =>
   e && typeof e === 'object' ? (e as { code?: string }).code : undefined
@@ -135,9 +127,6 @@ async function chatOver(sample: ChatSample, req: ChatRequest, nextId: () => stri
   }
 }
 
-const NOTIFY: readonly string[] = ['granted', 'prompt', 'denied']
-const asNotify = (s: unknown): NotifyState => (NOTIFY.includes(s as string) ? (s as NotifyState) : 'unavailable')
-
 function textOf(raw: unknown): string {
   const res = raw as { content?: ContentBlock[]; payload?: unknown } | null | undefined
   const t = ((res && res.content) || [])
@@ -173,10 +162,6 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
     if (!db || !uid) throw new Error('store-unavailable')
     return db.collection(`data/users/${uid}/careeros/${col}`)
   }
-  const notifyState = async (): Promise<NotifyState> =>
-    desktop?.notification && desktop.permissions
-      ? asNotify(await desktop.permissions.state('notifications').catch(() => null))
-      : 'unavailable'
   const SERVER = 'host:claude_browser'
   // Whether the browser server answers here. Asked once and remembered; asked again after a read fails.
   let reachable: Promise<boolean> | null = null
@@ -319,28 +304,6 @@ export async function artifactRuntime(claude: Claude): Promise<Runtime> {
       },
       async request() {
         if (desktop?.install) await desktop.install.request().catch(() => undefined)
-      }
-    },
-    // Only the installed window has `notification`; elsewhere `desktop` holds `install` alone, or is null (#540).
-    notifications: {
-      async available() {
-        return !!desktop?.notification && !!desktop.permissions
-      },
-      state: notifyState,
-      async ask() {
-        if (!desktop?.notification || !desktop.permissions) return 'unavailable'
-        const all = await desktop.permissions.request(['notifications']).catch(() => null)
-        return asNotify(all?.notifications)
-      },
-      async show(body) {
-        // Never while it would have to ask: that dialog belongs to a click, not to a briefing arriving.
-        if ((await notifyState()) !== 'granted') return false
-        try {
-          await desktop!.notification!.show({ body: body.slice(0, 300) })
-          return true
-        } catch {
-          return false
-        }
       }
     },
     openExternal(url) {

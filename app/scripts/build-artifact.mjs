@@ -8,8 +8,7 @@
 // It writes the personal page (the artifact host adds the <html>/<head>/<body> skeleton) to
 // plugin/careeros/app/careeros.html, with app.js and app.css beside it (the skill publishes all three)
 // and keeps the capabilities block in SKILL.md equal to src/runtime/capabilities.json, and its contract block equal
-// to src/runtime/contract.json (the runtime contract version every publish pins). The page's desktop manifest (the
-// permissions the installed window may ask for) is src/runtime/manifest.json.
+// to src/runtime/contract.json (the runtime contract version every publish pins).
 //
 //   npm run build:artifact                    pdf.js, mammoth, docx, pdf-lib and the fonts are bundled into the app files
 //   npm run build:artifact -- --out <dir>     writes careeros.html, release.html, app.js and app.css to <dir> (no plugin or SKILL.md change)
@@ -69,9 +68,6 @@ const appCss = GENERATED + style
 // new plugin version.
 const sri = (text) => 'sha256-' + createHash('sha256').update(text).digest('base64')
 
-// What the installed window may ask for (`desktop`): notifications for a new briefing, opt-in (#540). Nothing else.
-const manifest = JSON.stringify(JSON.parse(readFileSync(join(root, 'src/runtime/manifest.json'), 'utf8')))
-
 const page = `<title>CareerOS</title>
 <meta name="careeros-version" content="${version}">
 <!--
@@ -81,7 +77,7 @@ const page = `<title>CareerOS</title>
   both are published beside this page as supporting files of the same artifact.
   Source: https://github.com/kmanicka/CareerOS
 -->
-<script type="application/json" id="claude-artifacts-manifest">${manifest}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>
 <link rel="stylesheet" href="app.css" integrity="${sri(appCss)}">
 <style>
   body { margin: 0; background: #f2f3f1; color: #1b2421; }
