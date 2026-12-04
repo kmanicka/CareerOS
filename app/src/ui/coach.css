@@ -3,6 +3,7 @@
  * coach's tokens in tokens.css; with no attribute the Career coach (the accent) applies. Components that show a
  * coach colour read --coach, --coach-hover, --coach-wash and --on-coach only. A new coach adds its four tokens to
  * tokens.css and one rule here (coach.test.ts checks that every coach token has its rule).
+ * A person's own coach has no rule of its own, so it shows in the Career colour (#591).
  */
 :root,
 [data-coach='career'] {
@@ -16,4 +17,22 @@
   --coach-hover: var(--coach-skill-hover);
   --coach-wash: var(--coach-skill-wash);
   --on-coach: var(--on-coach-skill);
+}
+[data-coach='interview'] {
+  --coach: var(--coach-interview);
+  --coach-hover: var(--coach-interview-hover);
+  --coach-wash: var(--coach-interview-wash);
+  --on-coach: var(--on-coach-interview);
+}
+[data-coach='networking'] {
+  --coach: var(--coach-networking);
+  --coach-hover: var(--coach-networking-hover);
+  --coach-wash: var(--coach-networking-wash);
+  --on-coach: var(--on-coach-networking);
+}
+[data-coach='offer'] {
+  --coach: var(--coach-offer);
+  --coach-hover: var(--coach-offer-hover);
+  --coach-wash: var(--coach-offer-wash);
+  --on-coach: var(--on-coach-offer);
 }

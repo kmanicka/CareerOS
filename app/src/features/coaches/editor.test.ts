@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { CoachSchema } from '../../model/schemas'
 import type { Coach } from '../../model/types'
 import { BUILT_IN } from './coaches'
+import { timeValue, timeWords } from './list'
 import {
   TEMPLATES,
   coachFrom,
@@ -119,10 +120,10 @@ describe('resetOf', () => {
 describe('the schedule’s words', () => {
   it('writes the request to give Claude, naming the coach once', () => {
     expect(scheduleRequest(coachWords('Networking coach'), whenWords('weekly', 1, '09:00'))).toBe(
-      'Schedule my CareerOS Networking coach every Monday at 9:00'
+      'Schedule my CareerOS Networking coach every Monday at 9:00 AM'
     )
     expect(scheduleRequest(coachWords('System design prep'), whenWords('daily', 1, '17:00'))).toBe(
-      'Schedule my CareerOS System design prep coach every day at 17:00'
+      'Schedule my CareerOS System design prep coach every day at 5:00 PM'
     )
     expect(stopRequest(coachWords('Networking coach'))).toBe('Stop my CareerOS Networking coach schedule')
   })
@@ -134,5 +135,22 @@ describe('the schedule’s words', () => {
     expect(nextRun({ every: 'weekly', day: 1, time: '09:00' }, now)).toEqual(new Date(2026, 11, 7, 9, 0))
     expect(nextRun({ every: 'weekly', day: 4, time: '09:00' }, now)).toEqual(new Date(2026, 11, 10, 9, 0))
     expect(nextRun({ every: 'weekly', day: 4, time: '12:00' }, now)).toEqual(new Date(2026, 11, 3, 12, 0))
+  })
+})
+
+describe('schedule times in words (#591)', () => {
+  it('shows US 12-hour times and turns them back into the stored 24-hour time', () => {
+    const cases: [string, string][] = [
+      ['00:00', '12:00 AM'],
+      ['07:00', '7:00 AM'],
+      ['09:30', '9:30 AM'],
+      ['12:00', '12:00 PM'],
+      ['17:00', '5:00 PM'],
+      ['23:45', '11:45 PM']
+    ]
+    for (const [stored, words] of cases) {
+      expect(timeWords(stored)).toBe(words)
+      expect(timeValue(words)).toBe(stored)
+    }
   })
 })

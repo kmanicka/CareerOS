@@ -43,8 +43,11 @@ Colours are named for what they mean. Every colour has a light and a dark value;
 | `--accent-wash` | `#e2ebf5` | `#1f3048` | Confirmed chips, the next-step panel, verdict pills |
 | `--coach-career` | = accent | = accent | The Career coach: the default voice is the app's own colour |
 | `--coach-skill` | `#3f6b3a` moss | `#9ccb92` | The Skill coach |
+| `--coach-interview` | `#5b4a9e` iris | `#b6a8ec` | The Interview coach |
+| `--coach-networking` | `#1f6a68` teal | `#7fcdc8` | The Networking coach |
+| `--coach-offer` | `#8e3466` berry | `#eea0c8` | The Offer coach |
 
-Each coach has four tokens: `--coach-<id>`, `-hover`, `-wash` and `--on-coach-<id>`. A coach colour must pass 4.5:1 as text on every surface and on its own wash, and 3:1 as a mark. Later coaches (Interview, Networking, Offer) add their four tokens and a test row; nothing else changes.
+Each coach has four tokens: `--coach-<id>`, `-hover`, `-wash` and `--on-coach-<id>`. A coach colour must pass 4.5:1 as text on every surface and on its own wash, and 3:1 as a mark. A new built-in coach adds its four tokens, its rule in `ui/coach.css` and its test rows; nothing else changes. A person's own coach shows in the Career colour (#591).
 
 ### Honesty states
 
@@ -73,9 +76,10 @@ WCAG 2.2 AA, checked by `tokens.test.ts` in both themes:
 | Body, messages | Figtree | `--text-md` 16 / 1.55 | 400 | The default for everything |
 | Buttons, replies | Figtree | 14 | 600 | |
 | Chips, status words, hints, meta, labels | Figtree | `--text-sm` 14 | 400–600 | The size for everything small |
-| Kicker (card kind) | Figtree | `--text-sm` 14, uppercase, `--tracking-label` | 600 | |
+| Kicker (card kind) | Figtree | `--text-sm` 14, sentence case | 600 | |
 | Fact numbers in the gutter | Figtree | `--text-sm` 14 | 600 | Only in "Show checks" |
 
+- **Sentence case everywhere** (#591): kickers, rail titles, menu labels and every other label are written and shown in sentence case. Nothing is set in capitals with `text-transform`.
 - **The floor is 13px** (`--text-xs`), kept for rare dense dates and counts. Chips, status words and hints are never below 14px (design decision 6, #189).
 - **Touch targets:** primary controls and icon buttons are 44px (`--target`). On touch screens (`pointer: coarse`), fact chips are 32px tall and menu items 44px.
 - **Fraunces** is for titles only, always at SOFT 100 (set once on `html`), weight 500, letter-spacing −0.01em, `text-wrap: balance`. Never italic, never body text.

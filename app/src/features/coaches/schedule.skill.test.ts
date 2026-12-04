@@ -24,7 +24,7 @@ const block = (name: string) =>
 const writeBack = JSON.parse(block('coach-writeback')) as Pick<Coach, 'schedule' | 'scheduledTaskId'>
 const runPrompt = block('run-prompt')
 
-// The Networking coach as the editor saves it once the person picks Mondays at 9:00 (no task id yet).
+// The Networking coach as the editor saves it once the person picks Mondays at 9:00 AM (no task id yet).
 const saved = (): Coach => ({
   ...coachFrom({ ...draftOf(BUILT_IN.networking), how: 'weekly', day: 1, time: '09:00' }, BUILT_IN.networking, AT),
   rev: 3
@@ -48,7 +48,7 @@ describe('the requests the editor gives', () => {
   it('number the days as the app and cron do, Sunday 0', () => {
     expect(DAYS[0]).toBe('Sunday')
     expect(md).toContain('`day` 0 for Sunday to 6 for Saturday')
-    expect(md).toContain(`"every ${DAYS[1]} at 9:00" is \`0 9 * * 1\``)
+    expect(md).toContain(`"every ${DAYS[1]} at 9:00 AM" is \`0 9 * * 1\``)
   })
 })
 
@@ -60,7 +60,7 @@ describe('the schedule written back to the coach', () => {
     const after = scheduled(before)
     expect(CoachSchema.safeParse(after).error).toBeUndefined()
     expect(isScheduled(after)).toBe(true)
-    expect(scheduleWords(after)).toBe('Mondays 9:00')
+    expect(scheduleWords(after)).toBe('Mondays 9:00 AM')
     // A later save in the editor keeps a schedule Claude set up.
     expect(coachFrom({ ...draftOf(after), how: 'off' }, after, AT)).toMatchObject(writeBack)
   })

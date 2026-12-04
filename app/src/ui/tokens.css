@@ -35,6 +35,18 @@
   --coach-skill-hover: #345a30;
   --coach-skill-wash: #e4eee0;
   --on-coach-skill: #ffffff;
+  --coach-interview: #5b4a9e; /* iris */
+  --coach-interview-hover: #4c3e86;
+  --coach-interview-wash: #e9e5f5;
+  --on-coach-interview: #ffffff;
+  --coach-networking: #1f6a68; /* teal */
+  --coach-networking-hover: #195856;
+  --coach-networking-wash: #dcedec;
+  --on-coach-networking: #ffffff;
+  --coach-offer: #8e3466; /* berry */
+  --coach-offer-hover: #782b56;
+  --coach-offer-wash: #f4e1eb;
+  --on-coach-offer: #ffffff;
 
   /* Honesty states. Attention: unconfirmed or changed. Problem: left out, removed or failed. */
   --attention-wash: #f6dcc2; /* apricot */
@@ -62,7 +74,6 @@
   --text-3xl: 30px; /* page titles */
   --leading-tight: 1.25;
   --leading: 1.55;
-  --tracking-label: 0.06em;
 
   /* Space: a 4px grid */
   --space-1: 4px;
@@ -125,6 +136,18 @@
     --coach-skill-hover: #b2d8a9;
     --coach-skill-wash: #22331f;
     --on-coach-skill: #0f1d0d;
+    --coach-interview: #b6a8ec;
+    --coach-interview-hover: #c8bdf1;
+    --coach-interview-wash: #2a2645;
+    --on-coach-interview: #141026;
+    --coach-networking: #7fcdc8;
+    --coach-networking-hover: #9bdad6;
+    --coach-networking-wash: #1a3533;
+    --on-coach-networking: #0b1d1c;
+    --coach-offer: #eea0c8;
+    --coach-offer-hover: #f3b8d6;
+    --coach-offer-wash: #40222f;
+    --on-coach-offer: #260f1a;
     --attention-wash: #4a3220;
     --attention-ink: #f2c79c;
     --attention-bar: #c88a4e;
@@ -160,6 +183,18 @@
   --coach-skill-hover: #b2d8a9;
   --coach-skill-wash: #22331f;
   --on-coach-skill: #0f1d0d;
+  --coach-interview: #b6a8ec;
+  --coach-interview-hover: #c8bdf1;
+  --coach-interview-wash: #2a2645;
+  --on-coach-interview: #141026;
+  --coach-networking: #7fcdc8;
+  --coach-networking-hover: #9bdad6;
+  --coach-networking-wash: #1a3533;
+  --on-coach-networking: #0b1d1c;
+  --coach-offer: #eea0c8;
+  --coach-offer-hover: #f3b8d6;
+  --coach-offer-wash: #40222f;
+  --on-coach-offer: #260f1a;
   --attention-wash: #4a3220;
   --attention-ink: #f2c79c;
   --attention-bar: #c88a4e;

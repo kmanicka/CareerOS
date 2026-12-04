@@ -5,7 +5,19 @@ import { isBuiltInCoach, type Coach, type CoachId, type ConversationHead, type P
 import { DAILY, GROUP_WORDS, READ_WORDS, WEEKDAYS } from './copy'
 
 /** "09:00" as "9:00" (design question 3 keeps the PRD's 24-hour times). */
-export const timeWords = (t: string) => t.replace(/^0(\d)/, '$1')
+/** A stored 24-hour "HH:MM" time as US readers say it: "09:00" is "9:00 AM", "17:30" is "5:30 PM" (#591). */
+export const timeWords = (t: string) => {
+  const [h, m] = t.split(':').map(Number)
+  return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+/** timeWords turned back into the stored "HH:MM": "9:00 AM" is "09:00", "12:00 PM" is "12:00". */
+export const timeValue = (words: string) => {
+  const [, h, m, ap] = /^(\d{1,2}):(\d{2}) (AM|PM)$/.exec(words) ?? []
+  if (!h) return words
+  const hour = (Number(h) % 12) + (ap === 'PM' ? 12 : 0)
+  return `${String(hour).padStart(2, '0')}:${m}`
+}
 
 /**
  * A coach's schedule in words, or null when it has none. A schedule only asked for (no task id yet) isn't one: it runs
