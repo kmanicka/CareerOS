@@ -146,7 +146,13 @@ export interface MessageActions {
   onOutreachDraft(messageId: Id, step: { targetId?: Id; way: string; contactId?: Id }): void
   /** The person's offers (#358), drawn live on the comparison card. */
   offers: Map<Id, Offer>
-  onSaveOffer(messageId: Id, fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items'>): Promise<string | null>
+  onSaveOffer(
+    messageId: Id,
+    fields: Pick<
+      Offer,
+      'company' | 'role' | 'targetId' | 'items' | 'level' | 'refreshers' | 'severance' | 'changeOfControl' | 'retention'
+    >
+  ): Promise<string | null>
   onDismissOffer(messageId: Id): void
   onOfferForm(offerId?: Id): void
   onRemoveOffer(offerId: Id): void

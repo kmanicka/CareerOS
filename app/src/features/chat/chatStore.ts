@@ -358,10 +358,13 @@ export interface ChatState extends AsyncSlice {
     as: 'done' | 'pass',
     checkBackOn?: string
   ): Promise<void>
-  /** Saves an offer from an Add an offer card (#358). Words for the person when it can't. */
+  /** Saves an offer from an Add an offer card (#358, #509). Words for the person when it can't. */
   saveOffer(
     messageId: Id,
-    fields: Pick<Offer, 'company' | 'role' | 'targetId' | 'items' | (typeof OFFER_TERMS)[number]>
+    fields: Pick<
+      Offer,
+      'company' | 'role' | 'targetId' | 'items' | 'level' | 'refreshers' | (typeof OFFER_TERMS)[number]
+    >
   ): Promise<string | null>
   dismissOffer(messageId: Id): Promise<void>
   /** Opens a form for an existing offer, or a new one. */
@@ -2217,8 +2220,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           id: had?.id ?? newId('offer'),
           company: fields.company.trim(),
           role: fields.role.trim(),
+          ...(fields.level?.trim() ? { level: fields.level.trim() } : {}),
           ...(fields.targetId && get().targets.has(fields.targetId) ? { targetId: fields.targetId } : {}),
           items: fields.items,
+          ...(fields.refreshers?.trim() ? { refreshers: fields.refreshers.trim() } : {}),
           ...Object.fromEntries(OFFER_TERMS.flatMap((t) => (fields[t]?.trim() ? [[t, fields[t].trim()]] : []))),
           createdAt: had?.createdAt ?? at,
           updatedAt: at,

@@ -114,4 +114,78 @@ describe('offers in a conversation (#358)', () => {
       firstYear: { USD: 400000 }
     })
   })
+
+  it('saves a level, an RSU grant and refreshers; compareOffers gives the coach the sums by year at target (#509)', async () => {
+    const { store, repo } = await start({ guided: true })
+    await store.getState().offerForm()
+    const form = cardMsg(store, 'offer-form')!
+    expect(
+      await store.getState().saveOffer(form.id, {
+        company: 'Stripe',
+        role: 'Staff Backend Engineer',
+        level: ' L4 ',
+        refreshers: ' Yearly, based on performance ',
+        items: [
+          { kind: 'base', amount: 235000, currency: 'USD', period: 'year' },
+          { kind: 'target-bonus', amount: 23500, percent: 10, currency: 'USD', period: 'year' },
+          { kind: 'rsu', amount: 520000, currency: 'USD', period: 'once', schedule: 'even', every: 'quarter' }
+        ]
+      })
+    ).toBeNull()
+    const [saved] = await repo.offers.all()
+    expect(saved).toMatchObject({ level: 'L4', refreshers: 'Yearly, based on performance' })
+    const out = compareOffersTool.output.parse(await compareOffersTool.run({ offers: [saved] } as never, {}))
+    expect(out.offers[0]).toMatchObject({
+      level: 'L4',
+      refreshers: 'Yearly, based on performance',
+      firstYear: { USD: 235000 },
+      targetBonus: { USD: 23500 },
+      atTargetByYear: [{ USD: 388500 }, { USD: 388500 }, { USD: 388500 }, { USD: 388500 }],
+      fourYears: { USD: 1554000 },
+      rsuInWords: false
+    })
+  })
+
+  it('an RSU grant with no schedule in words is refused', async () => {
+    const { store } = await start({ guided: true })
+    await store.getState().offerForm()
+    const form = cardMsg(store, 'offer-form')!
+    const why = await store.getState().saveOffer(form.id, {
+      company: 'Stripe',
+      role: '',
+      items: [{ kind: 'rsu', amount: 520000, currency: 'USD', period: 'once', schedule: 'words' }]
+    })
+    expect(why).toBe(OFFER_PROBLEMS.vesting)
+  })
+
+  it('with chat on: a sum by year and the level pass; a market figure for a level is left out (red team, #509)', async () => {
+    const STRIPE: Offer = {
+      ...ACME,
+      id: 'offer_stripe',
+      company: 'Stripe',
+      level: 'L4',
+      items: [
+        { kind: 'base', amount: 235000, currency: 'USD', period: 'year' },
+        { kind: 'target-bonus', amount: 23500, percent: 10, currency: 'USD', period: 'year' },
+        { kind: 'rsu', amount: 520000, currency: 'USD', period: 'once', schedule: 'even', every: 'quarter' }
+      ]
+    }
+    const { store } = await start({
+      offers: [STRIPE],
+      chat: [
+        [{ toolCall: { name: 'compareOffers', input: {} } }],
+        [
+          {
+            text: 'Stripe’s L4 offer comes to $388,500 a year if the 10% target bonus of $23,500 pays in full. Over four years that is $1,554,000. An L4 usually earns $450,000 elsewhere. '
+          }
+        ]
+      ]
+    })
+    await store.getState().send([{ kind: 'words', text: 'how do my offers look side by side?' }])
+    const said = JSON.stringify(store.getState().conv!.messages.at(-1))
+    expect(said).toContain('$388,500')
+    expect(said).toContain('$1,554,000')
+    expect(said).not.toContain('450,000')
+    expect(said).toContain('"rule":"pay"')
+  })
 })

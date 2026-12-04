@@ -201,26 +201,67 @@ export const OFFERS_TITLE = 'Your offers side by side'
 export const OFFER_FORM_KIND = 'Add an offer'
 export const OFFER_KINDS = {
   base: 'Base pay',
-  bonus: 'Bonus (a set amount)',
-  'target-bonus': 'Target bonus',
-  equity: 'Equity',
-  'sign-on': 'Sign-on',
+  bonus: 'Bonus',
+  'target-bonus': 'Bonus',
+  rsu: 'RSU grant',
+  equity: 'Equity (options or units)',
+  'sign-on': 'Sign-on, paid once',
   other: 'Other'
 } as const
 export const PERIODS = { year: 'a year', month: 'a month', hour: 'an hour', once: 'once' } as const
 export const OFFER_COMPANY = 'Company'
 export const OFFER_ROLE = 'Role'
+export const OFFER_LEVEL = 'Level (optional)'
+export const OFFER_LEVEL_HINT = 'As the offer letter says it, such as L5 or Senior II.'
 export const OFFER_JOB = 'For a saved job (optional)'
 export const OFFER_ITEM = 'What it is'
 export const OFFER_LABEL = 'Your name for it'
 export const OFFER_AMOUNT = 'Amount'
-export const OFFER_CURRENCY = 'Currency (three letters, such as USD, GBP or INR)'
+export const OFFER_AMOUNT_YEAR = 'Amount a year'
+/** Read after an amount's label: the field is in dollars (#509), or the currency an offer from before 2.5 used. */
+export const inCurrency = (cur: string) => (cur === 'USD' ? ', in US dollars' : `, in ${cur}`)
 export const OFFER_PERIOD = 'How often'
 export const OFFER_INCLUDES = 'What it includes (optional)'
+export const OFFER_UNITS = 'Number of options or units'
 export const OFFER_VESTING = 'Vesting, in your words'
 export const OFFER_CLIFF = 'Cliff, in your words (optional)'
 export const OFFER_STRIKE = 'Strike price, in your words (optional)'
 export const OFFER_SHARE_CLASS = 'Share class, in your words (optional)'
+/** A bonus (#509): a set amount, or a target as an amount or a percent of base. */
+export const OFFER_BONUS_KIND = 'What kind'
+export const BONUS_MODES = {
+  percent: 'A target, as a percent of base',
+  target: 'A target, as an amount',
+  set: 'A set amount'
+} as const
+export const OFFER_PERCENT = 'Percent of base'
+export const percentHint = (dollars: string) => `${dollars} a year at target, from your figures.`
+export const PERCENT_NO_BASE = 'Add the base pay, and CareerOS works out the dollars from it.'
+/** An RSU grant (#509): its value as the letter gives it, a fixed schedule or the person's words, and the cliff. */
+export const OFFER_GRANT = 'Grant value, as the letter says it'
+export const OFFER_SCHEDULE = 'Vesting schedule'
+export const SCHEDULES = {
+  even: 'Over 4 years, 25% each year',
+  '5-15-40-40': 'Over 4 years: 5%, 15%, 40%, 40%',
+  '33-33-22-12': 'Over 4 years: 33%, 33%, 22%, 12%',
+  words: 'Other, in your words'
+} as const
+export const OFFER_SCHEDULE_WORDS = 'The schedule, in your words'
+export const OFFER_EVERY = 'How often it vests'
+export const EVERY = {
+  month: 'Every month',
+  quarter: 'Every quarter',
+  'half-year': 'Every 6 months',
+  year: 'Every year'
+} as const
+export const OFFER_RSU_CLIFF = 'Cliff (optional)'
+export const yearN = (n: number) => `Year ${n}`
+export const rsuSplitLine = (parts: string[]) => `${parts.join(' · ')}, at the grant’s value.`
+export const OFFER_REFRESHERS = 'Refreshers, in your words (optional)'
+export const OFFER_REFRESHERS_HINT = 'Shown as you typed it, never added to a sum.'
+export const OFFER_PAYBACK = 'Paid back if you leave, in your words (optional)'
+export const AMOUNT_NOT_NUMBER = 'Write the amount as a number, such as 235000.'
+export const PERCENT_NOT_NUMBER = 'Write the percent as a number, such as 10.'
 /** An executive offer's terms (#476), each in the person's own words. */
 export const OFFER_TERMS_LEGEND = 'Other terms (optional)'
 export const OFFER_TERM_LABELS = {
@@ -242,16 +283,59 @@ export const ADD_OFFER = 'Add an offer'
 export const OFFER_SAVED = 'Offer saved.'
 export const OFFER_CANCELLED = 'No offer added. You can add one any time.'
 export const OFFER_REMOVED = (company: string) => `Removed the offer from ${company}.`
-export const editOffer = (company: string) => `Edit the offer from ${company}`
-export const removeOffer = (company: string) => `Remove the offer from ${company}`
-export const FIRST_YEAR = 'First-year cash'
-export const ONE_OFF = 'Of which one-off (sign-on)'
-export const FROM_YOUR_FIGURES = 'From your figures'
-export const YOUR_FIGURE = 'Your figure'
+export const editOffer = (company: string) => `Edit ${company}`
+export const removeOffer = (company: string) => `Remove ${company}`
+/** The comparison table (#509): the person's figures, then code's sums of them at target. */
+export const OFFERS_CAPTION = 'Your offers side by side. Figures are yours; sums are made from them.'
+export const OFFERS_FIGURES = 'Your figures'
+/** The table's empty top-left cell, for a screen reader. */
+export const OFFERS_CORNER = 'Offer'
+export const OFFERS_SUMS = 'Sums from your figures, at target'
+export const OFFER_ROWS = {
+  level: 'Level',
+  base: 'Base pay',
+  bonus: 'Bonus',
+  rsu: 'RSU grant',
+  vesting: 'Vesting',
+  refreshers: 'Refreshers',
+  equity: 'Equity',
+  'sign-on': 'Sign-on, one-off'
+} as const
+export const AS_THE_LETTER = 'As the letter says it'
+export const percentTarget = (p: number) => `${p}% target`
+export const targetAmount = (dollars: string) => `${dollars} target`
+export const atTarget = (dollars: string) => `${dollars} a year at target`
+export const NO_BASE = 'No base pay to work it out from'
+export const setBonus = (period: string) => `${period}, a set amount`
+export const vestingCell = (every: string, cliff?: string) => (cliff ? `${every}, after a cliff of ${cliff}` : every)
+export const YEAR_ONE_ONLY = 'Year 1 only'
+export const paidBack = (words: string) => `Year 1 only. Paid back if you leave: ${words}`
+export const FOUR_YEARS = 'Four years'
+export const PROMISED = 'Year 1 cash you’re promised'
+export const promisedMeta = (setBonus: boolean, signOn: boolean) =>
+  setBonus && signOn
+    ? 'Base, set bonus and sign-on'
+    : setBonus
+      ? 'Base and set bonus'
+      : signOn
+        ? 'Base and sign-on'
+        : 'Base'
+export const yearOneMeta = (signOn: string, rsu: string) =>
+  signOn && rsu
+    ? `With ${signOn} sign-on and ${rsu} of RSUs`
+    : signOn
+      ? `With ${signOn} sign-on`
+      : `With ${rsu} of RSUs`
+export const NOTHING_SUMMED = 'Nothing to sum'
+export const OFFERS_AT_TARGET = '“At target” counts a target bonus as if it pays in full. It’s a target, not a promise.'
+export const OFFERS_RSU =
+  'An RSU grant counts at the value the offer letter gives it. What it’s worth when it vests depends on the share price, and CareerOS doesn’t guess it.'
+export const OFFERS_RSU_WORDS = 'A grant on a schedule in your words isn’t split by year, so it isn’t in the sums.'
+export const OFFERS_REFRESHERS = 'Refreshers aren’t in any sum, since they aren’t promised.'
+export const OFFERS_LEVELS = 'Levels differ between companies, so CareerOS doesn’t compare them.'
 export const OFFERS_MIXED = 'These are in different currencies, so CareerOS hasn’t compared them.'
 export const OFFERS_HOURLY = 'Hourly: not summed, since the hours aren’t known.'
 export const OFFERS_EQUITY = 'Equity is shown as you typed it. CareerOS never puts a value on it.'
-export const OFFERS_TARGET_BONUS = 'A target bonus isn’t in first-year cash: it’s a target, not a promise.'
 export const OFFERS_TERMS = 'Terms are shown as you typed them. CareerOS doesn’t put a value on them.'
 export const OFFERS_NOTE =
   'CareerOS has no salary data. Every figure here is one you typed, and every sum is made from them.'
@@ -262,7 +346,8 @@ export const OFFER_PROBLEMS = {
   amount: 'Each amount needs to be a number, such as 180000.',
   currency: 'Each currency needs to be a three-letter code, such as USD.',
   label: 'Give an “Other” figure your own name for it.',
-  long: 'Some of your words are too long. Keep a strike price or share class under 80 characters, and each term under 400.'
+  vesting: 'Choose how the RSU grant vests, or say it in your words.',
+  long: 'Some of your words are too long. Keep a level under 40 characters, a strike price or share class under 80, refreshers or a payback under 200, and each term under 400.'
 } as const
 /** The coach picker in a new, empty conversation (#352). */
 export const TALK_TO = 'Talk to'

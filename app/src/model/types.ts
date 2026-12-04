@@ -860,8 +860,15 @@ export interface Story {
  * `bonus` is a set bonus, summed into first-year cash; `target-bonus` is a target (an executive offer's "target bonus",
  * #476), shown apart and never summed, since it isn't promised.
  */
-export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'equity', 'sign-on', 'other'] as const
+export const OFFER_ITEM_KINDS = ['base', 'bonus', 'target-bonus', 'rsu', 'equity', 'sign-on', 'other'] as const
 export const PAY_PERIODS = ['year', 'month', 'hour', 'once'] as const
+/**
+ * An RSU grant's vesting schedule (#509): the share of the grant in each of four years, from a fixed list, or `words`
+ * (the person's own words in `vesting`), which code never splits by year.
+ */
+export const RSU_SCHEDULES = ['even', '5-15-40-40', '33-33-22-12', 'words'] as const
+/** How often an RSU grant vests (#509). */
+export const VEST_EVERY = ['month', 'quarter', 'half-year', 'year'] as const
 /** One figure of an offer, as the person typed it (docs/specs/offers.md). Never a market figure. */
 export interface OfferItem {
   kind: (typeof OFFER_ITEM_KINDS)[number]
@@ -880,6 +887,17 @@ export interface OfferItem {
   /** For equity (#476): the strike price and the share class, in their words ("USD 12.40", "Class B common"). */
   strike?: string
   shareClass?: string
+  /**
+   * For a target bonus (#509): the target as a percent of base pay, as typed. Code turns it into dollars from the base
+   * pay each time; `amount` keeps the dollars worked out when it was saved.
+   */
+  percent?: number
+  /** For an RSU grant (#509): its schedule; for `words`, the vesting is in `vesting`. `amount` is the grant's value. */
+  schedule?: (typeof RSU_SCHEDULES)[number]
+  /** For an RSU grant (#509): how often it vests. */
+  every?: (typeof VEST_EVERY)[number]
+  /** For a sign-on (#509): what is paid back if the person leaves, in their words. */
+  payback?: string
 }
 /** An offer the person received, with the figures they typed (#358). */
 export interface Offer {
@@ -889,6 +907,10 @@ export interface Offer {
   /** The saved job it is for, if any. */
   targetId?: Id
   items: OfferItem[]
+  /** The level as the offer letter says it (#509), such as "L5" or "Senior II". Never compared across companies. */
+  level?: string
+  /** Refreshers in the person's own words (#509): shown as typed, never summed, since they aren't promised. */
+  refreshers?: string
   /** An executive offer's terms (#476), each in the person's own words: shown as typed, never valued. */
   severance?: string
   changeOfControl?: string

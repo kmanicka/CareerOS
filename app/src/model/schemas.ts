@@ -10,6 +10,8 @@ import {
   INTERVIEWERS,
   MAX_OWN_WORDS,
   OFFER_ITEM_KINDS,
+  RSU_SCHEDULES,
+  VEST_EVERY,
   PAY_PERIODS,
   RUN_STATUSES,
   SCHEMA_VERSION,
@@ -277,7 +279,11 @@ const OfferItemSchema = z.object({
   vesting: z.string().max(120).optional(),
   cliff: z.string().max(80).optional(),
   strike: z.string().max(80).optional(),
-  shareClass: z.string().max(80).optional()
+  shareClass: z.string().max(80).optional(),
+  percent: z.number().finite().nonnegative().max(1000).optional(),
+  schedule: z.enum(RSU_SCHEDULES).optional(),
+  every: z.enum(VEST_EVERY).optional(),
+  payback: z.string().max(200).optional()
 })
 const OfferSchema = z.object({
   id: str,
@@ -285,6 +291,8 @@ const OfferSchema = z.object({
   role: z.string().max(160),
   targetId: str.optional(),
   items: z.array(OfferItemSchema).min(1).max(20),
+  level: z.string().max(40).optional(),
+  refreshers: z.string().max(200).optional(),
   severance: z.string().max(400).optional(),
   changeOfControl: z.string().max(400).optional(),
   retention: z.string().max(400).optional(),

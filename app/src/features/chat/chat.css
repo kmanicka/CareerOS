@@ -499,6 +499,142 @@
   border: 0;
   border-top: 1px solid var(--rule);
 }
+/* The Add an offer form (#509): each figure a labelled group, amounts with the dollar sign drawn before them. */
+.offer-form .grid {
+  gap: var(--space-3) var(--space-4);
+}
+.offer-form .chat-offer-row {
+  gap: var(--space-3);
+}
+.offer-form .chat-offer-row legend {
+  padding: 0 0 var(--space-2);
+  font-weight: 600;
+  color: var(--text);
+  font-size: var(--text-md);
+}
+.offer-prefix {
+  position: relative;
+}
+.offer-prefix > span {
+  position: absolute;
+  left: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-2);
+}
+.offer-prefix .input {
+  padding-left: 26px;
+}
+.offer-prefix.code .input {
+  padding-left: 3.5em;
+}
+.offer-split {
+  margin: 0;
+}
+.offer-terms summary {
+  min-height: var(--target-min);
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: var(--text-sm);
+}
+.offer-terms[open] summary {
+  margin-bottom: var(--space-3);
+}
+/* A figure's own error, under it, in words, with the field marked. */
+.input.is-invalid {
+  border-color: var(--problem);
+}
+.field-error {
+  display: flex;
+  gap: var(--space-1);
+  align-items: flex-start;
+  font-size: var(--text-sm);
+  color: var(--problem);
+}
+.field-error svg {
+  flex: none;
+  margin-top: 3px;
+}
+/* The offer comparison (#509): a real table, one column per offer, figures first, then sums by year. */
+.offer-scroll {
+  overflow-x: auto;
+}
+.offer-scroll:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+.offer-compare {
+  overflow-wrap: normal;
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.offer-compare th,
+.offer-compare td {
+  padding: 9px var(--space-3) 9px 0;
+  border-top: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+.offer-compare thead th,
+.offer-compare thead td {
+  border-top: 0;
+  padding-bottom: var(--space-2);
+}
+.offer-compare tbody th[scope='row'] {
+  font-weight: 600;
+  font-size: var(--text-sm);
+  color: var(--text-2);
+  width: 26%;
+}
+.offer-co {
+  display: block;
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+.offer-meta {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--text-2);
+}
+.offer-group th {
+  padding-top: var(--space-4);
+  border-top: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text);
+}
+.offer-sum td {
+  font-weight: 600;
+}
+.offer-total th,
+.offer-total td {
+  border-top: 2px solid var(--rule-strong);
+}
+.offer-notes {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-2);
+}
+@media (max-width: 720px) {
+  .offer-compare tbody th[scope='row'] {
+    width: 30%;
+  }
+  .offer-compare th,
+  .offer-compare td {
+    padding-right: var(--space-2);
+    font-size: var(--text-sm);
+  }
+  .offer-co {
+    font-size: var(--text-md);
+  }
+}
 /* The coach picker in a new conversation (#352). */
 .chat-coach-pick {
   flex-wrap: wrap;
