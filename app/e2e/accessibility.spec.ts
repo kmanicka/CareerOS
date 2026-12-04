@@ -119,11 +119,13 @@ for (const [label, viewport] of [
     await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
 
-    // The 2.5 pages, each a placeholder until its phase lands (#511).
+    // The 2.5 pages: Network and Learn are placeholders until their phase lands (#511); Coaches and a coach's page
+    // are built (#520).
     for (const [hash, name] of [
       ['#/network', 'Network'],
       ['#/learn', 'Learn'],
-      ['#/coaches', 'Coaches']
+      ['#/coaches', 'Coaches'],
+      ['#/coaches/networking', 'Networking coach']
     ] as const) {
       await page.goto(`/${hash}`)
       await expect(h1(page, name)).toBeVisible()

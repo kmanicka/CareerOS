@@ -38,6 +38,16 @@ From 2.5 a coach is also a record (PRD v2.5 6.4, collection `coaches`, docs/spec
 - `definitionOf(id, stored)` reads the stored coach, then the built-in default, then the Career coach (for an id whose coach is gone). An edited built-in coach keeps its generated text and rules under its name, with the tools of the groups it may now use, and starts with the groups of its own it still has. A person's own coach gets the shared rules (`SHARED_RULES`, the build script's `SHARED`), every tool of its groups and `handOver`, and starts with its groups loaded. Its hash is 16 hex characters of its record and definition, so a message says which version wrote it. How the person's description (purpose, voice, charter) reaches Claude is PRD v2.5 6.3 (#522).
 - `handOver` still hands over only to a built-in coach.
 
+### The Coaches tab (2.5, #520)
+
+PRD v2.5 6.1; design `docs/design/2.5/coaches.html`.
+
+- **The list** (`#/coaches`, `CoachesScreen.tsx`): "Built-in coaches" (the five, in order), then "Your coaches" by name with "<n> of 10" and New coach (at 10, a line says it is the most CareerOS keeps instead). Each row has the coach's avatar in its colour scope (`data-coach="<id>"`; coaches without tokens of their own show in the Career colour, design question 2), its name as a link to its page, what it's for, its schedule ("Mondays 9:00", "Every day 9:00", or "Not scheduled") and its last briefing, and an On/Off switch named after the coach. The Career coach reads "Always on" with why, and has no switch. A coach that is off says "Off: not offered in conversations".
+- **On and off** saves the coach (a built-in coach not edited yet is stored from its default) and reads the coaches again, so the chat's picker follows. Off shows a toast with Undo, which stays until the person's next action. A failed save shows the save banner.
+- **A coach's page** (`#/coaches/<id>`, `CoachScreen.tsx`): All coaches, the coach's name and what it's for, Start a conversation (`#/c/new?coach=<id>`, only while the coach is on; when off, a line says to turn it on) and Edit, then Status, Schedule, Tools (its tool groups) and Reads, its briefings, and its conversations (those whose next message goes to it, newest first, with the date of the last message). A coach that is gone says so.
+- **Empty and error states**: no coaches of the person's own shows an empty state with New coach; a coach with no conversations says so in one line. While the coaches are read, the status line says "Reading your coaches…"; if they can't be read, an error banner says nothing was lost and offers Try again.
+- **Not yet**: briefings and the last briefing (#537, #538) show "No briefings yet" until scheduled coaches leave them. The editor (#521) is at `#/coaches/<id>/edit` and `#/coaches/new`; until it is built, those addresses show the page's title and that it comes later. "Set a schedule" links to the editor.
+
 ## Hand-overs
 
 A coach that is asked for work another coach leads may call `handOver` with `{ to }`, another enabled coach. The tool returns a Hand-over card; it never switches anything itself.
@@ -53,7 +63,7 @@ A coach message keeps the coach's id (`coach`, as in 2.0) and, when Claude wrote
 
 ## Starting a conversation with a coach
 
-The New conversation menu lists the enabled coaches by role name, each with its scope line. `#/c/new?coach=<id>` starts one. An empty conversation shows the coach's hello, one line on what it helps with, and three starter prompts. There is no `@` mention in 2.1.
+The New conversation menu lists the enabled coaches by role name, each with its scope line. `#/c/new?coach=<id>` starts one; the id may be a person's own coach's (`coach_` and letters, digits and underscores). An empty conversation shows the coach's hello, one line on what it helps with, and three starter prompts. There is no `@` mention in 2.1.
 
 ## Stored conversations
 

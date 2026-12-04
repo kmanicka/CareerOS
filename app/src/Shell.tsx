@@ -5,7 +5,7 @@ import type { ConversationHead } from './model/types'
 import type { Runtime } from './runtime/types'
 import { CanvasContext, type CanvasApi, type CanvasPanel } from './features/canvas'
 import { ChatScreen, ConversationMenu, coachFrom, coachOf } from './features/chat'
-import { CoachesScreen } from './features/coaches'
+import { CoachEditorScreen, CoachScreen, CoachesScreen } from './features/coaches'
 import { LearnScreen } from './features/learn'
 import { NetworkScreen } from './features/network'
 import { PermissionsScreen } from './features/permissions'
@@ -252,7 +252,11 @@ export function Shell({
       case 'learn':
         return <LearnScreen />
       case 'coaches':
-        return <CoachesScreen />
+        return <CoachesScreen repo={repo} />
+      case 'coach':
+        return <CoachScreen key={shown.id} repo={repo} id={shown.id} />
+      case 'coachEdit':
+        return <CoachEditorScreen key={shown.id ?? ''} repo={repo} id={shown.id} />
       case 'profile':
         return (
           <ProfileScreen
@@ -295,7 +299,9 @@ export function Shell({
           ? ''
           : shown.name === 'permissions'
             ? 'settings'
-            : shown.name
+            : shown.name === 'coach' || shown.name === 'coachEdit'
+              ? 'coaches'
+              : shown.name
   const currentChat = shown.name === 'chat' ? shown.id : null
   const count = fromClaudeCount(FROM_CLAUDE)
   const asTab = (n: NavItem) => ({

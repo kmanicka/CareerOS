@@ -18,6 +18,10 @@ export type Route =
         | 'permissions'
     }
   | { name: 'target'; id: string }
+  /** A coach's page (PRD v2.5 6.1). */
+  | { name: 'coach'; id: string }
+  /** The coach editor (#521): a coach's (`id`), or a new one (`id` null). */
+  | { name: 'coachEdit'; id: string | null }
   /**
    * A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. With `job`, the
    * conversation about that job, opened or started (one per job); `fit` reads its fit once it is open, and `followUp`
@@ -120,7 +124,18 @@ export function parseRoute(hash: string): Route {
       return { name: 'today' }
     }
   }
-  const chat = /^#\/c\/([^/?]+)(?:\?coach=([a-z-]+))?$/.exec(hash)
+  if (hash === NEW_COACH_HASH) return { name: 'coachEdit', id: null }
+  const coach = /^#\/coaches\/([^/?]+)(\/edit)?$/.exec(hash)
+  if (coach) {
+    try {
+      const id = decodeURIComponent(coach[1])
+      return coach[2] ? { name: 'coachEdit', id } : { name: 'coach', id }
+    } catch {
+      return { name: 'coaches' }
+    }
+  }
+  // A person's own coach's id is `coach_` and letters, digits and underscores (model/ids.ts).
+  const chat = /^#\/c\/([^/?]+)(?:\?coach=([A-Za-z0-9_-]+))?$/.exec(hash)
   if (chat) {
     if (chat[1] === 'new') return { name: 'chat', id: null, ...(chat[2] ? { coach: chat[2] } : {}) }
     try {
@@ -165,6 +180,13 @@ export function redirect(hash: string) {
 export const YOUR_DATA_HASH = '#/settings?data'
 /** Settings, with focus on its Diagnostics section. */
 export const DIAGNOSTICS_HASH = '#/settings?diagnostics'
+/** The Coaches list, a coach's page, its editor and a new coach's (#521). */
+export const COACHES_HASH = '#/coaches'
+export const NEW_COACH_HASH = '#/coaches/new'
+export const coachHash = (id: string) => `#/coaches/${encodeURIComponent(id)}`
+export const coachEditHash = (id: string) => `#/coaches/${encodeURIComponent(id)}/edit`
+/** A new conversation with this coach. */
+export const coachChatHash = (id: string) => `#/c/new?coach=${encodeURIComponent(id)}`
 export const chatHash = (id: string) => `#/c/${encodeURIComponent(id)}`
 /** The conversation about one job: opened if there is one, started if not. `fit` reads the fit once it is open. */
 export const jobChatHash = (targetId: string, fit = false) =>

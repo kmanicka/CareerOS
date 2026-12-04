@@ -12,11 +12,18 @@ export const coachesStore = createStore<{ stored: Coach[] }>()(() => ({ stored: 
 
 export const storedCoaches = (): Coach[] => coachesStore.getState().stored
 
+/** Reads the coaches again, and throws when the read fails (the Coaches page says so). */
+export async function readCoaches(repo: Repo): Promise<Coach[]> {
+  const all = await repo.coaches.all()
+  const stored = all.filter((c) => CoachSchema.safeParse(c).success)
+  coachesStore.setState({ stored })
+  return stored
+}
+
 /** Reads the coaches again. If the read fails, the coaches read before stay, so a turn still has its coach. */
 export async function loadCoaches(repo: Repo): Promise<void> {
   try {
-    const all = await repo.coaches.all()
-    coachesStore.setState({ stored: all.filter((c) => CoachSchema.safeParse(c).success) })
+    await readCoaches(repo)
   } catch {
     /* kept as they were */
   }

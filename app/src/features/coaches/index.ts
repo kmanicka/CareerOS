@@ -29,3 +29,4 @@ export {
 } from './copy'
 
 export { CoachesScreen } from './CoachesScreen'
+export { CoachEditorScreen, CoachScreen } from './CoachScreen'
