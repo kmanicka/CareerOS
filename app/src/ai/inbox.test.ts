@@ -284,13 +284,14 @@ describe('the claim check on the way in', () => {
     expect(brief).not.toHaveProperty('since')
     expect(brief.due.map((d) => d.targetId ?? d.contactId)).toEqual(['tgt_stripe', 'contact_priya'])
     expect(brief.next.map((s) => [s.action, s.why?.text])).toEqual([
-      ['prepInterview', 'The Stripe phone screen is on Thursday.'],
+      // A day only Claude reports is not something CareerOS knows (#541): the step shows without it.
+      ['prepInterview', undefined],
       ['inChat', 'New postings come out every week.'],
       ['shortlist', undefined]
     ])
     expect(brief.found).toEqual(['job_1'])
-    // The why about 40 engineers is left out with its rule.
-    expect(brief.leftOut).toHaveLength(1)
+    // The why with the day and the why about 40 engineers are left out with their rules.
+    expect(brief.leftOut.map((l) => l.rule)).toEqual(['event', 'number-not-in-records'])
   })
 
   it('skips an item past its days unless it was accepted', () => {

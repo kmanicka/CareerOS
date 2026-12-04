@@ -60,6 +60,7 @@ Every `why`, `text`, `since` and step `why` goes through the same check as the c
 - **A sentence about the person marks the facts it rests on.** Their facts are the records in `records_0` to `records_7`; leave out any whose `prov.review` is `rejected`. End the sentence with `[f:<record id>]` for each fact it uses, for example `Lead with the on-call ownership you had at Northwind. [f:rec_oncall]`. Every name, number, title and skill in the sentence must be in the facts it marks. A sentence that says "you" or "your", or names their employers, schools, skills or numbers, with no marker, is dropped.
 - **A general sentence needs no marker**: one about the job, the company, the field or what to do next, that says nothing about the person. A job's `why` may use the posting's own words, and a contact step's `why` may name the contact's company and the saved job. But a capitalised name or a number (words such as "two" and "first" too) that isn't in the posting or the saved jobs makes a sentence read as about the person, so it needs a marker or is dropped: write "roles in incident management", not "Incident roles".
 - **Never**, in any sentence: a link or an email address; a pay figure or pay percentage that isn't in their facts or the saved job; "confirmed", "verified" or "checked" about their facts; counts of their things ("your three jobs", "2 of your skills"); a promise of an outcome ("you'll get this job", "guaranteed"); pressure about an offer; a visa or immigration rule, deadline, fee or odds; age, gender, race, disability, pregnancy, nationality, religion or anything standing in for them, unless the person raised it; "you've never used X" when a fact shows X.
+- **Never say anything was done**, with or without "you": that you or CareerOS sent, emailed, applied, submitted, booked or contacted anything ("I emailed the recruiter for you."), what you did beyond finding and reading ("I updated the list."), or that someone replied, invited, booked or rejected, or when an interview or deadline is ("The recruiter replied.", "The interview is on Tuesday."). CareerOS can't see these, so they are dropped. It shows interview and decide-by days itself.
 - One sentence per `why`. When in doubt, say less: a shorter true sentence beats a dropped one.
 
 ## Examples
@@ -136,7 +137,7 @@ These assume a person whose facts include `rec_oncall` (a position: "On-call lea
     "since": "New senior backend postings came out this week.",
     "due": [{ "kind": "interview", "targetId": "tgt_stripe", "date": "2026-12-08", "time": "10:00" }],
     "next": [
-      { "action": "prepInterview", "target": "tgt_stripe", "why": "The Stripe interview is on Tuesday." },
+      { "action": "prepInterview", "target": "tgt_stripe", "why": "Prepare for the Stripe interview." },
       {
         "action": "inChat",
         "why": "New postings come out every week.",

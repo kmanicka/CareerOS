@@ -146,7 +146,9 @@ describe('next steps from Claude, where it can take chat turns', () => {
     const turn = [
       { text: 'Datadog is the one to prepare for. ' },
       suggest([
-        { action: 'prepInterview', target: DATADOG.id, why: 'The Datadog interview is on Tuesday.' },
+        { action: 'prepInterview', target: DATADOG.id, why: 'Prepare for the Datadog interview.' },
+        // A date only Claude reports is refused (#541), and a step with no why is not kept.
+        { action: 'draftFollowUp', target: DATADOG.id, why: 'The Datadog interview is on Tuesday.' },
         {
           action: 'readFit',
           target: DATADOG.id,
@@ -160,7 +162,7 @@ describe('next steps from Claude, where it can take chat turns', () => {
     const coach = { ...COACH, reads: [...COACH.reads, 'profile' as const] }
     const steps = await briefingSteps(rt, repo, coach, false, NOW, true)
     expect(steps).toEqual([
-      { action: 'prepInterview', target: DATADOG.id, why: 'The Datadog interview is on Tuesday.' },
+      { action: 'prepInterview', target: DATADOG.id, why: 'Prepare for the Datadog interview.' },
       {
         action: 'readFit',
         target: DATADOG.id,

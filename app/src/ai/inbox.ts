@@ -9,8 +9,8 @@ import { sentenceSplitter } from './sentences'
 // The inbox on the way in (PRD v2.5 5.3, 10.2, decision D5). Claude writes it from the host chat and scheduled runs,
 // outside the page, so code reads every item as untrusted: too big, the wrong shape or a link that isn't https:// and
 // the whole item is left out, with only the reason kept; an item that names a contact or job the person doesn't have
-// is left out too. Every sentence about the person then runs the chat claim check, and one that fails is dropped with
-// its rule. There is no second look here, so a sentence about the person must mark the facts it rests on.
+// is left out too. Every sentence then runs the chat claim check, strictly, and one that fails is dropped with its rule.
+// There is no second look here, so a sentence about the person must mark the facts it rests on.
 
 /** Why a whole item was left out. Only the reason is kept, never its words. */
 export type InboxDrop = 'too-big' | 'shape' | 'link' | 'missing' | 'claims'
@@ -78,10 +78,13 @@ export function checkInbox(docs: unknown[], ctx: InboxContext): Inbox {
   const targets = new Map(ctx.targets.map((t) => [t.id, t]))
   const paths = new Set(ctx.paths.map((p) => p.id))
   // Claude in the host chat may read every record, so any live one may be marked; a rejected one still fails.
+  // Strict (#541): no second look and no person reads it first, so "I" reporting a deed fails as well as an outward
+  // action.
   const base: ChatCheckContext = {
     records: ctx.records,
     sent: new Set(live.map((r) => r.id)),
-    pastedText: ctx.targets.map((t) => [t.company, t.role, t.pay ?? ''].join('\n'))
+    pastedText: ctx.targets.map((t) => [t.company, t.role, t.pay ?? ''].join('\n')),
+    strict: true
   }
   const dropped: Inbox['dropped'] = []
   const valid: InboxItem[] = []

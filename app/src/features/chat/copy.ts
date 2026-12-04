@@ -731,7 +731,11 @@ export const RULE_WORDS: Record<ChatRule, string> = {
     'The left-out sentence told you what to do about an offer. Whether to accept, ask questions or counter is your choice.',
   fairness:
     'The left-out sentence brought up age, background or another personal trait, or weighed one. CareerOS never does.',
-  visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.'
+  visa: 'The left-out sentence stated a visa or immigration rule that I can’t check. Ask your school’s international office, an immigration adviser or the government’s own pages.',
+  outward:
+    'The left-out sentence said something was sent, applied for or booked for you. Coaches never act for you, so it wasn’t.',
+  event:
+    'The left-out sentence reported a reply, a booking or a date in your search that isn’t in your jobs or anything you told me.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {
