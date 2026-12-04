@@ -3,6 +3,8 @@ import { BackupSchema } from '../schemas'
 import { SCHEMA_VERSION, type SchemaDoc } from '../types'
 import { seedActivity } from './activity'
 import { cardsToDocs } from './cards'
+import { tidyConversations } from './conversations'
+import { usPrivate } from './us'
 
 /**
  * One change to the data format (docs/specs/model.md, "Schema and migrations"). Steps add and never destroy: a field
@@ -62,7 +64,12 @@ export const STEPS: Step[] = [
   // Done so far reads the activity log: what is already true gets entries, so counts don't drop (activity.ts).
   { id: '2-activity-seed', to: 2, after: (repo) => seedActivity(repo) },
   // Schema 3 starts the stories and offers collections (#354, #358); no document changes.
-  { id: '3-stories-offers', to: 3 }
+  { id: '3-stories-offers', to: 3 },
+  // Format 4 (2.5, PRD v2.5 11.2): the never-sent fields move into `private`, and everyone searches in the US (us.ts).
+  // Offers gained only optional fields (#509), so they need no step.
+  { id: '4-us-private', to: 4, after: usPrivate },
+  // Conversations lose the where-* buttons, the deleted welcome answers and interviewers (conversations.ts).
+  { id: '4-conversations', to: 4, after: tidyConversations }
 ]
 
 /** The schema document for data that every step has run on. */

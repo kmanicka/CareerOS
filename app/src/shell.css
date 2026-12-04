@@ -58,3 +58,24 @@
   text-decoration: underline 2px var(--accent);
   text-underline-offset: 6px;
 }
+/* banners above a screen sit close to it and to each other, as the us-tech board shows (#510) */
+.page.shell-banner {
+  padding-bottom: 0;
+}
+.shell-banner + .shell-banner {
+  padding-top: var(--space-3);
+}
+.shell-banner + .page {
+  padding-top: var(--space-5);
+}
+/* the one-time note after the format 4 migration (#510): a bold line, a line, then OK */
+.us-note {
+  display: grid;
+  gap: var(--space-2);
+}
+.us-note p {
+  margin: 0;
+}
+.us-note b {
+  color: var(--text);
+}

@@ -303,13 +303,19 @@ export interface Prefs {
   /** The colour theme. Left out, it follows the system. */
   theme?: Theme
   /**
-   * Where the person is searching. CareerOS 2.5 is for the US only (PRD v2.5 D2), so nothing asks it any more; an
-   * older answer naming another country stays stored until the format 4 migration (#510). Code reads no other value.
+   * Where the person is searching. CareerOS 2.5 is for the US only (PRD v2.5 D2), so nothing asks it any more; the
+   * format 4 migration sets it to 'us' for everyone (#510). A file from before it may name another country.
    */
   searching?: Searching
   /**
+   * The one-time note that CareerOS now focuses on tech jobs in the US (#510): true from the format 4 migration for
+   * someone whose answer was another country, false once they press OK.
+   */
+  usNote?: boolean
+  /**
    * The notice period the person gave before 2.5, when their country asked it. US notice must-haves are asked Yes or
-   * No, so nothing asks it now; screen prep still shows one given before. Never sent to Claude.
+   * No, so nothing asks it now; screen prep still shows one given before. Never sent to Claude: it is kept in the
+   * `private` collection (PRD v2.5 10.3), and the repo reads it back in.
    */
   notice?: Notice
   /** Today's "Done so far" is hidden (#210). */
@@ -731,7 +737,10 @@ export interface Contact {
   role?: string
   /** How the person knows them, from a fixed list (HOW_KNOWN); older contacts may hold their own words. */
   how?: string
-  /** The person's private note: never sent to Claude, never in a draft (PRD 11.1, decision C). */
+  /**
+   * The person's private note: never sent to Claude, never in a draft (PRD 11.1, decision C). Kept in the `private`
+   * collection (PRD v2.5 10.3); the repo reads it back in.
+   */
   note?: string
   /** The sentence a contact came from, kept by contacts from before 2.1. New contacts don't keep it (#213). */
   quote?: string
@@ -755,7 +764,7 @@ export interface CareerBreak {
   /** 'YYYY', 'YYYY-MM' or 'present'; missing when the person left it open. */
   end?: string
   label: BreakLabel
-  /** The person's own note, private. */
+  /** The person's own note, private: kept in the `private` collection (PRD v2.5 10.3); the repo reads it back in. */
   reason?: string
   addedAt: string
   updatedAt: string
@@ -928,7 +937,7 @@ export interface Offer {
 export type KeptPlans = Conversation
 
 /** The version of the data format; a backup file says which it was written in (docs/specs/model.md). */
-export const SCHEMA_VERSION = 3
+export const SCHEMA_VERSION = 4
 
 /**
  * Meta `schema`: which version the stored data is in and which migration steps have run on it (model/migrate.ts).

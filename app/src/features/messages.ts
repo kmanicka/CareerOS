@@ -379,6 +379,10 @@ export const UPDATE_FAILED =
 export const UPDATED =
   'We backed up your data, then updated it for this version. The backup is kept in your account, under Settings > Your data.'
 export const DOWNLOAD_PRE_UPDATE = 'Download the backup from before the update'
+/** The one-time note after the format 4 migration for someone who had chosen another country (PRD v2.5 11.2, #510). */
+export const US_NOTE_TITLE = 'CareerOS now focuses on tech jobs in the US. Your data is kept.'
+export const US_NOTE =
+  'Your facts, jobs, contacts and plans are all here. Advice on work permits, pay and support now follows US rules.'
 export const GOT_IT = 'OK'
 /** After weeks away (PRD 6.7, #215): no overdue list, one way back in. */
 export const WELCOME_BACK = 'Welcome back.'

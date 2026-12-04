@@ -446,7 +446,7 @@ describe('updating 1.x data at start (#281)', () => {
     expect(screen.queryByText('Updating your data…')).toBeNull()
     expect(screen.queryByRole('region', { name: NOTICE })).toBeNull()
     expect(await repo.backups.list()).toEqual([])
-    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 3 }))
+    await waitFor(async () => expect(await rt.store.get('meta', 'schema')).toMatchObject({ version: 4 }))
   })
 
   it('does not open on data whose backup failed, changes nothing, and Try again resumes', async () => {
@@ -482,6 +482,39 @@ describe('updating 1.x data at start (#281)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
     await screen.findByRole('region', { name: NOTICE })
     expect(await pending(rt.store)).toEqual([])
+  })
+
+  it('tells someone who had chosen another country, once, that CareerOS now focuses on the US (#510)', async () => {
+    const US = 'CareerOS now focuses on tech jobs in the US. Your data is kept.'
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    await rt.store.put('meta', 'prefs', { showChecks: false, searching: 'canada' })
+    const old = STEPS.filter((s) => s.to <= 3).map((s) => s.id)
+    await rt.store.put('meta', 'schema', { id: 'schema', version: 3, steps: old, history: [] })
+    const { unmount } = render(<App boot={() => Promise.resolve(rt)} />)
+    const note = await screen.findByRole('region', { name: US })
+    expect(note.textContent).toContain('Advice on work permits, pay and support now follows US rules.')
+    // Its own OK; the update notice beside it stays until its own.
+    fireEvent.click(within(note).getByRole('button', { name: 'OK' }))
+    expect(screen.queryByRole('region', { name: US })).toBeNull()
+    expect(screen.getByRole('region', { name: NOTICE })).toBeTruthy()
+    await waitFor(async () => expect((await repo.prefs()).usNote).toBe(false))
+    unmount()
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('region', { name: NOTICE })
+    expect(screen.queryByRole('region', { name: US })).toBeNull()
+    expect((await repo.prefs()).searching).toBe('us')
+  })
+
+  it('says nothing about the US to someone who searched there', async () => {
+    const rt = localRuntime()
+    const repo = createRepo(rt.store)
+    await withData(repo, { targets: 1 })
+    await rt.store.put('meta', 'prefs', { showChecks: false, searching: 'us' })
+    render(<App boot={() => Promise.resolve(rt)} />)
+    await screen.findByRole('region', { name: NOTICE })
+    expect(screen.queryByText(/now focuses on tech jobs in the US/)).toBeNull()
   })
 
   it('moves a backup kept by the first 2.0 start into the account backups, and removes the old copy', async () => {

@@ -38,7 +38,7 @@ describe('contacts', () => {
     const from = createRepo(localRuntime().store)
     await from.contacts.put(PRIYA)
     const json = await exportBackup(from)
-    expect(JSON.parse(json).schema).toBe(3)
+    expect(JSON.parse(json).schema).toBe(4)
     const to = createRepo(localRuntime().store)
     await to.contacts.put({ ...PRIYA, id: 'contact_old' })
     expect(await importBackup(to, json)).toEqual({ ok: true })

@@ -321,8 +321,9 @@ const OLD_SEARCHING = ['uk', 'canada', 'india', 'australia', 'elsewhere'] as con
 const PrefsSchema = z.object({
   showChecks: z.boolean(),
   theme: z.enum(['system', 'light', 'dark']).optional(),
-  // Answers from before 2.5 stay readable until the format 4 migration sets them to 'us' (#510).
+  // A file from before 2.5 may name another country: restored as it is, then the format 4 migration sets 'us' (#510).
   searching: z.enum(['us', ...OLD_SEARCHING]).optional(),
+  usNote: z.boolean().optional(),
   notice: z.enum(['now', '2-weeks', '1-month', '2-months', '3-months-plus']).optional(),
   hideDone: z.boolean().optional(),
   runway: z
@@ -363,7 +364,8 @@ const REPLY_IDS = [
   'mood-new',
   'mood-other',
   'mood-hard',
-  // "Where are you searching?" from before 2.5 (#505): still read in conversations that have it, never offered.
+  // "Where are you searching?" from before 2.5 (#505): a file from before it may hold them, and the format 4 migration
+  // takes them out of the conversation once it is restored (#510). Never offered.
   'where-us',
   'where-uk',
   'where-canada',
@@ -462,7 +464,8 @@ const CardSchema = z.discriminatedUnion('type', [
     type: z.literal('mock'),
     runId: str.optional(),
     targetId: str.optional(),
-    // A mock from before 2.5 may name an interviewer that is gone (#507): it still loads, read as the startup CTO.
+    // A mock from before 2.5 may name an interviewer that is gone (#507): a file from before it still loads, read as
+    // the startup CTO, as the format 4 migration stores it (#510).
     interviewer: z
       .enum([...INTERVIEWERS, ...OLD_INTERVIEWERS])
       .transform((x): Interviewer => (INTERVIEWERS.find((i) => i === x) ? (x as Interviewer) : 'startup-cto')),

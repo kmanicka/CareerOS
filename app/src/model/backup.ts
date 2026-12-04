@@ -19,7 +19,10 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     const conv = await repo.chats.get(head.id)
     if (conv) conversations.push(conv)
   }
-  const prefs = await repo.meta.get<Backup['prefs']>('prefs')
+  // A file keeps the notice period in its prefs, as before format 4; the store keeps it in `private`.
+  const stored = await repo.meta.get<Backup['prefs']>('prefs')
+  const { notice } = await repo.prefs()
+  const prefs = stored && { ...stored, ...(notice ? { notice } : {}) }
   const contacts = await repo.contacts.all()
   const careerBreaks = await repo.careerBreaks.all()
   const keptPlans = await repo.keptPlans.all()
@@ -151,7 +154,8 @@ async function replaceWith(
   repo: Repo,
   d: Backup,
   schema: SchemaDoc | null,
-  onProgress?: (done: number, total: number) => void
+  onProgress?: (done: number, total: number) => void,
+  beforePrivate = false
 ): Promise<void> {
   const extra = [d.direction, d.linkedin, d.linkedinEdits, d.eligibility, d.setup, d.prefs].filter(Boolean).length
   const conversations = d.conversations ?? []
@@ -202,7 +206,18 @@ async function replaceWith(
   if (d.direction) await step(repo.setDirection(d.direction))
   if (d.linkedin) await step(repo.meta.put('linkedin', d.linkedin))
   if (d.linkedinEdits) await step(repo.meta.put('linkedinEdits', d.linkedinEdits))
-  if (d.eligibility) await step(repo.meta.put('eligibility', d.eligibility))
+  // A file from before format 4 puts its answers where that version kept them, so step `4-us-private` moves them and
+  // fixes those about another country, as it does in the store.
+  if (d.eligibility) {
+    const { answers } = d.eligibility
+    await step(
+      beforePrivate
+        ? repo.meta.put('eligibility', d.eligibility)
+        : (async () => {
+            for (const a of answers) await repo.setAnswer(a)
+          })()
+    )
+  }
   if (d.setup) await step(repo.meta.put(SETUP_ID, { id: SETUP_ID, dismissed: d.setup.dismissed }))
   for (const c of contacts) await step(repo.contacts.put(c))
   for (const b of careerBreaks) await step(repo.careerBreaks.put(b))
@@ -244,7 +259,13 @@ export async function importBackup(
     throw new RestoreError(true)
   }
   try {
-    await replaceWith(repo, r.data, null, onProgress)
+    await replaceWith(
+      repo,
+      r.data,
+      null,
+      onProgress,
+      r.steps.some((s) => s.id === '4-us-private')
+    )
     for (const step of r.steps) await step.after?.(repo)
     const at = new Date().toISOString()
     await repo.meta.put('schema', currentSchema(r.steps.map((s) => ({ step: s.id, at }))))

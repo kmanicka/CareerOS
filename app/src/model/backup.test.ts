@@ -78,7 +78,7 @@ describe('backup', () => {
     const json = await exportBackup(a)
     const head = JSON.parse(json)
     expect(head.app).toBe('careeros')
-    expect(head.schema).toBe(3)
+    expect(head.schema).toBe(4)
     expect(new Date(head.exportedAt).toISOString()).toBe(head.exportedAt)
     const b = createRepo(localRuntime().store)
     expect(await importBackup(b, json)).toEqual({ ok: true })
@@ -104,7 +104,7 @@ describe('backup', () => {
   it.each([
     ['{}', 'not-careeros'],
     ['[]', 'not-careeros'],
-    [JSON.stringify({ app: 'careeros', schema: 4 }), 'newer-schema'],
+    [JSON.stringify({ app: 'careeros', schema: 5 }), 'newer-schema'],
     ['{', 'bad-json']
   ])('rejects %s as %s and changes nothing', async (input, reason) => {
     const repo = await seeded()
@@ -283,8 +283,8 @@ describe('backup', () => {
     expect(await b.direction()).toEqual({ ...file.direction, rev: 1 })
     expect(await b.meta.get('setup')).toEqual({ id: 'setup', dismissed: true, rev: 1 })
     expect(await b.chats.list()).toEqual([])
-    expect(await b.meta.get('schema')).toMatchObject({ version: 3, steps: STEPS.map((s) => s.id) })
-    expect(JSON.parse(await exportBackup(b)).schema).toBe(3)
+    expect(await b.meta.get('schema')).toMatchObject({ version: 4, steps: STEPS.map((s) => s.id) })
+    expect(JSON.parse(await exportBackup(b)).schema).toBe(4)
   })
 
   it('round-trips schema 2 and marks the store current', async () => {
@@ -295,7 +295,7 @@ describe('backup', () => {
     expect(await dump(b)).toEqual(await dump(a))
     expect(await b.meta.get('schema')).toEqual({
       id: 'schema',
-      version: 3,
+      version: 4,
       steps: STEPS.map((s) => s.id),
       history: [],
       rev: 1

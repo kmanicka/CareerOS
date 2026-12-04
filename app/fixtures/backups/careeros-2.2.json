@@ -1,0 +1,285 @@
+{
+  "app": "careeros",
+  "schema": 3,
+  "exportedAt": "2026-10-20T15:00:00.000Z",
+  "sources": [
+    {
+      "id": "src_jordan",
+      "kind": "resume",
+      "name": "Jordan Rivera resume",
+      "text": "Jordan Rivera",
+      "addedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ],
+  "records": [
+    {
+      "kind": "achievement",
+      "id": "rec_ach",
+      "positionId": "rec_pos",
+      "text": "Launched usage-based pricing for 4,000 merchants",
+      "numbers": [
+        "4,000"
+      ],
+      "prov": {
+        "sourceId": "src_jordan",
+        "quote": "Jordan Rivera",
+        "review": "confirmed"
+      },
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    },
+    {
+      "kind": "person",
+      "id": "rec_person",
+      "name": "Jordan Rivera",
+      "prov": {
+        "sourceId": "src_jordan",
+        "quote": "Jordan Rivera",
+        "review": "confirmed"
+      },
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    },
+    {
+      "kind": "position",
+      "id": "rec_pos",
+      "organization": "Northwind Payments",
+      "title": "Senior Product Manager",
+      "start": "2021-03",
+      "end": "present",
+      "prov": {
+        "sourceId": "src_jordan",
+        "quote": "Jordan Rivera",
+        "review": "confirmed"
+      },
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    },
+    {
+      "kind": "skill",
+      "id": "rec_sql",
+      "name": "SQL",
+      "prov": {
+        "sourceId": "src_jordan",
+        "quote": "Jordan Rivera",
+        "review": "unreviewed"
+      },
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ],
+  "targets": [
+    {
+      "id": "tgt_acme",
+      "sourceId": "src_tgt_acme",
+      "company": "Acme",
+      "role": "Senior Product Manager, Payments",
+      "requirements": [],
+      "knockouts": [],
+      "tier": 3,
+      "tierSetBy": "app",
+      "reason": "",
+      "nextStep": "Read the fit",
+      "status": "To apply",
+      "addedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ],
+  "fitReads": [],
+  "resumes": [],
+  "direction": {
+    "wants": "Senior product manager in payments",
+    "limits": "",
+    "skipped": false,
+    "rev": 1
+  },
+  "eligibility": {
+    "answers": [
+      {
+        "key": "work-authorization",
+        "kind": "work-authorization",
+        "asked": "Right to work in the UK",
+        "answer": "yes",
+        "updatedAt": "2026-10-20T15:00:00.000Z"
+      },
+      {
+        "key": "work-authorization:us",
+        "kind": "work-authorization",
+        "asked": "Authorized to work in the United States",
+        "answer": "no",
+        "updatedAt": "2026-10-20T15:00:00.000Z"
+      },
+      {
+        "key": "sponsorship",
+        "kind": "sponsorship",
+        "asked": "Will you need them to sponsor you?",
+        "answer": "no",
+        "updatedAt": "2026-10-20T15:00:00.000Z"
+      },
+      {
+        "key": "relocation",
+        "kind": "relocation",
+        "asked": "Willing to relocate",
+        "answer": "yes",
+        "updatedAt": "2026-10-20T15:00:00.000Z"
+      }
+    ]
+  },
+  "conversations": [
+    {
+      "id": "conv_start",
+      "title": "Getting started",
+      "titleBy": "app",
+      "topic": {
+        "kind": "topic"
+      },
+      "coach": "career",
+      "createdAt": "2026-10-20T15:00:00.000Z",
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1,
+      "messages": [
+        {
+          "id": "msg_hello",
+          "at": "2026-10-20T15:00:00.000Z",
+          "from": "coach",
+          "coach": "career",
+          "blocks": [
+            {
+              "kind": "sentences",
+              "items": [
+                {
+                  "text": "I’m the Career coach.",
+                  "facts": []
+                },
+                {
+                  "text": "Before anything else, how are things right now?",
+                  "facts": []
+                }
+              ],
+              "leftOut": [],
+              "checkedAgainst": []
+            },
+            {
+              "kind": "replies",
+              "options": [
+                "mood-laid-off",
+                "mood-working",
+                "mood-changing",
+                "mood-returning",
+                "mood-military",
+                "mood-new",
+                "mood-other",
+                "mood-hard"
+              ],
+              "picked": "mood-laid-off"
+            }
+          ]
+        },
+        {
+          "id": "msg_where",
+          "at": "2026-10-20T15:00:00.000Z",
+          "from": "coach",
+          "coach": "career",
+          "blocks": [
+            {
+              "kind": "sentences",
+              "items": [
+                {
+                  "text": "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
+                  "facts": []
+                },
+                {
+                  "text": "Where are you searching? I ask once. It sets what I say about work permits, pay and support.",
+                  "facts": []
+                }
+              ],
+              "leftOut": [],
+              "checkedAgainst": []
+            },
+            {
+              "kind": "replies",
+              "options": [
+                "where-us",
+                "where-uk",
+                "where-canada",
+                "where-india",
+                "where-australia",
+                "where-elsewhere"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "conv_acme",
+      "title": "Acme · Senior Product Manager, Payments",
+      "titleBy": "app",
+      "topic": {
+        "kind": "job",
+        "targetId": "tgt_acme"
+      },
+      "coach": "interview",
+      "createdAt": "2026-10-20T15:00:00.000Z",
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1,
+      "messages": [
+        {
+          "id": "msg_mock",
+          "at": "2026-10-20T15:00:00.000Z",
+          "from": "coach",
+          "coach": "interview",
+          "blocks": [
+            {
+              "kind": "card",
+              "card": {
+                "type": "mock",
+                "targetId": "tgt_acme",
+                "interviewer": "enterprise-director",
+                "turns": [
+                  {
+                    "question": "Tell me about a pricing change you led.",
+                    "answer": "At Northwind I launched usage-based pricing."
+                  }
+                ],
+                "ended": "stopped"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "prefs": {
+    "showChecks": false,
+    "searching": "uk",
+    "notice": "1-month",
+    "rev": 1
+  },
+  "contacts": [
+    {
+      "id": "contact_sam",
+      "name": "Sam Okafor",
+      "company": "Acme",
+      "role": "Engineering manager",
+      "how": "former-colleague",
+      "note": "Met at the payments meetup. Prefers email.",
+      "addedAt": "2026-10-20T15:00:00.000Z",
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ],
+  "careerBreaks": [
+    {
+      "id": "break_2019",
+      "start": "2019-01",
+      "end": "2019-09",
+      "label": "caring",
+      "reason": "Looked after my father after his operation.",
+      "addedAt": "2026-10-20T15:00:00.000Z",
+      "updatedAt": "2026-10-20T15:00:00.000Z",
+      "rev": 1
+    }
+  ]
+}

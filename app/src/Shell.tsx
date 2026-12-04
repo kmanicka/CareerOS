@@ -18,7 +18,16 @@ import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
 import { listFull, onListFull } from './runtime/limits'
 import { AppShell, Avatar, Banner, Button, Canvas, RailItem, RailSection, TabBar, applyTheme } from './ui'
-import { GOT_IT, NOT_NOW, PICK_UP, TOO_MANY_ITEMS, UPDATED, WELCOME_BACK } from './features/messages'
+import {
+  GOT_IT,
+  NOT_NOW,
+  PICK_UP,
+  TOO_MANY_ITEMS,
+  UPDATED,
+  US_NOTE,
+  US_NOTE_TITLE,
+  WELCOME_BACK
+} from './features/messages'
 import { daysBetween, localDay } from './domain/days'
 
 /** Away this many days or more, the app says welcome back. */
@@ -87,6 +96,12 @@ export function Shell({
       alive = false
     }
   }, [repo])
+  // After the format 4 migration, for someone who had chosen another country (#510): once, until OK is pressed.
+  const [usSeen, setUsSeen] = useState(false)
+  const dismissUs = () => {
+    setUsSeen(true)
+    void repo.setPrefs({ usNote: false }).catch(() => undefined)
+  }
   const dismissUpdated = () => {
     if (updated) void repo.setPrefs({ updateSeen: updated }).catch(() => undefined)
     setUpdated(null)
@@ -392,6 +407,23 @@ export function Shell({
                 <Button size="sm" variant="ghost" onClick={dismissUpdated}>
                   {GOT_IT}
                 </Button>
+              </Banner>
+            </div>
+          )}
+          {data.usNote && !usSeen && (
+            <div className="page shell-banner" role="region" aria-labelledby="us-note">
+              <Banner>
+                <div className="us-note">
+                  <p id="us-note">
+                    <b>{US_NOTE_TITLE}</b>
+                  </p>
+                  <p>{US_NOTE}</p>
+                  <div className="row-start">
+                    <Button size="sm" onClick={dismissUs}>
+                      {GOT_IT}
+                    </Button>
+                  </div>
+                </div>
               </Banner>
             </div>
           )}

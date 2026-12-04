@@ -39,7 +39,7 @@ describe('stories and offers in backups (schema 3)', () => {
     await from.stories.put(STORY)
     await from.offers.put(OFFER)
     const json = await exportBackup(from)
-    expect(JSON.parse(json)).toMatchObject({ schema: 3, stories: [STORY], offers: [OFFER] })
+    expect(JSON.parse(json)).toMatchObject({ schema: 4, stories: [STORY], offers: [OFFER] })
     const to = createRepo(localRuntime().store)
     expect(await importBackup(to, json)).toEqual({ ok: true })
     expect(await to.stories.all()).toEqual([{ ...STORY, rev: 1 }])

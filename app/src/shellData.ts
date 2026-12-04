@@ -14,6 +14,8 @@ export interface ShellData {
   conversations: ConversationHead[]
   /** The person's colour theme (Settings). */
   theme: Theme
+  /** The one-time note that CareerOS now focuses on the US is waiting (#510). */
+  usNote: boolean
   /** False from a write until a read that started after it has come back, so nothing redirects on what was. */
   fresh: boolean
 }
@@ -43,11 +45,11 @@ const heads = (repo: Repo) =>
     (all) => all.sort(newestFirst),
     () => []
   )
-// A theme that can't be read follows the system.
-const themeOf = (repo: Repo) =>
+// A theme that can't be read follows the system, with no note.
+const prefsOf = (repo: Repo) =>
   repo.prefs().then(
-    (p) => p.theme ?? 'system',
-    () => 'system' as const
+    (p) => ({ theme: p.theme ?? 'system', usNote: p.usNote === true }),
+    () => ({ theme: 'system' as const, usNote: false })
   )
 
 /** What the rail and the first-run gate need, read again after writes and, until known, on each new address. */
@@ -58,6 +60,7 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
     targets: 0,
     conversations: [],
     theme: 'system',
+    usNote: false,
     fresh: true
   })
   const [stale, setStale] = useState(false)
@@ -79,22 +82,22 @@ export function useShellData(repo: Repo, hash: string, onWrite: (listener: () =>
       // Past first run the rail needs only the number of jobs and the conversations. With nothing left
       // (everything was deleted) the whole progress is read again, so first run can come back.
       if (known.current === false) {
-        const [records, targets, conversations, theme] = await Promise.all([
+        const [records, targets, conversations, prefs] = await Promise.all([
           repo.records.all(),
           repo.targets.all(),
           heads(repo),
-          themeOf(repo)
+          prefsOf(repo)
         ])
         if (mine !== seq.current) return
         if (records.length > 0 || targets.length > 0) {
-          setData({ hash: forHash, first: false, targets: targets.length, conversations, theme, fresh: true })
+          setData({ hash: forHash, first: false, targets: targets.length, conversations, ...prefs, fresh: true })
           settled()
           return
         }
       }
-      const [p, conversations, theme] = await Promise.all([readNew(repo), heads(repo), themeOf(repo)])
+      const [p, conversations, prefs] = await Promise.all([readNew(repo), heads(repo), prefsOf(repo)])
       if (mine !== seq.current) return
-      setData({ hash: forHash, first: p.first, targets: p.targets, conversations, theme, fresh: true })
+      setData({ hash: forHash, first: p.first, targets: p.targets, conversations, ...prefs, fresh: true })
       settled()
     } catch {
       // The screens say it when a read fails. A failed first read must not hold the whole app back or trap anyone in setup.
