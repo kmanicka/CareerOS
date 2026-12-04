@@ -1130,14 +1130,7 @@ export const planFor = (companies: string) => `For the jobs that ask for it: ${c
 export const PLAN_LABEL = 'Learning plan steps'
 export const MEANWHILE = 'Meanwhile:'
 export const week = (n: number, step: string) => `Week ${n}. ${step}`
-export const planRead = (companies: string, one: boolean, gap: string) =>
-  `Read how ${companies} ${one ? 'describes' : 'describe'} ${gap}, and write down the tasks it covers.`
-export const THOSE_JOBS = 'the jobs that ask for it'
-export const PLAN_DO =
-  'Do one small piece of hands-on work that uses it, and note what you did and what got in the way.'
-export const PLAN_DO_MORE = 'Take that work one step further, and note what you can do now that you couldn’t before.'
-export const PLAN_WRITE =
-  'Write down what you did in your own words, so you can add it to your profile and talk about it in an interview.'
+export { PLAN_DO, PLAN_DO_MORE, PLAN_WRITE, THOSE_JOBS, planRead } from '../../model/learning'
 export const meanwhileApply = (title: string) => `apply to ${title}.`
 export const MEANWHILE_LOOK = 'look at one new job and decide whether to apply.'
 export const meanwhileContact = (contact: string, company: string) =>

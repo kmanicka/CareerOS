@@ -55,6 +55,27 @@ export const NETWORK_LIMITS = {
 export const MAX_INTERACTIONS = 900
 export const MAX_EVENTS = 200
 
+// Learning (PRD v2.5 8). How long each field may be, in characters, how many steps, resources and linked jobs a path
+// holds, and the most hours. The log stays under one read (LIST_LIMIT); a new path or log line past its most is refused.
+export const LEARN_LIMITS = {
+  goal: 200,
+  gap: 500,
+  linkedJobs: 50,
+  steps: 40,
+  step: 500,
+  stepHours: 100,
+  weeks: 52,
+  hoursPerWeek: 60,
+  resources: 30,
+  resourceTitle: 200,
+  says: 500,
+  link: 500,
+  what: 300,
+  logHours: 24
+} as const
+export const MAX_LEARNING_PATHS = 50
+export const MAX_LEARN_LOG = 900
+
 // Coaches (PRD v2.5 6.2, 6.4). The most coaches of the person's own (built-in ones not counted), and how long each
 // field may be, in characters.
 export const MAX_OWN_COACHES = 10

@@ -885,6 +885,84 @@ export interface NetworkEvent {
   rev?: number
 }
 
+// ───────── 2.5 learning (PRD v2.5 8, docs/specs/model.md "Learning")
+
+/** One step of a learning path: what to do, about how many hours, the week of the path it falls in, and the tick. */
+interface PathStep {
+  /** Unique within its path. */
+  id: string
+  text: string
+  /** The estimate, in hours (halves allowed). */
+  hours: number
+  /** 1 for the path's first week. */
+  week: number
+  done: boolean
+}
+
+/** Where a path's resource came from: the person added the link, or accepted it from Claude chat (PRD v2.5 5.3). */
+export const RESOURCE_FROM = ['you', 'claude'] as const
+
+/** A link on a learning path. Never a rating: only the link, its title and the page's own words. */
+interface PathResource {
+  /** Unique within its path. */
+  id: string
+  /** An https:// link. */
+  link: string
+  title?: string
+  /** The page's own description, for one found in Claude chat (PRD v2.5 8.3). */
+  says?: string
+  from: (typeof RESOURCE_FROM)[number]
+  /** The day it was added to the path, 'YYYY-MM-DD'. */
+  added: string
+}
+
+/**
+ * A learning path (collection `learningPaths`, PRD v2.5 8.1): a skill or topic, the gap and saved jobs it is for, its
+ * steps, the hours a week the person can give (code works out the target date from them) and its resources. The search
+ * step beside each week is code's, drawn from the person's jobs, never stored.
+ */
+export interface LearningPath {
+  id: Id
+  /** The skill or topic, in words. */
+  goal: string
+  /** The requirement's words it closes (domain/gaps.ts `Gap.text`), if it came from a gap. */
+  gap?: string
+  /** The saved jobs that ask for it. */
+  targetIds: Id[]
+  steps: PathStep[]
+  hoursPerWeek: number
+  /** The first day of week 1, 'YYYY-MM-DD'. */
+  start: string
+  resources: PathResource[]
+  /** The learning plan it was made from by the format 4 migration (`4-learning-paths`); the plan is kept. */
+  planId?: Id
+  addedAt: string
+  updatedAt: string
+  rev?: number
+}
+
+/**
+ * One line of the learning log (collection `learnLog`, PRD v2.5 8.2): what the person learned or built, on a day, and
+ * for how long. One offered as a fact points at it: an unreviewed record, never used before the person confirms it.
+ */
+export interface LearnLogEntry {
+  id: Id
+  /** 'YYYY-MM-DD'. */
+  date: string
+  /** Halves allowed. */
+  hours: number
+  what: string
+  /** An https:// link: a repo, a write-up or a certificate. */
+  link?: string
+  /** The path it belongs to, if any. */
+  pathId?: Id
+  /** The proposed fact made from it, if it was offered as one. */
+  factId?: Id
+  addedAt: string
+  updatedAt: string
+  rev?: number
+}
+
 /** The fixed labels for a career break (PRD 6.5): "Personal reasons" is the default. */
 export const BREAK_LABELS = ['personal', 'caring', 'health', 'study', 'relocation', 'other'] as const
 export type BreakLabel = (typeof BREAK_LABELS)[number]

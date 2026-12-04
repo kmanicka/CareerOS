@@ -6,15 +6,10 @@ import {
   MEANWHILE_FOLLOW,
   MEANWHILE_LOOK,
   MEANWHILE_WHO,
-  PLAN_DO,
-  PLAN_DO_MORE,
-  PLAN_WRITE,
-  THOSE_JOBS,
   meanwhileApply,
   meanwhileContact,
   meanwhileFollow,
-  meanwhileWho,
-  planRead
+  meanwhileWho
 } from './copy'
 
 // The Skill coach's ground (docs/specs/skills.md): gaps across every saved job, what kind each gap is, and learning
@@ -32,24 +27,8 @@ export const gapsAcross = (
   direction?: Direction | null
 ): GapsView => CAPABILITIES.gapsAcrossJobs.run({ targets, fits, records, answers, direction })
 
-/** Companies as a short list: "Acme", "Acme and Globex", "Acme, Globex and Initech". */
-export function listOf(names: string[]): string {
-  const u = [...new Set(names)]
-  if (u.length <= 1) return u[0] ?? ''
-  return `${u.slice(0, -1).join(', ')} and ${u[u.length - 1]}`
-}
-
-/**
- * A learning plan's steps, by fixed templates: read the jobs' own words, do the work (one more week of it for each week
- * past three), then describe it. Two weeks folds the work and the writing into the last.
- */
-export function planSteps(gap: string, companies: string[], weeks = 3): string[] {
-  const names = [...new Set(companies)]
-  const read = planRead(names.length ? listOf(names) : THOSE_JOBS, names.length === 1, gap)
-  const n = Math.min(6, Math.max(2, Math.round(weeks)))
-  if (n === 2) return [read, `${PLAN_DO} ${PLAN_WRITE}`]
-  return [read, PLAN_DO, ...Array.from({ length: n - 3 }, () => PLAN_DO_MORE), PLAN_WRITE]
-}
+// The plan's fixed steps live in model/learning.ts, which the format 4 migration also reads.
+export { listOf, planSteps } from '../../model/learning'
 
 const CLOSED = new Set(['Accepted', 'Declined', 'Rejected', 'Withdrawn', 'Skipped'])
 

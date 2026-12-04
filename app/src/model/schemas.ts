@@ -1,5 +1,14 @@
 import { z } from 'zod'
-import { COACH_LIMITS, CONTACT_LIMITS, MAX_EVENTS, MAX_INTERACTIONS, NETWORK_LIMITS } from '../runtime/limits'
+import {
+  COACH_LIMITS,
+  CONTACT_LIMITS,
+  LEARN_LIMITS,
+  MAX_EVENTS,
+  MAX_INTERACTIONS,
+  MAX_LEARN_LOG,
+  MAX_LEARNING_PATHS,
+  NETWORK_LIMITS
+} from '../runtime/limits'
 import { AI_REASONS } from '../runtime/types'
 import {
   ACTIVITY_KINDS,
@@ -22,6 +31,7 @@ import {
   VEST_EVERY,
   PAY_PERIODS,
   RELATIONSHIPS,
+  RESOURCE_FROM,
   RUN_STATUSES,
   SCHEMA_VERSION,
   STEP_STATUSES,
@@ -362,6 +372,72 @@ export const NetworkEventSchema = z
     rev
   })
   .refine((e) => !e.until || (!!e.date && e.until >= e.date), { message: 'an event ends on or after its first day' })
+
+// Learning (PRD v2.5 8.1, 8.2).
+const https = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .regex(/^https:\/\/\S+$/)
+/** Hours, in halves: more than none, at most `max`. */
+const hours = (max: number) =>
+  z
+    .number()
+    .positive()
+    .max(max)
+    .refine((h) => Number.isInteger(h * 2), { message: 'hours in halves' })
+const unique = (xs: { id: string }[]) => new Set(xs.map((x) => x.id)).size === xs.length
+/** A learning path (PRD v2.5 8.1): step and resource ids are unique within it. */
+export const LearningPathSchema = z.object({
+  id: str,
+  goal: z.string().min(1).max(LEARN_LIMITS.goal),
+  gap: z.string().min(1).max(LEARN_LIMITS.gap).optional(),
+  targetIds: z.array(str).max(LEARN_LIMITS.linkedJobs),
+  steps: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        text: z.string().min(1).max(LEARN_LIMITS.step),
+        hours: hours(LEARN_LIMITS.stepHours),
+        week: z.number().int().min(1).max(LEARN_LIMITS.weeks),
+        done: z.boolean()
+      })
+    )
+    .max(LEARN_LIMITS.steps)
+    .refine(unique, { message: 'step ids are unique' }),
+  hoursPerWeek: z.number().int().min(1).max(LEARN_LIMITS.hoursPerWeek),
+  start: day,
+  resources: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        link: https(LEARN_LIMITS.link),
+        title: z.string().min(1).max(LEARN_LIMITS.resourceTitle).optional(),
+        says: z.string().min(1).max(LEARN_LIMITS.says).optional(),
+        from: z.enum(RESOURCE_FROM),
+        added: day
+      })
+    )
+    .max(LEARN_LIMITS.resources)
+    .refine(unique, { message: 'resource ids are unique' }),
+  planId: str.optional(),
+  addedAt: str,
+  updatedAt: str,
+  rev
+})
+/** A line of the learning log (PRD v2.5 8.2). */
+export const LearnLogEntrySchema = z.object({
+  id: str,
+  date: day,
+  hours: hours(LEARN_LIMITS.logHours),
+  what: z.string().min(1).max(LEARN_LIMITS.what),
+  link: https(LEARN_LIMITS.link).optional(),
+  pathId: str.optional(),
+  factId: str.optional(),
+  addedAt: str,
+  updatedAt: str,
+  rev
+})
 
 /** The mock interviewers 2.5 dropped with their personas (#507, PRD v2.5 Appendix A). */
 const OLD_INTERVIEWERS = [
@@ -901,5 +977,8 @@ export const BackupSchema = z.object({
   coaches: z.array(CoachSchema).optional(),
   /** The network log and events (format 4, PRD v2.5 7.2, 7.3); a backup without them has none. */
   interactions: z.array(InteractionSchema).max(MAX_INTERACTIONS).optional(),
-  events: z.array(NetworkEventSchema).max(MAX_EVENTS).optional()
+  events: z.array(NetworkEventSchema).max(MAX_EVENTS).optional(),
+  /** Learning paths and the learning log (format 4, PRD v2.5 8.1, 8.2); a backup without them has none. */
+  learningPaths: z.array(LearningPathSchema).max(MAX_LEARNING_PATHS).optional(),
+  learnLog: z.array(LearnLogEntrySchema).max(MAX_LEARN_LOG).optional()
 })

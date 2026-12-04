@@ -12,6 +12,7 @@ import { CAPS } from '../runtime/limits'
 //   domain/profile.ts       no profile yet, job not found
 //   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
+//   model/learning.ts       a learning plan's fixed steps, which the format 4 migration writes into paths
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
