@@ -14,27 +14,33 @@ import { stateSummary } from './state'
 import { runTask } from './task'
 import { secondOpinion } from './tasks/secondOpinion'
 import {
+  groupsAllowed,
   resultText,
+  startGroups,
+  TOOL_GROUPS,
   toSampleTools,
   toolsFor,
+  USE_TOOLS,
+  loaderTool,
   type CardRef,
   type ConversationType,
   type Tool,
-  type ToolContext
+  type ToolContext,
+  type ToolGroup
 } from './tools'
 
 // The chat loop for one coach turn (PRD v2.1 sections 6.4, 10 and 11.3, #327). It builds the turn, calls Claude with
 // the conversation's tools, runs the tools Claude asks for within hard limits, and shows only sentences that pass the
 // chat claim check. Only this file and ai/task.ts talk to runtime.ai, and the loop runs only behind `__CHAT__`.
 
-/** The limits of one message (PRD 10). */
+/** The limits of one message (PRD v2.5 section 5.1, #514; phase 2's evals set the final numbers). */
 export const LIMITS = {
-  /** Tool calls in one message; `batchRead` does not count. */
-  toolCalls: 8,
+  /** Tool calls in one message; `batchRead` and `useTools` do not count. */
+  toolCalls: 12,
   /** Calls of each generating tool in one message. */
   perGenerating: 2,
   /** Claude calls in one message, as a backstop to the limits above. */
-  rounds: 10
+  rounds: 16
 } as const
 
 export interface TurnRequest extends TurnInput {
@@ -116,17 +122,21 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
-  // With nothing pasted and no button pressed, the tools that fetch can't run: coaching tools take their places.
-  // Only the coach's own tools (#352): a call for any other is refused before it runs.
-  const all: Tool[] = toolsFor(input.conversationType, {
+  // With nothing pasted and no button pressed, the tools that fetch can't run, so the browser group isn't offered.
+  // The turn starts with its groups loaded; useTools loads another the coach may use (#514). Only the coach's own tools
+  // (#352): a call for any other is refused before it runs.
+  const offer = {
     fetching: pasted || !!opts.pressedTool,
-    coach: input.coach.tools,
     // A job is Accepted (#361): in a job's conversation that job, in a topic conversation any job.
     started:
       input.conversationType === 'job'
         ? input.job?.target.status === 'Accepted'
         : input.tools.targets.some((t) => t.status === 'Accepted')
-  })
+  }
+  const loaded = new Set(startGroups(input.conversationType, input.coach.groups, offer))
+  const may = groupsAllowed(input.coach.tools, offer)
+  const offered = () => toolsFor(input.conversationType, { ...offer, coach: input.coach.tools, groups: [...loaded] })
+  let all: Tool[] = offered()
   const allowed = (t: Tool) => !pasted || t.kind === 'read' || t.name === opts.pressedTool
   const ownWords = input.message.words
   const out: TurnOutcome = { shown: [], cards: [], leftOut: [], truncated: false, end: 'end', calls: [] }
@@ -188,9 +198,18 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         }
       }
     }
+    // useTools is offered while a group is left to load, never in a pasted turn.
+    const loadable = pasted ? [] : may.filter((g) => !loaded.has(g))
     const request = {
       ...turn.request,
-      ...(finalRound ? {} : { tools: toSampleTools(all.filter(allowed)) }),
+      ...(finalRound
+        ? {}
+        : {
+            tools: [
+              ...toSampleTools(all.filter(allowed)),
+              ...(loadable.length ? [loaderTool(loadable, input.coach.tools)] : [])
+            ]
+          }),
       tier: tierOf('chatTurn'),
       ...(opts.signal ? { signal: opts.signal } : {})
     }
@@ -222,6 +241,22 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         break
       }
       seen.add(key)
+      if (call.name === USE_TOOLS) {
+        // Loading a group runs nothing and is not counted; the coach's list still filters every tool in it.
+        const group = (call.input as { group?: unknown })?.group as ToolGroup
+        if (pasted) {
+          refuse()
+          results.push({ call, content: JSON.stringify({ refused: 'pasted' }) })
+        } else if (!may.includes(group)) {
+          results.push({ call, content: JSON.stringify({ error: 'not-allowed' }), isError: true })
+        } else {
+          loaded.add(group)
+          all = offered()
+          const tools = all.filter((x) => (TOOL_GROUPS[group] as readonly string[]).includes(x.name)).map((x) => x.name)
+          results.push({ call, content: JSON.stringify({ loaded: group, tools }) })
+        }
+        continue
+      }
       const t = all.find((x) => x.name === call.name)
       if (!t) {
         // In a pasted turn, a call for any tool not allowed is a refusal, whether or not this conversation has it.

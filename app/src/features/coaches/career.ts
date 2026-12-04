@@ -58,6 +58,7 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'writeLinkedInEdits',
     'writeResume'
   ],
+  groups: ['profile'],
   cards: [
     'draft',
     'fact',
@@ -72,5 +73,5 @@ export const CAREER_COACH: CoachDefinition & { cards: string[] } = {
     'first-90',
     'handover'
   ],
-  hash: '5db31e141b6982e6'
+  hash: '9488bd7b3756ef56'
 }

@@ -30,6 +30,7 @@ export const OFFER_COACH: CoachDefinition & { cards: string[] } = {
     'Use plain words, at about grade 8.'
   ],
   tools: ['profileStatus', 'compareOffers', 'draftOfferReply', 'listFacts', 'listJobs', 'getJob', 'handOver'],
+  groups: ['offers'],
   cards: ['offers', 'draft', 'handover'],
-  hash: '3ba7b5ae4b891a24'
+  hash: 'd5b2b439e56442d7'
 }

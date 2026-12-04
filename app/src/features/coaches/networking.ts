@@ -32,6 +32,7 @@ export const NETWORKING_COACH: CoachDefinition & { cards: string[] } = {
     'saveOutreachPlan',
     'handOver'
   ],
+  groups: ['network', 'drafts'],
   cards: ['outreach', 'draft', 'contact', 'handover'],
-  hash: 'f7e34e7c89c4d047'
+  hash: '14c94e4a6ee1347e'
 }

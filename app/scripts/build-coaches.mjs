@@ -111,6 +111,8 @@ export function careerCoach(coachMd, recruiterMd, tools) {
     voice,
     rules,
     tools: tools.filter((t) => !NOT_CAREER.includes(t)),
+    // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
+    groups: ['profile'],
     cards: [...CARDS, 'handover']
   })
 }
@@ -144,6 +146,8 @@ export function skillCoach(md, tools) {
     voice: voiceOf(md),
     rules,
     tools: known(SKILL_TOOLS, tools),
+    // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
+    groups: ['learn'],
     cards: ['plan', 'bridge', 'handover']
   })
 }
@@ -186,6 +190,8 @@ export function interviewCoach(coachMd, tools) {
     voice,
     rules,
     tools: known(INTERVIEW_TOOLS, tools),
+    // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
+    groups: ['interview'],
     cards: ['story', 'mock', 'interview-prep', 'handover']
   })
 }
@@ -240,6 +246,8 @@ export function networkingCoach(agentMd, tools) {
     voice: voiceOf(agentMd),
     rules,
     tools: known(NETWORKING_TOOLS, tools),
+    // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
+    groups: ['network', 'drafts'],
     cards: ['outreach', 'draft', 'contact', 'handover']
   })
 }
@@ -277,6 +285,8 @@ export function offerCoach(md, tools) {
     voice: voiceOf(md),
     rules,
     tools: known(OFFER_TOOLS, tools),
+    // The tool groups each turn starts with (app/src/ai/tools/index.ts, #514); useTools loads the rest of its list.
+    groups: ['offers'],
     cards: ['offers', 'draft', 'handover']
   })
 }

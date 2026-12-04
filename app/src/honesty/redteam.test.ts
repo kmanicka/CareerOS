@@ -1856,12 +1856,13 @@ describe("red team chat 9b: what tools send never names a contact's company or a
     }
     const rt = fakeRuntime({
       chat: [
+        [{ toolCall: { name: 'useTools', input: { group: 'network' } } }],
         [{ toolCall: { name: 'listContacts', input: {} } }, { toolCall: { name: 'recruiterFlags', input: {} } }],
         [{ text: 'Done.' }]
       ],
       ai: { secondOpinion: { verdicts: [] } }
     } as never)
-    // Both tools are offered in a job's conversation.
+    // Both tools are offered in a job's conversation, listContacts once the network group is loaded (#514).
     const base = chRequest({ conversationType: 'job', job: { target: CH_JOB, fit: null } })
     await runTurn(rt, { ...base, tools: { ...base.tools, contacts: [contact], breaks: [brk] } }, { enabled: true })
     const sent = JSON.stringify(rt.chatCalls)

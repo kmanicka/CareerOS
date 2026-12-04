@@ -5,6 +5,7 @@ import { requestBytes } from '../runtime/chatTurns'
 import type { ChatMessage, ChatRequest } from '../runtime/types'
 import { AiError } from './errors'
 import { stateText, type StateSummary } from './state'
+import type { ToolGroup } from './tools'
 
 // The context builder for coach turns (PRD v2.1 sections 9.6, 11.1 and 11.2, #325). `sample` keeps nothing between
 // calls, so each turn sends everything again: the coach, a digest of the profile, where the search stands (#513), the
@@ -22,6 +23,8 @@ export interface CoachDefinition {
   voice: string
   rules: string[]
   tools: string[]
+  /** The tool groups each turn starts with loaded, beside the conversation type's (#514). */
+  groups?: ToolGroup[]
   hash: string
 }
 

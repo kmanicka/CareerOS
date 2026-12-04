@@ -108,6 +108,7 @@ describe('a plan made in a conversation', () => {
     const rt = fakeRuntime({
       ai: { route: { action: 'none' } },
       chat: [
+        [{ toolCall: { name: 'useTools', input: { group: 'learn' } } }],
         [{ toolCall: { name: 'savePlan', input: { gap: SQL, targetIds: [JOB.id], weeks: 4 } } }],
         [{ text: 'Here is a four-week plan.' }]
       ]

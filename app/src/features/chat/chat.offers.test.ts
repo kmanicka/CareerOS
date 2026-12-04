@@ -72,6 +72,8 @@ describe('offers in a conversation (#358)', () => {
     const { store } = await start({
       offers: [ACME],
       chat: [
+        // The Career coach loads the offers group first (#514).
+        [{ toolCall: { name: 'useTools', input: { group: 'offers' } } }],
         [{ toolCall: { name: 'compareOffers', input: {} } }],
         [
           {

@@ -1,5 +1,14 @@
 // Types for scripts/build-coaches.mjs, which the coach tests import.
-type Def = { id: string; role: string; voice: string; rules: string[]; tools: string[]; cards: string[]; hash: string }
+type Def = {
+  id: string
+  role: string
+  voice: string
+  rules: string[]
+  tools: string[]
+  groups: string[]
+  cards: string[]
+  hash: string
+}
 export function section(md: string, name: string): string
 export const SHARED: string[]
 export const CARDS: string[]
