@@ -41,6 +41,8 @@ export const POLICY = {
   },
   prepSheet: { tier: 'default', evidence: 'none yet: recruiter persona review of three sample sheets (#338)' },
   draftPitch: { tier: 'default', evidence: 'none yet: "would a reader act on it?" sample in the chat eval (#337)' },
+  // 2.5 network (M17)
+  rankWeek: { tier: 'quick', evidence: 'none yet: orders code-picked steps; each why checked by keepWhy (#526)' },
   // Tools (ai/tools/, #326). A generating tool runs its task, so it takes the task's row above; the rest run by code
   // and call no Claude, so they have no tier.
   batchRead: { tier: null, evidence: 'code only: no Claude call' },
@@ -66,6 +68,7 @@ export const POLICY = {
   proposeBridge: { tier: 'default', evidence: 'runs suggestBridge (#336)' },
   proposeCareerBreak: { tier: null, evidence: 'code only: no Claude call' },
   proposeContact: { tier: null, evidence: 'code only: no Claude call' },
+  proposeInteraction: { tier: null, evidence: 'code only: no Claude call' },
   proposeCredential: { tier: null, evidence: 'code only: no Claude call' },
   proposeEdit: { tier: null, evidence: 'code only: no Claude call' },
   proposeFact: { tier: null, evidence: 'code only: no Claude call' },

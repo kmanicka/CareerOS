@@ -116,6 +116,9 @@ export interface MessageActions {
   onRemoveContact(id: Id): void
   onUndoContact(id: Id): void
   onDismissContact(messageId: Id): void
+  /** The Log card (#525): save it to the network log, or not. */
+  onLogInteraction(messageId: Id): Promise<void>
+  onDismissInteraction(messageId: Id): void
   /** The Credential card: save its form (null when saved, else why not), close it, remove and undo (PRD 6.5). */
   removedFacts: Map<Id, Review>
   onAddCredential(messageId: Id, values: Record<string, string>): Promise<string | null>

@@ -197,7 +197,7 @@ describe('the way in, from the Fit read card', () => {
     expect(ask.textContent).toContain('Hi Priya,')
   })
 
-  it('is drafted at once when a contact in Profile opens the conversation to draft it', async () => {
+  it('is drafted at once when a contact’s page opens the conversation to draft it', async () => {
     await boot({ contacts: [PRIYA], hash: `#/c/new?job=${TARGET.id}&then=referral` })
     const ask = await waitFor(() => lastCard(REFERRAL))
     expect(within(ask).getByRole('heading', { name: 'To Priya Shah at Acme' })).toBeTruthy()
@@ -283,6 +283,25 @@ describe('contacts come only from the person’s own typed words', () => {
     }
     expect(await cards()).toEqual([{ type: 'contact', quote: '', name: '', company: '', contactId: saved[0].id }])
     expect(within(lastCard('Contact')).getByRole('heading', { name: 'Priya Shah · Acme' })).toBeTruthy()
+
+    // Remove takes the contact's log lines and follow-ups with it, and Undo puts them back (#524).
+    const id = saved[0].id
+    await repo.interactions.put({
+      id: 'int_1',
+      contactId: id,
+      kind: 'call',
+      date: '2026-10-02',
+      addedAt: AT,
+      updatedAt: AT
+    })
+    await repo.events.put({ id: 'evt_1', name: 'Meetup', kind: 'meetup', followUp: [id], addedAt: AT, updatedAt: AT })
+    fireEvent.click(within(lastCard('Contact')).getByRole('button', { name: 'Remove Priya Shah from your contacts' }))
+    await waitFor(async () => expect(await repo.interactions.all()).toEqual([]))
+    expect((await repo.events.get('evt_1'))?.followUp).toEqual([])
+    fireEvent.click(await screen.findByRole('button', { name: /^Undo/ }))
+    await waitFor(async () => expect((await repo.interactions.all()).map((i) => i.id)).toEqual(['int_1']))
+    expect((await repo.events.get('evt_1'))?.followUp).toEqual([id])
+    expect(await repo.contacts.get(id)).toMatchObject({ name: 'Priya Shah' })
   })
 
   it('the card can be edited before it is added, and dismissed without saving anything', async () => {

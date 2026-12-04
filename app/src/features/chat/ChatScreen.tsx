@@ -134,6 +134,7 @@ export function ChatScreen({
   draftFollowUp,
   showFlags,
   draftReferral,
+  noteTo,
   onWrite
 }: {
   repo: Repo
@@ -151,10 +152,12 @@ export function ChatScreen({
   showFlags?: boolean
   /** With `job`: draft the referral ask to the contact there once it is open (from Profile's contacts). */
   draftReferral?: boolean
+  /** A new conversation that drafts a note about the search to this contact once it is open (This week, #526). */
+  noteTo?: string
   onWrite?: (listener: () => void) => () => void
 }) {
   // A new conversation that has just been saved keeps its store when the address changes to name it.
-  const key = start ? 'start' : (id ?? (job ? `job:${job}` : `new:${coach}`))
+  const key = start ? 'start' : (id ?? (job ? `job:${job}` : `new:${coach}${noteTo ? `:${noteTo}` : ''}`))
   const composer = useRef<HTMLTextAreaElement>(null)
   const make = () => ({
     key,
@@ -167,6 +170,7 @@ export function ChatScreen({
       followUpOnOpen: draftFollowUp,
       flagsOnOpen: showFlags,
       referralOnOpen: draftReferral,
+      noteOnOpen: id ? undefined : noteTo,
       onCreated: (made) => redirect(chatHash(made)),
       go: navigate,
       focus: () => composer.current?.focus()
@@ -443,6 +447,8 @@ export function ChatScreen({
     onRemoveContact: (cid) => void s.removeContact(cid),
     onUndoContact: (cid) => void s.undoRemoveContact(cid),
     onDismissContact: (mid) => void s.dismissContact(mid),
+    onLogInteraction: (mid) => s.logInteraction(mid),
+    onDismissInteraction: (mid) => void s.dismissInteraction(mid),
     onLeaveOut: (mid, k) => void s.leaveOut(mid, k),
     onEditDraft: (mid, text) => void s.editDraft(mid, text),
     onAnswerDraft: (mid, field, v) => void s.answerDraft(mid, field, v),

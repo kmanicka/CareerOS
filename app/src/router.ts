@@ -9,6 +9,7 @@ export type Route =
         | 'profile'
         | 'targets'
         | 'network'
+        | 'networkImport'
         | 'learn'
         | 'coaches'
         | 'settings'
@@ -20,6 +21,8 @@ export type Route =
   | { name: 'target'; id: string }
   /** A coach's page (PRD v2.5 6.1). */
   | { name: 'coach'; id: string }
+  /** A contact's page in Network (PRD v2.5 7.1). */
+  | { name: 'contact'; id: string }
   /** The coach editor (#521): a coach's (`id`), or a new one (`id` null). */
   | { name: 'coachEdit'; id: string | null }
   /**
@@ -35,8 +38,10 @@ export type Route =
       fit?: boolean
       followUp?: boolean
       flags?: boolean
-      /** Draft the referral ask to the contact at the job's company (from a contact in Profile). */
+      /** Draft the referral ask to the contact at the job’s company (from Draft a note on a contact’s page). */
       referral?: boolean
+      /** A new Networking coach conversation that drafts a note about the search to this contact (This week, #526). */
+      note?: string
     }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
@@ -63,6 +68,7 @@ const FIXED: Record<string, Route['name']> = {
   // Jobs is called Jobs on screen, so its address may be typed as #/jobs too.
   '#/jobs': 'targets',
   '#/network': 'network',
+  '#/network/import': 'networkImport',
   '#/learn': 'learn',
   '#/coaches': 'coaches',
   '#/settings': 'settings',
@@ -134,6 +140,22 @@ export function parseRoute(hash: string): Route {
       return { name: 'coaches' }
     }
   }
+  const contact = /^#\/network\/([^/?]+)$/.exec(hash)
+  if (contact) {
+    try {
+      return { name: 'contact', id: decodeURIComponent(contact[1]) }
+    } catch {
+      return { name: 'network' }
+    }
+  }
+  const note = /^#\/c\/new\?coach=networking&note=([^&]+)$/.exec(hash)
+  if (note) {
+    try {
+      return { name: 'chat', id: null, coach: 'networking', note: decodeURIComponent(note[1]) }
+    } catch {
+      return { name: 'today' }
+    }
+  }
   // A person's own coach's id is `coach_` and letters, digits and underscores (model/ids.ts).
   const chat = /^#\/c\/([^/?]+)(?:\?coach=([A-Za-z0-9_-]+))?$/.exec(hash)
   if (chat) {
@@ -183,6 +205,11 @@ export const DIAGNOSTICS_HASH = '#/settings?diagnostics'
 /** The Coaches list, a coach's page, its editor and a new coach's (#521). */
 export const COACHES_HASH = '#/coaches'
 export const NEW_COACH_HASH = '#/coaches/new'
+/** The Network tab, and a contact's page there. */
+export const NETWORK_HASH = '#/network'
+/** Import LinkedIn connections (#528). */
+export const NETWORK_IMPORT_HASH = '#/network/import'
+export const contactHash = (id: string) => `#/network/${encodeURIComponent(id)}`
 export const coachHash = (id: string) => `#/coaches/${encodeURIComponent(id)}`
 export const coachEditHash = (id: string) => `#/coaches/${encodeURIComponent(id)}/edit`
 /** A new conversation with this coach. */
@@ -196,4 +223,6 @@ export const jobChatHash = (targetId: string, fit = false) =>
 export const jobFlagsHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=flags`
 export const jobFollowUpHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=follow-up`
 /** The conversation about one job, opened or started, with the referral ask to the contact there drafted in it. */
+/** A new Networking coach conversation that drafts a note about the search to one contact (This week, #526). */
+export const contactNoteHash = (contactId: string) => `#/c/new?coach=networking&note=${encodeURIComponent(contactId)}`
 export const jobReferralHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=referral`

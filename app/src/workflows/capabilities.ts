@@ -5,6 +5,7 @@ import { listContacts, proposeContact } from '../domain/contacts'
 import { jobVerdict } from '../domain/dealBreakers'
 import { draftMessage } from '../domain/drafts'
 import { listFacts } from '../domain/facts'
+import { proposeInteraction } from '../domain/interactions'
 import { firstWeekPlan } from '../domain/firstWeek'
 import { recruiterFlags } from '../domain/flags'
 import { gapsAcross } from '../domain/gaps'
@@ -34,6 +35,8 @@ import {
 import {
   BREAK_LABELS,
   FIRST_WEEK_ITEMS,
+  INTERACTION_KINDS,
+  type Contact,
   type DraftRec,
   type Id,
   type Rec,
@@ -386,6 +389,12 @@ export const CAPABILITIES = {
       })
       .nullable(),
     run: (i: { words: string }) => proposeContact(i.words)
+  }),
+  proposeInteraction: capability({
+    kind: 'propose',
+    input: z.object({ words: z.string(), contacts: z.custom<Contact[]>(), today: z.string() }),
+    output: z.object({ contactId: id, kind: z.enum(INTERACTION_KINDS), date: z.string() }).nullable(),
+    run: (i: { words: string; contacts: Contact[]; today: string }) => proposeInteraction(i.words, i.contacts, i.today)
   }),
   leaveOut: capability({
     kind: 'propose',

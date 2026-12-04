@@ -20,6 +20,7 @@ import { CAPABILITIES } from '../../workflows/capabilities'
 import { definitionOf, storedCoaches } from '../coaches'
 import { enabledCoaches, prepHandsOverTo } from './coaches'
 import type { OutBlock } from './engine'
+import { localDay } from '../../domain/days'
 import { ownFigures } from '../../domain/offers'
 import { storedBlocks } from './fallback'
 import { CONTINUE_WHY, LIMIT_REACHED } from './copy'
@@ -244,7 +245,10 @@ function nextBlock(steps: TurnOutcome['next']): OutBlock[] {
  */
 export function cardBlocks(
   cards: CardRef[],
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
+  input: Pick<ClaudeTurnInput, 'records'> & {
+    targets?: Map<Id, Target>
+    tools?: Partial<Pick<ToolContext, 'offers' | 'contacts' | 'today'>>
+  },
   words: string
 ): OutBlock[] {
   const out: OutBlock[] = []
@@ -266,7 +270,10 @@ export function cardBlocks(
 
 function cardBlock(
   c: CardRef,
-  input: Pick<ClaudeTurnInput, 'records'> & { targets?: Map<Id, Target>; tools?: Pick<ToolContext, 'offers'> },
+  input: Pick<ClaudeTurnInput, 'records'> & {
+    targets?: Map<Id, Target>
+    tools?: Partial<Pick<ToolContext, 'offers' | 'contacts' | 'today'>>
+  },
   words: string
 ): OutBlock | null {
   const str = (k: string) => (typeof c[k] === 'string' ? (c[k] as string) : undefined)
@@ -346,6 +353,15 @@ function cardBlock(
       // Claude never sees a contact's name: code reads it again from the person's own words.
       const named = CAPABILITIES.proposeContact.run({ words })
       return named ? { kind: 'card', card: { type: 'contact', ...named } } : null
+    }
+    case 'interaction': {
+      // Claude never sees the contact's name: code reads the words again, and the contact must be the one it named.
+      const p = CAPABILITIES.proposeInteraction.run({
+        words,
+        contacts: input.tools?.contacts ?? [],
+        today: localDay(input.tools?.today ?? new Date())
+      })
+      return p && p.contactId === str('contactId') ? { kind: 'card', card: { type: 'interaction', ...p } } : null
     }
     case 'draft': {
       const kind = str('kind')

@@ -42,6 +42,7 @@ export {
 } from './Card'
 export { PageHeader } from './PageHeader'
 export { Segmented } from './Segmented'
+export { ChoicePills } from './ChoicePills'
 export { CoachPicker, type CoachOption } from './CoachPicker'
 export { Composer } from './Composer'
 export { RailSection, RailItem } from './Rail'

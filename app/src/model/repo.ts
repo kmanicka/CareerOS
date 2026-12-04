@@ -3,6 +3,8 @@ import {
   CAPS,
   DIAGNOSTICS_KEEP,
   DIAGNOSTICS_KEEP_DAYS,
+  MAX_EVENTS,
+  MAX_INTERACTIONS,
   MAX_OWN_COACHES,
   PAGE_BYTES,
   SHARDS,
@@ -29,7 +31,9 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  Interaction,
   KeptPlans,
+  NetworkEvent,
   Offer,
   Message,
   Plan,
@@ -142,6 +146,13 @@ export interface Repo {
    */
   coaches: Col<Coach>
   /**
+   * The network log (PRD v2.5 7.2): a new line past MAX_INTERACTIONS is refused (FullError). A line's note is kept in
+   * `private`, read back in here.
+   */
+  interactions: Col<Interaction>
+  /** Events and communities (PRD v2.5 7.3): a new one past MAX_EVENTS is refused (FullError). */
+  events: Col<NetworkEvent>
+  /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
    */
@@ -204,8 +215,10 @@ export interface Repo {
 /**
  * The fields that must never reach Claude (PRD v2.5 10.3) are kept in one collection, `private`, which the skill never
  * reads in the host chat: the must-have answers (`eligibility`), the notice period (`notice`), and one document per
- * contact note (`note:<contact id>`) and per career-break reason (`reason:<break id>`). The repo joins them back in, so
- * the rest of the app reads a contact, a break and the prefs as before.
+ * contact note (`note:<contact id>`) and per career-break reason (`reason:<break id>`), and the interactions log's notes
+ * in SHARDS documents (`log:<n>`, by shardOf the line's id), so one read of `private` stays under LIST_LIMIT with 500
+ * contact notes and 900 log notes. The repo joins them back in, so the rest of the app reads a contact, a break, a log
+ * line and the prefs as before.
  */
 const PRIVATE = 'private'
 const ELIGIBILITY = 'eligibility'
@@ -216,6 +229,13 @@ interface PrivateText {
   text: string
 }
 type Eligibility = { id?: Id; answers: EligibilityAnswer[]; rev?: number }
+/** The notes of the log lines whose ids fall in one bucket, by line id. */
+interface PrivateLog {
+  id: Id
+  notes: Record<Id, string>
+  rev?: number
+}
+const logId = (id: Id) => `log:${shardOf(id)}`
 
 // The small named documents the app keeps; `setup` remembers that first-run setup was skipped, `schema` the data's
 // version (model/migrate.ts).
@@ -255,6 +275,8 @@ export const COLLECTIONS: readonly string[] = [
   'stories',
   'offers',
   'coaches',
+  'interactions',
+  'events',
   'private',
   'runs',
   'activity',
@@ -460,6 +482,81 @@ export function createRepo(store: Runtime['store']): Repo {
       return coachCol.put(doc)
     }
   }
+  // How many documents a capped collection held at its last full read; none until the first.
+  const capCounts = new Map<string, number>()
+  /**
+   * A collection that refuses a new document past `max` (FullError); saving one already kept is not new. It counts
+   * from its last full read, reading once before its first new document, so a restore doesn't read it again per write.
+   */
+  const capped = <T extends { id: Id }>(name: string, max: number): Col<T> => {
+    const base = col<T>(name)
+    const all = async () => {
+      const docs = await base.all()
+      capCounts.set(name, docs.length)
+      return docs
+    }
+    return {
+      ...base,
+      all,
+      async put(doc) {
+        if (!capCounts.has(name)) await all()
+        const rev = await checked(name, doc.id, doc, () => {
+          if ((capCounts.get(name) ?? 0) >= max) throw new FullError(name)
+        })
+        if (rev === 1) capCounts.set(name, (capCounts.get(name) ?? 0) + 1)
+        return rev
+      },
+      async remove(id) {
+        const had = await base.get(id)
+        await base.remove(id)
+        if (had && capCounts.has(name)) capCounts.set(name, Math.max(0, capCounts.get(name)! - 1))
+      }
+    }
+  }
+  /**
+   * Sets or clears one log line's note in its bucket. Two windows writing the same bucket at once: the later one
+   * reads it again and tries again, so neither note is lost.
+   */
+  const setLogNote = async (id: Id, text: string | undefined) => {
+    for (let tries = 0; ; tries++) {
+      const cur = await store.get<PrivateLog>(PRIVATE, logId(id))
+      if (!text && !cur?.notes[id]) return
+      const notes = { ...cur?.notes }
+      if (text) notes[id] = text
+      else delete notes[id]
+      try {
+        await checked<PrivateLog>(PRIVATE, logId(id), { id: logId(id), notes, rev: cur?.rev })
+        return
+      } catch (e) {
+        if (!(e instanceof ConflictError) || tries >= 2) throw e
+      }
+    }
+  }
+  const withNote = (doc: Interaction, note: string | undefined): Interaction => (note ? { ...doc, note } : doc)
+  const lines = capped<Interaction>('interactions', MAX_INTERACTIONS)
+  const interactions: Col<Interaction> = {
+    async all() {
+      const [docs, kept] = await Promise.all([lines.all(), store.list<PrivateLog>(PRIVATE)])
+      const logs = kept.filter((k) => typeof k.id === 'string' && k.id.startsWith('log:'))
+      const notes: Record<Id, string> = Object.assign({}, ...logs.map((k) => k.notes))
+      return docs.map((d) => withNote(d, notes[d.id]))
+    },
+    async get(id) {
+      const [doc, log] = await Promise.all([lines.get(id), store.get<PrivateLog>(PRIVATE, logId(id))])
+      return doc && withNote(doc, log?.notes[id])
+    },
+    async put(doc) {
+      const { note, ...rest } = doc
+      const rev = await lines.put(rest)
+      await setLogNote(doc.id, note)
+      return rev
+    },
+    async remove(id) {
+      await lines.remove(id)
+      await setLogNote(id, undefined)
+    }
+  }
+  const events = capped<NetworkEvent>('events', MAX_EVENTS)
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -693,6 +790,8 @@ export function createRepo(store: Runtime['store']): Repo {
     stories,
     offers,
     coaches,
+    interactions,
+    events,
     aliases,
     runs,
     activity,
@@ -801,6 +900,7 @@ export function createRepo(store: Runtime['store']): Repo {
         )
         flatEmpty.add(name)
       }
+      for (const name of capCounts.keys()) capCounts.set(name, 0)
     },
     counts() {
       const out: Partial<Record<Sharded, number>> = {}

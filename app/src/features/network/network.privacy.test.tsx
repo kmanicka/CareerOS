@@ -6,22 +6,23 @@ import { coachSees, HOW_KNOWN } from '../../domain/contacts'
 import type { Contact } from '../../model/types'
 import { AT, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
-import { ProfileScreen } from './index'
+import { ContactScreen } from './index'
 
 const notToolRegistry = (f: string) => !/[\\/]ai[\\/](?:tools[\\/]|policy\.ts$|state\.ts$|reads\.ts$)/.test(f)
 
-async function openProfile({ contacts }: { contacts: Contact[] }) {
+async function openContact(c: Contact) {
   const rt = fakeRuntime()
   const repo = await seededRepo(rt, {})
-  for (const c of contacts) await repo.contacts.put(c)
-  const view = renderWithStore({ rt, repo }, ({ repo, rt }) => <ProfileScreen repo={repo} rt={rt} />)
-  await screen.findByRole('region', { name: 'Contacts' })
+  await repo.contacts.put(c)
+  const view = renderWithStore({ rt, repo }, ({ repo }) => <ContactScreen repo={repo} id={c.id} />)
+  await screen.findByRole('heading', { level: 1, name: c.name })
   return view
 }
 
 afterEach(cleanup)
 
-// Design 25 (#213): how you know them from a fixed list, a private note never sent to Claude, and what a coach sees.
+// Design 25 (#213), on the contact's page since #524: how you know them from a fixed list, a private note never sent
+// to Claude, and what a coach sees.
 
 const priya: Contact = {
   id: 'contact_1',
@@ -34,20 +35,25 @@ const priya: Contact = {
 
 describe('a contact', () => {
   it('picks how you know them from a fixed list, and keeps a private note marked as never sent to Claude', async () => {
-    const { repo } = await openProfile({ contacts: [priya] })
-    const contacts = await screen.findByRole('region', { name: 'Contacts' })
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Edit Priya Shah' }))
-    const how = within(contacts).getByLabelText('How you know them') as HTMLSelectElement
+    const { repo } = await openContact(priya)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    const form = await screen.findByRole('dialog', { name: 'Edit Priya Shah' })
+    const how = within(form).getByLabelText('How you know them') as HTMLSelectElement
     expect([...how.options].map((o) => o.textContent).slice(1)).toEqual([...HOW_KNOWN])
-    expect(within(contacts).getByText('Never sent to Claude, and never put in a draft.')).toBeTruthy()
-    fireEvent.change(within(contacts).getByLabelText('Private note'), { target: { value: 'Owes me a coffee' } })
-    fireEvent.click(within(contacts).getByRole('button', { name: 'Save' }))
-    expect(await within(contacts).findByText('Private note: Owes me a coffee')).toBeTruthy()
+    expect(within(form).getByText('Never sent to Claude, and never put in a draft.')).toBeTruthy()
+    fireEvent.change(within(form).getByLabelText('Private note'), { target: { value: 'Owes me a coffee' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+    const note = await screen.findByRole('group', { name: 'Private note' })
+    expect(within(note).getByText('Owes me a coffee')).toBeTruthy()
+    expect(within(note).getByText('Never sent to Claude, and never put in a draft.')).toBeTruthy()
     await waitFor(async () => expect((await repo.contacts.get('contact_1'))?.note).toBe('Owes me a coffee'))
   })
 
   it('gives a coach only its id and company', () => {
-    expect(coachSees({ ...priya, note: 'private', role: 'engineer' })).toEqual({ id: 'contact_1', company: 'Acme' })
+    expect(coachSees({ ...priya, note: 'private', role: 'engineer', tags: ['x'], warmth: 'close' })).toEqual({
+      id: 'contact_1',
+      company: 'Acme'
+    })
   })
 
   it('is never read by anything that talks to Claude', () => {
@@ -64,7 +70,9 @@ describe('a contact', () => {
     // note ever comes out of them (#326). The state summary (ai/state.ts) names a contact by id; state.test.ts shows
     // no name or note comes out of it (#513). What a coach may read (ai/reads.ts) only takes contacts out of a turn;
     // reads.test.ts and redteam.charter.test.ts show none goes to a coach that may not read the network (#522).
+    // Nor the network log, whose notes are private (#525): proposeInteraction (ai/tools/) reads only the contacts, and
+    // gives back an id and what happened.
     for (const f of files.filter(notToolRegistry))
-      expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId/)
+      expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId|\binteractions\b|\bInteraction\b/)
   })
 })

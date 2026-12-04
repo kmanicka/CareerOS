@@ -119,8 +119,8 @@ for (const [label, viewport] of [
     await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
 
-    // The 2.5 pages: Network and Learn are placeholders until their phase lands (#511); Coaches and a coach's page
-    // are built (#520), and the coach editor and its templates (#521).
+    // The 2.5 pages: Learn is a placeholder until its phase lands (#511); Network with no one yet (#524); Coaches and
+    // a coach's page are built (#520), and the coach editor and its templates (#521).
     for (const [hash, name] of [
       ['#/network', 'Network'],
       ['#/learn', 'Learn'],
@@ -141,6 +141,135 @@ for (const [label, viewport] of [
       await expect(bar.getByRole('menu')).toBeVisible()
       await inBothThemes(page, 'More open')
     }
+  })
+}
+
+// The Network tab (#524): the Add a contact form with a problem, each view and a contact's page pass the axe check
+// in both themes, at desktop and phone widths, with the form used from the keyboard.
+for (const [label, viewport] of [
+  ['desktop', { width: 1280, height: 800 }],
+  ['phone', { width: 375, height: 812 }]
+] as const) {
+  test(`the Network tab passes the axe check at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+    await page.goto('/#/network')
+    await expect(page.getByText('No one here yet')).toBeVisible()
+    await page.getByRole('button', { name: 'Add a contact' }).click()
+    const form = page.getByRole('dialog', { name: 'Add a contact' })
+    await expect(form.getByRole('textbox', { name: 'Name' })).toBeFocused()
+    await page.keyboard.type('Priya Shah')
+    await form.getByRole('button', { name: 'Add contact' }).click()
+    await expect(form.getByRole('textbox', { name: 'Company' })).toBeFocused()
+    await expect(form.getByText('A contact needs a company. Add where Priya works.')).toBeVisible()
+    await inBothThemes(page, 'Add a contact with a problem')
+    await page.keyboard.type('Stripe')
+    await form.getByRole('textbox', { name: 'Role' }).fill('Staff Engineer')
+    await form.getByLabel('Relationship').selectOption('Former colleague')
+    await form.getByRole('radio', { name: 'Know well' }).check()
+    await form.getByRole('textbox', { name: 'Next step (optional)' }).fill('Ask about the Payments role')
+    await form.getByLabel('By').fill(new Date().toISOString().slice(0, 10))
+    await form.getByRole('textbox', { name: 'Tags (up to 5)' }).fill('payments')
+    await form.getByRole('textbox', { name: 'Tags (up to 5)' }).press('Enter')
+    await form.getByRole('textbox', { name: 'Private note' }).fill('Prefers email.')
+    await form.getByRole('button', { name: 'Add contact' }).click()
+    await expect(h1(page, 'Priya Shah')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Private note' })).toContainText('Prefers email.')
+    await inBothThemes(page, "A contact's page")
+
+    // Log an interaction (#525): the drawer with a problem, then saved, and the log on the page.
+    await page.getByRole('button', { name: 'Log an interaction' }).click()
+    const log = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await log.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(log.getByText('Pick what happened.')).toBeVisible()
+    await expect(log.getByRole('radio', { name: 'Messaged' })).toBeFocused()
+    await inBothThemes(page, 'Log an interaction with a problem')
+    await log.getByRole('radio', { name: 'Call or coffee' }).check()
+    await log.getByRole('textbox', { name: 'Short note (optional)' }).fill('Coffee near the office.')
+    await log.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(page.getByRole('group', { name: 'Interactions' })).toContainText('Coffee near the office.')
+    await expectAccessible(page, "A contact's page with a log")
+
+    await page.getByRole('link', { name: 'Network' }).first().click()
+    await expect(h1(page, 'Network')).toBeVisible()
+    for (const view of ['Due this week', 'Warm', 'By company', 'All']) {
+      await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: view }).click()
+      await expect(page.getByRole('link', { name: 'Priya Shah' }).first()).toBeVisible()
+      await expectAccessible(page, `Network: ${view}`)
+    }
+
+    // This week (#526): an intro with no thank-you is a step; Done logs the thank-you, and the step offers Undo.
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Due this week' }).click()
+    await page.getByRole('button', { name: 'Log it for Priya Shah' }).click()
+    const intro = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await intro.getByRole('radio', { name: 'Intro made' }).check()
+    await intro.getByRole('button', { name: 'Save to the log' }).click()
+    const week = page.getByRole('group', { name: 'This week' })
+    await expect(week.getByRole('button', { name: 'Done: thanked Priya Shah' })).toBeVisible()
+    await inBothThemes(page, 'This week')
+    await week.getByRole('button', { name: 'Done: thanked Priya Shah' }).click()
+    const thanks = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await expect(thanks.getByRole('radio', { name: 'Thank-you sent' })).toBeChecked()
+    await thanks.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(week.getByRole('button', { name: /^Undo: Logged for Priya Shah: Thank-you sent/ })).toBeFocused()
+    await expectAccessible(page, 'This week after Done')
+
+    // Events (#527): Add an event with a link problem, Priya picked to follow up with from the keyboard, then the list.
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Events' }).click()
+    await page.getByRole('button', { name: 'Add an event' }).click()
+    const ev = page.getByRole('dialog', { name: 'Add an event' })
+    await expect(ev.getByRole('textbox', { name: 'Name' })).toBeFocused()
+    await page.keyboard.type('Berkeley EECS alumni mixer')
+    await ev.getByLabel('Kind').selectOption('Alumni event')
+    await ev.getByLabel('Date', { exact: true }).fill('2026-11-20')
+    await ev.getByRole('textbox', { name: 'Link (optional)' }).fill('alumni.berkeley.edu/events')
+    await ev.getByRole('radio', { name: 'Went' }).check()
+    await ev.getByRole('combobox', { name: 'Follow up with' }).fill('pri')
+    await expect(ev.getByRole('option', { name: /Priya Shah/ })).toBeVisible()
+    await page.keyboard.press('Enter')
+    await expect(ev.getByRole('button', { name: 'Remove Priya Shah' })).toBeVisible()
+    await ev.getByRole('button', { name: 'Add event' }).click()
+    await expect(ev.getByText('A link needs to start with https://')).toBeVisible()
+    await expect(ev.getByRole('textbox', { name: 'Link (optional)' })).toBeFocused()
+    await inBothThemes(page, 'Add an event with a problem')
+    await page.keyboard.press('ControlOrMeta+a')
+    await page.keyboard.type('https://alumni.berkeley.edu/events')
+    await ev.getByRole('button', { name: 'Add event' }).click()
+    await expect(page.getByRole('button', { name: 'Add an event' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Edit Berkeley EECS alumni mixer' })).toBeVisible()
+    await inBothThemes(page, 'Network: Events')
+  })
+
+  // Import LinkedIn connections (#528): choosing the file, a wrong file, the pick list with one picked, and the result.
+  test(`the LinkedIn import passes the axe check at ${label} width`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+    await page.addInitScript({ content: seedScript('good') })
+    await page.goto('/#/network')
+    await page.getByRole('link', { name: 'Import from LinkedIn' }).click()
+    await expect(h1(page, 'Import LinkedIn connections')).toBeVisible()
+    const file = page.getByLabel('Connections file')
+    await file.setInputFiles({ name: 'Messages.csv', mimeType: 'text/csv', buffer: Buffer.from('From,To\nme,you') })
+    await expect(page.getByRole('alert')).toContainText("Messages.csv isn't LinkedIn's connections file.")
+    await inBothThemes(page, 'LinkedIn import: the wrong file')
+    const csv = [
+      'Notes:',
+      '"Some email addresses may be missing."',
+      '',
+      'First Name,Last Name,URL,Email Address,Company,Position,Connected On',
+      'Ana,Ruiz,https://www.linkedin.com/in/ana,,Airbnb,Senior Backend Engineer,15 Jul 2024',
+      'Grace,Liu,https://www.linkedin.com/in/grace,,Acme,"Engineering Manager, Payments",04 Apr 2022'
+    ].join('\n')
+    await file.setInputFiles({ name: 'Connections.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) })
+    await expect(h1(page, 'Pick who to import')).toBeVisible()
+    await inBothThemes(page, 'LinkedIn import: nothing picked')
+    await page.getByRole('checkbox', { name: 'Pick Grace Liu, Acme' }).check()
+    await expect(page.getByRole('button', { name: 'Import 1 person' })).toBeVisible()
+    await inBothThemes(page, 'LinkedIn import: one picked')
+    await page.getByRole('button', { name: 'Import 1 person' }).click()
+    await expect(h1(page, 'Added 1 person to your network')).toBeFocused()
+    await expectAccessible(page, 'LinkedIn import: imported')
   })
 }
 

@@ -33,7 +33,7 @@ import { countsThings } from '../../domain/pace'
 import { MORE_CARDS, moreCardsLabel } from '../messages'
 import { ScreenPrepCard } from './ScreenPrepCard'
 import { InterviewPrepCard, MockCard, StoryCard } from './InterviewCards'
-import { OutreachCard } from './NetworkingCards'
+import { InteractionCard, OutreachCard } from './NetworkingCards'
 import { FirstNinetyCard } from './FirstNinetyCard'
 import { OfferFormCard, OffersCard } from './OfferCards'
 import { isListItem, richText } from './richText'
@@ -218,6 +218,8 @@ function CoachBlock({ block, msg, a }: { block: Block; msg: Message & { from: 'c
         }
         case 'contact':
           return <ContactCard msg={msg} card={card} a={a} />
+        case 'interaction':
+          return <InteractionCard msg={msg} card={card} a={a} />
         case 'flags':
           return <FlagsCard msg={msg} card={card} a={a} />
         case 'credential':

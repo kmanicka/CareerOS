@@ -26,6 +26,7 @@ export const NETWORKING_COACH: CoachDefinition & { cards: string[] } = {
     'profileStatus',
     'listContacts',
     'proposeContact',
+    'proposeInteraction',
     'draftMessage',
     'listJobs',
     'getJob',
@@ -33,6 +34,6 @@ export const NETWORKING_COACH: CoachDefinition & { cards: string[] } = {
     'handOver'
   ],
   groups: ['network', 'drafts'],
-  cards: ['outreach', 'draft', 'contact', 'handover'],
-  hash: 'ec99a3f9066e0f0c'
+  cards: ['outreach', 'draft', 'contact', 'interaction', 'handover'],
+  hash: 'bcec588226ff925b'
 }

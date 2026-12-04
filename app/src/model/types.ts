@@ -620,6 +620,11 @@ type Card =
       contactId?: Id
       dismissed?: boolean
     }
+  /**
+   * A log entry from the person's own words (PRD v2.5 7.2, #525): what happened with a contact they added, on a day.
+   * Drawn live from the contact. `lineId` once saved to the log; `dismissed` when the person chose not to.
+   */
+  | { type: 'interaction'; contactId: Id; kind: InteractionKind; date: string; lineId?: Id; dismissed?: boolean }
   /** Flags a recruiter will see, found by code from the dates and titles; `notes` are the person's own explanations. */
   | { type: 'flags'; notes: { key: string; text: string }[] }
   /**
@@ -793,9 +798,90 @@ export interface Contact {
   note?: string
   /** The sentence a contact came from, kept by contacts from before 2.1. New contacts don't keep it (#213). */
   quote?: string
+  /** Who they are to the person's search (PRD v2.5 7.1). Empty until the person sets it, as after an import. */
+  relationship?: Relationship
+  /** How well the person knows them. Empty until the person sets it. */
+  warmth?: Warmth
+  /** The day they were last in touch, 'YYYY-MM-DD': set by hand, or by logging an interaction (#525). */
+  lastContact?: string
+  /** One next step with them, in the person's words, and the day it's due ('YYYY-MM-DD') if they set one. */
+  nextStep?: { text: string; due?: string }
+  /** Saved jobs (target ids) the person linked to them. */
+  targetIds?: Id[]
+  /** The person's own tags, up to NETWORK_LIMITS.tags. */
+  tags?: string[]
   addedAt: string
   updatedAt: string
   /** How many times it was saved (model/repo.ts): a save checks it first. Missing on older documents, read as 0. */
+  rev?: number
+}
+
+// ───────── 2.5 network (PRD v2.5 7, docs/specs/model.md "Network")
+
+/** Who a contact is to the person's search (PRD v2.5 7.1). */
+export const RELATIONSHIPS = [
+  'recruiter',
+  'hiring-manager',
+  'referrer',
+  'peer',
+  'former-colleague',
+  'alumni',
+  'manager',
+  'mentor',
+  'other'
+] as const
+export type Relationship = (typeof RELATIONSHIPS)[number]
+/** How well the person knows a contact, closest first (PRD v2.5 7.1). */
+export const WARMTHS = ['close', 'know-well', 'met-once', 'not-met'] as const
+export type Warmth = (typeof WARMTHS)[number]
+/** What happened, in an interactions log line (PRD v2.5 7.2). */
+export const INTERACTION_KINDS = ['messaged', 'replied', 'call', 'intro', 'referral', 'thanks'] as const
+export type InteractionKind = (typeof INTERACTION_KINDS)[number]
+
+/**
+ * One line of the network log (collection `interactions`, PRD v2.5 7.2): what happened with a contact, on a day, with
+ * an optional short note in the person's words that code never sends to Claude.
+ */
+export interface Interaction {
+  id: Id
+  contactId: Id
+  kind: InteractionKind
+  /** 'YYYY-MM-DD'. */
+  date: string
+  note?: string
+  addedAt: string
+  updatedAt: string
+  rev?: number
+}
+
+/** The kinds of event or community (PRD v2.5 7.3). */
+export const EVENT_KINDS = ['meetup', 'conference', 'community', 'alumni', 'other'] as const
+/** Whether the person is going: thinking about it, going, or went. */
+export const EVENT_GOING = ['maybe', 'going', 'went'] as const
+
+/**
+ * A meetup, conference, online community or alumni event (collection `events`, PRD v2.5 7.3). Named NetworkEvent so it
+ * never meets the DOM's Event.
+ */
+export interface NetworkEvent {
+  id: Id
+  name: string
+  kind: (typeof EVENT_KINDS)[number]
+  /** An https:// link, if any. */
+  link?: string
+  /** 'YYYY-MM-DD'; a community may have none. */
+  date?: string
+  /** The last day of an event over several days, 'YYYY-MM-DD'. */
+  until?: string
+  /** 'HH:MM', local. */
+  time?: string
+  /** Who hosts it or where, in the person's words ("hosted by Datadog"). */
+  host?: string
+  going?: (typeof EVENT_GOING)[number]
+  /** Contacts to follow up with after it, by id: only people already in the contacts. */
+  followUp: Id[]
+  addedAt: string
+  updatedAt: string
   rev?: number
 }
 

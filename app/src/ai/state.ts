@@ -4,6 +4,8 @@ import { firstNinetySteps } from '../domain/firstNinety'
 import { firstWeekPlan } from '../domain/firstWeek'
 import { COPIED_FOLLOW_UP_DAYS } from '../domain/followUp'
 import { nextStep, type Meeting } from '../domain/nextStep'
+import { spellingsOf } from '../domain/contacts'
+import { weekSteps, type WeekKind, type WeekStep } from '../domain/week'
 import type { Id, Plan, Status } from '../model/types'
 import type { ToolContext } from './tools'
 
@@ -33,13 +35,28 @@ interface PlanItem {
   next: string
 }
 
-/** Something due with a contact, by the contact's id only. M17 adds interactions to follow up. */
-interface NetworkItem {
-  contactId: Id
-  /** A note the person copied to this contact long enough ago to follow up (#210). */
-  kind: 'note-follow-up'
-  targetId: Id
-}
+/** Something due with a contact, by the contact's id only, or with an event, by its id (D8). */
+type NetworkItem =
+  | {
+      contactId: Id
+      /** A note the person copied to this contact long enough ago to follow up (#210). */
+      kind: 'note-follow-up'
+      targetId: Id
+    }
+  /**
+   * A step on the Networking coach's This week list (#526, domain/week.ts), with the contact's relationship, warmth and
+   * the days since the last contact; never a name, company, role or note.
+   */
+  | (Omit<WeekStep, 'key' | 'day'> & {
+      kind: WeekKind
+      /** Days since the day the step rests on; negative for an event still to come. */
+      daysAgo?: number
+      relationship?: string
+      warmth?: string
+      lastContactDaysAgo?: number
+    })
+  /** A next step the person set with a contact, due in the next week. */
+  | { contactId: Id; kind: 'next-step'; inDays: number }
 
 /** Learning in progress. Today a learning plan by its weeks; M18 adds paths and the hours logged this week. */
 interface LearningItem {
@@ -64,7 +81,7 @@ export interface StateSummary {
 
 export type StateInput = Pick<
   ToolContext,
-  'targets' | 'fits' | 'plans' | 'contacts' | 'records' | 'sources' | 'today' | 'drafts'
+  'targets' | 'fits' | 'plans' | 'contacts' | 'records' | 'sources' | 'today' | 'drafts' | 'interactions' | 'events'
 >
 
 const DUE_KINDS = new Set<string>(['follow-up', 'prepare', 'follow-up-meeting', 'decide'])
@@ -125,7 +142,8 @@ function learningItem(plan: Plan): LearningItem | null {
 }
 
 /** Notes copied to a contact for a job still to apply for, long enough ago to follow up, one per contact. */
-function networkItems({ drafts = [], contacts, targets }: StateInput, day: string): NetworkItem[] {
+function networkItems(input: StateInput, day: string): NetworkItem[] {
+  const { drafts = [], contacts, targets } = input
   const known = new Set(contacts.map((c) => c.id))
   const out: NetworkItem[] = []
   for (const d of [...drafts].sort((a, b) => a.createdAt.localeCompare(b.createdAt))) {
@@ -135,6 +153,32 @@ function networkItems({ drafts = [], contacts, targets }: StateInput, day: strin
     if ((daysBetween(d.copiedOn, day) ?? -1) < COPIED_FOLLOW_UP_DAYS) continue
     if (out.some((n) => n.contactId === d.contactId)) continue
     out.push({ contactId: d.contactId, kind: 'note-follow-up', targetId: d.targetId })
+  }
+  const { contacts: people, interactions = [], events = [], records } = input
+  const steps = weekSteps({
+    contacts: people,
+    interactions,
+    targets,
+    events,
+    spellings: spellingsOf(records),
+    today: day
+  })
+  for (const { key: _k, day: on, ...st } of steps) {
+    void _k
+    const c = people.find((x) => x.id === st.contactId)
+    const since = daysBetween(on, day)
+    const last = daysBetween(c?.lastContact, day)
+    out.push({
+      ...st,
+      ...(since !== undefined ? { daysAgo: since } : {}),
+      ...(c?.relationship ? { relationship: c.relationship } : {}),
+      ...(c?.warmth ? { warmth: c.warmth } : {}),
+      ...(last !== undefined ? { lastContactDaysAgo: last } : {})
+    })
+  }
+  for (const c of people) {
+    const inDays = daysBetween(day, c.nextStep?.due ?? '')
+    if (inDays !== undefined && inDays >= 0 && inDays < 7) out.push({ contactId: c.id, kind: 'next-step', inDays })
   }
   return out
 }
@@ -183,6 +227,43 @@ function dueText(d: DueItem): string {
   return `job ${d.targetId}: ${what}${d.inDays !== undefined ? ` (its day: ${days(d.inDays)})` : ''}`
 }
 
+const WEEK_WORDS: Record<WeekKind, string> = {
+  referral: 'ask for a referral',
+  reconnect: 'reconnect',
+  'follow-up': 'follow up',
+  thank: 'thank them',
+  event: 'go'
+}
+const BASIS_WORDS = {
+  messaged: 'messaged, no reply logged',
+  event: 'listed to follow up with after an event, nothing logged since',
+  step: 'the next step they set is past its day',
+  intro: 'an intro made, no thank-you logged',
+  referral: 'a referral made, no thank-you logged'
+}
+
+function networkText(n: NetworkItem): string {
+  if (n.kind === 'note-follow-up') return `contact ${n.contactId}: follow up on the note copied for job ${n.targetId}`
+  if (n.kind === 'next-step') return `contact ${n.contactId}: the next step they set is due ${days(n.inDays)}`
+  const who =
+    n.kind === 'event'
+      ? `event ${n.eventId}`
+      : `contact ${n.contactId} (${[
+          n.relationship,
+          n.warmth,
+          n.lastContactDaysAgo !== undefined ? `last contact ${days(-n.lastContactDaysAgo)}` : 'no last contact'
+        ]
+          .filter(Boolean)
+          .join(', ')})`
+  const what = [
+    WEEK_WORDS[n.kind],
+    n.basis && BASIS_WORDS[n.basis],
+    n.daysAgo !== undefined && days(-n.daysAgo),
+    n.targetId && `job ${n.targetId}`
+  ]
+  return `${who}: ${what.filter(Boolean).join(', ')}`
+}
+
 const line = <T>(label: string, items: T[], more: number, text: (x: T) => string) =>
   `${label}: ${items.length ? items.map(text).join('; ') : 'none'}${more ? `; and ${more} more` : ''}.`
 
@@ -200,12 +281,7 @@ export function stateText(s: StateSummary): string {
       (p) =>
         `plan ${p.planId} (${p.kind}): ${p.done} of ${p.total} steps done, next ${p.kind === 'outreach' ? 'job ' : 'step '}${p.next}`
     ),
-    line(
-      'Network due',
-      s.network,
-      s.more.network,
-      (n) => `contact ${n.contactId}: follow up on the note copied for job ${n.targetId}`
-    ),
+    line('Network due', s.network, s.more.network, networkText),
     line(
       'Learning in progress',
       s.learning,

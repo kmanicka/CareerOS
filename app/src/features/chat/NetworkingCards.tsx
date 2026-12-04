@@ -1,11 +1,23 @@
-// The Networking coach's card (#357, docs/specs/networking.md): an outreach plan, one step at a time, drawn by code.
+// The Networking coach's cards (#357, #525, docs/specs/networking.md): an outreach plan, one step at a time, and a log
+// entry from the person's own words, drawn by code.
 import { useRef, useState } from 'react'
 import { Aside, Button, Card, Field, focusSoon } from '../../ui'
 import { localDay } from '../../domain/days'
 import { isSearchContact, spellingsOf } from '../../domain/contacts'
-import type { Id, Message } from '../../model/types'
+import type { Id, InteractionKind, Message } from '../../model/types'
+import { contactHash } from '../../router'
+import { INTERACTION_WORDS, monthDay } from '../messages'
 import type { MessageActions } from './actions'
 import {
+  LOG_ASIDE,
+  LOG_CONTACT_GONE,
+  LOG_DISMISSED,
+  LOG_KIND,
+  NOT_NOW_LOG,
+  SAVE_TO_LOG,
+  loggedFor,
+  loggedLine,
+  openContact,
   CHECK_BACK_HINT,
   CHECK_BACK_ON,
   DRAFT_IT,
@@ -123,6 +135,78 @@ export function OutreachCard({
           />
         )}
         <Aside>{OUTREACH_NOTE}</Aside>
+      </Card>
+    </div>
+  )
+}
+
+/**
+ * The Log card (#525): what the person said they did with a contact they added, on a day, read by code from their own
+ * words and drawn live from the contact. Save to the log adds the line and updates Last contact; Not now saves nothing.
+ * Once saved it says so, with a link to the contact's page, where a private note can be added.
+ */
+export function InteractionCard({
+  msg,
+  card,
+  a
+}: {
+  msg: Message
+  card: { contactId: Id; kind: InteractionKind; date: string; lineId?: Id; dismissed?: boolean }
+  a: MessageActions
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const c = a.contacts.find((x) => x.id === card.contactId)
+  const after = () => focusSoon(() => ref.current?.querySelector<HTMLElement>('[data-focus]'))
+  const body = (text: string) => (
+    <p data-focus="said" tabIndex={-1}>
+      {text}
+    </p>
+  )
+  if (card.dismissed || !c)
+    return (
+      <div ref={ref}>
+        <Card kind={LOG_KIND}>{body(card.dismissed ? LOG_DISMISSED : LOG_CONTACT_GONE)}</Card>
+      </div>
+    )
+  const what = loggedLine(INTERACTION_WORDS[card.kind], monthDay(card.date, localDay(a.today)))
+  return (
+    <div ref={ref}>
+      <Card
+        kind={LOG_KIND}
+        title={card.lineId ? loggedFor(c.name) : c.name}
+        actions={
+          card.lineId ? (
+            <a className="btn" href={contactHash(c.id)} data-focus="open">
+              {openContact(c.name.trim().split(/\s+/)[0] ?? c.name)}
+            </a>
+          ) : (
+            <>
+              <Button
+                variant="primary"
+                disabled={a.busy}
+                onClick={async () => {
+                  await a.onLogInteraction(msg.id)
+                  after()
+                }}
+              >
+                {SAVE_TO_LOG}
+              </Button>
+              <Button
+                variant="ghost"
+                disabled={a.busy}
+                onClick={() => {
+                  a.onDismissInteraction(msg.id)
+                  after()
+                }}
+              >
+                {NOT_NOW_LOG}
+              </Button>
+            </>
+          )
+        }
+      >
+        <p>{what}</p>
+        {!card.lineId && <Aside>{LOG_ASIDE}</Aside>}
       </Card>
     </div>
   )

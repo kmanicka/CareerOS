@@ -18,6 +18,12 @@ import { titleOf } from '../../domain/targets'
 import { checkChatSentence, checkClaims } from '../../honesty/claims'
 import { ConflictError } from '../../model/errors'
 import { newId } from '../../model/ids'
+import {
+  logInteraction as logLine,
+  putBackContact,
+  removeContact as removeContactAndLog,
+  type RemovedContact
+} from '../../model/network'
 import type { Repo } from '../../model/repo'
 import type {
   Block,
@@ -318,6 +324,9 @@ export interface ChatState extends AsyncSlice {
   removeContact(id: Id): Promise<void>
   undoRemoveContact(id: Id): Promise<void>
   dismissContact(messageId: Id): Promise<void>
+  /** The Log card (#525): saves what it read to the network log, which updates the contact's Last contact; or not. */
+  logInteraction(messageId: Id): Promise<void>
+  dismissInteraction(messageId: Id): Promise<void>
   /**
    * The Credential card (PRD 6.5), through the profile store: saves the "Add a credential" form (null when saved, else
    * why not), closes it unsaved, removes the credential (it is rejected, so it can come back) and puts it back.
@@ -449,6 +458,8 @@ export interface ChatOptions {
   flagsOnOpen?: boolean
   /** With `job`: draft the referral ask once it is open, as "Draft a referral ask" does. */
   referralOnOpen?: boolean
+  /** A new conversation: draft a note about the search to this contact once it is open (This week, #526). */
+  noteOnOpen?: Id
   /** Today, for counting years from dates. */
   today?: () => Date
   /** The chat flag (#272): with it on, and chat available here, Claude answers the person's own words (#515). */
@@ -508,6 +519,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
   const engine = opts.engine ?? guidedEngine
   let reader: ReturnType<typeof createProfileStore> | null = null
   const id = opts.start ? START_ID : opts.id
+  // What removing each contact took with it (its log lines, its place on events), for Undo.
+  const removedWith = new Map<Id, RemovedContact>()
 
   return createStore<ChatState>()((set, get) => {
     const readRecords = async () => {
@@ -580,7 +593,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       drafts: get().drafts,
       direction: get().direction,
       welcome: get().welcomeAnswer,
-      chat: get().mode === 'chat'
+      chat: get().mode === 'chat',
+      today: today()
     })
 
     /** New plans and drafts in coach messages not saved yet, by message id: saved just before their message. */
@@ -914,12 +928,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
 
     /** What the tools read beyond the store's own state: every source, career break and resume. */
     const toolData = async () => {
-      const [sources, breaks, resumes] = await Promise.all([
+      const [sources, breaks, resumes, interactions, events] = await Promise.all([
         repo.sources.all(),
         repo.careerBreaks.all(),
-        repo.resumes.all()
+        repo.resumes.all(),
+        repo.interactions.all(),
+        repo.events.all()
       ])
-      return { sources, breaks, resumes }
+      return { sources, breaks, resumes, interactions, events }
     }
 
     /**
@@ -1103,7 +1119,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       let batch = null as string | null
       let reply
       try {
-        const { sources, breaks, resumes } = await toolData()
+        const { sources, breaks, resumes, interactions, events } = await toolData()
         reply = await claudeReply(
           rt,
           {
@@ -1125,6 +1141,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
               drafts: [...get().drafts.values()],
+              interactions,
+              events,
               today: today()
             }
           },
@@ -1612,6 +1630,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             if (opts.start) set({ conv: { ...draft, messages: [fromCoach('career', engine.welcome(engineCtx()))] } })
           }
           set({ loaded: true, loadError: false })
+          // The note is drafted to a contact the person still has, with the search note's template (#475).
+          const to = opts.noteOnOpen
+          if (to && !get().saved && get().contacts.some((c) => c.id === to))
+            await coachSays({ kind: 'new-draft', draft: { ...searchNote(to, get().records), leftOut: [] } } as OutBlock)
         }
       }),
       async reloadRecords() {
@@ -2079,7 +2101,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async removeContact(cid) {
         const had = get().contacts.find((c) => c.id === cid)
         if (!had) return
-        if (!(await runSave(ctx, () => repo.contacts.remove(cid)))) return
+        // Its log lines and its place on events go with it, and come back with Undo (model/network.ts).
+        let gone = null as RemovedContact | null
+        const ok = await runSave(ctx, async () => {
+          gone = await removeContactAndLog(repo, cid)
+        })
+        if (!ok) return
+        if (gone) removedWith.set(cid, gone)
         set({
           contacts: get().contacts.filter((c) => c.id !== cid),
           removedContacts: new Map([...get().removedContacts, [cid, had]])
@@ -2088,7 +2116,9 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       async undoRemoveContact(cid) {
         const had = get().removedContacts.get(cid)
         if (!had) return
-        if (!(await runSave(ctx, () => repo.contacts.put(had)))) return
+        const gone = removedWith.get(cid)
+        if (!(await runSave(ctx, () => (gone ? putBackContact(repo, gone) : repo.contacts.put(had))))) return
+        removedWith.delete(cid)
         const rest = new Map(get().removedContacts)
         rest.delete(cid)
         set({ removedContacts: rest })
@@ -2493,6 +2523,29 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         rest.delete(bid)
         set({ removedBreaks: rest })
       },
+      async logInteraction(messageId) {
+        const block = get()
+          .conv?.messages.find((m) => m.id === messageId)
+          ?.blocks.find((b) => b.kind === 'card' && b.card.type === 'interaction')
+        if (block?.kind !== 'card' || block.card.type !== 'interaction' || block.card.lineId || get().busy) return
+        const { contactId, kind, date } = block.card
+        const c = get().contacts.find((x) => x.id === contactId)
+        if (!c) return
+        let lineId = ''
+        const ok = await runSave(ctx, async () => {
+          lineId = (await logLine(repo, c, { kind, date })).line.id
+        })
+        if (!ok) return
+        await changeCard(messageId, (b) =>
+          b.card.type === 'interaction' ? { kind: 'card', card: { ...b.card, lineId } } : null
+        )
+      },
+      dismissInteraction: (messageId) =>
+        changeCard(messageId, (b) =>
+          b.card.type === 'interaction' && !b.card.lineId
+            ? { kind: 'card', card: { ...b.card, dismissed: true } }
+            : null
+        ),
       dismissContact: (messageId) =>
         changeCard(messageId, (b) =>
           b.card.type === 'contact' && !b.card.contactId ? { kind: 'card', card: { ...b.card, dismissed: true } } : null

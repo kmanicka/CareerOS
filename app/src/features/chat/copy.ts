@@ -1511,6 +1511,17 @@ export const TOO_MANY_CONTACTS = 'You have 500 contacts, the most CareerOS keeps
 export const contactFromWords = (name: string, company: string) =>
   `You mentioned ${name} at ${company}. Want to save them as a contact? I only save people you tell me about.`
 export const contactSaved = (name: string) => `${name} is saved as a contact.`
+// A log entry from the person's own words (#525). The coach's line never names the contact; the card does, live.
+export const LOG_FROM_WORDS = 'Want to add that to your network log? Saving it updates their last contact.'
+export const LOG_KIND = 'Log, from your words'
+export const SAVE_TO_LOG = 'Save to the log'
+export const NOT_NOW_LOG = 'Not now'
+export const LOG_ASIDE = 'Add a short note on their page if you like. Notes are never sent to Claude.'
+export const LOG_DISMISSED = 'Not logged. Nothing was saved.'
+export const LOG_CONTACT_GONE = 'This contact was removed, so there is nothing to log.'
+export const openContact = (first: string) => `Open ${first}’s page`
+export const loggedLine = (kind: string, day: string) => `${kind}, ${day}.`
+export const loggedFor = (name: string) => `Logged for ${name}`
 export const contactKnown = (name: string, company: string) => `${name} at ${company} is already one of your contacts.`
 export const draftForContact = (first: string) => `Draft a referral ask to ${first}`
 

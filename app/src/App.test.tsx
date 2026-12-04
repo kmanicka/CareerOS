@@ -139,6 +139,7 @@ describe('shell', () => {
       ['#/profile', 'Profile'],
       ['#/targets', 'Jobs'],
       ['#/network', 'Network'],
+      ['#/network/contact_none', 'Contact not found'],
       ['#/learn', 'Learn'],
       ['#/coaches', 'Coaches'],
       ['#/feedback', 'Settings'],

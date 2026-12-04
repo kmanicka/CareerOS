@@ -7,6 +7,8 @@ import type {
   EligibilityAnswer,
   FitRead,
   Id,
+  Interaction,
+  NetworkEvent,
   Offer,
   Plan,
   Rec,
@@ -40,6 +42,9 @@ export interface ToolContext {
   offers?: Offer[]
   /** Draft messages (#513): the state summary reads which notes to a contact are due a follow-up. */
   drafts?: Draft[]
+  /** The network log and events (#526): the state summary reads This week's steps from them, by contact id. */
+  interactions?: Interaction[]
+  events?: NetworkEvent[]
   /** The person's LinkedIn text, when they gave it, for writeLinkedInEdits. */
   linkedin?: { headline: string; about: string; positions: { id: Id; description: string }[] }
   today: Date
