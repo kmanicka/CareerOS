@@ -68,7 +68,7 @@ describe('the interactions log', () => {
       'Sep 10MessagedTold her about the layoff.'
     ])
     expect(log.querySelector('time')?.getAttribute('datetime')).toBe('2026-10-02')
-    expect(screen.getByText(/Never their name, role, tags or notes\./)).toBeTruthy()
+    expect(screen.getByText(/Never their name, company, role, tags or notes\./)).toBeTruthy()
     cleanup()
     await openPage()
     expect(

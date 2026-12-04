@@ -39,6 +39,8 @@ export type Route =
       flags?: boolean
       /** Draft the referral ask to the contact at the job’s company (from Draft a note on a contact’s page). */
       referral?: boolean
+      /** A new Networking coach conversation that drafts a note about the search to this contact (This week, #526). */
+      note?: string
     }
   /** Profile with "Add by hand" open on an achievement in these words (from a line the resume check left out). */
   | { name: 'profile'; add: string }
@@ -144,6 +146,14 @@ export function parseRoute(hash: string): Route {
       return { name: 'network' }
     }
   }
+  const note = /^#\/c\/new\?coach=networking&note=([^&]+)$/.exec(hash)
+  if (note) {
+    try {
+      return { name: 'chat', id: null, coach: 'networking', note: decodeURIComponent(note[1]) }
+    } catch {
+      return { name: 'today' }
+    }
+  }
   // A person's own coach's id is `coach_` and letters, digits and underscores (model/ids.ts).
   const chat = /^#\/c\/([^/?]+)(?:\?coach=([A-Za-z0-9_-]+))?$/.exec(hash)
   if (chat) {
@@ -209,4 +219,6 @@ export const jobChatHash = (targetId: string, fit = false) =>
 export const jobFlagsHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=flags`
 export const jobFollowUpHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=follow-up`
 /** The conversation about one job, opened or started, with the referral ask to the contact there drafted in it. */
+/** A new Networking coach conversation that drafts a note about the search to one contact (This week, #526). */
+export const contactNoteHash = (contactId: string) => `#/c/new?coach=networking&note=${encodeURIComponent(contactId)}`
 export const jobReferralHash = (targetId: string) => `#/c/new?job=${encodeURIComponent(targetId)}&then=referral`

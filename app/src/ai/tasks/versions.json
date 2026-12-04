@@ -25,6 +25,11 @@
     "hash": "747b4c3cf93152c44ff537d1180fea546118de9365e2fc699785bfd044014bea"
   },
   {
+    "name": "rankWeek",
+    "version": 1,
+    "hash": "c7e6b2d4d7afd230a97cb421fbb859d74a706db4276b986ef55064be48108ebc"
+  },
+  {
     "name": "assessFit",
     "version": 1,
     "hash": "bc03bb79dddbf0ffb84d5c4b1833e35d9e9871e995d3a5ff207993d0721bd406"

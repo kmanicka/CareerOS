@@ -272,3 +272,67 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* This week, the Networking coach's list (#526): one step a row, its kind in words, why, then Draft and Done */
+.net-week-card .ui-card-kind {
+  text-transform: none;
+  letter-spacing: normal;
+}
+.net-coach-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.net-coach-head .ui-msg-who {
+  color: var(--coach);
+}
+.net-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.net-week > li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--rule);
+}
+.net-week > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+.net-week-kind {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.net-week-text {
+  margin: 0;
+}
+.net-week-why {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.net-week-done {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}
+.net-seen summary {
+  min-height: var(--target-min);
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+.net-seen p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-2);
+  font-size: var(--text-sm);
+}

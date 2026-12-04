@@ -14,6 +14,7 @@ import { writeLinkedInEdits } from './writeLinkedInEdits'
 import { writeResume } from './writeResume'
 import { secondOpinion } from './secondOpinion'
 import { mockFeedback } from './mockFeedback'
+import { rankWeek } from './rankWeek'
 
 // The guard on task versions: a task's prompt (for one fixed input) and its schema are hashed together, and the hash is
 // kept in versions.json beside the version. A change to either without raising `version` fails here.
@@ -43,6 +44,10 @@ const cases: [Task<never, unknown>, unknown][] = [
       answer: 'I wrote the queries for our pricing dashboard.',
       records: [{ id: 'a1', kind: 'achievement', text: 'Built the pricing dashboard in SQL' }]
     }
+  ],
+  [
+    rankWeek,
+    { steps: [{ key: 'thank:c1', kind: 'thank', basis: 'intro', daysAgo: 9, warmth: 'know-well', jobId: 't1' }] }
   ],
   [assessFit, { target: TARGET, records: RESUME_RECORDS, direction: null, answers: [] }],
   [writeResume, { target: TARGET, fit: FIT, records: RESUME_RECORDS }],

@@ -70,6 +70,12 @@ const norm = (s: string) =>
     .replace(/\s+/g, ' ')
     .trim()
 
+/** Some words name a company as whole words, as sameCompany reads names: "Hosted by Datadog, Inc." names Datadog. */
+export function namesCompany(text: string, company: string): boolean {
+  const c = norm(company)
+  return c !== '' && ` ${norm(text)} `.includes(` ${c} `)
+}
+
 /**
  * The groups of names the person saved for one organisation: each role's organisation and each school, with the other
  * spellings saved on it (PRD 6.5). Only records with other spellings make a group; rejected records make none.

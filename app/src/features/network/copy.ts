@@ -1,7 +1,8 @@
 // Every user-facing string the Network tab and a contact's page show (docs/design/2.5/network.html).
 import type { InteractionKind, Relationship, Warmth } from '../../model/types'
 import { MAX_CONTACTS, NETWORK_LIMITS } from '../../runtime/limits'
-import { INTERACTION_WORDS, monthDay } from '../messages'
+import type { WeekKind } from '../../domain/week'
+import { INTERACTION_WORDS, monthDay, reasonWords } from '../messages'
 import type { Sort, View } from './network'
 
 export const NETWORK = 'Network'
@@ -143,9 +144,9 @@ export const NOT_SET = 'Not set'
 export const stepByLong = (text: string, due: string | undefined, today: string) =>
   due ? `${text}, by ${longDay(due, today)}` : text
 export const jobsAtTitle = (company: string) => `Saved jobs at ${company}`
-/** What Claude is given about a contact today (domain/contacts.ts coachSees): its id and company. */
+/** What Claude is given about a contact (D8, #526): a number, relationship, warmth, dates and the saved jobs there. */
 export const claudeSees = (first: string) =>
-  `Claude sees ${first} only as a contact number and a company. Never their name, role, tags or notes.`
+  `Claude sees ${first} only as a contact number, with relationship, warmth, dates and which saved jobs they're at. Never their name, company, role, tags or notes.`
 
 // The contact form
 export const editTitle = (name: string) => `Edit ${name}`
@@ -195,3 +196,53 @@ export const logged = (name: string, kind: InteractionKind, day: string, today: 
 // The interactions log on a contact's page
 export const INTERACTIONS = 'Interactions'
 export const NOTHING_LOGGED = 'Nothing logged yet. Log an interaction after you message, call or meet them.'
+
+// This week, the Networking coach's list (PRD v2.5 7.5, #526; docs/design/2.5/network.html states 1 and 9)
+export const THIS_WEEK = 'This week'
+export const NETWORKING_COACH = 'Networking coach'
+export const WEEK_LEDE = 'A few steps worth taking, one at a time. Do any of them, or none.'
+export const WEEK_LIST = "This week's steps"
+export const RANKING = "Putting this week's steps in order…"
+export const NOTHING_THIS_WEEK = 'Nothing else for this week. New steps come up as dates come round.'
+export const WEEK_KIND_WORDS: Record<WeekKind, string> = {
+  referral: 'Ask for a referral',
+  reconnect: 'Reconnect',
+  'follow-up': 'Follow up',
+  thank: 'Thank',
+  event: 'Go to an event'
+}
+export const askReferral = (name: string, company: string, role: string) =>
+  `Ask ${name} at ${company} for an introduction, or a conversation about the ${role} role.`
+export const reconnectWith = (name: string, company: string, last: string | undefined, today: string) =>
+  `Reconnect with ${name} at ${company}. ${last ? `Last contact ${monthDay(last, today)}.` : 'No contact logged yet.'}`
+export const followUpMessage = (name: string, company: string, day: string, today: string) =>
+  `Follow up with ${name} at ${company}. You messaged on ${monthDay(day, today)} and haven't logged a reply.`
+export const followUpStep = (name: string, company: string, step: string, day: string, today: string) =>
+  `Follow up with ${name} at ${company}: “${step}” was due ${monthDay(day, today)}.`
+export const thankFor = (name: string, what: 'intro' | 'referral', day: string, today: string) =>
+  `Thank ${name} for the ${what === 'intro' ? 'introduction' : 'referral'} on ${monthDay(day, today)}.`
+export const goTo = (event: string, day: string, company: string, today: string) =>
+  `${event}, ${longDay(day, today)}. You saved a job at ${company}.`
+export const DRAFT = 'Draft'
+export const draftReferralTo = (name: string) => `Draft a referral ask to ${name}`
+export const draftNoteTo = (name: string) => `Draft a note to ${name}`
+export const OPEN_EVENT = 'Open the event'
+export const DONE = 'Done'
+export const doneLabel = (kind: WeekKind, name: string) =>
+  ({
+    referral: `Done: asked ${name} for a referral`,
+    reconnect: `Done: reconnected with ${name}`,
+    'follow-up': `Done: followed up with ${name}`,
+    thank: `Done: thanked ${name}`,
+    event: `Done: going to ${name}`
+  })[kind]
+export const goingTo = (event: string) => `Going to ${event}.`
+export const undoOf = (what: string) => `Undo: ${what}`
+export const WHAT_CLAUDE_SAW = 'What did Claude see?'
+export const CLAUDE_SAW =
+  "Each contact as a number, with relationship, warmth, dates and which saved jobs they're at. Never a name, company, role or note. CareerOS puts the names back on this screen."
+export const BY_CLAUDE =
+  'Picked by CareerOS from your contacts and jobs. Claude put them in order and worded them, then code checked it.'
+export const BY_CODE = 'Written by CareerOS from your contacts and jobs.'
+export const noClaude = (reason: string | undefined) =>
+  `${reason ? `Claude isn't available because ${reasonWords(reason)}.` : "Claude couldn't put these in order just now."} These are in date order, in CareerOS's own words.`

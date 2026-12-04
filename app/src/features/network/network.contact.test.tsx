@@ -68,7 +68,11 @@ describe('a contact’s page', () => {
         .getAllByRole('link')
         .map((a) => a.getAttribute('href'))
     ).toEqual(['#/targets/tgt_pay'])
-    expect(screen.getByText(/Claude sees Priya only as a contact number and a company/)).toBeTruthy()
+    expect(
+      screen.getByText(
+        /Claude sees Priya only as a contact number, with relationship, warmth, dates and which saved jobs they're at\./
+      )
+    ).toBeTruthy()
   })
 
   it('Draft a note opens the job’s conversation to draft the referral ask', async () => {

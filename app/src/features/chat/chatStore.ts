@@ -458,6 +458,8 @@ export interface ChatOptions {
   flagsOnOpen?: boolean
   /** With `job`: draft the referral ask once it is open, as "Draft a referral ask" does. */
   referralOnOpen?: boolean
+  /** A new conversation: draft a note about the search to this contact once it is open (This week, #526). */
+  noteOnOpen?: Id
   /** Today, for counting years from dates. */
   today?: () => Date
   /** The chat flag (#272): with it on, and chat available here, Claude answers the person's own words (#515). */
@@ -926,12 +928,14 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
 
     /** What the tools read beyond the store's own state: every source, career break and resume. */
     const toolData = async () => {
-      const [sources, breaks, resumes] = await Promise.all([
+      const [sources, breaks, resumes, interactions, events] = await Promise.all([
         repo.sources.all(),
         repo.careerBreaks.all(),
-        repo.resumes.all()
+        repo.resumes.all(),
+        repo.interactions.all(),
+        repo.events.all()
       ])
-      return { sources, breaks, resumes }
+      return { sources, breaks, resumes, interactions, events }
     }
 
     /**
@@ -1115,7 +1119,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       let batch = null as string | null
       let reply
       try {
-        const { sources, breaks, resumes } = await toolData()
+        const { sources, breaks, resumes, interactions, events } = await toolData()
         reply = await claudeReply(
           rt,
           {
@@ -1137,6 +1141,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
               drafts: [...get().drafts.values()],
+              interactions,
+              events,
               today: today()
             }
           },
@@ -1624,6 +1630,10 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
             if (opts.start) set({ conv: { ...draft, messages: [fromCoach('career', engine.welcome(engineCtx()))] } })
           }
           set({ loaded: true, loadError: false })
+          // The note is drafted to a contact the person still has, with the search note's template (#475).
+          const to = opts.noteOnOpen
+          if (to && !get().saved && get().contacts.some((c) => c.id === to))
+            await coachSays({ kind: 'new-draft', draft: { ...searchNote(to, get().records), leftOut: [] } } as OutBlock)
         }
       }),
       async reloadRecords() {

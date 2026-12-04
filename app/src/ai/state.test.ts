@@ -147,6 +147,39 @@ describe('the network, by contact id', () => {
   })
 })
 
+describe('the network, by contact id (#526, D8)', () => {
+  it('lists This week’s steps and next steps due, with relationship, warmth and days, never a name or company', () => {
+    const s = stateSummary(
+      input({
+        contacts: [
+          aContact({ id: 'con_1', relationship: 'former-colleague', warmth: 'know-well', lastContact: '2026-11-19' }),
+          aContact({ id: 'con_2', nextStep: { text: 'ZEBRA step', due: '2026-12-05' } })
+        ],
+        interactions: [
+          { id: 'i1', contactId: 'con_1', kind: 'intro', date: '2026-11-19', note: 'ZEBRA', addedAt: AT, updatedAt: AT }
+        ]
+      })
+    )
+    expect(s.network).toEqual([
+      {
+        kind: 'thank',
+        contactId: 'con_1',
+        basis: 'intro',
+        daysAgo: 14,
+        relationship: 'former-colleague',
+        warmth: 'know-well',
+        lastContactDaysAgo: 14
+      },
+      { contactId: 'con_2', kind: 'next-step', inDays: 2 }
+    ])
+    const text = stateText(s)
+    expect(text).toContain(
+      'Network due: contact con_1 (former-colleague, know-well, last contact 14 days ago): thank them, an intro made, no thank-you logged, 14 days ago; contact con_2: the next step they set is due in 2 days.'
+    )
+    expect(text).not.toMatch(/ZEBRA|Acme/)
+  })
+})
+
 describe('what it never sends', () => {
   it('has no name, note, company, role, gap, posting words or deal-breaker answer, only ids', () => {
     const s = stateSummary(

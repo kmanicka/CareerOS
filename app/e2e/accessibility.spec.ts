@@ -198,6 +198,22 @@ for (const [label, viewport] of [
       await expect(page.getByRole('link', { name: 'Priya Shah' }).first()).toBeVisible()
       await expectAccessible(page, `Network: ${view}`)
     }
+
+    // This week (#526): an intro with no thank-you is a step; Done logs the thank-you, and the step offers Undo.
+    await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'Due this week' }).click()
+    await page.getByRole('button', { name: 'Log it for Priya Shah' }).click()
+    const intro = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await intro.getByRole('radio', { name: 'Intro made' }).check()
+    await intro.getByRole('button', { name: 'Save to the log' }).click()
+    const week = page.getByRole('group', { name: 'This week' })
+    await expect(week.getByRole('button', { name: 'Done: thanked Priya Shah' })).toBeVisible()
+    await inBothThemes(page, 'This week')
+    await week.getByRole('button', { name: 'Done: thanked Priya Shah' }).click()
+    const thanks = page.getByRole('dialog', { name: 'Log an interaction with Priya Shah' })
+    await expect(thanks.getByRole('radio', { name: 'Thank-you sent' })).toBeChecked()
+    await thanks.getByRole('button', { name: 'Save to the log' }).click()
+    await expect(week.getByRole('button', { name: /^Undo: Logged for Priya Shah: Thank-you sent/ })).toBeFocused()
+    await expectAccessible(page, 'This week after Done')
   })
 }
 

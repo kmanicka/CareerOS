@@ -1,5 +1,10 @@
 import { createStore } from 'zustand'
+import { AiError } from '../../ai/errors'
+import { assertFits } from '../../ai/size'
+import { runTask } from '../../ai/task'
+import { rankWeek } from '../../ai/tasks/rankWeek'
 import { spellingsOf } from '../../domain/contacts'
+import { weekSeen, type WeekStep } from '../../domain/week'
 import { newId } from '../../model/ids'
 import {
   logInteraction,
@@ -10,7 +15,18 @@ import {
   type RemovedContact
 } from '../../model/network'
 import type { Repo } from '../../model/repo'
-import type { Contact, Direction, EligibilityAnswer, FitRead, Id, Interaction, Rec, Target } from '../../model/types'
+import type {
+  Contact,
+  Direction,
+  EligibilityAnswer,
+  FitRead,
+  Id,
+  Interaction,
+  NetworkEvent,
+  Rec,
+  Target
+} from '../../model/types'
+import type { AiReason, Runtime } from '../../runtime/types'
 import { MAX_CONTACTS } from '../../runtime/limits'
 import { asyncSlice, runSave, withLoad, type AsyncSlice } from '../../state/async'
 import { CHANGED_ELSEWHERE, FULL, SAVE_FAILED } from '../messages'
@@ -26,6 +42,14 @@ import {
   type Problem
 } from './network'
 
+/** This week's order (#526): Claude's, with its checked why for some steps, or code's (`reason`: why not Claude's). */
+interface WeekOrder {
+  keys: string[]
+  why: Record<string, string>
+  by: 'claude' | 'code'
+  reason?: AiReason
+}
+
 export interface NetworkState extends AsyncSlice {
   loadError: boolean
   contacts: Contact[]
@@ -33,6 +57,7 @@ export interface NetworkState extends AsyncSlice {
   interactions: Interaction[]
   /** The saved jobs, with what each one's verdict is drawn from: its latest fit read, the records, answers and direction. */
   targets: Target[]
+  events: NetworkEvent[]
   fits: Map<Id, FitRead>
   records: Rec[]
   answers: EligibilityAnswer[]
@@ -48,27 +73,49 @@ export interface NetworkState extends AsyncSlice {
   log(contactId: Id, form: LogForm, today: string): Promise<{ logged: Logged } | { problem: LogProblem } | null>
   /** Undo: takes the line back, and the contact's Last contact and next step as they were. */
   unlog(logged: Logged): Promise<boolean>
+  week: WeekOrder | null
+  /** Claude is putting This week's steps in order. */
+  ranking: boolean
+  /**
+   * Asks Claude to order This week's steps, unless they were ordered already (a step done since needs no new order);
+   * code's order, with the reason, when Claude can't.
+   */
+  rankWeek(rt: Runtime, steps: WeekStep[], today: string): Promise<void>
+  /** Sets whether the person is going to an event: Done on an event step, and its Undo. */
+  setGoing(eventId: Id, going: NetworkEvent['going']): Promise<boolean>
 }
 
 /** The Network tab and a contact's page (PRD v2.5 7.1, 7.4). */
 function createNetworkStore(repo: Repo) {
   return createStore<NetworkState>()((set, get) => {
     const refresh = async () => {
-      const [contacts, interactions, targets, reads, records, answers, direction] = await Promise.all([
+      const [contacts, interactions, targets, reads, records, answers, direction, events] = await Promise.all([
         repo.contacts.all(),
         repo.interactions.all(),
         repo.targets.all(),
         repo.fitReads.all(),
         repo.records.all(),
         repo.answers(),
-        repo.direction()
+        repo.direction(),
+        repo.events.all()
       ])
       const fits = new Map<Id, FitRead>()
       for (const f of reads) {
         const had = fits.get(f.targetId)
         if (!had || f.createdAt > had.createdAt) fits.set(f.targetId, f)
       }
-      set({ contacts, interactions, targets, fits, records, answers, direction, loaded: true, loadError: false })
+      set({
+        contacts,
+        interactions,
+        targets,
+        events,
+        fits,
+        records,
+        answers,
+        direction,
+        loaded: true,
+        loadError: false
+      })
     }
     const ctx = { set, refresh, saveFailed: SAVE_FAILED, changedElsewhere: CHANGED_ELSEWHERE, full: FULL }
     return {
@@ -77,6 +124,7 @@ function createNetworkStore(repo: Repo) {
       contacts: [],
       interactions: [],
       targets: [],
+      events: [],
       fits: new Map(),
       records: [],
       answers: [],
@@ -121,7 +169,37 @@ function createNetworkStore(repo: Repo) {
         })
         return ok && logged ? { logged } : null
       },
-      unlog: (logged) => runSave(ctx, () => unlogInteraction(repo, logged))
+      unlog: (logged) => runSave(ctx, () => unlogInteraction(repo, logged)),
+      week: null,
+      ranking: false,
+      async rankWeek(rt, steps, today) {
+        const keys = steps.map((x) => x.key)
+        const had = get().week
+        if (get().ranking || !keys.length || (had && keys.every((k) => had.keys.includes(k)))) return
+        const byCode = (reason?: AiReason): WeekOrder => ({ keys, why: {}, by: 'code', ...(reason ? { reason } : {}) })
+        set({ ranking: true })
+        try {
+          if (!(await rt.ai.available())) return set({ week: byCode('no-sample') })
+          const input = { steps: weekSeen(steps, get().contacts, today) }
+          await assertFits(rt, rankWeek.prompt(input))
+          const out = await runTask(rt, rankWeek, input)
+          const why: Record<string, string> = {}
+          for (const x of out.steps) if (x.why) why[x.key] = x.why
+          set({ week: { keys: out.steps.map((x) => x.key), why, by: 'claude' } })
+        } catch (e) {
+          set({ week: byCode(e instanceof AiError ? e.reason : undefined) })
+        } finally {
+          set({ ranking: false })
+        }
+      },
+      setGoing: (eventId, going) =>
+        runSave(ctx, async () => {
+          const e = await repo.events.get(eventId)
+          if (!e) return false
+          const { going: _g, ...rest } = e
+          void _g
+          await repo.events.put({ ...rest, ...(going ? { going } : {}), updatedAt: new Date().toISOString() })
+        })
     }
   })
 }

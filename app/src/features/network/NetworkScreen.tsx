@@ -3,6 +3,7 @@ import { Plus } from 'lucide-react'
 import { useStore } from 'zustand'
 import { spellingsOf } from '../../domain/contacts'
 import type { Repo } from '../../model/repo'
+import type { Runtime } from '../../runtime/types'
 import { MAX_CONTACTS } from '../../runtime/limits'
 import { localDay } from '../../domain/days'
 import { coachChatHash, contactHash, navigate } from '../../router'
@@ -28,6 +29,7 @@ import {
 import { useLog } from './LogForm'
 import type { View } from './network'
 import { networkStoreFor, type NetworkState } from './networkStore'
+import { ThisWeek } from './ThisWeek'
 import { AllView, CompanyView, DueView, WarmView } from './Views'
 import './network.css'
 
@@ -86,7 +88,16 @@ function useAdd(s: NetworkState) {
  * The Network tab (PRD v2.5 7.4, docs/design/2.5/network.html): the people the person added, in four views. With no
  * one yet, no views: ways to start instead.
  */
-export function NetworkScreen({ repo, today: clock = () => new Date() }: { repo: Repo; today?: () => Date }) {
+export function NetworkScreen({
+  repo,
+  rt,
+  today: clock = () => new Date()
+}: {
+  repo: Repo
+  /** Claude orders This week's steps through it (#526); without it they stay in code's order. */
+  rt?: Runtime
+  today?: () => Date
+}) {
   const store = networkStoreFor(repo)
   const s = useStore(store)
   const today = clock()
@@ -144,6 +155,7 @@ export function NetworkScreen({ repo, today: clock = () => new Date() }: { repo:
             />
           </div>
           {/* The Networking coach's This week list leads Due this week (#526). */}
+          {view === 'due' && <ThisWeek s={s} rt={rt} today={localDay(today)} onLog={log.open} />}
           {view === 'due' && <DueView s={s} today={today} narrow={narrow} onLog={log.open} />}
           {view === 'warm' && <WarmView s={s} today={today} narrow={narrow} />}
           {view === 'company' && <CompanyView s={s} today={today} />}

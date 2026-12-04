@@ -223,6 +223,7 @@ export function Shell({
             draftFollowUp={shown.followUp}
             showFlags={shown.flags}
             draftReferral={shown.referral}
+            noteTo={shown.note}
             onWrite={onWrite}
           />
         )
@@ -248,7 +249,7 @@ export function Shell({
           />
         )
       case 'network':
-        return <NetworkScreen repo={repo} />
+        return <NetworkScreen repo={repo} rt={rt} />
       case 'contact':
         return <ContactScreen key={shown.id} repo={repo} id={shown.id} />
       case 'learn':

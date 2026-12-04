@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { INTERACTION_KINDS, type Contact, type InteractionKind } from '../../model/types'
+import type { Logged } from '../../model/network'
 import { NETWORK_LIMITS } from '../../runtime/limits'
 import { Banner, Button, ChoicePills, Drawer, Field, TextArea, focusSoon, useToast } from '../../ui'
 import {
@@ -145,12 +146,18 @@ function LogForm({
  * is it. Saving closes it and says what was logged, with Undo; focus then goes back to what opened it.
  */
 export function useLog(s: NetworkState, today: string) {
-  const [open, setOpen] = useState<{ c: Contact; from: Element | null } | null>(null)
+  const [open, setOpen] = useState<{
+    c: Contact
+    from: Element | null
+    kind?: InteractionKind
+    after?: (logged: Logged) => void
+  } | null>(null)
   const toast = useToast()
   const drawer = open && (
     <LogForm
       contact={open.c}
       today={today}
+      kind={open.kind}
       busy={s.busy}
       error={s.saveError}
       onClose={() => setOpen(null)}
@@ -159,6 +166,11 @@ export function useLog(s: NetworkState, today: string) {
         if (r && 'problem' in r) return r.problem
         if (r) {
           setOpen(null)
+          // Done on a This week step shows what was logged in its place, with Undo there (#526).
+          if (open.after) {
+            open.after(r.logged)
+            return null
+          }
           const { line } = r.logged
           const from = open.from instanceof HTMLElement ? open.from : null
           toast.show(logged(open.c.name, line.kind, line.date, today), {
@@ -171,9 +183,10 @@ export function useLog(s: NetworkState, today: string) {
       }}
     />
   )
-  const show = (c: Contact) => {
+  /** Opens the drawer for a contact; from Done on a This week step, with what happened picked and what to do once logged. */
+  const show = (c: Contact, kind?: InteractionKind, after?: (logged: Logged) => void) => {
     s.dismissSaveError()
-    setOpen({ c, from: document.activeElement })
+    setOpen({ c, from: document.activeElement, kind, after })
   }
   return { open: show, drawer }
 }
