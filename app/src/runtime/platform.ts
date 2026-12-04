@@ -80,20 +80,12 @@ interface UserCap {
   id(): Promise<string | null | undefined> | string | null | undefined
 }
 
-/**
- * `desktop`: installing the page as its own window, and, only in that window, its permissions and notifications
- * (`"notifications"` in the page's manifest, #540).
- */
+/** `desktop`: installing the page as its own window. */
 interface DesktopCap {
   install?: {
     state(): Promise<string>
     request(): Promise<unknown>
   }
-  permissions?: {
-    state(name: 'notifications'): Promise<string>
-    request(names: 'notifications'[]): Promise<Record<string, string>>
-  }
-  notification?: { show(options: { body: string }): Promise<void> }
 }
 
 /** `downloads`: handing the viewer a file to save. */
