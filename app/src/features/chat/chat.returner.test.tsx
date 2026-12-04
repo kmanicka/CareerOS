@@ -81,8 +81,8 @@ describe('asking about a break', () => {
   })
 })
 
-describe('the returner flow', () => {
-  it('after "Coming back after a break", saving a break brings the routes', async () => {
+describe('a returner’s older conversation', () => {
+  it('a conversation with the deleted "Coming back after a break" answer still loads; a saved break says so (#506)', async () => {
     const rt = fakeRuntime()
     const start = aConversation({
       id: START_ID,
@@ -107,7 +107,8 @@ describe('the returner flow', () => {
     ).toBeNull()
     const said = JSON.stringify(store.getState().conv!.messages.at(-1))
     expect(said).toContain(BREAK_SAVED)
-    expect(said).toContain('"routes"')
+    // The ways back in stay one tap away in the break help, not pushed after a save.
+    expect(said).not.toContain('"routes"')
   })
 })
 

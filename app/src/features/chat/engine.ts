@@ -44,15 +44,10 @@ import {
   PRIVACY_LINE,
   ENGLISH_ONLY,
   UPLOAD_WARNING,
-  UPLOAD_WARNING_MILITARY,
-  BREAK_OFFER,
-  BRIDGE_OFFER_INTRO,
   CREDENTIAL_OFFER,
-  CREDENTIAL_OFFER_HERE,
   ADD_BREAK_HOW,
   ADD_CREDENTIAL_HOW,
   ADD_CLEARANCE_HOW,
-  CLEARANCE_OFFER,
   WORK_QUESTIONS_INTRO,
   RESUME_OFFER,
   SAMPLE_WHILE,
@@ -119,7 +114,7 @@ import { WHY_CAREEROS } from '../messages'
 import { CAPABILITIES } from '../../workflows/capabilities'
 import { contactAt, firstName, sameCompany, spellingsOf } from './drafts'
 import { classifyPaste, linksIn } from './paste'
-import { offerRoles, rolesToSuggest } from './facts'
+import { rolesToSuggest } from './facts'
 import { rethinkTargets } from '../../domain/gaps'
 import { asksAboutLearning, gapsAcross } from './skill'
 import { longSearch, wellbeingOf } from './wellbeing'
@@ -222,27 +217,20 @@ const replies = (options: ReplyId[], about?: Id): Block => ({ kind: 'replies', o
 
 const hasProfile = (records: Rec[]) => records.some((r) => r.prov.review !== 'rejected')
 
-/** The welcome buttons (PRD 6.2), with no default, and "It's been hard". */
-const MOODS = [
-  'mood-laid-off',
-  'mood-working',
-  'mood-changing',
-  'mood-returning',
-  'mood-military',
-  'mood-new',
-  'mood-other',
-  'mood-hard'
-] as const
-/** The welcome buttons from before 2.1, still read in conversations that have them. */
-const OLD_MOODS = ['mood-searching', 'mood-skip'] as const
+/** The welcome buttons (PRD 6.2, v2.5 Appendix A), with no default, and "It's been hard". */
+const MOODS = ['mood-laid-off', 'mood-working', 'mood-new', 'mood-other', 'mood-hard'] as const
+/**
+ * Welcome buttons no longer offered, still read in conversations that have them: from before 2.1, and the three 2.5
+ * deleted for US tech (#506). Picking one gets a plain acknowledgement and the resume offer.
+ */
+const OLD_MOODS = ['mood-searching', 'mood-skip', 'mood-changing', 'mood-returning', 'mood-military'] as const
 type Mood = (typeof MOODS)[number] | (typeof OLD_MOODS)[number]
 const isMood = (r: ReplyId): r is Mood => ([...MOODS, ...OLD_MOODS] as readonly ReplyId[]).includes(r)
+/** The acknowledgement for a welcome answer; a deleted one gets the plain "start wherever you like". */
+const ackOf = (m: Mood): string => (m in MOOD_ACK ? MOOD_ACK[m as keyof typeof MOOD_ACK] : MOOD_ACK['mood-other'])
 
 /** The resume offer for a welcome answer, with the upload warning before the first resume (PRD 6.2 step 3). */
-const resumeOffer = (mood: Mood | null): Block[] => [
-  say(mood === 'mood-military' ? UPLOAD_WARNING_MILITARY : UPLOAD_WARNING, RESUME_OFFER),
-  replies(BEGIN)
-]
+const resumeOffer = (): Block[] => [say(UPLOAD_WARNING, RESUME_OFFER), replies(BEGIN)]
 const BEGIN: ReplyId[] = ['add-resume', 'see-sample', 'just-ask']
 
 /**
@@ -252,7 +240,7 @@ const BEGIN: ReplyId[] = ['add-resume', 'see-sample', 'just-ask']
 const afterWelcome = (mood: Mood | null, ack: string[]): Turn =>
   mood === 'mood-laid-off'
     ? { kind: 'say', blocks: [say(...ack, ENGLISH_ONLY, PLAN_INTRO), FIRST_WEEK_PLAN] }
-    : { kind: 'say', blocks: [say(...ack, ENGLISH_ONLY), ...resumeOffer(mood)] }
+    : { kind: 'say', blocks: [say(...ack, ENGLISH_ONLY), ...resumeOffer()] }
 
 const isStart = (conv?: Conversation | null) => conv?.id === START_ID
 /** How the person said they are, from the reply they picked in Getting started. */
@@ -268,46 +256,24 @@ const FIRST_WEEK_PLAN: NewDoc = { kind: 'new-plan', plan: { kind: 'first-week', 
 const hasCard = (conv: Conversation | null | undefined, type: string) =>
   !!conv?.messages.some((m) => m.blocks.some((b) => b.kind === 'card' && b.card.type === type))
 
-/** The routes that get the Bridge offer after Facts found (PRD 6.2 step 5). */
-const BRIDGE_MOODS: (Mood | null)[] = ['mood-changing', 'mood-military', 'mood-returning']
-
 /** True when the person has neither saved a role they want nor skipped the questions. */
 const noDirection = (d?: Direction | null) => !d || (!d.wants.trim() && !d.skipped)
 
 /** Roles that fit (PRD 6.2 step 6): the titles to aim for, from the person's facts. */
 const rolesStep = (): OutBlock[] => [say(ROLES_INTRO), { kind: 'card', card: { type: 'roles' } }]
 
-/**
- * What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. For
- * changing fields, leaving the military and coming back after a break, the Bridge offer comes first, when the source
- * has a role to offer; the rest of the route follows it.
- */
-function nextSteps(ctx: EngineContext, sourceId: Id): OutBlock[][] {
+/** What comes after the first resume read in Getting started: the plan for a layoff, the questions, the next job. */
+function nextSteps(ctx: EngineContext): OutBlock[][] {
   const { conv, records } = ctx
   if (!isStart(conv) || hasCard(conv, 'direction')) return []
   // Roles that fit, for anyone with no direction yet whose facts give a title (#299); with none, the questions ask.
   const roles = noDirection(ctx.direction) && rolesToSuggest(records).length ? [rolesStep()] : []
-  const rest = routeSteps(conv, roles)
-  if (!BRIDGE_MOODS.includes(moodOf(conv)) || !offerRoles(records, sourceId).length) return rest
-  const bridge = [say(BRIDGE_OFFER_INTRO), { kind: 'card', card: { type: 'bridge-offer', sourceId } } as Block]
-  // Changing fields (#468): Roles that fit, then "what are you moving into?", come before the Bridge, so its words are
-  // the new field's; the rest of the route follows it.
-  if (moodOf(conv) === 'mood-changing' && noDirection(ctx.direction)) {
-    const isDirection = (step: OutBlock[]) =>
-      step.some((b) => 'kind' in b && b.kind === 'card' && b.card.type === 'direction')
-    const direction = rest.find(isDirection)
-    if (direction) {
-      const after = rest.filter((st) => !isDirection(st) && !roles.includes(st))
-      return [...roles, direction, bridge, ...after]
-    }
-  }
-  return [bridge, ...rest]
+  return routeSteps(conv, roles)
 }
 
 /**
  * The steps of the person's route after the first read, in order. `roles` is the Roles that fit step, or nothing: it
- * comes just before the questions card, after the First-week plan for a layoff and before the clearance offer when
- * leaving the military.
+ * comes just before the questions card, after the First-week plan for a layoff.
  */
 function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]): OutBlock[][] {
   const direction = [say(DIRECTION_INTRO), { kind: 'card', card: { type: 'direction' } } as Block]
@@ -318,15 +284,6 @@ function routeSteps(conv: Conversation | null | undefined, roles: OutBlock[][]):
     return hasCard(conv, 'first-week')
       ? [...roles, direction, job]
       : [[say(PLAN_INTRO), FIRST_WEEK_PLAN], ...roles, direction]
-  // Changing fields: a licence or certification for the new field counts, in the person's own words (#442).
-  // #468: the Credential card, with its status, is offered here, not only a link to Profile.
-  if (mood === 'mood-changing')
-    return [...roles, [say(CREDENTIAL_OFFER_HERE), replies(['add-credential'])], direction, job]
-  // Leaving the military: then a clearance, as a credential in the person's own words.
-  if (mood === 'mood-military') return [...roles, [say(CLEARANCE_OFFER), replies(['add-clearance'])], direction, job]
-  // The ways back in are offered beside adding a break, never only after one is saved (#464).
-  if (mood === 'mood-returning')
-    return [[say(BREAK_OFFER), replies(['add-break', 'see-routes'])], ...roles, direction, job]
   // New graduate or new to the country: then work authorisation and sponsorship, asked once for every job (PRD 9.9).
   if (mood === 'mood-new')
     return [
@@ -698,8 +655,8 @@ export const guidedEngine: CoachEngine = {
     // A 2.1 welcome answer: an acknowledgement, then the next step. Older answers go to the resume.
     if (isMood(reply))
       return (OLD_MOODS as readonly ReplyId[]).includes(reply)
-        ? { kind: 'say', blocks: [say(MOOD_ACK[reply], RESUME_OFFER), replies(BEGIN)] }
-        : afterWelcome(reply, [MOOD_ACK[reply]])
+        ? { kind: 'say', blocks: [say(ackOf(reply), RESUME_OFFER), replies(BEGIN)] }
+        : afterWelcome(reply, [ackOf(reply)])
     switch (reply) {
       case 'show-lines':
         return { kind: 'say', blocks: [{ kind: 'card', card: { type: 'wellbeing' } }] }
@@ -849,6 +806,6 @@ export const guidedEngine: CoachEngine = {
       ...(result.text ? [say(result.text, CONFIRM_LATER)] : [say(CONFIRM_LATER)]),
       { kind: 'card', card: { type: 'facts', sourceId: result.sourceId } }
     ]
-    return [found, ...nextSteps(ctx, result.sourceId)]
+    return [found, ...nextSteps(ctx)]
   }
 }

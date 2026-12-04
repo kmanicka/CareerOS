@@ -7,7 +7,6 @@ import { Chip } from './Chip'
 import { explainOf } from './glossary'
 import { planWeeks } from './plans'
 import { coachOf } from './coaches'
-import { hasPhrase, suggestionsFor, swapPhrase as swap } from '../../honesty/wordmap'
 import type { SuggestedRole } from '../../domain/roles'
 import {
   BRIDGE_DISMISSED,
@@ -70,24 +69,17 @@ import {
   undoPlan,
   unreadJobs,
   GAP_REASSURE,
-  SUGGESTIONS_LABEL,
-  SUGGESTIONS_NOTE,
-  SUGGESTION_TAG,
   SUGGESTED_LABEL,
   SUGGESTED_NOTE,
   SUGGESTED_TAG,
   wordingLabel,
-  swapWord,
-  swapWordLabel,
   AIM,
   BECAUSE,
-  ONE_FACT,
   DISMISS_ROLES,
   ROLES_DISMISSED,
   ROLES_KIND,
   ROLES_NONE,
   ROLES_REASSURE,
-  ROLES_REASSURE_OWN,
   ROLES_TITLE,
   ROLE_TITLE_LABEL,
   aimLabel,
@@ -254,8 +246,6 @@ export function BridgeCard({
   const saved = card.savedId ? a.byId.get(card.savedId) : undefined
   // A role from the Bridge offer has no gap.
   const title = card.gap ? bridgeTitle(card.gap) : BRIDGE_ROLE_TITLE
-  const factWords = rec ? (rec.kind === 'achievement' ? rec.text : labelOf(rec)) : ''
-  const suggestions = suggestionsFor(factWords)
   if (!rec || (rec.prov.review === 'rejected' && !saved))
     return (
       <Card kind={BRIDGE_KIND} title={title}>
@@ -360,31 +350,6 @@ export function BridgeCard({
                   ))}
                 </ul>
                 <p className="chat-meta">{SUGGESTED_NOTE}</p>
-              </div>
-            )}
-            {suggestions.length > 0 && (
-              <div className="chat-suggest" role="group" aria-label={SUGGESTIONS_LABEL}>
-                <span className="chat-bridge-label">{SUGGESTIONS_LABEL}</span>
-                <ul>
-                  {suggestions.map((x) => {
-                    const base = text || factWords
-                    const can = hasPhrase(base, x.from)
-                    return (
-                      <li key={x.to}>
-                        <button
-                          type="button"
-                          className="chat-suggestion"
-                          disabled={!can}
-                          aria-label={swapWordLabel(x.from, x.to)}
-                          onClick={() => setText(swap(base, x.from, x.to))}
-                        >
-                          <Tag tone="outline">{SUGGESTION_TAG}</Tag> {swapWord(x.from, x.to)}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
-                <p className="chat-meta">{SUGGESTIONS_NOTE}</p>
               </div>
             )}
             {problem && (
@@ -620,20 +585,13 @@ function RoleRow({ role, a, onAim }: { role: SuggestedRole; a: MessageActions; o
         {role.factIds.map((id) => (
           <Chip key={id} id={id} a={a} />
         ))}
-        {role.from === 'word-map' && role.factIds.length === 1 && (
-          <>
-            {' '}
-            <Tag tone="outline">{ONE_FACT}</Tag>
-          </>
-        )}
       </p>
     </li>
   )
 }
 
 /**
- * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the fixed word map, else the
- * person's own recent titles (suggestRoles), each with the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
+ * Roles that fit (PRD 6.2 step 6): the person's own recent titles (suggestRoles), each with the facts behind it. Aim for this saves the title, perhaps edited, as the role wanted; Dismiss keeps nothing.
  */
 export function RolesCard({
   msg,
@@ -671,7 +629,7 @@ export function RolesCard({
       <Card
         kind={ROLES_KIND}
         title={ROLES_TITLE}
-        reassure={roles[0]?.from === 'own' ? ROLES_REASSURE_OWN : ROLES_REASSURE}
+        reassure={roles.length ? ROLES_REASSURE : undefined}
         {...explainOf('roles')}
         actions={
           !card.picked && !card.dismissed && roles.length ? (

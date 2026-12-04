@@ -18,8 +18,6 @@ export interface SuggestBridgeInput {
   records: Rec[]
   /** The field or direction the person is moving to, in their words; empty when they haven't said. */
   field: string
-  /** Words the fixed word map offers for this fact (honesty/wordmap.ts), which Claude may use. */
-  terms: string[]
 }
 export interface SuggestBridgeAnswer {
   wordings: string[]
@@ -43,14 +41,13 @@ const positionOf = (fact: Rec, records: Rec[]): Rec | undefined =>
 
 export const suggestBridge: Task<SuggestBridgeInput, SuggestBridgeAnswer> = {
   name: 'suggestBridge',
-  version: 1,
+  version: 2,
   tier: tierOf('suggestBridge'),
-  prompt: ({ fact, records, field, terms }) => {
+  prompt: ({ fact, records, field }) => {
     const role = positionOf(fact, records)
     return [
       RULES,
       field.trim() ? `The field they are moving to: ${field.trim()}` : 'They haven’t said which field yet.',
-      terms.length ? `Words the person may use for it: ${terms.join(', ')}` : '',
       asData('the fact', recordText(fact)),
       role ? asData('the role it is from', recordText(role)) : ''
     ]

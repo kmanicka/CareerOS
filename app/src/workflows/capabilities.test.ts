@@ -20,7 +20,6 @@ const TOOLS_2_0A = {
     'listContacts',
     'recruiterFlags',
     'explainLine',
-    'wordMap',
     'suggestRoles'
   ],
   generate: ['readResume', 'readLink', 'readPosting', 'assessFit', 'writeResume', 'writeLinkedInEdits'],
@@ -174,10 +173,6 @@ const READS: Record<(typeof TOOLS_2_0A.read)[number], () => unknown> = {
       records
     })
   ],
-  wordMap: () => [
-    CAPABILITIES.wordMap.run({ records, factId: 'rec_a1' }),
-    CAPABILITIES.wordMap.run({ records, factId: 'rec_zz_rejected' })
-  ],
   suggestRoles: () => CAPABILITIES.suggestRoles.run({ records })
 }
 
@@ -195,7 +190,7 @@ describe('a read', () => {
     }
   )
 
-  it.each(Object.keys(READS).filter((n) => !['listFacts', 'getJob', 'explainLine', 'wordMap'].includes(n)))(
+  it.each(Object.keys(READS).filter((n) => !['listFacts', 'getJob', 'explainLine'].includes(n)))(
     '%s returns what its output schema says',
     (name) => {
       const out = READS[name as keyof typeof READS]()
@@ -203,7 +198,7 @@ describe('a read', () => {
     }
   )
 
-  it.each(['listFacts', 'getJob', 'explainLine', 'wordMap'])('%s returns what its output schema says', (name) => {
+  it.each(['listFacts', 'getJob', 'explainLine'])('%s returns what its output schema says', (name) => {
     for (const out of READS[name as keyof typeof READS]() as unknown[])
       expect(() => (registry[name].output as z.ZodType).parse(out)).not.toThrow()
   })

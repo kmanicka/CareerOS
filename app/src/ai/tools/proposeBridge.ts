@@ -1,6 +1,4 @@
 import { z } from 'zod'
-import { recordText } from '../../honesty/checks'
-import { suggestionsFor } from '../../honesty/wordmap'
 import { CAPABILITIES as C } from '../../workflows/capabilities'
 import { runTask } from '../task'
 import { suggestBridge } from '../tasks/suggestBridge'
@@ -30,12 +28,7 @@ export const proposeBridge = tool({
         const out = await runTask(
           ctx.rt,
           suggestBridge,
-          {
-            fact,
-            records,
-            field: ctx.direction?.wants ?? '',
-            terms: suggestionsFor(recordText(fact)).map((t) => t.to)
-          },
+          { fact, records, field: ctx.direction?.wants ?? '' },
           ctx.signal
         )
         for (const w of out.wordings) if (!suggestions.includes(w)) suggestions.push(w)

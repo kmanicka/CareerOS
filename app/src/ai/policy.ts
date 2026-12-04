@@ -78,8 +78,7 @@ export const POLICY = {
   setDirection: { tier: null, evidence: 'code only: no Claude call' },
   shortlist: { tier: null, evidence: 'code only: no Claude call' },
   skillMap: { tier: null, evidence: 'code only: no Claude call' },
-  suggestRoles: { tier: null, evidence: 'code only: no Claude call' },
-  wordMap: { tier: null, evidence: 'code only: no Claude call' }
+  suggestRoles: { tier: null, evidence: 'code only: no Claude call' }
 } as const satisfies Record<string, PolicyRow>
 
 export type PolicyName = keyof typeof POLICY

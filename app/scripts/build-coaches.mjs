@@ -125,7 +125,6 @@ export const SKILL_TOOLS = [
   'getJob',
   'getFitRead',
   'suggestRoles',
-  'wordMap',
   'proposeBridge',
   'savePlan',
   'handOver'

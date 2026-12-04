@@ -8,7 +8,6 @@ import { coachFrom, coachOf } from './coaches'
 import {
   CAREER_HELLO,
   CONFIRM_LATER,
-  CREDENTIAL_OFFER_HERE,
   CRISIS_REPLY,
   DIRECTION_INTRO,
   DISTRESS_REPLY,
@@ -195,16 +194,7 @@ describe('Getting started', () => {
     expect(texts(blocks)).toEqual([START_HELLO, WHY_CAREEROS, PRIVACY_LINE, HOW_ARE_YOU])
     expect(repliesOf(blocks)).toEqual({
       kind: 'replies',
-      options: [
-        'mood-laid-off',
-        'mood-working',
-        'mood-changing',
-        'mood-returning',
-        'mood-military',
-        'mood-new',
-        'mood-other',
-        'mood-hard'
-      ]
+      options: ['mood-laid-off', 'mood-working', 'mood-new', 'mood-other', 'mood-hard']
     })
   })
 
@@ -236,6 +226,16 @@ describe('Getting started', () => {
     }
   )
 
+  it.each(['mood-changing', 'mood-returning', 'mood-military'] as const)(
+    'a %s answer from before 2.5 (#506) gets the plain acknowledgement and the ways to begin',
+    (mood) => {
+      const turn = engine.pick(mood, undefined, ctx)
+      const blocks = turn.kind === 'say' ? turn.blocks : []
+      expect(texts(blocks)).toEqual([MOOD_ACK['mood-other'], RESUME_OFFER])
+      expect(repliesOf(blocks)).toMatchObject({ options: ['add-resume', 'see-sample', 'just-ask'] })
+    }
+  )
+
   it('after the first read, a layoff gets the First-week plan, then the questions', () => {
     const out = engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, conv: welcome('mood-laid-off') })
     expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [PLAN_INTRO], [DIRECTION_INTRO]])
@@ -248,19 +248,12 @@ describe('Getting started', () => {
   const read = (mood: Parameters<typeof welcome>[0], o: Partial<Parameters<typeof engine.afterRead>[1]> = {}) =>
     engine.afterRead({ text: 'Found 9 facts.', sourceId: 's' }, { ...ctx, records: pm, conv: welcome(mood), ...o })
 
-  it('after the first read, a career changer gets Roles that fit, the credential offer, then the questions and the ask for a job', () => {
-    const out = read('mood-changing')
-    // A licence or certification for the new field counts, so it is offered on this route too (#442).
-    expect(out.map(texts)).toEqual([
-      ['Found 9 facts.', CONFIRM_LATER],
-      [ROLES_INTRO],
-      [CREDENTIAL_OFFER_HERE],
-      [DIRECTION_INTRO],
-      [GOT_A_JOB]
-    ])
-    // #468: the Credential card itself is offered, with its status.
-    expect(JSON.stringify(out[2])).toContain('"add-credential"')
-    expect(out[1].at(-1)).toEqual({ kind: 'card', card: { type: 'roles' } })
+  it('after the first read, an answer deleted in 2.5 (#506) gets the plain route, with no Bridge offer', () => {
+    for (const mood of ['mood-changing', 'mood-returning', 'mood-military'] as const) {
+      const out = read(mood)
+      expect(out.map(texts)).toEqual([['Found 9 facts.', CONFIRM_LATER], [ROLES_INTRO], [DIRECTION_INTRO], [GOT_A_JOB]])
+      expect(JSON.stringify(out)).not.toContain('bridge-offer')
+    }
   })
 
   it('after the first read, every route offers Roles that fit just before the questions; a layoff after its plan', () => {
@@ -281,12 +274,12 @@ describe('Getting started', () => {
 
   it('offers no Roles that fit once a direction is saved or skipped, or with no title to suggest', () => {
     const none = (o: Partial<Parameters<typeof engine.afterRead>[1]>) =>
-      expect(JSON.stringify(read('mood-changing', o))).not.toContain('"roles"')
+      expect(JSON.stringify(read('mood-working', o))).not.toContain('"roles"')
     none({ direction: { wants: 'Product lead', limits: '', skipped: false } })
     none({ direction: { wants: '', limits: '', skipped: true } })
     none({ records: [] })
     // An empty, unskipped direction still counts as none.
-    expect(JSON.stringify(read('mood-changing', { direction: { wants: ' ', limits: '', skipped: false } }))).toContain(
+    expect(JSON.stringify(read('mood-working', { direction: { wants: ' ', limits: '', skipped: false } }))).toContain(
       '"roles"'
     )
   })

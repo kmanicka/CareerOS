@@ -384,14 +384,14 @@ export const REPLY_WORDS: Record<ReplyId, string> = {
   'just-talk': 'Just talk about it',
   'open-profile': 'Open Profile',
   'open-jobs': 'Open Jobs',
-  'mood-laid-off': 'Laid off or made redundant',
+  'mood-laid-off': 'Laid off',
   'mood-searching': 'Been searching a while',
   'mood-changing': 'Changing fields',
   'mood-skip': 'Not now',
   'mood-working': 'Still working and looking',
   'mood-returning': 'Coming back after a break',
   'mood-military': 'Leaving the military',
-  'mood-new': 'New graduate, or new to the country',
+  'mood-new': 'New graduate, or new to the US',
   'mood-other': 'Something else',
   'mood-hard': 'It’s been hard',
   'add-break': 'Add a career break',
@@ -453,20 +453,11 @@ export const ENGLISH_ONLY = 'For now I can read only postings in English.'
 /** Before the first upload (PRD 6.2 step 3). */
 export const UPLOAD_WARNING =
   'Leave out your date of birth, photo, nationality, health, patient details, ID numbers and anything you’d not share with an employer.'
-export const UPLOAD_WARNING_MILITARY = `${UPLOAD_WARNING} If you add an evaluation or a service record, leave out your service number and anything classified too.`
-export const BREAK_OFFER =
-  'If you want your time away to show, add it as a career break: dates and a label. Any reason you write stays private.'
 export const CREDENTIAL_OFFER =
   'If you hold a licence, a certification or a degree recognised here, add it in Profile with its status, in your own words.'
-/** Changing fields (#468): the Credential card is right here. */
-export const CREDENTIAL_OFFER_HERE =
-  'If you hold a licence or a certification for the field you’re moving into, add it here with its status, in your own words.'
-/** Leaving the military, after Roles that fit (PRD 6.2). */
-export const CLEARANCE_OFFER =
-  'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
 export const ADD_CLEARANCE_HOW =
   'Write the clearance exactly as you would on an application, such as “Secret” or “TS/SCI”. Only you set its status.'
-/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
+/** A new graduate or someone new to the US, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
 export const WORK_QUESTIONS_INTRO =
   'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
@@ -476,12 +467,9 @@ export const WORK_ASKED = WORK_QUESTION
 export const MOOD_ACK = {
   'mood-laid-off': "I'm sorry. A layoff is a lot to take in, and it's fine to take this week slowly.",
   'mood-searching': 'A long search wears anyone down. We can look at what is worth your time.',
-  'mood-changing': 'A change of field starts from the work you have already done, so we can start there.',
   'mood-skip': "That's fine. We can start wherever you like.",
   'mood-working': 'Searching while you work takes care. Nothing here ever contacts your employer.',
-  'mood-returning': 'Coming back after time away is common, and the work you did before still counts.',
-  'mood-military': 'Your service counts. We can put it in words civilian employers use.',
-  'mood-new': 'Starting out, or starting again in a new country, is a lot. We can go one step at a time.',
+  'mood-new': 'Starting out, or starting again in the US, is a lot. We can go one step at a time.',
   'mood-other': "That's fine. We can start wherever you like.",
   'mood-hard': "I'm sorry it's been hard. We can keep today small: one step, or none at all."
 } as const
@@ -996,22 +984,14 @@ export const editWords = (text: string) => `Edit your words in Details: ${text}`
 export const BRIDGE_DISMISSED = 'Dismissed. Your fact stays as it is.'
 export const BRIDGE_GONE = 'That fact is no longer in your profile.'
 export const SAVED_YOURS = 'Saved as your words. A resume tailored for these roles can use them.'
-export const SUGGESTIONS_LABEL = 'Words the new field often uses'
-export const SUGGESTION_TAG = 'Suggestion'
 /** Wordings Claude suggested for a fact, each checked against it (#336). */
 export const SUGGESTED_LABEL = 'Suggested wordings'
 export const SUGGESTED_TAG = 'Suggested'
 export const SUGGESTED_NOTE =
   'Claude suggested these, and CareerOS checked each keeps to your fact. Pick one to edit it, or write your own. Nothing is saved until you save it.'
 export const wordingLabel = (w: string) => `Use this wording: ${w}`
-export const SUGGESTIONS_NOTE =
-  'Suggestions from a fixed word list, not facts. They change the words, never what you did.'
-export const swapWord = (from: string, to: string) => `“${to}” for “${from}”`
-export const swapWordLabel = (from: string, to: string) => `Use the suggestion “${to}” in place of “${from}”`
 
-// The Bridge offer (PRD 6.2 step 5): after Facts found, for changing fields, leaving the military or a break
-export const BRIDGE_OFFER_INTRO =
-  'A new field often uses other words for the same work. You can describe a role the way you’d say it there, and I check it stays true to your facts.'
+// The Bridge offer (PRD 6.2 step 5): no longer offered in 2.5 (#506), still drawn in conversations that have it
 export const BRIDGE_OFFER_TITLE = 'Roles you could describe in your own words'
 export const BRIDGE_OFFER_LABEL = 'Roles to describe in your own words'
 /** The role the person wants, or this, names the field. */
@@ -1027,14 +1007,11 @@ export const BRIDGE_OFFER_DISMISSED = 'Not now. You can describe any fact in you
 export const ROLES_KIND = 'Roles that fit'
 export const ROLES_TITLE = 'Roles your facts point to'
 export const ROLES_INTRO = 'Here are some role titles to aim for, from your facts. Pick one, change it, or skip this.'
-export const ROLES_REASSURE = 'Code matched these from a fixed word list. They are suggestions, not a judgment of you.'
-/** When the word list matches nothing, the card offers the person's own recent titles (#299). */
-export const ROLES_REASSURE_OWN =
+/** The card offers the person's own recent titles (#299). */
+export const ROLES_REASSURE =
   'These are titles from your own roles, most recent first. They are suggestions, not a judgment of you.'
 export const ROLES_NONE =
   'Your facts don’t point to a role title I can suggest. You can name the role you want in the questions below.'
-/** Beside a word-map role that only one of the person's facts points at (#441): honest about how thin it is. */
-export const ONE_FACT = 'Based on one fact'
 export const BECAUSE = 'From'
 export const AIM = 'Aim for this'
 export const aimLabel = (title: string) => `Aim for ${title}`

@@ -9,7 +9,6 @@ import { firstWeekPlan } from '../domain/firstWeek'
 import { recruiterFlags } from '../domain/flags'
 import { gapsAcross } from '../domain/gaps'
 import { getFitRead, getJob, listJobs, type JobsInput } from '../domain/jobs'
-import { labelOf } from '../domain/labels'
 import { privacyFacts } from '../domain/privacy'
 import { proposeCredential, proposeEdit, setDirection } from '../domain/proposals'
 import { suggestRoles } from '../domain/roles'
@@ -21,7 +20,6 @@ import { proposeBridge } from '../honesty/bridge'
 import { properTerms, wordsOf } from '../honesty/checks'
 import { gateDraft } from '../honesty/draftGate'
 import { explainLine } from '../honesty/resumeLines'
-import { rolesThatFit, suggestionsFor } from '../honesty/wordmap'
 import {
   CareerBreakSchema,
   ContactSchema,
@@ -142,8 +140,6 @@ function generate<I, O>(task: Task<I, O>, input: z.ZodType): Capability<I, Promi
     }
   })
 }
-
-const factWords = (rec: Rec) => (rec.kind === 'achievement' ? rec.text : labelOf(rec))
 
 export const CAPABILITIES = {
   // ───────── read
@@ -294,20 +290,11 @@ export const CAPABILITIES = {
     ]),
     run: (i: { line: Parameters<typeof explainLine>[0]; records: Rec[] }) => explainLine(i.line, i.records)
   }),
-  wordMap: capability({
-    kind: 'read',
-    input: z.object({ records, factId: id }),
-    output: z.array(z.object({ from: z.string(), to: z.string(), field: z.string() })),
-    run: (i: { records: Rec[]; factId: Id }) => {
-      const rec = i.records.find((r) => r.id === i.factId)
-      return rec && rec.prov.review !== 'rejected' ? suggestionsFor(factWords(rec)) : []
-    }
-  }),
   suggestRoles: capability({
     kind: 'read',
     input: z.object({ records }),
-    output: z.array(z.object({ title: z.string(), factIds: ids, from: z.enum(['word-map', 'own']) })),
-    run: (i: { records: Rec[] }) => suggestRoles(i.records, rolesThatFit(i.records))
+    output: z.array(z.object({ title: z.string(), factIds: ids })),
+    run: (i: { records: Rec[] }) => suggestRoles(i.records)
   }),
 
   // ───────── generate: the 1.x Claude tasks, with their checks

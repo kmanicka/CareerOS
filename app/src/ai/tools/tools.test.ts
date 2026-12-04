@@ -100,7 +100,6 @@ const INPUTS: Record<string, { ok: unknown; bad: unknown }> = {
     ok: { line: { section: 'experience', positionId: anyRole, text: 'Led pricing work', restsOn: [anyRecord] } },
     bad: { line: { section: 'hobbies', text: 'x', restsOn: [] } }
   },
-  wordMap: { ok: { factId: anyRecord }, bad: { factId: 1 } },
   suggestRoles: { ok: {}, bad: null },
   readResume: { ok: { sourceId: 'src_resume' }, bad: {} },
   readLink: { ok: { url: 'https://jordan.example/about' }, bad: { url: 7 } },

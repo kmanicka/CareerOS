@@ -7,23 +7,19 @@ import type { Block, Message, ReplyId } from '../../model/types'
 import { checkClaims } from '../../honesty/claims'
 import { aConversation, AT } from '../../test/builders'
 import { FIT, RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
-import { BREAK_OFFER, CLEARANCE_OFFER, MOOD_ACK, PLAN_INTRO, WORK_QUESTIONS_INTRO } from './copy'
+import { MOOD_ACK, PLAN_INTRO, WORK_QUESTIONS_INTRO } from './copy'
 import { guidedEngine as engine, START_ID, type OutBlock, type Turn } from './engine'
 
-type Route = 'laid-off' | 'working' | 'changing' | 'returning' | 'military' | 'new' | 'other' | 'hard'
-const ROUTES: Route[] = ['laid-off', 'working', 'changing', 'returning', 'military', 'new', 'other', 'hard']
+type Route = 'laid-off' | 'working' | 'new' | 'other' | 'hard'
+const ROUTES: Route[] = ['laid-off', 'working', 'new', 'other', 'hard']
 
 /** What each route must show, so the run is known to have followed it. */
 const MUST_SHOW: Partial<Record<Route, string>> = {
   'laid-off': PLAN_INTRO,
-  returning: BREAK_OFFER,
-  military: CLEARANCE_OFFER,
   new: WORK_QUESTIONS_INTRO
 }
 /** What each route picks after its resume read, beyond the replies every route has. */
 const ROUTE_PICKS: Partial<Record<Route, ReplyId[]>> = {
-  returning: ['add-break'],
-  military: ['add-clearance'],
   new: ['add-credential']
 }
 

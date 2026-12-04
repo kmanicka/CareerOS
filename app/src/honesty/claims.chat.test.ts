@@ -112,7 +112,7 @@ describe('6. names', () => {
   })
 })
 
-describe('7. bridge and word-map terms are words, never evidence', () => {
+describe('7. bridge terms are words, never evidence', () => {
   it('allows a saved bridge term, but not a figure from it', () => {
     const recs = [aRecord('position', { id: 'p', organization: 'US Army', title: 'Platoon Sergeant' })]
     expect(rule('You were an Operations Supervisor [f:p].', { bridgeTerms: ['Operations Supervisor'] }, recs)).toBe(

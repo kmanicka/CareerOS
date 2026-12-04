@@ -15,7 +15,6 @@ const LOOKS_AT: Record<string, string> = {
   readPosting: 'the job',
   batchRead: 'the jobs',
   suggestRoles: 'roles that fit',
-  wordMap: 'other words for your roles',
   setDirection: 'what you want next',
   writeLinkedInEdits: 'your LinkedIn',
   getJob: 'the job',

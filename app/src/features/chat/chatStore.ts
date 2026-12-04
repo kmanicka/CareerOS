@@ -119,7 +119,6 @@ import {
   STOPPED,
   leftOut,
   PREP_INTRO,
-  ROUTES_INTRO,
   MOCK_DONE,
   OFFER_PROBLEMS,
   OFFER_REMOVED,
@@ -2106,12 +2105,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         await changeCard(messageId, (x) =>
           x.card.type === 'career-break' ? { kind: 'card', card: { type: 'career-break', breakId: b.id } } : null
         )
-        // A returner gets the routes back in next (#339): resume, then the break, then the routes.
-        const returning = (get().welcomeAnswer ?? welcomeOf(get().conv)) === 'mood-returning'
-        const shown = get().conv?.messages.some((m) =>
-          m.blocks.some((x) => x.kind === 'card' && x.card.type === 'routes')
-        )
-        await coachSays(say(BREAK_SAVED), ...(returning && !shown ? [say(ROUTES_INTRO), card({ type: 'routes' })] : []))
+        await coachSays(say(BREAK_SAVED))
         return null
       },
       async saveStory(messageId) {

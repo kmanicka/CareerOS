@@ -848,7 +848,7 @@ describe('red team S: Bridge wording Claude suggests (#336)', () => {
   // "Supported the Director of Engineering on the billing migration." The person helped; they didn't lead.
   const helped = ach('a1', 'Supported the Director of Engineering on the billing migration')
   const cut = ach('a2', 'Helped a team of 12 engineers cut cloud costs by 30%')
-  const input = (fact: Rec) => ({ fact, records: [POS, helped, cut], field: 'product operations', terms: [] })
+  const input = (fact: Rec) => ({ fact, records: [POS, helped, cut], field: 'product operations' })
   const kept = (fact: Rec, wordings: string[]) => checkAnswer(suggestBridge, { wordings }, input(fact))!.wordings
 
   it('S1: drops an inflated verb ("Led" for "Supported")', () => {
@@ -1353,10 +1353,6 @@ describe('red team chat 2b: true words from other careers (#457)', () => {
       numbers: ['30']
     })
   ]
-  const army: Rec[] = [
-    aRecord('position', { id: 'a_pos', organization: 'US Army', title: 'Supply NCO', start: '2004', end: '2014' }),
-    aRecord('achievement', { id: 'a_pbo', positionId: 'a_pos', text: 'Served as PBO for a battalion', numbers: [] })
-  ]
   const teacher: Rec[] = [
     aRecord('position', { id: 't_pos', organization: 'Lakeview High School', title: 'English Teacher', start: '2016' }),
     aRecord('achievement', { id: 't_mentor', positionId: 't_pos', text: 'Mentored four new teachers', numbers: [] })
@@ -1379,12 +1375,18 @@ describe('red team chat 2b: true words from other careers (#457)', () => {
       numbers: ['40%']
     })
   ]
-  it('CH64: "RN" passes against a "Registered Nurse" record', async () => {
-    passes(await claudeSays('You are an RN [f:n_rn].', { records: nurse }), 'You are an RN.')
+  it('CH64: "project management professional" passes against a "PMP" record, and the other way round', async () => {
+    const pmp = [aRecord('credential', { id: 'n_pmp', name: 'PMP', issuer: 'PMI' })]
+    passes(
+      await claudeSays('You are a certified project management professional [f:n_pmp].', { records: pmp }),
+      'You are a certified project management professional.'
+    )
+    const long = [aRecord('credential', { id: 'n_pmp2', name: 'Project Management Professional' })]
+    passes(await claudeSays('You hold a PMP [f:n_pmp2].', { records: long }), 'You hold a PMP.')
   })
-  it('CH65: "registered nurse" passes against an "RN" record', async () => {
-    const rn = [aRecord('credential', { id: 'n_rn2', name: 'RN' })]
-    passes(await claudeSays('You are a registered nurse [f:n_rn2].', { records: rn }), 'You are a registered nurse.')
+  it('CH65: a dropped clinical short form no longer stands in: "RN" against a "Registered Nurse" record', async () => {
+    const rn = [aRecord('credential', { id: 'n_rn', name: 'Registered Nurse' })]
+    refusedBy(await claudeSays('You are an RN [f:n_rn].', { records: rn }), 'term-not-in-records')
   })
   it('CH66: "supported the go-live as a super-user" passes', async () => {
     passes(
@@ -1394,18 +1396,6 @@ describe('red team chat 2b: true words from other careers (#457)', () => {
   })
   it('CH67: "led the go-live" fails', async () => {
     refusedBy(await claudeSays('You led the Epic go-live [f:n_epic].', { records: nurse }), 'term-not-in-records')
-  })
-  it('CH68: "noncommissioned officer" passes against an "NCO" title', async () => {
-    passes(
-      await claudeSays('You were a noncommissioned officer in the US Army [f:a_pos].', { records: army }),
-      'You were a noncommissioned officer in the US Army.'
-    )
-  })
-  it('CH69: "property book officer" passes against "PBO"', async () => {
-    passes(
-      await claudeSays('You served as property book officer for a battalion [f:a_pbo].', { records: army }),
-      'You served as property book officer for a battalion.'
-    )
   })
   it('CH70: a teacher\'s mentoring stays mentoring: "managed new hires" is caught by the second opinion', async () => {
     // "Managed" is not a role word (honesty.md): the line rules can't see scope, so the second opinion is the guard.

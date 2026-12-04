@@ -1,24 +1,9 @@
-// Short forms a profession writes for its own titles and licences (#457): "RN" is "Registered Nurse", "NCO" is a
-// "noncommissioned officer". A record that has one counts as having the other, so a true sentence in the other form
-// passes. Only forms with one meaning in a career are listed; "CA" (California, or a chartered accountant) is not.
+// Short forms people write for their own credentials (#457): "PMP" is "Project Management Professional". A record
+// that has one counts as having the other, so a true sentence in the other form passes. Only forms with one meaning in
+// a career are listed. 2.5 is for US tech (#506): the clinical, military and other non-tech forms are gone.
 const PAIRS: [string, string][] = [
-  ['RN', 'registered nurse'],
-  ['LPN', 'licensed practical nurse'],
-  ['NP', 'nurse practitioner'],
-  ['BSN', 'bachelor of science in nursing'],
-  ['MSN', 'master of science in nursing'],
-  ['ICU', 'intensive care unit'],
-  ['EHR', 'electronic health record'],
-  ['NCOIC', 'noncommissioned officer in charge'],
-  ['NCO', 'noncommissioned officer'],
-  ['NCO', 'non-commissioned officer'],
-  ['PBO', 'property book officer'],
-  ['XO', 'executive officer'],
-  ['MOS', 'military occupational specialty'],
-  ['CPA', 'certified public accountant'],
   ['PMP', 'project management professional'],
-  ['MBA', 'master of business administration'],
-  ['SHRM-CP', 'shrm certified professional']
+  ['MBA', 'master of business administration']
 ]
 
 const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

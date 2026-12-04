@@ -49,7 +49,7 @@ export interface TurnOptions {
   /** The step in words for the status line, such as the tool being run; null when Claude is writing. */
   onStatus?(tool: string | null): void
   mode?: ReplyMode
-  /** Words the person saved for their roles or accepted from the word map (honesty/claims.ts rule 7). */
+  /** Words the person saved for their roles (honesty/claims.ts rule 7). */
   bridgeTerms?: string[]
   /** What the person typed, or pasted as a link, in this conversation, for the link rule. */
   personText?: string[]

@@ -25,10 +25,10 @@ const CHIEF = new Set(['ceo', 'cto', 'cfo', 'coo', 'cpo', 'cmo', 'cio', 'cso', '
 // "Ran into", "ran out" and "ran over" are not running a team.
 // "Staff engineer" is a level; "140 staff" and "staff training" are people (#453).
 const STAFF_TITLE =
-  /^(?:engineers?|software|product|designers?|scientists?|analysts?|data|ml|developers?|architects?|researchers?|accountants?|nurses?|pharmacists?)$/
+  /^(?:engineers?|software|product|designers?|scientists?|analysts?|data|ml|developers?|architects?|researchers?)$/
 // "Ran" claims ownership when what follows is a team, a unit or a programme, not "ran the weekly review" (#453).
 const RAN_WHAT =
-  /^(?:teams?|departments?|org|organi[sz]ations?|divisions?|groups?|functions?|units?|programs?|programmes?|migrations?|squads?|offices?|business|p&l|stores?|branch(?:es)?|operations|sections?|wards?|plants?|sites?|launch(?:es)?)$/
+  /^(?:teams?|departments?|org|organi[sz]ations?|divisions?|groups?|functions?|units?|programs?|programmes?|migrations?|squads?|offices?|business|p&l|operations|sections?|sites?|launch(?:es)?)$/
 const RAN_VERB = new Set(['into', 'out', 'over', 'across', 'late', 'short', 'low'])
 const roleForm = (w: string) =>
   w === 'vps' ? 'vp' : w.length > 3 && w.endsWith('s') && !w.endsWith('ss') ? w.slice(0, -1) : w

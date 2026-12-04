@@ -418,7 +418,7 @@ export type ReplyId =
   | 'paste-instead'
   // The Credential card (PRD 6.5): add a licence, certification, clearance or degree recognition in the conversation.
   | 'add-credential'
-  /** Leaving the military (PRD 6.2): add a clearance as a credential, in the person's own words. */
+  /** Add a clearance as a credential, in the person's own words; offered before 2.5 (#506), still read. */
   | 'add-clearance'
   /** "Tell me about yourself": the pitch, from confirmed facts (#337). */
   | 'my-pitch'
@@ -497,12 +497,12 @@ type Card =
       suggested?: string[]
     }
   /**
-   * Getting started (PRD 6.2 step 5): after the first read for changing fields, leaving the military or coming back
-   * after a break, "Say this in <field> words?" for up to three of the source's roles, drawn live. `dismissed` on Not now.
+   * Getting started (PRD 6.2 step 5), before 2.5 (#506): "Say this in <field> words?" for up to three of the source's
+   * roles, drawn live. No longer offered; still drawn in conversations that have it. `dismissed` on Not now.
    */
   | { type: 'bridge-offer'; sourceId: Id; dismissed?: boolean }
   /**
-   * Roles that fit (PRD 6.2 step 6): role titles code proposes from the person's facts and the word map, drawn live.
+   * Roles that fit (PRD 6.2 step 6): the person's own role titles, proposed by code from their facts, drawn live.
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
    */
   | { type: 'roles'; picked?: string; dismissed?: boolean }
@@ -572,7 +572,7 @@ type Card =
   /**
    * A credential (PRD 6.5), drawn live from its record. With no `recordId` it is the "Add a credential" form; once saved
    * it points at the record. `dismissed` when the person closed the form without saving. `credType` is the type the
-   * form starts at (a clearance, offered when leaving the military); the person can change it.
+   * form starts at (a clearance, in conversations from before 2.5); the person can change it.
    */
   | { type: 'credential'; recordId?: Id; dismissed?: boolean; credType?: CredentialType }
   /**

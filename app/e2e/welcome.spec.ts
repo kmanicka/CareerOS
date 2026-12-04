@@ -15,8 +15,8 @@ const said = (page: Page, text: string) => log(page).getByText(text, { exact: fa
 const reply = (page: Page, name: string) => log(page).getByRole('button', { name, exact: true }).last()
 
 /** Opens Getting started and picks the welcome button; nothing asks where the person is searching (#505). */
-async function begin(page: Page, button: string, ack: string, o: { resume?: 'jordan' | 'veteran' } = {}) {
-  await page.addInitScript({ content: seedScript('good', o.resume) })
+async function begin(page: Page, button: string, ack: string) {
+  await page.addInitScript({ content: seedScript('good') })
   await page.goto('/')
   await expect(h1(page, 'Getting started')).toBeVisible()
   await reply(page, button).click()
@@ -73,7 +73,7 @@ async function aJobAndAWayIn(page: Page) {
 }
 
 test('Laid off: the First-week plan, the resume, then a job', async ({ page }) => {
-  await begin(page, 'Laid off or made redundant', "I'm sorry. A layoff is a lot to take in")
+  await begin(page, 'Laid off', "I'm sorry. A layoff is a lot to take in")
   const plan = page.getByRole('list', { name: 'First-week plan' })
   await expect(plan).toBeVisible()
   await addResume(page)
@@ -110,31 +110,24 @@ test('Still working and looking: the resume, then a job, with nothing about tell
   await expectAccessible(page, 'Still working: Getting started after the job')
 })
 
-test('Changing fields: the resume, Bridge wording, then a suggested role saved as the one they want', async ({
+test('A career break: the ways back in and the break from the break help, and its note stays out of the resume', async ({
   page
 }) => {
-  await begin(page, 'Changing fields', 'A change of field starts from the work you have already done')
-  await addResume(page)
-  const offer = log(page).getByRole('list', { name: 'Roles to describe in your own words' })
-  await expect(offer).toBeVisible()
-  const aim = log(page)
-    .getByRole('button', { name: /^Aim for / })
-    .first()
-  await expect(aim).toBeVisible()
-  const title = (await aim.getAttribute('aria-label'))!.replace(/^Aim for /, '')
-  await aim.click()
-  await expect(said(page, `You’re aiming for ${title}.`)).toBeVisible()
-  await aJobAndAWayIn(page)
-  await expectAccessible(page, 'Changing fields: the job and its way in')
-})
-
-test('Coming back after a break: the resume, the career break, and its note stays out of the resume', async ({
-  page
-}) => {
+  // "Coming back after a break" is no longer a welcome button (#506); the break help is a question away.
   const NOTE = 'Looked after my father through his chemotherapy'
-  await begin(page, 'Coming back after a break', 'Coming back after time away is common')
+  await begin(page, 'Something else', "That's fine. We can start wherever you like.")
   await addResume(page)
-  await expect(said(page, 'If you want your time away to show, add it as a career break')).toBeVisible()
+  const box = page.getByRole('textbox', { name: 'Message' })
+  await box.fill('Are there returnships I could try?')
+  await box.press('Enter')
+  // The routes back in (#339, #446): four routes, each with what it means.
+  const routes = log(page).locator('.ui-card').filter({ hasText: 'Routes people take after a break' })
+  await expect(routes).toBeVisible()
+  await routes.getByText('What does this mean? A returnship').click()
+  await expect(routes.getByText(/A returnship is a paid placement/)).toBeVisible()
+  await expectAccessible(page, 'A career break: the routes back in')
+  await box.fill('How do I explain my career break?')
+  await box.press('Enter')
   await reply(page, 'Add a career break').click()
   const card = log(page).getByRole('form', { name: 'The career break' })
   await card.getByLabel('From (YYYY-MM)').fill('2018-06')
@@ -142,12 +135,6 @@ test('Coming back after a break: the resume, the career break, and its note stay
   await card.getByLabel('Private note (optional)').fill(NOTE)
   await log(page).getByRole('button', { name: 'Save career break' }).click()
   await expect(said(page, 'Your career break is saved. Any note stays private.')).toBeVisible()
-  // Then the routes back in (#339, #446): four routes, each with what it means.
-  const routes = log(page).locator('.ui-card').filter({ hasText: 'Routes people take after a break' })
-  await expect(routes).toBeVisible()
-  await routes.getByText('What does this mean? A returnship').click()
-  await expect(routes.getByText(/A returnship is a paid placement/)).toBeVisible()
-  await expectAccessible(page, 'Coming back: the routes back in')
   await aJobAndAWayIn(page)
   await expect(log(page)).not.toContainText(NOTE)
 
@@ -165,44 +152,17 @@ test('Coming back after a break: the resume, the career break, and its note stay
   expect(text).toContain('Jordan Rivera')
   expect(text).not.toContain('chemotherapy')
   expect(text).not.toContain(NOTE)
-  await expectAccessible(page, 'Coming back: the tailored resume')
+  await expectAccessible(page, 'A career break: the tailored resume')
 })
 
-test('Leaving the military: the resume, the word map in Bridge wording, then a clearance as a credential', async ({
-  page
-}) => {
-  await begin(page, 'Leaving the military', 'Your service counts.', { resume: 'veteran' })
-  await expect(said(page, 'leave out your service number and anything classified too')).toBeVisible()
-  await addResume(page, 'veteran/resume.txt')
-  const offer = log(page).getByRole('list', { name: 'Roles to describe in your own words' })
-  await offer.getByRole('button', { name: /^Say Platoon Sergeant at United States Army in / }).click()
-  // The word map's suggestion changes the words, never what the person did; it is theirs once they save it. A platoon
-  // sergeant keeps the scale of the role (#441).
-  await log(page)
-    .getByRole('button', { name: 'Use the suggestion “operations supervisor” in place of “platoon sergeant”' })
-    .click()
-  await expect(log(page).getByRole('textbox', { name: 'In your words' })).toHaveValue(/operations supervisor/i)
-  await log(page).getByRole('button', { name: 'Save as my words' }).click()
-  await expect(said(page, 'Saved as your words.')).toBeVisible()
-  await expect(said(page, 'If you hold a security clearance, you can add it as a credential')).toBeVisible()
-  await reply(page, 'Add a clearance').click()
-  await expect(said(page, 'Write the clearance exactly as you would on an application')).toBeVisible()
-  const cred = log(page).getByRole('form', { name: 'The credential' })
-  await cred.getByLabel('Name, exactly as written').fill('Secret')
-  await log(page).getByRole('button', { name: 'Save credential' }).click()
-  await expect(said(page, 'Secret is in your profile now.')).toBeVisible()
-  await aJobAndAWayIn(page)
-  await expectAccessible(page, 'Leaving the military: the job and its way in')
-})
-
-test('New graduate, or new to the country: credentials, the work questions, then a job', async ({ page }) => {
-  await begin(page, 'New graduate, or new to the country', 'Starting out, or starting again in a new country')
+test('New graduate, or new to the US: credentials, the work questions, then a job', async ({ page }) => {
+  await begin(page, 'New graduate, or new to the US', 'Starting out, or starting again in the US')
   await addResume(page)
   await expect(said(page, 'If you hold a licence, a certification or a degree recognised here')).toBeVisible()
   await expect(said(page, 'Employers ask these first. I ask once')).toBeVisible()
   await expect(log(page).getByText('Work permits').last()).toBeVisible()
   await aJobAndAWayIn(page)
-  await expectAccessible(page, 'New to the country: the job and its way in')
+  await expectAccessible(page, 'New to the US: the job and its way in')
 })
 
 test('Something else: the resume, then a job', async ({ page }) => {

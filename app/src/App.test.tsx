@@ -262,7 +262,7 @@ describe('first run and the home address', () => {
 
   it('once Getting started is saved, the home address opens it at its own address', async () => {
     await boot()
-    fireEvent.click(await screen.findByRole('button', { name: 'Laid off or made redundant' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Laid off' }))
     await waitFor(() => expect(location.hash).toBe('#/c/conv_start'))
     const convs = await screen.findByRole('navigation', { name: 'Conversations' }, { timeout: 3000 })
     expect(

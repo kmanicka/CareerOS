@@ -77,7 +77,7 @@ for (const [label, viewport] of [
     await expectAccessible(page, 'Getting started')
 
     // A coach message with a card: Facts found, after the resume is read.
-    await reply(page, 'Laid off or made redundant').click()
+    await reply(page, 'Laid off').click()
     const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
     await chooser.setFiles(fixturePath('jordan/resume.pdf'))
     await expect(log(page).getByText('Facts found')).toBeVisible()
@@ -126,7 +126,7 @@ test('the 2.1 cards pass the axe check', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await page.addInitScript({ content: seedScript('good') })
   await page.goto('/#/start')
-  await reply(page, 'Laid off or made redundant').click()
+  await reply(page, 'Laid off').click()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), reply(page, 'Add my resume').click()])
   await chooser.setFiles(fixturePath('jordan/resume.pdf'))
   await expect(log(page).getByText('Facts found')).toBeVisible()

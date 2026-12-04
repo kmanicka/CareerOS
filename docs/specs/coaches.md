@@ -20,7 +20,7 @@ All coaches run in the one chat loop (`ai/chat.ts`). There are no separate agent
 | Coach | Built from | Leads | Tools beyond the shared reads |
 |---|---|---|---|
 | Career coach | `careers/career-coach.md`, screen points from `careers/recruiter.md` | the first week, jobs and fit, the resume and LinkedIn, screen prep, the pitch, and the first 90 days in a job they accepted (plans.md) | every 2.0 tool but `skillMap`, which the Skill coach leads; in a job's conversation a learning plan goes to the Skill coach, so the list keeps room for `handOver` within 16 |
-| Skill coach | `careers/skill-coach.md` | skills, gaps across jobs, learning plans | `skillMap`, `gapsAcrossJobs`, `savePlan`, `listJobs`, `getJob`, `getFitRead`, `listFacts`, `suggestRoles`, `wordMap`, `proposeBridge` |
+| Skill coach | `careers/skill-coach.md` | skills, gaps across jobs, learning plans | `skillMap`, `gapsAcrossJobs`, `savePlan`, `listJobs`, `getJob`, `getFitRead`, `listFacts`, `suggestRoles`, `proposeBridge` |
 | Interview coach | `careers/career-coach.md` for feedback | stories, mock interviews, prep for one job (`docs/specs/interviews.md`) | `buildStory`, `listStories`, `mockInterview`, `interviewPrep`, `getJob`, `getFitRead`, `listFacts`, `listJobs` |
 | Networking coach | `careers/placement-agent.md` | outreach plans, contacts, drafts (`docs/specs/networking.md`) | `listContacts`, `proposeContact`, `draftMessage`, `listJobs`, `getJob`, `saveOutreachPlan` |
 | Offer coach (2.2) | `careers/offer-coach.md` | an offer: what to ask, a counter, saying yes (`docs/specs/offers.md`, Negotiation); after a yes, it hands the first 90 days to the Career coach | `compareOffers`, `draftOfferReply`, `listFacts`, `listJobs`, `getJob` |
