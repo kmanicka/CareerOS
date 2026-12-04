@@ -1,6 +1,6 @@
 # Settings
 
-The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, where to find support, and your data.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
+The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, your conversations, support, your data, and feedback for the maker.", then one card per section, each with its own heading, in this order: Appearance, Conversations, Support, Your data, Delete everything, About the coaches, App, Feedback, Diagnostics, Privacy. One column at every width; nothing scrolls sideways; buttons, the theme choice and the switch are 44px tall.
 
 ## Appearance
 - "Theme": System, Light or Dark (a group of pressed buttons), with "System follows the light or dark setting of your device." It applies at once as `data-theme` on the root (System removes it) and is saved for the person (meta `prefs`), so it comes back on the next visit (shell.md).
@@ -44,6 +44,9 @@ The 2.0 layout: the page header "Settings" with the lede "How CareerOS looks, yo
 ## App
 - "Install as an app" is shown only when installing is available. When installed, the line "CareerOS is installed as an app." When it is not available here, "Installing as an app works in the Claude desktop app." After a request, refused or not, the state is read again. The version is shown.
 - Inside the Claude app's artifact view, when Claude's browser is not available: "Reading links works when CareerOS is open in a chat in the Claude desktop app, not in its own installed window. You can paste the page text instead."
+
+## Feedback
+- Since 2.5 Feedback is a section here, not a page of its own (D9, #511), with the same words and preview ([feedback.md](feedback.md)). Its three kinds are 44px rows. The 2.x address `#/feedback` opens Settings with focus on this section's heading.
 
 ## Diagnostics
 - A content-free log of CareerOS's calls to Claude, kept in the person's own account (decision A8: no telemetry; model.md, Diagnostics). Under the heading: "A log of CareerOS's calls to Claude, kept in your account: when, which task, how big, how long and how each ended. Nothing you or Claude wrote is in it."

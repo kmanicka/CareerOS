@@ -111,7 +111,7 @@ Coach bubbles have a 4px top-left corner (they come from the avatar); the person
 
 - The conversation and every page use one centred column, `--measure` wide, with at least 16px side padding.
 - Closing the canvas returns focus to the chip or card that opened it.
-- **On a phone** (under 768px): a bottom bar holds Chat, Jobs, Today and Profile, each at least 44px, above the home indicator. Settings and the conversations stay in the drawer behind the 44px menu button. Show checks moves into the conversation's "…" menu, the check gutter sits under each sentence, and reply buttons become one sideways row while the keyboard is open (design decision 5, #200).
+- **On a phone** (under 768px): a bottom bar holds Today, Jobs, Network and Learn, each at least 44px, above the home indicator, then More, a menu of Coaches, Profile and Settings (2.5, #511). The conversations stay in the drawer behind the 44px menu button. Show checks moves into the conversation's "…" menu, the check gutter sits under each sentence, and reply buttons become one sideways row while the keyboard is open (design decision 5, #200).
 - **Details** is the on-screen name for the canvas.
 - Nothing scrolls sideways. Long URLs and IDs wrap (`overflow-wrap: anywhere`).
 - Safe areas: fixed and floating parts add `env(safe-area-inset-*)`.

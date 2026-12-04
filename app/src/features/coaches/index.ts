@@ -19,3 +19,5 @@ export const DEFINITIONS = {
 
 /** A coach's definition by its id; a coach whose definition isn't built yet is answered by the Career coach. */
 export const definitionOf = (id: string) => DEFINITIONS[id as keyof typeof DEFINITIONS] ?? CAREER_COACH
+
+export { CoachesScreen } from './CoachesScreen'

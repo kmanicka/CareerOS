@@ -29,3 +29,56 @@
 .ui-tab:hover {
   color: var(--text);
 }
+/* The icon holds the count, a pill on its corner. */
+.tab-icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+}
+.tab-count {
+  position: absolute;
+  top: -6px;
+  left: 12px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-xs);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+/* More: a menu button styled as a tab, current while one of its pages shows; its menu opens above the bar. */
+.ui-tabs .menu-anchor {
+  display: grid;
+}
+.ui-tabs button.ui-tab {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+.ui-tab.is-current,
+.ui-tab[aria-expanded='true'] {
+  color: var(--accent);
+}
+.tab-more .menu {
+  right: var(--space-2);
+}
+.ui-tabs .menu button {
+  min-height: var(--target);
+}
+.ui-tabs .menu button svg {
+  color: var(--text-2);
+}
+.ui-tabs .menu button[aria-current='page'] svg {
+  color: var(--accent);
+}

@@ -3,7 +3,20 @@ import { useMemo, useSyncExternalStore } from 'react'
 export type Route =
   /** The home address: the most recent conversation, Getting started for a new person, or Today. */
   | { name: 'home' }
-  | { name: 'today' | 'profile' | 'targets' | 'feedback' | 'settings' | 'start' | 'gallery' | 'sample' | 'permissions' }
+  | {
+      name:
+        | 'today'
+        | 'profile'
+        | 'targets'
+        | 'network'
+        | 'learn'
+        | 'coaches'
+        | 'settings'
+        | 'start'
+        | 'gallery'
+        | 'sample'
+        | 'permissions'
+    }
   | { name: 'target'; id: string }
   /**
    * A conversation: one that is stored (`id`), or a new one (`id` null) that starts with `coach`. With `job`, the
@@ -31,6 +44,8 @@ export type Route =
   | { name: 'profile'; addBreak: true }
   /** Settings with focus on its Your data section (from Today's backup reminder). */
   | { name: 'settings'; data: true }
+  /** Settings with focus on its Feedback section (the 2.x Feedback page's address, #511). */
+  | { name: 'settings'; feedback: true }
 
 const FIXED: Record<string, Route['name']> = {
   '': 'home',
@@ -41,7 +56,9 @@ const FIXED: Record<string, Route['name']> = {
   '#/targets': 'targets',
   // Jobs is called Jobs on screen, so its address may be typed as #/jobs too.
   '#/jobs': 'targets',
-  '#/feedback': 'feedback',
+  '#/network': 'network',
+  '#/learn': 'learn',
+  '#/coaches': 'coaches',
   '#/settings': 'settings',
   '#/start': 'start',
   '#/gallery': 'gallery',
@@ -71,6 +88,8 @@ export function parseRoute(hash: string): Route {
   if (hash === '#/profile?hand') return { name: 'profile', hand: true }
   if (hash === '#/profile?break') return { name: 'profile', addBreak: true }
   if (hash === YOUR_DATA_HASH) return { name: 'settings', data: true }
+  // Feedback is a section of Settings since 2.5 (D9); its old address opens it there.
+  if (hash === '#/feedback') return { name: 'settings', feedback: true }
   const add = /^#\/profile\?add=(.*)$/.exec(hash)
   if (add) {
     try {

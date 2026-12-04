@@ -113,9 +113,30 @@ for (const [label, viewport] of [
     await expect(h1(page, 'Profile')).toBeVisible()
     await expectAccessible(page, 'Profile')
 
+    // Settings holds Feedback since 2.5 (#511).
     await page.goto('/#/settings')
     await expect(h1(page, 'Settings')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Feedback' })).toBeVisible()
     await expectAccessible(page, 'Settings')
+
+    // The 2.5 pages, each a placeholder until its phase lands (#511).
+    for (const [hash, name] of [
+      ['#/network', 'Network'],
+      ['#/learn', 'Learn'],
+      ['#/coaches', 'Coaches']
+    ] as const) {
+      await page.goto(`/${hash}`)
+      await expect(h1(page, name)).toBeVisible()
+      await expectAccessible(page, name)
+    }
+
+    // On a phone, the bottom bar with More open, in both themes.
+    if (viewport.width < 768) {
+      const bar = page.getByRole('navigation', { name: 'Main sections' })
+      await bar.getByRole('button', { name: /^More/ }).click()
+      await expect(bar.getByRole('menu')).toBeVisible()
+      await inBothThemes(page, 'More open')
+    }
   })
 }
 

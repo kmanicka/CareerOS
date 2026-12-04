@@ -40,6 +40,10 @@
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
   border-bottom: 1px solid var(--rule);
 }
+.ui-shell-brand {
+  font-size: var(--text-lg);
+  color: var(--text);
+}
 .ui-shell-menu {
   margin-left: -10px;
 }

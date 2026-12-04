@@ -64,7 +64,7 @@ export const DELETE_STARTED = 'Deleting everything. This can take a while.'
 export const DELETED = 'Everything is deleted.'
 
 // ───────── 2.0: the page header and the new sections
-export const LEDE = 'How CareerOS looks, your conversations, where to find support, and your data.'
+export const LEDE = 'How CareerOS looks, your conversations, support, your data, and feedback for the maker.'
 export const APPEARANCE = 'Appearance'
 export const THEME = 'Theme'
 export const THEMES = { system: 'System', light: 'Light', dark: 'Dark' } as const

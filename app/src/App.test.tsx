@@ -91,26 +91,32 @@ describe('boot', () => {
 })
 
 describe('shell', () => {
-  it('has a skip link, the five destinations in order, a count beside Jobs, and marks the current one', async () => {
+  it('has a skip link, the seven pages in order, a count beside Jobs, and marks the current one', async () => {
     location.hash = '#/profile'
     await boot((r) => withData(r, { targets: 3 }))
     const nav = await screen.findByRole('navigation', { name: 'Main' })
     const links = within(nav).getAllByRole('link')
     expect(links.map((l) => l.textContent?.replace(/\d+$/, ''))).toEqual([
       'Today',
-      'Profile',
       'Jobs',
-      'Feedback',
+      'Network',
+      'Learn',
+      'Coaches',
+      'Profile',
       'Settings'
     ])
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '#/today',
-      '#/profile',
       '#/targets',
-      '#/feedback',
+      '#/network',
+      '#/learn',
+      '#/coaches',
+      '#/profile',
       '#/settings'
     ])
-    expect(links[2].textContent).toBe('Jobs3')
+    expect(links[1].textContent).toBe('Jobs3')
+    // No count from Claude until the inbox gives one: not even a 0.
+    expect(links[0].textContent).toBe('Today')
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual([
       'Profile'
     ])
@@ -132,7 +138,10 @@ describe('shell', () => {
     for (const [hash, h] of [
       ['#/profile', 'Profile'],
       ['#/targets', 'Jobs'],
-      ['#/feedback', 'Feedback'],
+      ['#/network', 'Network'],
+      ['#/learn', 'Learn'],
+      ['#/coaches', 'Coaches'],
+      ['#/feedback', 'Settings'],
       ['#/settings', 'Settings'],
       ['#/targets/t0', 'Co0 · Product lead']
     ] as const) {
@@ -529,5 +538,20 @@ describe('updating 1.x data at start (#281)', () => {
     expect(heads.map((h) => h.at.slice(0, 10))).toEqual([new Date().toISOString().slice(0, 10), '2026-10-01'])
     expect(await repo.backups.get(heads[1].id)).toBe(old)
     expect(await repo.meta.get('upgrade')).toBeNull()
+  })
+})
+
+describe('Feedback in Settings (#511)', () => {
+  it('the old Feedback address opens Settings with focus on Feedback, and marks Settings in the rail', async () => {
+    location.hash = '#/feedback'
+    await boot(async (r) => {
+      await withData(r, { targets: 1 })
+    })
+    const heading = await screen.findByRole('heading', { level: 2, name: 'Feedback' })
+    await waitFor(() => expect(document.activeElement).toBe(heading))
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Settings')
+    const nav = screen.getByRole('navigation', { name: 'Main' })
+    expect(within(nav).getByRole('link', { name: 'Settings' }).getAttribute('aria-current')).toBe('page')
+    expect(within(nav).queryByRole('link', { name: 'Feedback' })).toBeNull()
   })
 })

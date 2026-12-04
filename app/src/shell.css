@@ -12,10 +12,27 @@
   display: grid;
   gap: var(--space-2);
 }
-.shell-pages {
-  margin-top: auto;
-  padding-top: var(--space-2);
+/* The pages lead the rail; New conversation and the conversations follow, under a rule (#511). */
+.shell-convs-block {
+  display: grid;
+  gap: 14px;
+  padding-top: var(--space-3);
   border-top: 1px solid var(--rule);
+}
+/* The count of new items from Claude beside Today: a pill, never a red dot. */
+.nav-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--target-min);
+  height: var(--target-min);
+  padding: 0 var(--space-2);
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 /* The main area scrolls on its own; a conversation fills it and scrolls its log instead. */
 .shell-content {

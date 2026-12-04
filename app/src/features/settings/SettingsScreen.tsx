@@ -5,6 +5,7 @@ import { RestoreError, checkBackup, exportBackup, importBackup } from '../../mod
 import { SHARDED, type Repo, type Sharded } from '../../model/repo'
 import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
 import { coachMode, type CoachMode } from '../chat'
+import { FEEDBACK, FeedbackForm } from '../feedback'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
 import type { Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
@@ -162,14 +163,15 @@ function Section({
 
 /**
  * Appearance, the conversations, the support lines, backup, restore, delete everything, the coaches, install, version,
- * the diagnostics log and the privacy note (docs/specs/settings.md).
+ * feedback for the maker, the diagnostics log and the privacy note (docs/specs/settings.md).
  */
 export function SettingsScreen({
   repo,
   rt,
   onBusy,
   today = () => new Date(),
-  toYourData = false
+  toYourData = false,
+  toFeedback = false
 }: {
   repo: Repo
   rt: Runtime
@@ -177,6 +179,8 @@ export function SettingsScreen({
   today?: () => Date
   /** Opened from Today's backup reminder: focus goes to the Your data heading. */
   toYourData?: boolean
+  /** Opened at the old Feedback address: focus goes to the Feedback heading. */
+  toFeedback?: boolean
 }) {
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null)
   const [pending, setPending] = useState<string | null>(null)
@@ -229,6 +233,10 @@ export function SettingsScreen({
   useEffect(() => {
     if (toYourData) focusSoon(() => yourData.current?.querySelector('h2'))
   }, [toYourData])
+  const feedback = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (toFeedback) focusSoon(() => feedback.current?.querySelector('h2'))
+  }, [toFeedback])
   const alive = useRef(true)
   useEffect(
     () => () => {
@@ -727,6 +735,10 @@ export function SettingsScreen({
         {install === 'unavailable' && <p>{INSTALL_ELSEWHERE}</p>}
         {rt.kind === 'artifact' && !browser && <p>{NEEDS_APP}</p>}
         <p className="hint">{version(__APP_VERSION__)}</p>
+      </Section>
+
+      <Section title={FEEDBACK} sectionRef={feedback}>
+        <FeedbackForm rt={rt} />
       </Section>
 
       <Section title={DIAGNOSTICS}>

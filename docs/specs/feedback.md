@@ -1,14 +1,15 @@
 # Feedback
 
-CareerOS has no server and sends nothing. This screen is the one way the maker hears from the people using it: the person writes a note, sees exactly what will be sent, and their browser opens a pre-filled new-issue page on the public GitHub repository.
+CareerOS has no server and sends nothing. This section of Settings (a page of its own before 2.5, D9) is the one way the maker hears from the people using it: the person writes a note, sees exactly what will be sent, and their browser opens a pre-filled new-issue page on the public GitHub repository.
 
-## The screen
-- One heading "Feedback". The screen takes the runtime only: it is given no repository and no feature store, so it cannot read the profile, targets or resumes.
-- A group "What kind of note is this?" with "An idea", "Something went wrong" (the default) and "Something worked well".
+## The section
+- The Feedback section of Settings, between App and Diagnostics; `#/feedback` opens Settings with focus on its heading. The form (`FeedbackForm`) takes the runtime only: it is given no repository and no feature store, so it cannot read the profile, targets or resumes.
+- A group "What kind of note is this?" with "An idea", "Something went wrong" (the default) and "Something worked well", each a 44px row.
 - One text box labelled "Your note".
 - Above the button: "This opens a public GitHub issue page with your note in its address, so GitHub receives the note when the page opens. Don't include anything private." and "You'll need a GitHub account. Nothing from your profile, jobs or resumes is included."
-- A block "This is exactly what will be sent" shows the issue title and body, read back out of the very address that will be opened, so the two cannot differ.
+- A block "This is exactly what will be sent" (an h3) shows the issue title and body, read back out of the very address that will be opened, so the two cannot differ.
 - "Open GitHub to send" is off while the note is empty or only spaces. Pressing it calls `openExternal` once with the address, then shows "GitHub opened in your browser. Press Submit there to post it." (in a status line that is always there, and cleared when the kind changes) The note stays in the box. "Write another" clears it.
+- Under the warnings: "Reporting something that went wrong? Copy diagnostics, just below, and paste them into your note."
 - Past 3,600 characters: "Long notes are cut at 4,000 characters."
 
 ## The address

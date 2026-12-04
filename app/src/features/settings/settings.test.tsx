@@ -75,11 +75,21 @@ describe('Settings', () => {
       'Delete everything',
       'About the coaches',
       'App',
+      'Feedback',
       'Diagnostics',
       'Privacy'
     ])
       expect(screen.getByRole('heading', { level: 2, name: h })).toBeTruthy()
     expect(screen.getByText(PRIVACY)).toBeTruthy()
+  })
+
+  it('has Feedback as its own section, between App and Diagnostics (#511)', () => {
+    open()
+    const h2s = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
+    expect(h2s.slice(h2s.indexOf('App'), h2s.indexOf('App') + 3)).toEqual(['App', 'Feedback', 'Diagnostics'])
+    const feedback = screen.getByRole('region', { name: 'Feedback' })
+    expect(within(feedback).getByRole('group', { name: 'What kind of note is this?' })).toBeTruthy()
+    expect(within(feedback).getByRole('button', { name: 'Open GitHub to send' })).toBeTruthy()
   })
 
   it('exports a dated backup file through the runtime', async () => {
@@ -131,6 +141,14 @@ describe('Settings', () => {
     render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toYourData />)
     await waitFor(() =>
       expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Your data' }))
+    )
+  })
+
+  it('opened at the old Feedback address, puts focus on Feedback', async () => {
+    const rt = localRuntime()
+    render(<SettingsScreen repo={createRepo(rt.store)} rt={rt} toFeedback />)
+    await waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 2, name: 'Feedback' }))
     )
   })
 
@@ -204,7 +222,7 @@ describe('Settings', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Restore' }))
       expect(await screen.findByText(/^Restoring… \d+ of \d+$/)).toBeTruthy()
       // The count is only shown. A screen reader hears that it started, once, and how it ended, once.
-      expect(screen.getByRole('status').textContent).toBe('Restoring your backup. This can take a while.')
+      expect(screen.getByTestId('announcer').textContent).toBe('Restoring your backup. This can take a while.')
       expect(screen.getByText(/^Restoring… \d+ of \d+$/).closest('[aria-live], [role="status"]')).toBeNull()
       expect(busy).toEqual([true])
       await act(async () => {
@@ -213,8 +231,9 @@ describe('Settings', () => {
       await waitFor(() => expect(busy).toEqual([true, false]))
       expect((await repo.sources.all()).map((s) => s.id)).toEqual(['s1'])
       expect((await repo.targets.all()).map((t) => t.id)).toEqual(['t1'])
-      expect(await screen.findByRole('note')).toHaveProperty('textContent', 'Restored.')
-      expect(screen.getByRole('status').textContent).toBe('Restored.')
+      // The first note is the page's message; Feedback's warning is a note too.
+      await waitFor(() => expect(screen.getAllByRole('note')[0].textContent).toBe('Restored.'))
+      expect(screen.getByTestId('announcer').textContent).toBe('Restored.')
     })
 
     it.each([
@@ -347,7 +366,7 @@ describe('Settings', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Delete everything' }))
       await waitFor(() => expect(location.hash).toBe('#/start'))
       expect(seen).toMatch(/^Deleting… \d+ of \d+$/)
-      expect(screen.getByRole('status').textContent).toBe('Everything is deleted.')
+      expect(screen.getByTestId('announcer').textContent).toBe('Everything is deleted.')
     })
   })
 
@@ -537,7 +556,7 @@ describe('Settings', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Delete all conversations' }))
       fireEvent.click(screen.getByRole('button', { name: 'Delete 2 conversations' }))
       const said = `Deleted 2 conversations. ${KEPT_LINE}`
-      expect((await screen.findByRole('note')).textContent).toBe(said)
+      await waitFor(() => expect(screen.getAllByRole('note')[0].textContent).toBe(said))
       expect(screen.getByTestId('announcer').textContent).toBe(said)
       expect(await screen.findByText('You have no conversations.')).toBeTruthy()
       expect(await repo.chats.list()).toEqual([])

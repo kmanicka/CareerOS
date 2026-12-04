@@ -14,6 +14,7 @@ export function Menu({
   children,
   place = 'down left',
   className = '',
+  buttonClass,
   disabled
 }: {
   label: ReactNode
@@ -22,6 +23,8 @@ export function Menu({
   children: ReactNode
   place?: string
   className?: string
+  /** The button's own class, such as the bottom bar's tab; it then shows `label` alone, with no arrow. */
+  buttonClass?: string
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -75,7 +78,7 @@ export function Menu({
       <button
         type="button"
         ref={triggerRef}
-        className={name ? 'icon-btn' : 'btn'}
+        className={buttonClass ?? (name ? 'icon-btn' : 'btn')}
         aria-label={name}
         disabled={disabled}
         aria-haspopup="menu"
@@ -84,7 +87,7 @@ export function Menu({
         onClick={() => setOpen((o) => !o)}
       >
         {label}
-        {!name && <ChevronDown size={14} aria-hidden />}
+        {!name && !buttonClass && <ChevronDown size={14} aria-hidden />}
       </button>
       {open && (
         <div className={`menu ${place}`} role="menu" id={menuId}>
@@ -98,10 +101,13 @@ export function Menu({
 export function MenuItem({
   onSelect,
   danger,
+  current,
   children
 }: {
   onSelect: () => void
   danger?: boolean
+  /** The item is the page shown. */
+  current?: boolean
   children: ReactNode
 }) {
   const close = useContext(CloseCtx)
@@ -110,6 +116,7 @@ export function MenuItem({
       type="button"
       role="menuitem"
       className={danger ? 'danger' : ''}
+      aria-current={current ? 'page' : undefined}
       onClick={() => {
         onSelect()
         close()
