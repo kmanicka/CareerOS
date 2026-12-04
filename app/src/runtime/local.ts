@@ -189,6 +189,12 @@ export function localRuntime(seed: LocalSeed = {}): LocalRuntime {
       }
     },
     install: { state: async () => 'unavailable', request: async () => {} },
+    notifications: {
+      available: async () => false,
+      state: async () => 'unavailable',
+      ask: async () => 'unavailable',
+      show: async () => false
+    },
     openExternal(url) {
       opened.push(url)
     }

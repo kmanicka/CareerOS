@@ -198,3 +198,10 @@ export const NOTHING_YET = 'Nothing from Claude yet'
 export const EXAMPLE_PROMPT = 'Use CareerOS to find jobs like the ones I saved, posted this week'
 export const NOTHING_YET_BODY = `Ask Claude in a chat, for example “${EXAMPLE_PROMPT}”. What it finds waits here for you to accept.`
 export const COPY_PROMPT = 'Copy that prompt'
+
+/**
+ * A desktop notification for a new briefing (#540, docs/design/2.5/inbox.html section 5). It says that something
+ * arrived, never what is in it: it can show on a locked screen. The coach is named only by its built-in name.
+ */
+export const briefingNotice = (weekday: string, coach: string | null) =>
+  `Your ${weekday} briefing is here.${coach ? ` From the ${asCoach(coach)}.` : ''} Open CareerOS to read it.`

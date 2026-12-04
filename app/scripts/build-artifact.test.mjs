@@ -28,7 +28,10 @@ test('the plugin page is a small shell page, and the release holds app.js, app.c
   assert.ok(html.startsWith('<title>CareerOS</title>\n'), 'page must start with its title')
   assert.ok(html.includes(`<meta name="careeros-version" content="${version}">`))
   assert.ok(
-    html.includes('<script type="application/json" id="claude-artifacts-manifest">{"permissions": []}</script>')
+    html.includes(
+      '<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>'
+    ),
+    'the page asks the installed window only for notifications (#540)'
   )
   assert.ok(statSync(htmlPath).size < 4 * 1024, `page is ${statSync(htmlPath).size} bytes, must be under 4 KB`)
   const scripts = html.match(/<script\b[^>]*>/g) ?? []

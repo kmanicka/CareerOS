@@ -2,3 +2,5 @@
 export { FromClaude } from './FromClaude'
 // Briefings on open (#539): the shell starts them when CareerOS opens.
 export { openBriefings } from './open'
+// A desktop notification for a new briefing (#540): the shell watches in the installed window.
+export { watchBriefings } from './notify'

@@ -7,7 +7,7 @@ import type { BackupHead, Diagnostic, Prefs, Theme } from '../../model/types'
 import { coachMode, type CoachMode } from '../chat'
 import { FEEDBACK, FeedbackForm } from '../feedback'
 import { CAPS, NEAR_FULL } from '../../runtime/limits'
-import type { Runtime } from '../../runtime/types'
+import type { NotifyState, Runtime } from '../../runtime/types'
 import { navigate } from '../../router'
 import {
   Banner,
@@ -81,6 +81,9 @@ import {
   INSTALLED,
   INSTALL_ELSEWHERE,
   KEEP_OPEN,
+  NOTIFY,
+  NOTIFY_DENIED,
+  NOTIFY_HINT,
   NEEDS_APP,
   NEVER_SENT_LEAD,
   NEVER_SENT_LIST,
@@ -191,6 +194,9 @@ export function SettingsScreen({
   const [typed, setTyped] = useState('')
   const [install, setInstall] = useState<'available' | 'installed' | 'unavailable'>('unavailable')
   const [browser, setBrowser] = useState(true)
+  // Desktop notifications for a new briefing (#540): only where the installed window offers them.
+  const [canNotify, setCanNotify] = useState(false)
+  const [notifyState, setNotifyState] = useState<NotifyState>('unavailable')
   const [prefs, setPrefsShown] = useState<Prefs | null>(null)
   // Which way the coach answers here, as a conversation would choose it (#334).
   const [mode, setMode] = useState<CoachMode>('guided')
@@ -261,6 +267,16 @@ export function SettingsScreen({
     void rt.browser.available().then(
       (b) => {
         if (alive.current) setBrowser(b)
+      },
+      () => {}
+    )
+    void rt.notifications.available().then(
+      async (yes) => {
+        if (!yes) return
+        const s = await rt.notifications.state()
+        if (!alive.current) return
+        setCanNotify(true)
+        setNotifyState(s)
       },
       () => {}
     )
@@ -348,6 +364,16 @@ export function SettingsScreen({
   const nearFull = SHARDED.some((k) => (counts[k] ?? 0) >= CAPS[k] * NEAR_FULL)
 
   /** Shows a choice at once and saves it; if the save fails, the choice goes back and the page says so. */
+  /** Turning it on asks the installed window first, from this click; it is on only once allowed. */
+  async function turnNotify(on: boolean) {
+    if (!on) return void choose({ notify: false })
+    const s = await rt.notifications.ask()
+    if (!alive.current) return
+    setNotifyState(s)
+    if (s === 'granted') await choose({ notify: true, notifySince: today().toISOString() })
+    else if (s === 'denied') announce(NOTIFY_DENIED)
+  }
+
   async function choose(next: Partial<Prefs>) {
     if (!prefs) return
     const before = prefs
@@ -591,6 +617,15 @@ export function SettingsScreen({
               checked={!!prefs.quiet}
               onChange={(on) => void choose({ quiet: on })}
             />
+            {canNotify && (
+              <Switch
+                title={NOTIFY}
+                desc={NOTIFY_HINT}
+                checked={!!prefs.notify && notifyState === 'granted'}
+                onChange={(on) => void turnNotify(on)}
+              />
+            )}
+            {canNotify && notifyState === 'denied' && <p className="hint">{NOTIFY_DENIED}</p>}
             <div className="stack-tight" ref={paceRef}>
               <p className="settings-label">{TAKE_A_BREAK}</p>
               {onBreak(prefs, localDay(today())) ? (

@@ -16,7 +16,7 @@ import { FactPanel, ProfileScreen } from './features/profile'
 import { SettingsScreen } from './features/settings'
 import { TargetsScreen } from './features/targets'
 import { TodayScreen } from './features/today'
-import { openBriefings } from './features/inbox'
+import { openBriefings, watchBriefings } from './features/inbox'
 import { BAR_PAGES, NAV, NOTHING_NEW_FROM_CLAUDE, fromClaudeCount, type NavItem } from './nav'
 import { chatHash, navigate, redirect, useRoute, type Route } from './router'
 import { useShellData } from './shellData'
@@ -115,6 +115,8 @@ export function Shell({
       alive = false
     }
   }, [repo, rt])
+  // In the installed window, a desktop notification for a new briefing, if the person turned it on (#540).
+  useEffect(() => watchBriefings(repo, rt), [repo, rt])
   // After the format 4 migration, for someone who had chosen another country (#510): once, until OK is pressed.
   const [usSeen, setUsSeen] = useState(false)
   const dismissUs = () => {

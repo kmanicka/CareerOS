@@ -570,6 +570,8 @@ const PrefsSchema = z.object({
   backupRemindFrom: day.optional(),
   missedSeen: str.optional(),
   inboxUsed: z.boolean().optional(),
+  notify: z.boolean().optional(),
+  notifySince: str.optional(),
   rev
 })
 

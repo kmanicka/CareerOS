@@ -621,6 +621,61 @@ describe('contract: desktop', () => {
   })
 })
 
+describe('contract: desktop notifications (#540)', () => {
+  // Relies on: in the installed window only, desktop.permissions.state('notifications') and
+  // .request(['notifications']) -> 'granted' | 'prompt' | 'denied' | 'unavailable', and desktop.notification.show({ body }).
+  const installed = (state: string, show = vi.fn(async () => undefined)) => ({
+    desktop: {
+      install: { state: async () => 'installed', request: async () => undefined },
+      permissions: { state: vi.fn(async () => state), request: vi.fn(async () => ({ notifications: state })) },
+      notification: { show }
+    }
+  })
+
+  it('is unavailable outside the installed window, where desktop holds only install', async () => {
+    const rt = await artifactRuntime(
+      fake({ desktop: { install: { state: async () => 'available', request: async () => 0 } } })
+    )
+    expect(await rt.notifications.available()).toBe(false)
+    expect(await rt.notifications.state()).toBe('unavailable')
+    expect(await rt.notifications.ask()).toBe('unavailable')
+    expect(await rt.notifications.show('x')).toBe(false)
+    const none = await artifactRuntime(fake({}))
+    expect(await none.notifications.available()).toBe(false)
+  })
+
+  it('asks for notifications only, and shows plain text of up to 300 characters once granted', async () => {
+    const show = vi.fn(async () => undefined)
+    const caps = installed('granted', show)
+    const rt = await artifactRuntime(fake(caps))
+    expect(await rt.notifications.available()).toBe(true)
+    expect(await rt.notifications.ask()).toBe('granted')
+    expect(caps.desktop.permissions.request).toHaveBeenCalledWith(['notifications'])
+    expect(await rt.notifications.show('y'.repeat(400))).toBe(true)
+    expect(show).toHaveBeenCalledWith({ body: 'y'.repeat(300) })
+  })
+
+  it('never shows while it would have to ask, and a refused or failing call is false', async () => {
+    const show = vi.fn(async () => undefined)
+    const prompt = await artifactRuntime(fake(installed('prompt', show)))
+    expect(await prompt.notifications.show('x')).toBe(false)
+    expect(show).not.toHaveBeenCalled()
+    const failing = await artifactRuntime(
+      fake(
+        installed(
+          'granted',
+          vi.fn(async () => {
+            throw new Error('EPERM: no')
+          })
+        )
+      )
+    )
+    expect(await failing.notifications.show('x')).toBe(false)
+    const odd = await artifactRuntime(fake(installed('weird')))
+    expect(await odd.notifications.state()).toBe('unavailable')
+  })
+})
+
 describe('contract: downloads', () => {
   // Relies on: downloads.save({ filename, data }), which rejects when the viewer declines.
   it('passes filename and data, and reports success', async () => {

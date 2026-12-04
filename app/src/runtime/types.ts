@@ -79,6 +79,9 @@ export interface ChatResult {
   stop: 'end' | 'tool' | 'truncated' | 'cancelled'
 }
 
+/** A desktop permission's state, as the installed window reports it; 'unavailable' anywhere else. */
+export type NotifyState = 'granted' | 'prompt' | 'denied' | 'unavailable'
+
 export interface Runtime {
   kind: 'artifact' | 'local'
   ai: {
@@ -108,5 +111,16 @@ export interface Runtime {
   }
   files: { save(filename: string, data: Blob | string): Promise<boolean> }
   install: { state(): Promise<'available' | 'installed' | 'unavailable'>; request(): Promise<void> }
+  /** Desktop notifications, only in the installed window (`desktop` `notifications`, #540). */
+  notifications: {
+    /** Whether this window can show them at all. */
+    available(): Promise<boolean>
+    /** The person's answer so far, without asking. */
+    state(): Promise<NotifyState>
+    /** Asks, from a click; says the answer. */
+    ask(): Promise<NotifyState>
+    /** Shows one, if allowed; says whether it showed. Plain text only. */
+    show(body: string): Promise<boolean>
+  }
   openExternal(url: string): void
 }

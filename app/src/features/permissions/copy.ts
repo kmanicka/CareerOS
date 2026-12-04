@@ -43,8 +43,9 @@ export const PERMISSIONS: Permission[] = [
   {
     key: 'desktop',
     name: 'Install as an app',
-    usedFor: '"Install as an app" in Settings, which opens CareerOS in its own window of the Claude desktop app.',
-    ifNo: 'CareerOS stays a page in Claude. Everything else works the same.'
+    usedFor:
+      '"Install as an app" in Settings, which opens CareerOS in its own window of the Claude desktop app. In that window only, a desktop notification when a coach\'s briefing arrives, if you turn on "Tell me when a briefing arrives" in Settings. It is off until you do, and it never shows what the briefing says.',
+    ifNo: 'CareerOS stays a page in Claude, with no notifications. Everything else works the same.'
   },
   {
     key: 'downloads',

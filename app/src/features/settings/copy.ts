@@ -53,6 +53,11 @@ export const TYPE_DELETE = 'Type DELETE to confirm'
 export const APP = 'App'
 export const INSTALL = 'Install as an app'
 export const INSTALLED = 'CareerOS is installed as an app.'
+/** Pace, in the installed window only (#540, docs/design/2.5/inbox.html section 5). */
+export const NOTIFY = 'Tell me when a briefing arrives'
+export const NOTIFY_HINT = 'A desktop notification in the installed app. It never shows what the briefing says.'
+export const NOTIFY_DENIED =
+  'Notifications are turned off for CareerOS. You can allow them in its permissions in the Claude desktop app.'
 export const version = (v: string) => `Version ${v}`
 export const PRIVACY_HEADING = 'Privacy'
 export const WHAT_IT_CAN_DO = 'What CareerOS can do'
