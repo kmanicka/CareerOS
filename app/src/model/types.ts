@@ -810,14 +810,11 @@ export interface Conversation extends ConversationHead {
   messages: Message[]
 }
 
-/** The mock interviewers (#355), by the hiring-manager persona each is built from; shown by role name only. */
-export const INTERVIEWERS = [
-  'startup-cto',
-  'enterprise-director',
-  'gcc-engineering-head',
-  'nhs-ward-manager',
-  'retail-regional-manager'
-] as const
+/**
+ * The mock interviewers (#355), by the hiring-manager persona each is built from; shown by role name only. 2.5 keeps
+ * the startup CTO only (PRD v2.5 Appendix A).
+ */
+export const INTERVIEWERS = ['startup-cto'] as const
 export type Interviewer = (typeof INTERVIEWERS)[number]
 /** One question of a mock interview, with the person's answer and the feedback on it once given. */
 export interface MockTurn {

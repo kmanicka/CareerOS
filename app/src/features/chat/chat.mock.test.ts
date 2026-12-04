@@ -74,18 +74,15 @@ describe('the questions (#355)', () => {
     expect(qs.some((q) => q.recordId === 'rec_ach_dash')).toBe(false)
     expect(qs.map((q) => q.question).join(' ')).not.toContain('self-serve dashboards')
   })
-  it('give each interviewer its own fixed follow-ups, in turn', () => {
+  it('give the interviewer its fixed follow-ups, in turn', () => {
     const cto = mockQuestions(TARGET, ALL, 'startup-cto')
-    const gcc = mockQuestions(TARGET, ALL, 'gcc-engineering-head')
     expect(cto[0].question).toMatch(/Then: which part did you build and ship yourself\?$/)
     expect(cto[1].question).toMatch(/Then: what would you do differently now\?$/)
-    expect(gcc[0].question).toMatch(/Then: what was your part, not the team’s, and which decision was yours\?$/)
-    expect(cto.map((q) => q.recordId)).toEqual(gcc.map((q) => q.recordId))
-    for (const q of [...cto, ...gcc]) expect(q.question.length).toBeLessThanOrEqual(400)
+    for (const q of cto) expect(q.question.length).toBeLessThanOrEqual(400)
   })
   it('name the interviewer by role only, never a persona’s name', () => {
     const roles = JSON.stringify(INTERVIEWER_ROLES)
-    for (const n of ['Dana', 'Kowalski', 'Arvind', 'Siobhan', 'Tasha', 'Gregory']) expect(roles).not.toContain(n)
+    for (const n of ['Dana', 'Kowalski']) expect(roles).not.toContain(n)
   })
 })
 

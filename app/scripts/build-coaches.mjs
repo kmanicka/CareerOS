@@ -191,13 +191,7 @@ export function interviewCoach(coachMd, tools) {
 }
 
 /** The mock interviewers (#355), by persona file, each shown only by its role name. */
-export const INTERVIEWER_FILES = [
-  'startup-cto',
-  'enterprise-director',
-  'gcc-engineering-head',
-  'nhs-ward-manager',
-  'retail-regional-manager'
-]
+export const INTERVIEWER_FILES = ['startup-cto']
 
 /**
  * What each mock interviewer cares about (#355): only the "What you care about" section of its hiring-manager persona.

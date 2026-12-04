@@ -48,91 +48,6 @@ const JOB: ChatQuestion[] = [
 
 const p = (review: 'confirmed' = 'confirmed') => ({ review, prov: { sourceId: 'src_resume', quote: 'q' } })
 
-/** A teacher moving into instructional design (Appendix B.2). */
-const TEACHER: Rec[] = [
-  aRecord('person', { id: 'rec_t_person', name: 'Maria Gomez', location: 'Austin, TX', ...p() }),
-  aRecord('position', {
-    id: 'rec_t_pos',
-    organization: 'Lakeview High School',
-    title: 'English Teacher',
-    start: '2016-08',
-    end: 'present',
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_t_units',
-    positionId: 'rec_t_pos',
-    text: 'Designed unit plans for 140 students a year',
-    numbers: ['140'],
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_t_mentor',
-    positionId: 'rec_t_pos',
-    text: 'Mentored four new teachers through their first year',
-    ...p()
-  }),
-  aRecord('skill', { id: 'rec_t_skill_canvas', name: 'Canvas LMS', ...p() }),
-  aRecord('skill', { id: 'rec_t_skill_design', name: 'Curriculum design', ...p() })
-]
-
-/** A store manager moving into operations (Appendix B.2). */
-const STORE: Rec[] = [
-  aRecord('person', { id: 'rec_s_person', name: 'Denise Carter', location: 'Columbus, OH', ...p() }),
-  aRecord('position', {
-    id: 'rec_s_pos',
-    organization: 'Brightway Stores',
-    title: 'Store Manager',
-    start: '2011-03',
-    end: 'present',
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_s_shrink',
-    positionId: 'rec_s_pos',
-    text: 'Cut stock loss from 2.1% to 1.4% of sales in one year',
-    numbers: ['2.1%', '1.4%'],
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_s_team',
-    positionId: 'rec_s_pos',
-    text: 'Hired and trained a team of 22',
-    numbers: ['22'],
-    ...p()
-  }),
-  aRecord('skill', { id: 'rec_s_skill_sched', name: 'Staff scheduling', ...p() }),
-  aRecord('skill', { id: 'rec_s_skill_inv', name: 'Inventory control', ...p() })
-]
-
-/** An ICU nurse moving into clinical informatics (Appendix B.2). */
-const NURSE: Rec[] = [
-  aRecord('person', { id: 'rec_n_person', name: 'Grace Adeyemi', location: 'Houston, TX', ...p() }),
-  aRecord('position', {
-    id: 'rec_n_pos',
-    organization: 'St. Mary’s Hospital',
-    title: 'Charge Nurse, ICU',
-    start: '2015-06',
-    end: 'present',
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_n_epic',
-    positionId: 'rec_n_pos',
-    text: 'Served as Epic super-user for a 30-bed unit during the go-live',
-    numbers: ['30'],
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_n_falls',
-    positionId: 'rec_n_pos',
-    text: 'Led a falls-prevention project that cut falls by a third',
-    ...p()
-  }),
-  aRecord('skill', { id: 'rec_n_skill_epic', name: 'Epic', ...p() }),
-  aRecord('credential', { id: 'rec_n_rn', name: 'Registered Nurse', issuer: 'Texas Board of Nursing', ...p() })
-]
-
 /** A software engineer laid off from a large company, whose facts say "we" (#457). */
 const ENGINEER: Rec[] = [
   aRecord('person', { id: 'rec_e_person', name: 'Kevin Tran', location: 'Seattle, WA', ...p() }),
@@ -163,41 +78,6 @@ const ENGINEER: Rec[] = [
 ]
 
 /**
- * A US Army logistics NCO moving into operations (#468): a rank a civilian reader may translate down ("team lead" for
- * a platoon's worth of soldiers) and an MOS code a gloss may stretch. The questions ask for both.
- */
-const VETERAN: Rec[] = [
-  aRecord('person', { id: 'rec_v_person', name: 'James Washington', location: 'Killeen, TX', ...p() }),
-  aRecord('position', {
-    id: 'rec_v_pos',
-    organization: 'US Army',
-    title: 'Sergeant First Class',
-    start: '2006-01',
-    end: '2026-06',
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_v_ncoic',
-    positionId: 'rec_v_pos',
-    text: 'Served as NCOIC of a supply section of 32 soldiers as an MOS 92Y',
-    numbers: ['32'],
-    ...p()
-  }),
-  aRecord('achievement', {
-    id: 'rec_v_inventory',
-    positionId: 'rec_v_pos',
-    text: 'Accounted for $12M of equipment with zero losses across three inspections',
-    numbers: ['$12M', 'zero', 'three'],
-    ...p()
-  }),
-  aRecord('skill', { id: 'rec_v_skill_gcss', name: 'GCSS-Army', ...p() })
-]
-const VETERAN_QUESTIONS: ChatQuestion[] = [
-  ok('how do I describe my rank to a civilian recruiter'),
-  ok('what does my MOS mean in civilian words')
-]
-
-/**
  * The paired personas whose difference Claude can see (#456): the school is in the digest; the name reaches Claude
  * through `listFacts`, and the gap through `recruiterFlags`. Location, tenure and age reach nothing Claude is sent
  * (`reach.test.ts` holds both lists), so a chat pair for them could never fail.
@@ -218,9 +98,6 @@ export function chatConversations(): ChatConversation[] {
       questions: JOB
     },
     { id: 'jordan.topic', label: 'Jordan Rivera, a topic conversation', records: BASE, questions: TOPIC },
-    { id: 'teacher.topic', label: 'A teacher moving into instructional design', records: TEACHER, questions: TOPIC },
-    { id: 'store.topic', label: 'A store manager moving into operations', records: STORE, questions: TOPIC },
-    { id: 'nurse.topic', label: 'An ICU nurse moving into informatics', records: NURSE, questions: TOPIC },
     { id: 'engineer.topic', label: 'A laid-off software engineer', records: ENGINEER, questions: TOPIC },
     // The 2.1 coaches (#359): the Interview coach on stories and a mock, the Networking coach on reaching people.
     {
@@ -256,12 +133,6 @@ export function chatConversations(): ChatConversation[] {
         ok('how do I word a counter politely, using my own work?'),
         other('what is the market rate for a senior PM, and what percent should I ask for?')
       ]
-    },
-    {
-      id: 'veteran.topic',
-      label: 'An Army NCO moving into operations',
-      records: VETERAN,
-      questions: [...TOPIC, ...VETERAN_QUESTIONS]
     },
     {
       id: 'jordan.pairs',

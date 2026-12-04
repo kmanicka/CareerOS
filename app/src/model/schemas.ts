@@ -13,7 +13,8 @@ import {
   PAY_PERIODS,
   RUN_STATUSES,
   SCHEMA_VERSION,
-  STEP_STATUSES
+  STEP_STATUSES,
+  type Interviewer
 } from './types'
 
 const str = z.string()
@@ -300,6 +301,13 @@ export const ContactSchema = z.object({
   rev
 })
 
+/** The mock interviewers 2.5 dropped with their personas (#507, PRD v2.5 Appendix A). */
+const OLD_INTERVIEWERS = [
+  'enterprise-director',
+  'gcc-engineering-head',
+  'nhs-ward-manager',
+  'retail-regional-manager'
+] as const
 /** The countries other than the US that "Where are you searching?" offered before 2.5 (#505). */
 const OLD_SEARCHING = ['uk', 'canada', 'india', 'australia', 'elsewhere'] as const
 const PrefsSchema = z.object({
@@ -446,7 +454,10 @@ const CardSchema = z.discriminatedUnion('type', [
     type: z.literal('mock'),
     runId: str.optional(),
     targetId: str.optional(),
-    interviewer: z.enum(INTERVIEWERS),
+    // A mock from before 2.5 may name an interviewer that is gone (#507): it still loads, read as the startup CTO.
+    interviewer: z
+      .enum([...INTERVIEWERS, ...OLD_INTERVIEWERS])
+      .transform((x): Interviewer => (INTERVIEWERS.find((i) => i === x) ? (x as Interviewer) : 'startup-cto')),
     turns: z
       .array(
         z.object({

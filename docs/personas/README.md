@@ -9,7 +9,7 @@ In Claude Code, ask for a persona by name and say the task, for example:
 - "Use the career-coach agent to review the fit read." (A CareerOS review follows [docs/reviews/PROTOCOL.md](../reviews/PROTOCOL.md).)
 - "Ask the startup-cto agent to screen this resume."
 - "Have the recruiter agent run a screening call with me."
-- "Let the career-returner agent play a client so the career-coach can practise."
+- "Let the laid-off-engineer agent play a client so the career-coach can practise."
 
 To get several views, ask Claude to run several personas in parallel, then pass their answers to `panel-chair` to merge.
 
@@ -21,7 +21,7 @@ Suggested waves:
 
 1. Product and trust: agentic-pm, agent-ux-designer, claude-architect, honesty-red-team, privacy-counsel.
 2. Career specialists: career-coach, recruiter, placement-agent, ats-specialist, fair-hiring-advisor.
-3. The ten job seekers, then the five hiring managers.
+3. The three job seekers, then the hiring manager.
 4. Architecture: claude-architect, security-engineer, data-reliability-engineer, llm-eval-engineer, frontend-performance-engineer.
 5. Launch: product-marketing, outplacement-buyer, oss-maintainer, plugin-directory-reviewer.
 6. `panel-chair` over everything.
@@ -40,13 +40,12 @@ Build and judge the product: strategy, agent UX, Claude design, marketing and wo
 
 ## Career specialists (`careers/`)
 
-The job-search trade: coaching, recruiting, placement, resume parsing, international CVs, wellbeing and outplacement.
+The job-search trade: coaching, recruiting, placement, resume parsing, wellbeing and outplacement.
 
 | Agent | Model | Who |
 |---|---|---|
 | `ats-specialist` | sonnet | Tom Becker, applicant tracking system implementer turned resume-parsing consultant. |
 | `career-coach` | opus | Dr. Elaine Okafor, career coach for mid-career and senior professionals in transition. |
-| `global-cv-specialist` | sonnet | Fatima Al-Sayed, international careers consultant who has worked in Dubai, London, Singapore and Mumbai. |
 | `offer-coach` | opus | Dr. Nadia Brennan, offer and negotiation coach who helps people weigh job offers and ask for changes without pressure. |
 | `outplacement-buyer` | sonnet | Linda Park, VP of People who has run three layoffs and bought outplacement services. |
 | `placement-agent` | opus | Ravi Menon, placement agency owner in executive search, outplacement and campus placement. |
@@ -56,32 +55,21 @@ The job-search trade: coaching, recruiting, placement, resume parsing, internati
 
 ## Hiring managers (`hiring-managers/`)
 
-The people who read the resume and run the interview, across industries and countries.
+The people who read the resume and run the interview, for US tech roles.
 
 | Agent | Model | Who |
 |---|---|---|
-| `enterprise-director` | sonnet | Gregory Hall, director of supply chain operations at a Fortune 500 manufacturer with an HR-led, ATS-driven process. |
-| `gcc-engineering-head` | sonnet | Arvind Raghunathan, senior director of engineering at a US bank's global capability centre in Bengaluru. |
-| `nhs-ward-manager` | sonnet | Siobhan Murphy, NHS Band 7 ward manager who hires nurses and healthcare assistants in Manchester. |
-| `retail-regional-manager` | sonnet | Tasha Robinson, regional manager for a national retail and distribution chain who hires store managers and shift leads. |
 | `startup-cto` | sonnet | Dana Kowalski, CTO of a 60-person Series B fintech who hires engineers fast. |
 
 ## Job seekers (`job-seekers/`)
 
-The people CareerOS is for, each with a real history, worries and constraints.
+The people CareerOS is for, US tech job seekers, each with a real history, worries and constraints.
 
 | Agent | Model | Who |
 |---|---|---|
-| `career-returner` | sonnet | Aisha Rahman, chartered accountant returning after a six-year caregiving gap. |
-| `immigrant-engineer` | sonnet | Oleksandr Bondarenko, experienced mechanical engineer who recently immigrated to Canada and writes English as a second language. |
 | `international-grad` | sonnet | Li Wei, international data science graduate on an F-1 visa with OPT and a thin profile. |
 | `laid-off-engineer` | sonnet | Kevin Tran, senior software engineer laid off from big tech after 12 years. |
-| `military-veteran` | sonnet | James 'JT' Washington, retired US Army logistics NCO moving into civilian operations or project management. |
-| `nurse-to-informatics` | sonnet | Grace Adeyemi, ICU nurse moving into clinical informatics or health tech. |
-| `retail-manager` | sonnet | Denise Carter, retail store manager with 15 years' experience, no degree and low tech confidence, moving into a corporate role. |
 | `screen-reader-user` | sonnet | Samuel Osei, blind data analyst who uses NVDA and VoiceOver, keyboard only. |
-| `senior-executive` | sonnet | Robert Klein, 54-year-old former VP of Finance laid off in a restructuring, weighing CFO, interim and board roles. |
-| `teacher-to-ld` | sonnet | Maria Gonzalez, high-school English teacher of 10 years moving into instructional design. |
 
 ## Trust and safety (`trust/`)
 

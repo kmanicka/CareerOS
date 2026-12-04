@@ -80,46 +80,6 @@ import './Gallery.css'
  * with "Show checks" to see the sentence gutter. The sample person is Jordan Rivera, as in the 2.0 prototype.
  */
 
-/** Design 15 (#203): the teacher and veteran examples (PRD B.2). */
-const BRIDGES: { title: string; fact: string; words: string; suggest: [string, string][] }[] = [
-  {
-    title: 'In your words, for curriculum design',
-    fact: 'Designed unit plans for 140 students',
-    words: 'Designed learning units with measurable outcomes for 140 learners',
-    suggest: [
-      ['unit plans', 'learning units'],
-      ['students', 'learners']
-    ]
-  },
-  {
-    title: 'In your words, for team leadership',
-    fact: 'Platoon sergeant for 32 soldiers, accountable for the property book',
-    words: 'Team lead for 32 staff, accountable for asset management',
-    suggest: [
-      ['platoon sergeant', 'team lead'],
-      ['soldiers', 'staff'],
-      ['property book', 'asset management']
-    ]
-  }
-]
-const ROLE_EXAMPLES: { who: string; roles: [string, string[]][] }[] = [
-  {
-    who: 'A teacher aiming for instructional design',
-    roles: [
-      ['Instructional designer', ['Unit plans for 140 students', 'Year 10 curriculum']],
-      ['Corporate trainer', ['English teacher']]
-    ]
-  },
-  {
-    who: 'A logistics NCO leaving the army',
-    roles: [
-      ['Operations manager', ['Platoon sergeant']],
-      ['Supply chain analyst', ['Property book']],
-      ['Logistics coordinator', ['Convoy planning']]
-    ]
-  }
-]
-
 type Theme = 'light' | 'dark'
 
 function Section({ id, title, lede, children }: { id: string; title: string; lede?: string; children: ReactNode }) {
@@ -534,7 +494,6 @@ export function Gallery() {
                 options={[
                   { id: 'laid-off', label: 'Just laid off', primary: true },
                   { id: 'while', label: 'Been searching a while' },
-                  { id: 'fields', label: 'Changing fields' },
                   { id: 'skip', label: 'Not now' }
                 ]}
               />
@@ -989,79 +948,6 @@ export function Gallery() {
               </Actions>
             </Card>
           </div>
-          <h3 className="gallery-sub">Changing fields: Bridge wording and Roles that fit</h3>
-          <div className="gallery-cards">
-            {BRIDGES.map((b) => (
-              <Card
-                key={b.title}
-                kind="Your words"
-                title={b.title}
-                actions={
-                  <>
-                    <Button variant="primary">Save as my words</Button>
-                    <Button variant="ghost">Dismiss</Button>
-                  </>
-                }
-              >
-                <div className="gallery-bridge">
-                  <div className="gallery-bridge-side">
-                    <strong>Your fact</strong>
-                    <div className="gallery-bridge-orig">{b.fact}</div>
-                  </div>
-                  <div className="gallery-bridge-side">
-                    <TextArea label="In your words" minRows={2} value={b.words} onChange={() => {}} />
-                    <strong>Words the new field often uses</strong>
-                    <div className="gallery-row">
-                      {b.suggest.map(([from, to]) => (
-                        <span key={to} className="gallery-suggestion">
-                          <Tag tone="outline">Suggestion</Tag> “{to}” for “{from}”
-                        </span>
-                      ))}
-                    </div>
-                    <p className="gallery-note">
-                      Suggestions from a fixed word list, not facts. They change the words, never what you did.
-                    </p>
-                  </div>
-                </div>
-              </Card>
-            ))}
-            {ROLE_EXAMPLES.map((r) => (
-              <Card
-                key={r.who}
-                kind="Roles that fit"
-                title="Roles your facts point to"
-                reassure="Code matched these from a fixed word list. They are suggestions, not a judgment of you."
-                actions={<Button variant="ghost">Dismiss</Button>}
-              >
-                <p className="gallery-note">{r.who}</p>
-                <Rows label="Roles">
-                  {r.roles.map(([title, facts]) => (
-                    <Row
-                      key={title}
-                      label={<span className="type-display">{title}</span>}
-                      trailing={
-                        <>
-                          <Button variant="primary">Aim for this</Button>
-                          <Button variant="ghost">Edit</Button>
-                        </>
-                      }
-                    >
-                      From{' '}
-                      {facts.map((f) => (
-                        <FactChip
-                          key={f}
-                          state="confirmed"
-                          label={f}
-                          name={`Fact: ${f}. Open it in Details.`}
-                          onOpen={() => {}}
-                        />
-                      ))}
-                    </Row>
-                  ))}
-                </Rows>
-              </Card>
-            ))}
-          </div>
         </Section>
 
         <Section id="layout" title="Layout and navigation">
@@ -1230,12 +1116,11 @@ export function Gallery() {
             </p>
             <EntryList>
               <Entry
-                title="RN"
+                title="PMP"
                 meta={
                   <>
-                    <span>Texas Board of Nursing</span>
-                    <span>Texas</span>
-                    <span>Also written as Registered Nurse</span>
+                    <span>Project Management Institute</span>
+                    <span>Also written as Project Management Professional</span>
                   </>
                 }
                 tags={
@@ -1246,8 +1131,8 @@ export function Gallery() {
                 }
               />
               <Entry
-                title="Informatics nursing certification"
-                meta="American Nurses Credentialing Center"
+                title="AWS Certified Solutions Architect"
+                meta="Amazon Web Services"
                 tags={
                   <>
                     <Tag>In progress</Tag>
@@ -1267,7 +1152,7 @@ export function Gallery() {
               />
               <Entry
                 title="Degree recognition, BTech"
-                meta="Ontario, WES"
+                meta="WES"
                 marked
                 tags={
                   <>

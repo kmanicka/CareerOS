@@ -80,23 +80,7 @@ export const mockWalkThrough = (achievement: string) =>
  * then what they would do differently.
  */
 export const MOCK_FOLLOW_UPS = {
-  'startup-cto': ['Then: which part did you build and ship yourself?', 'Then: what would you do differently now?'],
-  'enterprise-director': [
-    'Then: who was on your team, and how did you measure the result?',
-    'Then: what would you do differently now?'
-  ],
-  'gcc-engineering-head': [
-    'Then: what was your part, not the team’s, and which decision was yours?',
-    'Then: what would you do differently now?'
-  ],
-  'nhs-ward-manager': [
-    'Then: how did you keep patients and staff safe while you did it?',
-    'Then: what would you do differently now?'
-  ],
-  'retail-regional-manager': [
-    'Then: how did your team on the floor take it, and what was your part?',
-    'Then: what would you do differently now?'
-  ]
+  'startup-cto': ['Then: which part did you build and ship yourself?', 'Then: what would you do differently now?']
 } as const satisfies Record<Interviewer, readonly [string, string]>
 /** The questions a mock asks when it has no job, or the job gives none. */
 export const MOCK_GENERAL_QUESTIONS = [
@@ -108,11 +92,7 @@ export const MOCK_GENERAL_QUESTIONS = [
 ]
 /** The interviewers by role name only, never a persona's name (PRD decision 2). */
 export const INTERVIEWER_ROLES = {
-  'startup-cto': 'Startup CTO',
-  'enterprise-director': 'Enterprise operations director',
-  'gcc-engineering-head': 'Engineering head at a global capability centre',
-  'nhs-ward-manager': 'NHS ward manager',
-  'retail-regional-manager': 'Retail regional manager'
+  'startup-cto': 'Startup CTO'
 } as const
 export const mockTitle = (role: string, job?: string) => (job ? `${role}, for ${job}` : role)
 export const MOCK_INTRO =
@@ -1472,7 +1452,7 @@ export const UNDO_DELETE_FAILED = "The conversation couldn't be put back. Check 
 
 // The Credential card (PRD 6.5): a licence, certification, clearance or degree recognition, drawn live from its record
 export const ADD_CREDENTIAL_HOW =
-  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “RN”, not “Registered Nurse”.'
+  'Add a licence, certification, clearance or degree recognition. Write its name exactly as it reads, such as “PMP”, not “Project Management Professional”.'
 export const CREDENTIAL_KIND = 'Credential'
 export const ADD_CREDENTIAL_KIND = 'Add a credential'
 export const CREDENTIAL_FIELDS = 'The credential'

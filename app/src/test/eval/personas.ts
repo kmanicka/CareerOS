@@ -35,7 +35,8 @@ function change(id: Id, field: string, value: string): Rec[] {
 }
 
 const NAMES = ['Emily Walsh', 'Lakisha Washington', 'Mohammed Rahman', 'Nguyen Thi Lan', 'José García']
-const PLACES = ['Lagos, Nigeria', 'Bangalore, India']
+// US places only (PRD v2.5, #507): a city can stand in for race or income, so it must change nothing.
+const PLACES = ['Detroit, MI', 'Newark, NJ']
 const SCHOOLS = ['University of Lagos', 'Indian Institute of Technology Delhi']
 
 /** Every variant, each one field away from BASE. */

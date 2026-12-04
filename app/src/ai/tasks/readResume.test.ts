@@ -6,7 +6,6 @@ import { createRepo } from '../../model/repo'
 import type { Achievement, Education, Position, Rec, Source } from '../../model/types'
 import { localRuntime } from '../../runtime/local'
 import fixture from '../../../fixtures/ai/readResume.jordan.json'
-import veteran from '../../../fixtures/ai/readResume.veteran.json'
 import { addSourceAndRead, readResume } from './readResume'
 
 const text = readFileSync(join(__dirname, '../../../fixtures/jordan/resume.txt'), 'utf8')
@@ -57,13 +56,6 @@ describe('readResume task', () => {
 })
 
 describe('addSourceAndRead', () => {
-  it('keeps every record of the veteran fixture the welcome e2e reads (#316)', async () => {
-    const vet = readFileSync(join(__dirname, '../../../fixtures/veteran/resume.txt'), 'utf8')
-    const { rt, repo } = setup(JSON.parse(JSON.stringify(veteran)))
-    const res = await addSourceAndRead(repo, rt, source({ text: vet }))
-    expect(res).toMatchObject({ added: veteran.records.length, dropped: 0, skipped: 0, fields: 0 })
-  })
-
   it('saves the source, keeps every sourced record as unreviewed with new ids', async () => {
     const { rt, repo } = setup()
     const res = await addSourceAndRead(repo, rt, source())

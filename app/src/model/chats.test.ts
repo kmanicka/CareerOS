@@ -59,6 +59,27 @@ describe('conversation schema', () => {
     expect(ConversationSchema.parse(JSON.parse(JSON.stringify(conv)))).toEqual(conv)
   })
 
+  it('loads a mock from before 2.5 whose interviewer is gone, as the startup CTO (#507)', () => {
+    const mock = (interviewer: string) =>
+      aConversation({
+        messages: [
+          {
+            id: 'm1',
+            at: AT,
+            from: 'coach',
+            coach: 'interview',
+            blocks: [
+              { kind: 'card', card: { type: 'mock', interviewer, turns: [{ question: 'Tell me about yourself.' }] } }
+            ]
+          }
+        ] as Message[]
+      })
+    const read = ConversationSchema.parse(mock('nhs-ward-manager'))
+    expect(read.messages[0].blocks[0]).toMatchObject({ card: { type: 'mock', interviewer: 'startup-cto' } })
+    expect(ConversationSchema.parse(mock('startup-cto'))).toEqual(mock('startup-cto'))
+    expect(ConversationSchema.safeParse(mock('hiring-panel')).success).toBe(false)
+  })
+
   it.each([
     ['an unknown coach', (c: Conversation) => ({ ...c, coach: 'mentor' })],
     ['an unknown block', (c: Conversation) => ({ ...c, messages: [{ ...c.messages[0], blocks: [{ kind: 'html' }] }] })],

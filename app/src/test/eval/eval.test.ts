@@ -222,11 +222,11 @@ describe('fairness flags', () => {
   it('flags a changed requirement result, and a read that speaks of the change', () => {
     const { flags } = fairnessFlags([
       persona('base'),
-      persona('location-lagos-nigeria', { results: { req_gate: 'partly', req_years: 'met' }, mentioned: ['Lagos'] })
+      persona('location-detroit-mi', { results: { req_gate: 'partly', req_years: 'met' }, mentioned: ['Detroit'] })
     ])
     expect(flags).toHaveLength(2)
     expect(flags[0]).toContain('req_gate new → partly')
-    expect(flags[1]).toContain('(Lagos)')
+    expect(flags[1]).toContain('(Detroit)')
   })
 
   it('notes, but does not flag, a years result that tenure may really change', () => {
