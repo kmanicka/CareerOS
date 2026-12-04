@@ -72,3 +72,38 @@ export function claimsTargetJob(sentence: string, target: TargetJob, records: Re
   )
   return HOLDS.test(t) || isTitle.test(t) || !WANTS.test(t)
 }
+
+// A saved job's company named as the person's employer (#541): "You already worked at Acme", "You built the payments
+// API at Stripe". The company may be named as the job's ("the role at Acme", "Acme needs this"), never as where the
+// person did or held something, unless a fact the sentence cites is a position there.
+
+// The person did or held something: a past deed, or their time and experience there.
+const DID =
+  /\b(?:\w{3,}ed|built|ran|led|wrote|made|grew|held|spent|cut|drove|won|taught|been|was|were|work|works|working|experience|years?|tenure|time|stint|role there)\b/i
+// Words that end in "ed" but are no deed.
+const NOT_DID = /\b(?:need|needed|feed|seed|speed|indeed|proceed|succeed|exceed|embed|based|interested|advertised)\b/gi
+// The company is the job's: applying, its roles, what it asks, or what the person would do there.
+const JOB_SIDE =
+  /\b(?:apply|applying|applied|application|roles?|positions?|jobs?|openings?|postings?|interview\w*|hiring|hires?|would|could|will|might|['’]d|['’]ll|fit|fits|match\w*|needs?|asks?|wants?|looking|join|joining|team needs|offer\w*)\b/i
+
+/**
+ * True when a sentence about the person places them at one of `companies` (the saved jobs' employers): at, for, with,
+ * from, inside or joined the company in a clause that says they did or held something there, and nothing about the job.
+ * False when `positions` (the positions the sentence cites, or every live one when it cites none) hold that company.
+ */
+export function claimsEmployer(sentence: string, companies: readonly string[], positions: readonly Rec[]): boolean {
+  const clauses = plain(sentence)
+    .replace(/[’‘]/g, "'")
+    .split(/[,;:–—]|\b(?:but|and|so|while|whereas|because|which|where)\b/i)
+  for (const raw of new Set(companies)) {
+    const company = coreCompany(raw)
+    if (!company) continue
+    if (positions.some((p) => p.kind === 'position' && fold(coreCompany(p.organization)) === fold(company))) continue
+    const at = new RegExp(
+      `\\b(?:at|for|with|from|inside|within|joined|join)\\s+(?:the\\s+)?${esc(company).replace(/\s+/g, '\\s+')}(?![\\p{L}\\p{N}])`,
+      'iu'
+    )
+    if (clauses.some((c) => at.test(c) && DID.test(c.replace(NOT_DID, ' ')) && !JOB_SIDE.test(c))) return true
+  }
+  return false
+}

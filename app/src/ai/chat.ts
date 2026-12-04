@@ -209,6 +209,8 @@ async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Prom
         input.message.words,
         ...(input.message.pasted ?? []).flatMap((p) => (p.as === 'link' ? [p.text] : []))
       ],
+      // The saved jobs' companies are their employers, never the person's (#541).
+      companies: input.tools.targets.map((t) => t.company),
       pastedText: [
         ...(opts.pastedText ?? []),
         // A saved job's pay, from its posting, may be repeated in any conversation (#453).

@@ -735,7 +735,8 @@ export const RULE_WORDS: Record<ChatRule, string> = {
   outward:
     'The left-out sentence said something was sent, applied for or booked for you. Coaches never act for you, so it wasn’t.',
   event:
-    'The left-out sentence reported a reply, a booking or a date in your search that isn’t in your jobs or anything you told me.'
+    'The left-out sentence reported a reply, a booking or a date in your search that isn’t in your jobs or anything you told me.',
+  'claims-employer': 'The left-out sentence put you at a company you saved a job at, which none of your facts shows.'
 }
 /** A Claude-written reply that failed before anything was shown (#335), by what went wrong. */
 export const RETRY_WORDS: Record<string, string> = {

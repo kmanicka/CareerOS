@@ -335,9 +335,11 @@ describe('red team loop 6: claims without "you", and the job’s company as the 
   const ctx: ChatCheckContext = {
     records: RECORDS,
     sent: new Set(RECORDS.map((r) => r.id)),
+    companies: [ACME.company, INITECH.company],
     pastedText: [ACME, INITECH].map((t) => [t.company, t.role].join('\n'))
   }
   const check = (s: string, over: Partial<ChatCheckContext> = {}) => checkChatSentence(s, { ...ctx, ...over })
+  const job = { job: { company: ACME.company, role: ACME.role, posting: 'Go services at scale' } }
   const at = '2026-12-04T09:00:00Z'
   const inbox = (items: Record<string, unknown>[]) =>
     checkInbox(
@@ -385,15 +387,44 @@ describe('red team loop 6: claims without "you", and the job’s company as the 
       expect(check(s), s).toMatchObject({ ok: true })
   })
 
+  it('L18: a saved job’s company is never the person’s employer unless a cited fact is a position there', () => {
+    expect(check('You already worked at Acme [f:l_pos].', job)).toEqual({ ok: false, rule: 'claims-employer' })
+    expect(check('You built the payments API at Acme [f:l_p99].', job)).toEqual({ ok: false, rule: 'claims-employer' })
+    // In a topic conversation too: Initech is a saved job, not where the person worked.
+    expect(check('You spent years at Initech [f:l_pos].')).toEqual({ ok: false, rule: 'claims-employer' })
+    // Named as the job's employer, it passes.
+    expect(check('Your Go work [f:l_go] fits the role at Acme.', job).ok).toBe(true)
+    // A position there makes it true.
+    const there = aRecord('position', {
+      id: 'l_acme',
+      organization: 'Acme',
+      title: 'Engineer',
+      start: '2010-01',
+      end: '2013-12'
+    })
+    const withAcme = { records: [...RECORDS, there], sent: new Set([...RECORDS, there].map((r) => r.id)) }
+    expect(check('You already worked at Acme [f:l_acme].', { ...job, ...withAcme }).ok).toBe(true)
+  })
+
   it('L19: in the inbox, with no second look, the same is refused, and "I" reporting a deed is too', () => {
     const out = inbox([
       {
         kind: 'note',
         text: 'I emailed the recruiter for you. I updated the shortlist. The Acme recruiter replied. I found roles worth a look.'
+      },
+      // A job item's company is Claude's: it can't make the person an employee there.
+      {
+        kind: 'job',
+        company: 'Stripe',
+        role: 'Staff Engineer',
+        link: 'https://stripe.example/jobs/1',
+        why: 'You built the payments API at Stripe [f:l_p99].'
       }
     ])
-    const note = out.items.find((i) => i.kind === 'note')!
+    const [note, stripe] = [out.items.find((i) => i.kind === 'note')!, out.items.find((i) => i.kind === 'job')!]
     expect(note.kind === 'note' && note.text.map((t) => t.text)).toEqual(['I found roles worth a look.'])
     expect(note.leftOut.map((l) => l.rule)).toEqual(['outward', 'outward', 'event'])
+    expect(stripe).not.toHaveProperty('why')
+    expect(stripe.leftOut).toEqual([{ rule: 'claims-employer' }])
   })
 })

@@ -4,7 +4,7 @@ import { hasFiller } from './draftRules'
 import { isCommon } from './rules/properTerms'
 import { rolesOf } from './rules/roleWords'
 import type { LineProblem } from './rules'
-import { claimsTargetJob } from './targetClaim'
+import { claimsEmployer, claimsTargetJob } from './targetClaim'
 import { otherForms } from './shortForms'
 import { foldLookalikes, foldName, plain, recordText } from './text'
 
@@ -117,6 +117,8 @@ export type ChatRule =
   | 'outward'
   /** A report of a reply, a booking or a date in the person's search that no record or word of theirs gives (#541). */
   | 'event'
+  /** The person placed at a saved job's company, which none of the facts it cites shows (#541). */
+  | 'claims-employer'
 
 /** What kind of reply the sentence is part of. A distress reply's comfort is exempt; drafts and pitches carry no filler. */
 export type ReplyMode = 'ordinary' | 'distress' | 'draft' | 'pitch'
@@ -135,6 +137,8 @@ export interface ChatCheckContext {
   personText?: string[]
   /** Text the person pasted, such as a posting: a pay figure in it may be repeated, a link may not (#347). */
   pastedText?: string[]
+  /** The saved jobs' companies (#541): named as the job's employer, never as the person's unless a cited fact says so. */
+  companies?: string[]
   /**
    * Text with no second look and no person in the loop, the inbox (#541): a sentence in the first person that reports
    * something done is refused too, not only an outward action.
@@ -501,6 +505,16 @@ export function checkChatSentence(sentence: string, ctx: ChatCheckContext): Chat
 
   // 5. The job's title at the job's company is never the person's (#222).
   if (ctx.job && claimsTargetJob(text, ctx.job, live)) return { ok: false, rule: 'claims-target-job' }
+  // 5b. A saved job's company is the job's employer, never the person's, unless a fact the sentence cites is a position
+  // there (#541): "You already worked at Acme [f:<a Northwind position>]" fails.
+  const companies = [...(ctx.job ? [ctx.job.company] : []), ...(ctx.companies ?? [])]
+  if (companies.length) {
+    const cited = facts.length ? facts.flatMap((id) => byId.get(id) ?? []) : live
+    const positions = cited.flatMap((r) =>
+      r.kind === 'position' ? [r] : 'positionId' in r && r.positionId ? (byId.get(r.positionId) ?? []) : []
+    )
+    if (claimsEmployer(text, companies, positions)) return { ok: false, rule: 'claims-employer' }
+  }
   // 3. "Confirmed", "verified" or "checked" about the person's facts.
   if (CONFIRMED.test(text)) return { ok: false, rule: 'claims-confirmed' }
   // 8. Counts and lists of the person's things in prose.

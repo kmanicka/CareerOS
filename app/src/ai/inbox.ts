@@ -79,11 +79,12 @@ export function checkInbox(docs: unknown[], ctx: InboxContext): Inbox {
   const paths = new Set(ctx.paths.map((p) => p.id))
   // Claude in the host chat may read every record, so any live one may be marked; a rejected one still fails.
   // Strict (#541): no second look and no person reads it first, so "I" reporting a deed fails as well as an outward
-  // action.
+  // action, and a saved job's company is never the person's employer.
   const base: ChatCheckContext = {
     records: ctx.records,
     sent: new Set(live.map((r) => r.id)),
     pastedText: ctx.targets.map((t) => [t.company, t.role, t.pay ?? ''].join('\n')),
+    companies: ctx.targets.map((t) => t.company),
     strict: true
   }
   const dropped: Inbox['dropped'] = []
