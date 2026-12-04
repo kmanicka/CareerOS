@@ -4,10 +4,12 @@ import type { Block, Direction, FitRead, Id, Message, Rec, Target } from '../mod
 import { requestBytes } from '../runtime/chatTurns'
 import type { ChatMessage, ChatRequest } from '../runtime/types'
 import { AiError } from './errors'
+import { stateText, type StateSummary } from './state'
 
 // The context builder for coach turns (PRD v2.1 sections 9.6, 11.1 and 11.2, #325). `sample` keeps nothing between
-// calls, so each turn sends everything again: the coach, a digest of the profile, the job, the recent turns, a
-// code-written summary of the earlier ones, and the new message. It sends nothing the person keeps private.
+// calls, so each turn sends everything again: the coach, a digest of the profile, where the search stands (#513), the
+// job, the recent turns, a code-written summary of the earlier ones, and the new message. It sends nothing the person
+// keeps private.
 
 /**
  * A coach, as the chat feature passes it in (ai/ may not import features/): who it is, how it talks, the rules it keeps
@@ -48,6 +50,8 @@ export interface TurnInput {
   flagged?: (text: string) => boolean
   /** Code's brief for a coach that joined by a hand-over (#352): the job and the facts used, never the transcript. */
   brief?: { targetId?: Id; recordIds: Id[] }
+  /** Code's summary of where the search stands (#513): ids, counts and kinds. A distress turn has none. */
+  state?: StateSummary
 }
 
 export interface Turn {
@@ -203,9 +207,10 @@ function directionText(d: Direction | null): string {
 }
 
 /**
- * Builds the messages for one coach turn, in order: the coach and shared rules, the profile digest, the job, the
- * recent turns with a summary of earlier ones, and the new message, then any `extra` tool-round messages. If it does not
- * fit `maxBytes`, older turns go first, then lower-ranked facts; if it still does not fit, `AiError('too-long')`.
+ * Builds the messages for one coach turn, in order: the coach and shared rules, the profile digest, the state summary,
+ * the job, the recent turns with a summary of earlier ones, and the new message, then any `extra` tool-round messages.
+ * If it does not fit `maxBytes`, older turns go first, then lower-ranked facts; if it still does not fit,
+ * `AiError('too-long')`.
  */
 export function buildTurn(input: TurnInput, extra: ChatMessage[] = []): Turn {
   const about = [
@@ -247,7 +252,13 @@ export function buildTurn(input: TurnInput, extra: ChatMessage[] = []): Turn {
       ]
         .filter(Boolean)
         .join('\n')
-      const context = [digest, input.job ? jobText(input.job) : '', briefText(input.brief), summary(earlier) ?? '']
+      const context = [
+        digest,
+        input.state ? stateText(input.state) : '',
+        input.job ? jobText(input.job) : '',
+        briefText(input.brief),
+        summary(earlier) ?? ''
+      ]
         .filter(Boolean)
         .join('\n\n')
       const messages: ChatMessage[] = [

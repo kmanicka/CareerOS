@@ -1108,6 +1108,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               plans: [...get().plans.values()],
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
+              drafts: [...get().drafts.values()],
               today: today()
             }
           },

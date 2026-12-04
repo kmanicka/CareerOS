@@ -10,6 +10,7 @@ import { AiError } from './errors'
 import { tierOf } from './policy'
 import { sentenceSplitter } from './sentences'
 import { byteLength } from './size'
+import { stateSummary } from './state'
 import { runTask } from './task'
 import { secondOpinion } from './tasks/secondOpinion'
 import {
@@ -108,8 +109,10 @@ export function runTurn(rt: Runtime, input: TurnRequest, opts: TurnOptions = {})
   return inTurn(() => turnCalls(rt, input, opts))
 }
 
-async function turnCalls(rt: Runtime, input: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
+async function turnCalls(rt: Runtime, req: TurnRequest, opts: TurnOptions): Promise<TurnOutcome> {
   if (!(opts.enabled ?? __CHAT__)) throw new AiError('unavailable', undefined, 'chat-off')
+  // Where the search stands (#513), built by code once a message; a distress reply gets no counts or nudges.
+  const input: TurnRequest = req.state || opts.mode === 'distress' ? req : { ...req, state: stateSummary(req.tools) }
   // A pasted turn (#331): the new message holds pasted text, or a tool in this turn returned fetched or pasted text.
   // Then only read tools are offered, plus the one tool the pressed button names; nothing else runs.
   let pasted = (input.message.pasted ?? []).length > 0
