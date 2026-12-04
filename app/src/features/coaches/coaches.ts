@@ -29,6 +29,7 @@ import {
   OFFER_LEADS,
   OFFER_SCOPE,
   OFFER_STARTERS,
+  PRESET_HINTS,
   SKILL,
   SKILL_HELLO,
   SKILL_LEADS,
@@ -148,44 +149,73 @@ const hashOf = (x: unknown) => {
 
 const inGroups = (groups: readonly CoachToolGroup[]) => new Set<string>(groups.flatMap((g) => TOOL_GROUPS[g]))
 
+/** A person's own coach's role for Claude: its name is the person's words, so it goes in the fenced description. */
+const OWN_ROLE = 'coach the person set up in CareerOS'
+
+/** The voice preset's line, CareerOS's own words (the editor shows the same). */
+const presetLine = (c: Coach) => PRESET_HINTS[c.voice.preset]
+
 /**
- * A stored coach's definition. An edited built-in coach keeps its generated text and rules, under its name, with the
- * tools of the groups it may now use. A person's own coach keeps the shared rules and every tool of its groups. How
- * the person's description (purpose, voice, charter) reaches Claude is PRD v2.5 6.3.
+ * The person's description of a coach (PRD v2.5 6.3), sent fenced after every rule. A built-in coach has one only
+ * once its name, what it's for, its own voice words or its charter differ from the default.
+ */
+function aboutOf(c: Coach): CoachDefinition['about'] {
+  const words = c.voice.words?.trim()
+  const charter = c.charter.trim()
+  if (isBuiltInCoach(c.id)) {
+    const d = BUILT_IN[c.id]
+    if (c.name === d.name && c.purpose === d.purpose && !words && !charter) return undefined
+  }
+  return { name: c.name, purpose: c.purpose, ...(words ? { voice: words } : {}), ...(charter ? { charter } : {}) }
+}
+
+/**
+ * A stored coach's definition. An edited built-in coach keeps its generated role, text and rules, with the tools of
+ * the groups it may now use. A person's own coach keeps the shared rules and every tool of its groups. Either reads
+ * only what its record says (ai/reads.ts), and the person's words about it (name, purpose, voice words, charter) go
+ * to Claude fenced after the rules (PRD v2.5 6.3, #522), never as the role or a rule.
  */
 function storedDefinition(c: Coach): CoachDefinition {
   const groups = inGroups(c.toolGroups)
+  const about = aboutOf(c)
   if (isBuiltInCoach(c.id)) {
     const base = DEFINITIONS[c.id]
     const had = groupsAllowed(base.tools)
     const added = c.toolGroups.filter((g) => !had.includes(g)).flatMap((g) => TOOL_GROUPS[g])
+    // A preset the person changed adds its line to the generated voice.
+    const voice = c.voice.preset === BUILT_IN[c.id].voice.preset ? base.voice : `${base.voice}\n${presetLine(c)}`
     const def = {
       id: c.id,
-      role: c.name,
-      voice: base.voice,
+      role: base.role,
+      voice,
       rules: base.rules,
       tools: [...new Set([...base.tools.filter((t) => groups.has(t) || ALWAYS.includes(t)), ...added])],
-      groups: (base.groups ?? []).filter((g) => c.toolGroups.includes(g))
+      groups: (base.groups ?? []).filter((g) => c.toolGroups.includes(g)),
+      reads: [...c.reads],
+      ...(about ? { about } : {})
     }
     return { ...def, hash: hashOf([base.hash, c]) }
   }
   const def = {
     id: c.id,
-    role: c.name,
-    voice: '',
+    role: OWN_ROLE,
+    voice: presetLine(c),
     rules: [...SHARED_RULES],
     tools: [...ALWAYS, ...groups],
-    groups: [...c.toolGroups]
+    groups: [...c.toolGroups],
+    reads: [...c.reads],
+    ...(about ? { about } : {})
   }
   return { ...def, hash: hashOf([def, c]) }
 }
 
 /**
  * A coach's definition (PRD v2.5 6.4): the stored coach, then the built-in default, then the Career coach, for an id
- * whose coach is gone.
+ * whose coach is gone. A built-in default reads what its default record says.
  */
 export function definitionOf(id: CoachId, stored: readonly Coach[] = []): CoachDefinition {
   const c = stored.find((x) => x.id === id)
   if (c) return storedDefinition(c)
-  return isBuiltInCoach(id) ? DEFINITIONS[id] : CAREER_COACH
+  const builtInId: BuiltInCoachId = isBuiltInCoach(id) ? id : 'career'
+  return { ...DEFINITIONS[builtInId], reads: [...BUILT_IN[builtInId].reads] }
 }

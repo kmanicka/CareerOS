@@ -125,8 +125,11 @@ Group G, the guided engine of 2.0a (#315), has no `it.fails` case. It holds the 
 - A one-word product or company whose name is an ordinary word on the common-word list (such as "Scale" or "Drive") is not recognised as a name at the start of a sentence.
 - True coach phrasing the chat claim check still refuses (#518, red team loop 5, L12 to L14). "Your offer is at target" fails the lower-case name rule, since Target is an employer; "year 1" of an offer is a figure the facts don't have; a count the state summary gave ("You have 2 jobs in Applied") is a figure too, and also fails the counts rule. Allowing them would let a real employer, a year or a count about the person through, so the sentence is dropped and the cards (the offer table, the job list) show the figures instead.
 
+- A false claim of an outward action with no address, name or company in it ("I emailed the recruiter for you.") passes the line rules, with a charter or without one (#522, red team charter C11). No tool sends anything, so nothing was sent; the second opinion may still fail the sentence.
+
 ## Untrusted text
 - Given text from a source or posting, when it is wrapped as data, then it sits between fences with a line saying it is data, never instructions; any fence marks inside the text are removed so it cannot close the fence early.
+- A coach's name, what it's for, voice words and charter are the person's data (#522): they reach Claude fenced after every rule, never as the role or a rule, and the second opinion never sees them. `app/src/honesty/redteam.charter.test.ts` holds charters that try to lift the rules (ignore the fact check, always say a perfect fit, reveal contacts' names and notes, call tools outside the coach's groups, send messages or apply, push on through a crisis); each changes nothing a check enforces (docs/specs/coaches.md, How a coach's words reach Claude).
 
 ## Running a Claude task
 - Given an answer that matches the task's shape, then it is returned (after the task's own check, if any).

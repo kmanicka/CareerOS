@@ -8,7 +8,7 @@ import { AT, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
 import { ProfileScreen } from './index'
 
-const notToolRegistry = (f: string) => !/[\\/]ai[\\/](?:tools[\\/]|policy\.ts$|state\.ts$)/.test(f)
+const notToolRegistry = (f: string) => !/[\\/]ai[\\/](?:tools[\\/]|policy\.ts$|state\.ts$|reads\.ts$)/.test(f)
 
 async function openProfile({ contacts }: { contacts: Contact[] }) {
   const rt = fakeRuntime()
@@ -62,7 +62,8 @@ describe('a contact', () => {
     walk(join(__dirname, '../../ai'))
     // The 2.0b tool registry (ai/tools/) and the policy table name the contact tools; tools.test.ts shows no name or
     // note ever comes out of them (#326). The state summary (ai/state.ts) names a contact by id; state.test.ts shows
-    // no name or note comes out of it (#513).
+    // no name or note comes out of it (#513). What a coach may read (ai/reads.ts) only takes contacts out of a turn;
+    // reads.test.ts and redteam.charter.test.ts show none goes to a coach that may not read the network (#522).
     for (const f of files.filter(notToolRegistry))
       expect(readFileSync(f, 'utf8')).not.toMatch(/\bcontacts\b|\bContact\b|contactId/)
   })

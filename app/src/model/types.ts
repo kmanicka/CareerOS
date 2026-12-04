@@ -991,6 +991,7 @@ export type KeptPlans = Conversation
 export const VOICE_PRESETS = ['warm', 'direct', 'peer', 'senior'] as const
 /** What a coach may read (PRD v2.5 6.2). Never the `private` collection. */
 export const COACH_READS = ['profile', 'jobs', 'network', 'learning', 'offers'] as const
+export type CoachRead = (typeof COACH_READS)[number]
 /**
  * The tool groups a coach may use (PRD v2.5 5.1): the names of `TOOL_GROUPS` in ai/tools/index.ts, which takes its
  * keys from here.
@@ -1025,7 +1026,7 @@ export interface Coach {
   /** What it cares about and how it works, in the person's words; empty for a built-in coach's default. */
   charter: string
   toolGroups: CoachToolGroup[]
-  reads: (typeof COACH_READS)[number][]
+  reads: CoachRead[]
   /** Off, it isn't offered for a new conversation. The Career coach is always on. */
   enabled: boolean
   schedule?: CoachSchedule

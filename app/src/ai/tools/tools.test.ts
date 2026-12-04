@@ -320,6 +320,17 @@ describe('handOver (#352)', () => {
     expect(await TOOLS.handOver.run(ctx, { to: 'career' })).toEqual({ card: 'none', refused: 'same-coach' })
     expect(await TOOLS.handOver.run(ctx, { to: 'networking' })).toEqual({ card: 'none', refused: 'not-enabled' })
   })
+  it('offers one of the person’s own coaches only while it is on (#522)', async () => {
+    const on = context({ coach: 'career', coaches: ['career', 'coach_comp'] })
+    expect(await TOOLS.handOver.run(on, { to: 'coach_comp' })).toEqual({ card: 'handover', to: 'coach_comp' })
+    expect(await TOOLS.handOver.run(on, { to: 'coach_off' })).toEqual({ card: 'none', refused: 'not-enabled' })
+    // Without the list of coaches that are on, only a built-in coach.
+    expect(await TOOLS.handOver.run(context({ coach: 'career' }), { to: 'coach_comp' })).toEqual({
+      card: 'none',
+      refused: 'not-enabled'
+    })
+    expect(TOOLS.handOver.input.safeParse({ to: 'coach_bad id' }).success).toBe(false)
+  })
   it('is offered only to a coach whose list names it', () => {
     expect(toolsFor('topic', { coach: ['listFacts'] }).map((t) => t.name)).toEqual(['listFacts'])
     expect(toolsFor('topic', { coach: ['listFacts', 'handOver'] }).map((t) => t.name)).toEqual([

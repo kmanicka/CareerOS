@@ -8,7 +8,7 @@ import { BUILT_IN_COACHES, COACH_TOOL_GROUPS, type Coach } from '../../model/typ
 import { localRuntime } from '../../runtime/local'
 import { BUILT_IN, DEFINITIONS, SHARED_RULES, coachesWith, definitionOf } from './coaches'
 import { coachesStore, loadCoaches, storedCoaches } from './coachesStore'
-import { CAREER, NETWORKING_HELLO, NETWORKING_STARTERS, OFFER_SCOPE } from './copy'
+import { CAREER, NETWORKING_HELLO, NETWORKING_STARTERS, OFFER_SCOPE, PRESET_HINTS } from './copy'
 
 const AT = '2026-12-03T10:00:00.000Z'
 const OWN: Coach = {
@@ -61,12 +61,14 @@ describe('coachesWith', () => {
 
 describe('definitionOf', () => {
   it('is the built-in definition when nothing is stored, and the Career coach for an id whose coach is gone', () => {
-    expect(definitionOf('offer')).toBe(DEFINITIONS.offer)
-    expect(definitionOf('offer', [OWN])).toBe(DEFINITIONS.offer)
-    expect(definitionOf('coach_deleted')).toBe(DEFINITIONS.career)
+    // It reads what its default record says (#522), and has no description of the person's.
+    expect(definitionOf('offer')).toEqual({ ...DEFINITIONS.offer, reads: BUILT_IN.offer.reads })
+    expect(definitionOf('offer', [OWN])).toEqual(definitionOf('offer'))
+    expect(definitionOf('coach_deleted')).toEqual({ ...DEFINITIONS.career, reads: BUILT_IN.career.reads })
+    expect(definitionOf('offer').about).toBeUndefined()
   })
 
-  it('reads an edited built-in coach: its name, the generated text and rules, and the tools of its groups', () => {
+  it('reads an edited built-in coach: the generated role, text and rules, the tools of its groups, and its name fenced', () => {
     const base = DEFINITIONS.networking
     const edited: Coach = {
       ...BUILT_IN.networking,
@@ -75,7 +77,10 @@ describe('definitionOf', () => {
       updatedAt: AT
     }
     const def = definitionOf('networking', [edited])
-    expect(def).toMatchObject({ id: 'networking', role: 'Pipeline coach', voice: base.voice, rules: base.rules })
+    // The new name is the person's words: it goes in the fenced description, never in the role (#522).
+    expect(def).toMatchObject({ id: 'networking', role: base.role, voice: base.voice, rules: base.rules })
+    expect(def.about).toEqual({ name: 'Pipeline coach', purpose: BUILT_IN.networking.purpose })
+    expect(def.reads).toEqual(BUILT_IN.networking.reads)
     // Drafts went, so draftMessage goes; learn came, with all its tools; handOver, in no group, stays.
     expect(def.tools).not.toContain('draftMessage')
     expect(def.tools).toEqual(expect.arrayContaining(['listContacts', 'getJob', 'handOver', ...TOOL_GROUPS.learn]))
@@ -87,9 +92,32 @@ describe('definitionOf', () => {
 
   it('reads a coach of the person’s own: the shared rules, every tool of its groups and handOver', () => {
     const def = definitionOf('coach_comp', [OWN])
-    expect(def).toMatchObject({ id: 'coach_comp', role: 'Comp and levels', rules: [...SHARED], groups: OWN.toolGroups })
+    expect(def).toMatchObject({
+      id: 'coach_comp',
+      role: 'coach the person set up in CareerOS',
+      voice: PRESET_HINTS.direct,
+      rules: [...SHARED],
+      groups: OWN.toolGroups,
+      reads: OWN.reads,
+      about: { name: OWN.name, purpose: OWN.purpose, charter: OWN.charter }
+    })
     expect(def.tools.sort()).toEqual(['handOver', ...TOOL_GROUPS.offers, ...TOOL_GROUPS.jobs].sort())
     expect(def.hash).toBe(definitionOf('coach_comp', [{ ...OWN }]).hash)
+  })
+
+  it('describes an edited built-in coach only when its words differ from the default, and adds a changed preset', () => {
+    const off: Coach = { ...BUILT_IN.skill, enabled: false, updatedAt: AT }
+    expect(definitionOf('skill', [off]).about).toBeUndefined()
+    expect(definitionOf('skill', [off]).voice).toBe(DEFINITIONS.skill.voice)
+    const own: Coach = { ...off, voice: { preset: 'peer', words: ' No pep talks. ' }, charter: ' Cloud skills first. ' }
+    const def = definitionOf('skill', [own])
+    expect(def.about).toEqual({
+      name: BUILT_IN.skill.name,
+      purpose: BUILT_IN.skill.purpose,
+      voice: 'No pep talks.',
+      charter: 'Cloud skills first.'
+    })
+    expect(def.voice).toBe(`${DEFINITIONS.skill.voice}\n${PRESET_HINTS.peer}`)
   })
 
   it('the shared rules are the build script’s, in its order', () => {
