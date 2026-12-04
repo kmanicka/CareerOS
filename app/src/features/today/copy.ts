@@ -17,6 +17,11 @@ export const inConversation = (title: string) => `From the conversation ${title}
 /** A plan kept from a conversation the person deleted (PRD 6.7). */
 export const fromDeleted = (title: string) => `From the conversation ${title}, which you deleted`
 export const OPEN_CONVERSATION = 'Open the conversation'
+/** A learning path on Today (#530): this week's steps, and the way to the whole path in Learn. */
+export const PATH_KIND = 'Learning path'
+export const pathWeek = (week: number) => `Week ${week} of the path, in Learn`
+export const OPEN_PATH = 'Open the path'
+export const openPath = (goal: string) => `Open the path ${goal}`
 export const openConversation = (plan: string) => `Open the conversation with ${plan}`
 export const FACTS = 'Facts to look at when you can'
 export const factsWaiting = (n: number) =>

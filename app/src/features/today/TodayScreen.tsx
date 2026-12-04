@@ -7,10 +7,12 @@ import { titleOf } from '../../domain/targets'
 import { hasStarted } from '../../domain/firstNinety'
 import { ConflictError } from '../../model/errors'
 import type { Repo } from '../../model/repo'
-import type { ConversationHead, Draft, FitRead, Plan, Prefs, Status, Target } from '../../model/types'
-import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash } from '../../router'
+import type { ConversationHead, Draft, FitRead, LearningPath, Plan, Prefs, Status, Target } from '../../model/types'
+import { tickStep } from '../../model/learning'
+import { pathDone, weekToShow } from '../../domain/paths'
+import { YOUR_DATA_HASH, chatHash, jobChatHash, jobFollowUpHash, pathHash } from '../../router'
 import { Button, Card, Checklist, Empty, Field, PageHeader, Row, Rows, Tag, announce, focusSoon } from '../../ui'
-import { tickPlan, weekPlans, type WeekPlan } from '../chat'
+import { pathItems, tickPlan, weekPlans, type WeekPlan } from '../chat'
 import { LoadFailed } from '../LoadFailed'
 import {
   BACK_ONE_THING,
@@ -48,6 +50,8 @@ import {
   NO_JOBS,
   NO_JOBS_HINT,
   OPEN_CONVERSATION,
+  OPEN_PATH,
+  PATH_KIND,
   OPEN_PROFILE,
   PLANS,
   QUESTIONS,
@@ -59,6 +63,8 @@ import {
   fromDeleted,
   inConversation,
   openConversation,
+  openPath,
+  pathWeek,
   DONE_HINT,
   DONE_SO_FAR,
   HIDE_DONE,
@@ -110,6 +116,8 @@ type Verdicts = Map<string, JobVerdict>
 type Steps = Map<string, NextStep>
 /** A note the person copied for a job, and where to open its conversation. */
 type CopiedNote = { href: string; target: Target }
+/** A learning path on Today: the week it shows, and that week's steps with its search step. */
+type TodayPath = { path: LearningPath; week: number; items: ReturnType<typeof pathItems> }
 /** One of the Done so far counts. */
 type DoneCount = { key: keyof typeof doneCount; n: number }
 
@@ -120,6 +128,8 @@ interface Loaded {
   actions: Action[]
   questions: { target: Target; asks: DealBreaker[] }[]
   plans: WeekPlan[]
+  /** Learning paths not done yet, each with the week to show (#530): the path is what counts, not the plan it was. */
+  paths: TodayPath[]
   unconfirmed: number
   verdicts: Verdicts
   /** From domain/nextStep.ts, the same as on Jobs and in its conversation. */
@@ -166,7 +176,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           prefs,
           log,
           sources,
-          contacts
+          contacts,
+          pathsStored
         ] = await Promise.all([
           repo.targets.all(),
           repo.records.all(),
@@ -180,7 +191,8 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           repo.prefs(),
           repo.activity.since(),
           repo.sources.all(),
-          repo.contacts.all()
+          repo.contacts.all(),
+          repo.learningPaths.all()
         ])
         // One verdict for each job, as on every screen (jobVerdict): a failed deal-breaker is a Skip here too.
         const now = today()
@@ -212,8 +224,16 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
           records: recs,
           sources,
           targets,
-          fits: latest
+          fits: latest,
+          paths: pathsStored
         })
+        const paths = [...pathsStored]
+          .filter((p) => !pathDone(p))
+          .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || (a.id < b.id ? -1 : 1))
+          .flatMap((path): TodayPath[] => {
+            const w = weekToShow(path, day)
+            return w ? [{ path, week: w.week, items: pathItems(path, targets, w.steps) }] : []
+          })
         // From the activity log, so removing a job or a conversation doesn't lower them; jobs read has no entry yet.
         const c = doneCounts(log)
         const done = (
@@ -241,6 +261,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
             actions: started ? actions.filter((a) => a.kind === 'decide') : actions,
             questions: started ? [] : questions,
             plans,
+            paths,
             unconfirmed: recs.filter((r) => r.prov.review === 'unreviewed').length,
             verdicts,
             next,
@@ -294,6 +315,38 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     }
   }
 
+  /** A tick on a path's step: the same saved change as in Learn and in the conversation; put back if the save fails. */
+  const tickPath = async (tp: TodayPath, step: string, done: boolean) => {
+    if (!state) return
+    const next = tickStep(tp.path, step, done, new Date().toISOString())
+    const before = state
+    const show = (path: LearningPath) => (s: Loaded | null) =>
+      s && {
+        ...s,
+        paths: s.paths.map((p) =>
+          p.path.id === path.id
+            ? { ...p, path, items: p.items.map((it) => (it.id === step ? { ...it, done } : it)) }
+            : p
+        )
+      }
+    setState(show(next))
+    setSaveError(null)
+    try {
+      const rev = await repo.learningPaths.put(next)
+      setState(show({ ...next, rev }))
+      await logActivity(repo, {
+        kind: done ? 'plan-step-done' : 'plan-step-undone',
+        ref: { collection: 'learningPaths', id: next.id, part: step }
+      })
+    } catch (e) {
+      setState(before)
+      if (e instanceof ConflictError) {
+        setSaveError(CHANGED_ELSEWHERE)
+        setAttempt((n) => n + 1)
+      } else setSaveError(SAVE_FAILED)
+    }
+  }
+
   const byId = new Map(state?.targets.map((t) => [t.id, t]))
   const due = state?.actions.filter((a) => DUE_KINDS.includes(a.kind)) ?? []
   const facts = state?.actions.filter((a) => a.kind === 'review-facts') ?? []
@@ -315,7 +368,13 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
     </a>
   )
   const empty =
-    state && !due.length && !state.questions.length && !state.plans.length && !state.unconfirmed && !open.length
+    state &&
+    !due.length &&
+    !state.questions.length &&
+    !state.plans.length &&
+    !state.paths.length &&
+    !state.unconfirmed &&
+    !open.length
   const day = localDay(today())
 
   // Take a break (#343): one quiet line and "Pick up again", and nothing else asks anything of the person.
@@ -347,7 +406,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
   const sections = [
     (due.length > 0 || (state?.copied.length ?? 0) > 0) && 'due',
     (state?.questions.length ?? 0) > 0 && 'questions',
-    (state?.plans.length ?? 0) > 0 && 'plans',
+    (state?.plans.length ?? 0) + (state?.paths.length ?? 0) > 0 && 'plans',
     !!state?.unconfirmed && 'facts',
     open.length > 0 && 'jobs'
   ].filter(Boolean)
@@ -425,7 +484,7 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
         </Section>
       )}
 
-      {shows('plans') && state && state.plans.length > 0 && (
+      {shows('plans') && state && state.plans.length + state.paths.length > 0 && (
         <Section title={state.plans.some((p) => p.plan.kind === 'first-90') ? PLANS_ONGOING : PLANS}>
           {firstOnly(state.plans).map((p) => (
             <div className="today-plan" key={p.plan.id}>
@@ -452,6 +511,23 @@ export function TodayScreen({ repo, today = () => new Date() }: { repo: Repo; to
                   </a>
                 </div>
               )}
+            </div>
+          ))}
+          {(one && state.plans.length ? [] : firstOnly(state.paths)).map((p) => (
+            <div className="today-plan" key={p.path.id}>
+              <div className="ui-card-kind">{PATH_KIND}</div>
+              <h3 className="today-plan-title type-display">{p.path.goal}</h3>
+              <p className="hint">{pathWeek(p.week)}</p>
+              <Checklist
+                label={p.path.goal}
+                onChange={(id, on) => void tickPath(p, id, on)}
+                items={p.items.map((it) => ({ id: it.id, label: it.label, checked: it.done, meanwhile: it.meanwhile }))}
+              />
+              <div className="ui-actions">
+                <a className="btn sm" href={pathHash(p.path.id)} aria-label={openPath(p.path.goal)}>
+                  {OPEN_PATH}
+                </a>
+              </div>
             </div>
           ))}
         </Section>

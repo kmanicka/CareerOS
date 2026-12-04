@@ -87,8 +87,8 @@ describe('the skill map', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Open the skill map in Details' }))
     expect(await screen.findByRole('heading', { name: '2 skills from your facts', level: 2 })).toBeTruthy()
     fireEvent.click(within(card).getByRole('button', { name: `Make a learning plan: ${K8S}` }))
-    const plan = await waitFor(() => lastCard('Learning plan'))
-    expect(within(plan).getByRole('heading', { name: `Three weeks toward ${K8S}` })).toBeTruthy()
+    const plan = await waitFor(() => lastCard('Learning path'))
+    expect(within(plan).getByRole('heading', { name: K8S })).toBeTruthy()
   })
 
   it('with no skills in the facts, says where skills come from and offers Profile', async () => {

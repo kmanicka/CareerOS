@@ -12,6 +12,7 @@ import { CAPS } from '../runtime/limits'
 //   domain/profile.ts       no profile yet, job not found
 //   domain/eligibility.ts   the notes on a must-have the person answered or still has to
 //   domain/labels.ts        the name of each kind of record
+//   model/learning.ts       a learning plan's fixed steps, which the format 4 migration writes into paths
 //   export/resumeModel.ts   resume section titles, and why a line can't be sent
 //   ui/                     a few defaults in generic components (Untitled, Not set)
 // The app frame (nav.ts, Shell.tsx, App.tsx) has its own few words too, and the words in
@@ -19,6 +20,8 @@ import { CAPS } from '../runtime/limits'
 /** Said before a batch starts (#302): one posting read and one fit read per job, each a Claude call at most. */
 export const batchReads = (n: number) =>
   n === 1 ? 'This reads 1 job and its fit: 2 reads.' : `This reads ${n} jobs and their fit: ${n * 2} reads.`
+/** The source that holds what the person typed themselves: on Profile, and in Learn's log (#531). */
+export const TYPED_SOURCE = 'Typed by you'
 export const SAVE_FAILED = "That didn't save. Check your connection and try again."
 /** A save found that another window or device had changed the same thing first (model/errors.ts). */
 export const CHANGED_ELSEWHERE = 'This changed in another window, so it was reloaded. Make your change again.'

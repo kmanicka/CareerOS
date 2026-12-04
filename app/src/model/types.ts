@@ -559,8 +559,10 @@ type Card =
    * `picked` is the title the person aimed for (perhaps edited); `dismissed` when they chose none.
    */
   | { type: 'roles'; picked?: string; dismissed?: boolean }
-  /** A learning plan for one gap, drawn live from its Plan. */
+  /** A learning plan for one gap, drawn live from its Plan, or from the path the plan became (format 4). */
   | { type: 'plan'; planId: Id }
+  /** A learning path for one gap (PRD v2.5 8.1), made in the conversation and drawn live from it (#530). */
+  | { type: 'path'; pathId: Id }
   /** A draft message for one job, drawn live from its Draft (PRD 9.10). */
   | { type: 'draft'; draftId: Id }
   /** The person's "Tell me about yourself" pitch (#337), a document in the drafts collection, drawn live. */
@@ -880,6 +882,84 @@ export interface NetworkEvent {
   going?: (typeof EVENT_GOING)[number]
   /** Contacts to follow up with after it, by id: only people already in the contacts. */
   followUp: Id[]
+  addedAt: string
+  updatedAt: string
+  rev?: number
+}
+
+// ───────── 2.5 learning (PRD v2.5 8, docs/specs/model.md "Learning")
+
+/** One step of a learning path: what to do, about how many hours, the week of the path it falls in, and the tick. */
+interface PathStep {
+  /** Unique within its path. */
+  id: string
+  text: string
+  /** The estimate, in hours (halves allowed). */
+  hours: number
+  /** 1 for the path's first week. */
+  week: number
+  done: boolean
+}
+
+/** Where a path's resource came from: the person added the link, or accepted it from Claude chat (PRD v2.5 5.3). */
+export const RESOURCE_FROM = ['you', 'claude'] as const
+
+/** A link on a learning path. Never a rating: only the link, its title and the page's own words. */
+interface PathResource {
+  /** Unique within its path. */
+  id: string
+  /** An https:// link. */
+  link: string
+  title?: string
+  /** The page's own description, for one found in Claude chat (PRD v2.5 8.3). */
+  says?: string
+  from: (typeof RESOURCE_FROM)[number]
+  /** The day it was added to the path, 'YYYY-MM-DD'. */
+  added: string
+}
+
+/**
+ * A learning path (collection `learningPaths`, PRD v2.5 8.1): a skill or topic, the gap and saved jobs it is for, its
+ * steps, the hours a week the person can give (code works out the target date from them) and its resources. The search
+ * step beside each week is code's, drawn from the person's jobs, never stored.
+ */
+export interface LearningPath {
+  id: Id
+  /** The skill or topic, in words. */
+  goal: string
+  /** The requirement's words it closes (domain/gaps.ts `Gap.text`), if it came from a gap. */
+  gap?: string
+  /** The saved jobs that ask for it. */
+  targetIds: Id[]
+  steps: PathStep[]
+  hoursPerWeek: number
+  /** The first day of week 1, 'YYYY-MM-DD'. */
+  start: string
+  resources: PathResource[]
+  /** The learning plan it was made from by the format 4 migration (`4-learning-paths`); the plan is kept. */
+  planId?: Id
+  addedAt: string
+  updatedAt: string
+  rev?: number
+}
+
+/**
+ * One line of the learning log (collection `learnLog`, PRD v2.5 8.2): what the person learned or built, on a day, and
+ * for how long. One offered as a fact points at it: an unreviewed record, never used before the person confirms it.
+ */
+export interface LearnLogEntry {
+  id: Id
+  /** 'YYYY-MM-DD'. */
+  date: string
+  /** Halves allowed. */
+  hours: number
+  what: string
+  /** An https:// link: a repo, a write-up or a certificate. */
+  link?: string
+  /** The path it belongs to, if any. */
+  pathId?: Id
+  /** The proposed fact made from it, if it was offered as one. */
+  factId?: Id
   addedAt: string
   updatedAt: string
   rev?: number
@@ -1219,8 +1299,11 @@ type ActivityKind = (typeof ACTIVITY_KINDS)[number]
 export interface Activity {
   at: string
   kind: ActivityKind
-  /** What it was done to. `part` is a plan step: a First-week item, or a learning plan's week by its place. */
-  ref: { collection: 'records' | 'targets' | 'drafts' | 'plans'; id: Id; part?: string }
+  /**
+   * What it was done to. `part` is a plan step: a First-week item, or a learning plan's week by its place; or a learning
+   * path's step by its id.
+   */
+  ref: { collection: 'records' | 'targets' | 'drafts' | 'plans' | 'learningPaths'; id: Id; part?: string }
   /** For `job-status`, the status before and after; for `undo`, `to` is what was put back (a review or a status). */
   from?: Status | Review
   to?: Status | Review

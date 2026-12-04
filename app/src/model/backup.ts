@@ -35,6 +35,8 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
   const coaches = await repo.coaches.all()
   const interactions = await repo.interactions.all()
   const events = await repo.events.all()
+  const learningPaths = await repo.learningPaths.all()
+  const learnLog = await repo.learnLog.all()
   return {
     app: 'careeros',
     schema,
@@ -62,7 +64,9 @@ async function snapshot(repo: Repo, schema = SCHEMA_VERSION): Promise<Backup> {
     ...(offers.length ? { offers } : {}),
     ...(coaches.length ? { coaches } : {}),
     ...(interactions.length ? { interactions } : {}),
-    ...(events.length ? { events } : {})
+    ...(events.length ? { events } : {}),
+    ...(learningPaths.length ? { learningPaths } : {}),
+    ...(learnLog.length ? { learnLog } : {})
   }
 }
 
@@ -90,7 +94,9 @@ const FILE_COLLECTIONS = [
   'offers',
   'coaches',
   'interactions',
-  'events'
+  'events',
+  'learningPaths',
+  'learnLog'
 ] as const
 
 /** The steps an older file still needs. */
@@ -180,6 +186,8 @@ async function replaceWith(
   const coaches = d.coaches ?? []
   const interactions = d.interactions ?? []
   const events = d.events ?? []
+  const learningPaths = d.learningPaths ?? []
+  const learnLog = d.learnLog ?? []
   const writes =
     d.sources.length +
     d.records.length +
@@ -199,6 +207,8 @@ async function replaceWith(
     coaches.length +
     interactions.length +
     events.length +
+    learningPaths.length +
+    learnLog.length +
     extra
   let wiped = 0
   await repo.wipe(
@@ -247,6 +257,8 @@ async function replaceWith(
   for (const x of coaches) await step(repo.coaches.put(x))
   for (const x of interactions) await step(repo.interactions.put(x))
   for (const x of events) await step(repo.events.put(x))
+  for (const x of learningPaths) await step(repo.learningPaths.put(x))
+  for (const x of learnLog) await step(repo.learnLog.put(x))
   for (const c of conversations) await step(repo.chats.save(c as Conversation))
   for (const k of keptPlans) await step(repo.keptPlans.put(k as Conversation))
   // Kept as stored, with an older answer to "Where are you searching?" (#505) for the format 4 migration (#510).

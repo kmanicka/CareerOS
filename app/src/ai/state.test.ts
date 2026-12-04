@@ -1,7 +1,7 @@
 // The state summary in each coach turn (#513): what code counts, what it never sends, and that it stays small.
 import { describe, expect, it } from 'vitest'
 import type { Contact, Plan, Target } from '../model/types'
-import { AT, aDraft, aFirstWeek, aLearningPlan, aRecord, aSource, aTarget, fakeRuntime } from '../test/builders'
+import { AT, aDraft, aFirstWeek, aLearningPlan, aPath, aRecord, aSource, aTarget, fakeRuntime } from '../test/builders'
 import { runTurn, type TurnRequest } from './chat'
 import { buildTurn, type CoachDefinition } from './context'
 import { MAX_STATE_BYTES, byteLength } from './size'
@@ -119,6 +119,18 @@ describe('plans and learning', () => {
     expect(s.plans).toEqual([])
     expect(s.learning).toEqual([{ planId: 'plan_l', weeksDone: 1, weeks: 3, nextWeek: 2 }])
     expect(stateText(s)).toContain('Learning in progress: plan plan_l: 1 of 3 weeks done, next week 2.')
+  })
+
+  it('puts a learning path under learning, by its steps; a plan that became a path counts as its path (#530)', () => {
+    const plan = aLearningPlan({ id: 'plan_l', done: [0] })
+    const path = aPath({ id: 'path_plan_l', planId: 'plan_l' })
+    const ticked = { ...path, steps: path.steps.map((x, i) => ({ ...x, done: i === 0 })) }
+    const done = aPath({ id: 'path_done', steps: path.steps.map((x) => ({ ...x, done: true })) })
+    const s = stateSummary(input({ plans: [plan], paths: [ticked, done] }))
+    expect(s.learning).toEqual([{ pathId: 'path_plan_l', stepsDone: 1, steps: 3, nextWeek: 2 }])
+    expect(stateText(s)).toContain('Learning in progress: path path_plan_l: 1 of 3 steps done, next step in week 2.')
+    // The goal and steps are the person's words: never in the summary.
+    expect(stateText(s)).not.toContain('SQL')
   })
 })
 

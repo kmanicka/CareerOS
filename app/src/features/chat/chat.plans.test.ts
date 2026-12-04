@@ -7,9 +7,10 @@ import { checkPlanStep } from '../../honesty/planWording'
 import type { FitRead, Plan, Target } from '../../model/types'
 import { AT, aConversation, aCoachMessage, aLearningPlan, fakeRuntime, seededRepo } from '../../test/builders'
 import { RESUME_RECORDS, TARGET } from '../../test/fixtures/resumeFixtures'
+import { pathFromPlan } from '../../model/migrations/learning'
 import { createChatStore } from './chatStore'
 import { CAREER_HELLO, PLAN_DO_MORE } from './copy'
-import { keepsSearching, planWeeks, weekPlans } from './plans'
+import { keepsSearching, pathItems, planWeeks, weekPlans } from './plans'
 import { planSteps } from './skill'
 
 const SQL = 'Experience with SQL and dashboards'
@@ -104,7 +105,7 @@ describe('the savePlan tool', () => {
 })
 
 describe('a plan made in a conversation', () => {
-  it('is saved in plans, and Today shows the same weeks as the card', async () => {
+  it('is saved as a learning path, not a plan, and Today shows the same steps as the card (#530)', async () => {
     const rt = fakeRuntime({
       chat: [
         [{ toolCall: { name: 'useTools', input: { group: 'learn' } } }],
@@ -121,11 +122,29 @@ describe('a plan made in a conversation', () => {
     const store = createChatStore(repo, rt, { id: 'c1', coach: 'career', chat: true })
     await store.getState().load()
     await store.getState().send([{ kind: 'words', text: 'make me a four-week plan for the sql gap' }])
-    const [plan] = (await repo.plans.all()) as (Plan & { kind: 'learning' })[]
-    expect(plan).toMatchObject({ kind: 'learning', gap: SQL, weeks: 4 })
-    const today = weekPlans([plan], [], { records: RESUME_RECORDS, sources: [], targets: [JOB] })[0]
-    expect(today.items.map((i) => i.label)).toEqual(planWeeks(plan, [JOB]).weeks.map((w) => w.step))
-    expect(today.items.every((i) => i.meanwhile)).toBe(true)
+    expect(await repo.plans.all()).toEqual([])
+    const [path] = await repo.learningPaths.all()
+    expect(path).toMatchObject({ goal: SQL, gap: SQL, targetIds: [JOB.id], hoursPerWeek: 5 })
+    expect(path.steps).toHaveLength(4)
+    const card = (await repo.chats.get('c1'))!.messages
+      .flatMap((m) => m.blocks)
+      .find((b) => b.kind === 'card' && b.card.type === 'path')
+    expect(card).toEqual({ kind: 'card', card: { type: 'path', pathId: path.id } })
+    // The same weeks and search steps the plan had.
+    const plan = { gap: SQL, targetIds: [JOB.id], weeks: 4 }
+    expect(pathItems(path, [JOB]).map((i) => i.label)).toEqual(planWeeks(plan, [JOB]).weeks.map((w) => w.step))
+    expect(pathItems(path, [JOB]).every((i) => i.meanwhile)).toBe(true)
+    // A tick from the card is saved on the path.
+    await store.getState().setPathStep(path.id, 's2', true)
+    expect((await repo.learningPaths.get(path.id))?.steps[1].done).toBe(true)
+  })
+
+  it('a learning plan that became a path shows as its path, not as a plan (#530)', () => {
+    const plan = aLearningPlan({ id: 'plan_1', gap: SQL, targetIds: [JOB.id] }) as Plan & { kind: 'learning' }
+    const data = { records: RESUME_RECORDS, sources: [], targets: [JOB] }
+    expect(weekPlans([plan], [], data)).toHaveLength(1)
+    const path = pathFromPlan(plan, [JOB.company])
+    expect(weekPlans([plan], [], { ...data, paths: [path] })).toEqual([])
   })
 
   it('an older plan with no length still shows three weeks', () => {

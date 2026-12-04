@@ -8,6 +8,7 @@ import type {
   FitRead,
   Id,
   Interaction,
+  LearningPath,
   NetworkEvent,
   Offer,
   Plan,
@@ -37,6 +38,8 @@ export interface ToolContext {
   breaks: CareerBreak[]
   resumes: ResumeDoc[]
   plans: Plan[]
+  /** Learning paths (#530): the state summary reads their progress; missing where a surface has none. */
+  paths?: LearningPath[]
   /** Saved interview stories (#354) and offers (#358); missing where a surface has none. */
   stories?: Story[]
   offers?: Offer[]

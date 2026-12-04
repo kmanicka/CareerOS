@@ -45,6 +45,7 @@ import type {
   NextStep,
   Notice,
   Offer,
+  LearningPath,
   Plan,
   Rec,
   ReplyId,
@@ -148,6 +149,7 @@ import type { BreakFields } from '../../domain/breaks'
 import { offerRoles } from './facts'
 import { labelOf } from '../../domain/labels'
 import { tickPlan } from './plans'
+import { pathFrom, tickStep } from '../../model/learning'
 import { eachLogged, factDone, logActivity } from '../../state/activity'
 import {
   START_ID,
@@ -231,6 +233,8 @@ export interface ChatState extends AsyncSlice {
   contacts: Contact[]
   /** The plans and drafts the cards point at, by id. */
   plans: Map<Id, Plan>
+  /** Learning paths, by id: a path card's own, and the paths learning plans became (#530). */
+  paths: Map<Id, LearningPath>
   /** Saved interview stories (#354) and offers (#358), by id. */
   stories: Map<Id, Story>
   offers: Map<Id, Offer>
@@ -317,6 +321,8 @@ export interface ChatState extends AsyncSlice {
   setPlanStep(messageId: Id, step: number, done: boolean): Promise<void>
   /** Removes a learning plan, or brings it back. */
   removePlan(messageId: Id, removed: boolean): Promise<void>
+  /** Ticks or unticks a step of a learning path, the same saved change as a tick in Learn and on Today (#530). */
+  setPathStep(pathId: Id, stepId: string, done: boolean): Promise<void>
   /** Saves the contact a Contact card proposed, with any changes the person made: null when saved, else why not. */
   addContact(messageId: Id, fields: ContactFields): Promise<string | null>
   /** Changes a saved contact: null when saved, else why not. */
@@ -550,7 +556,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       set({ targets: new Map(all.map((t) => [t.id, t])), fits, answers })
     }
     const refresh = async () => {
-      const [prefs, direction, contacts, plans, drafts, start, , stories, offers] = await Promise.all([
+      const [prefs, direction, contacts, plans, drafts, start, , stories, offers, , paths] = await Promise.all([
         repo.prefs(),
         repo.direction(),
         repo.contacts.all(),
@@ -560,7 +566,8 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         readRecords(),
         repo.stories.all(),
         repo.offers.all(),
-        loadCoaches(repo)
+        loadCoaches(repo),
+        repo.learningPaths.all()
       ])
       set({
         showChecks: prefs.showChecks,
@@ -572,6 +579,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         noticePeriod: prefs.notice,
         contacts,
         plans: new Map(plans.map((x) => [x.id, x])),
+        paths: new Map(paths.map((x) => [x.id, x])),
         drafts: new Map(drafts.map((x) => [x.id, x])),
         stories: new Map(stories.map((x) => [x.id, x])),
         offers: new Map(offers.map((x) => [x.id, x])),
@@ -616,14 +624,15 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
         coach,
         blocks: blocks.flatMap((b): Block[] => {
           if (b.kind === 'new-plan') {
+            // A learning plan is made as a learning path (#530): Learn, Today and the card all draw that one path.
+            if (b.plan.kind === 'learning') {
+              const pathId = newId('path')
+              docs.push({ ...b, id: pathId, at })
+              return [{ kind: 'card', card: { type: 'path', pathId } }]
+            }
             const planId = newId('plan')
             docs.push({ ...b, id: planId, at })
-            return [
-              {
-                kind: 'card',
-                card: b.plan.kind === 'first-week' ? { type: 'first-week', planId } : { type: 'plan', planId }
-              }
-            ]
+            return [{ kind: 'card', card: { type: 'first-week', planId } }]
           }
           if (b.kind === 'new-draft') {
             const draftId = newId('draft')
@@ -658,7 +667,12 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       for (const m of conv.messages) {
         for (const d of unsaved.get(m.id) ?? []) {
           const base = { id: d.id, madeIn, createdAt: d.at, updatedAt: d.at }
-          if (d.kind === 'new-plan') {
+          if (d.kind === 'new-plan' && d.plan.kind === 'learning') {
+            const companies = d.plan.targetIds.flatMap((t) => get().targets.get(t)?.company ?? [])
+            const path = pathFrom(d.plan, companies, { id: d.id, at: d.at })
+            const rev = await repo.learningPaths.put(path)
+            set({ paths: new Map(get().paths).set(path.id, { ...path, rev }) })
+          } else if (d.kind === 'new-plan') {
             const plan: Plan = { ...d.plan, ...base }
             const rev = await repo.plans.put(plan)
             set({ plans: new Map(get().plans).set(plan.id, { ...plan, rev }) })
@@ -783,6 +797,11 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       () => get().drafts,
       (drafts) => set({ drafts }),
       repo.drafts
+    )
+    const savePath = changeDoc<LearningPath>(
+      () => get().paths,
+      (paths) => set({ paths }),
+      repo.learningPaths
     )
     const changePlan = async (...a: Parameters<typeof savePlan>) => void (await savePlan(...a))
     const changeDraft = async (...a: Parameters<typeof saveDraft>) => void (await saveDraft(...a))
@@ -959,6 +978,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       direction: get().direction,
       contacts: get().contacts,
       plans: [...get().plans.values()],
+      paths: [...get().paths.values()],
       stories: [...get().stories.values()],
       offers: [...get().offers.values()],
       today: today(),
@@ -1138,6 +1158,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
               breaks,
               resumes,
               plans: [...get().plans.values()],
+              paths: [...get().paths.values()],
               stories: [...get().stories.values()],
               offers: [...get().offers.values()],
               drafts: [...get().drafts.values()],
@@ -1575,6 +1596,7 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
       undoable: new Map(),
       contacts: [],
       plans: new Map(),
+      paths: new Map(),
       drafts: new Map(),
       stories: new Map(),
       offers: new Map(),
@@ -2050,6 +2072,13 @@ export function createChatStore(repo: Repo, rt: Runtime, opts: ChatOptions) {
           b.card.type === 'bridge-offer' ? { kind: 'card', card: { ...b.card, dismissed: true } } : null
         ),
       setPlanStep: (messageId, step, done) => tickAndLog(docIn(messageId, 'plan'), 'learning', String(step), done),
+      async setPathStep(pathId, stepId, done) {
+        if (!(await savePath(pathId, (p) => tickStep(p, stepId, done, now())))) return
+        await logActivity(repo, {
+          kind: done ? 'plan-step-done' : 'plan-step-undone',
+          ref: { collection: 'learningPaths', id: pathId, part: stepId }
+        })
+      },
       removePlan: (messageId, removed) =>
         changePlan(docIn(messageId, 'plan'), (p) => {
           const { removed: _was, ...rest } = p

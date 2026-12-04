@@ -7,6 +7,8 @@ import type {
   Draft,
   FitRead,
   Id,
+  LearnLogEntry,
+  LearningPath,
   Message,
   Offer,
   Plan,
@@ -121,6 +123,30 @@ export const aLearningPlan = (over: Partial<Plan & { kind: 'learning' }> = {}): 
   updatedAt: AT,
   ...over
 })
+/** A line of the learning log: 2 hours on 2026-12-01, on no path and not offered as a fact, unless given. */
+export const aLogEntry = (over: Partial<LearnLogEntry> = {}): LearnLogEntry => ({
+  id: 'log_1',
+  date: '2026-12-01',
+  hours: 2,
+  what: 'Six sliding-window problems, timed.',
+  addedAt: AT,
+  updatedAt: AT,
+  ...over
+})
+/** A learning path toward SQL: three steps, one a week of 5 hours, at 5 hours a week from 2026-11-23, unless given. */
+export const aPath = (over: Partial<LearningPath> = {}): LearningPath => ({
+  id: 'path_1',
+  goal: 'SQL',
+  gap: 'SQL',
+  targetIds: [],
+  steps: [1, 2, 3].map((n) => ({ id: `s${n}`, text: `Step ${n} toward SQL.`, hours: 5, week: n, done: false })),
+  hoursPerWeek: 5,
+  start: '2026-11-23',
+  resources: [],
+  addedAt: AT,
+  updatedAt: AT,
+  ...over
+})
 /** A "who do you know?" draft for job `tgt_1`, resting on no facts, unless given. */
 export const aDraft = (over: Partial<Draft> = {}): Draft => ({
   id: 'draft_1',
@@ -194,6 +220,8 @@ export interface StoreData {
   fitReads?: FitRead[]
   conversations?: Conversation[]
   plans?: Plan[]
+  learningPaths?: LearningPath[]
+  learnLog?: LearnLogEntry[]
   drafts?: Draft[]
   careerBreaks?: CareerBreak[]
   offers?: Offer[]
@@ -208,6 +236,8 @@ export async function seededRepo(rt: Runtime, data: StoreData = {}): Promise<Rep
   for (const s of data.sources ?? []) await repo.sources.put(s)
   for (const f of data.fitReads ?? []) await repo.fitReads.put(f)
   for (const p of data.plans ?? []) await repo.plans.put(p)
+  for (const p of data.learningPaths ?? []) await repo.learningPaths.put(p)
+  for (const e of data.learnLog ?? []) await repo.learnLog.put(e)
   for (const d of data.drafts ?? []) await repo.drafts.put(d)
   for (const b of data.careerBreaks ?? []) await repo.careerBreaks.put(b)
   for (const o of data.offers ?? []) await repo.offers.put(o)

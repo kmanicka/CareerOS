@@ -91,7 +91,7 @@ async function expectMigrated(repo: ReturnType<typeof createRepo>, store: Return
 describe('the format 4 migration (#510)', () => {
   it('backs up a 2.2 store first, then migrates it, and a second run does nothing', async () => {
     const { repo, store } = await store22()
-    expect((await pending(store)).map((s) => s.id)).toEqual(['4-us-private', '4-conversations'])
+    expect((await pending(store)).map((s) => s.id)).toEqual(['4-us-private', '4-conversations', '4-learning-paths'])
     await migrateStore(repo, store)
     const [backup] = await repo.backups.list()
     expect(backup.schema).toBe(3)

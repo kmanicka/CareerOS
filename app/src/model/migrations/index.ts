@@ -4,6 +4,7 @@ import { SCHEMA_VERSION, type SchemaDoc } from '../types'
 import { seedActivity } from './activity'
 import { cardsToDocs } from './cards'
 import { tidyConversations } from './conversations'
+import { plansToPaths } from './learning'
 import { usPrivate } from './us'
 
 /**
@@ -69,7 +70,9 @@ export const STEPS: Step[] = [
   // Offers gained only optional fields (#509), so they need no step.
   { id: '4-us-private', to: 4, after: usPrivate },
   // Conversations lose the where-* buttons, the deleted welcome answers and interviewers (conversations.ts).
-  { id: '4-conversations', to: 4, after: tidyConversations }
+  { id: '4-conversations', to: 4, after: tidyConversations },
+  // Each learning plan becomes a learning path (learning.ts, PRD v2.5 8.1); the plan is kept.
+  { id: '4-learning-paths', to: 4, after: plansToPaths }
 ]
 
 /** The schema document for data that every step has run on. */

@@ -4,6 +4,8 @@ export { coachFrom, coachOf } from './coaches'
 export { ConversationMenu } from './ConversationMenu'
 // For Today: the plans the conversations hold, and a tick on one, the same change the conversation makes.
 export { tickPlan, weekPlans, type WeekPlan } from './plans'
+// For Learn and Today: a learning path's steps with each week's search step (#530).
+export { pathItems, searchSteps } from './plans'
 // For Jobs' Paste many (#302): the same batch run as a conversation's, and the Batch summary that ends it.
 export { BatchSummary } from './JobCards'
 export { jobsOf, readJobsWorkflow, readOneJob } from './readJobs'

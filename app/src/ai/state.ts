@@ -6,7 +6,8 @@ import { COPIED_FOLLOW_UP_DAYS } from '../domain/followUp'
 import { nextStep, type Meeting } from '../domain/nextStep'
 import { spellingsOf } from '../domain/contacts'
 import { weekSteps, type WeekKind, type WeekStep } from '../domain/week'
-import type { Id, Plan, Status } from '../model/types'
+import { pathOfPlan } from '../model/learning'
+import type { Id, LearningPath, Plan, Status } from '../model/types'
 import type { ToolContext } from './tools'
 
 // The state summary in each coach turn (PRD v2.5 section 5.1 item 3, #513). Code builds it from the person's data:
@@ -58,14 +59,13 @@ type NetworkItem =
   /** A next step the person set with a contact, due in the next week. */
   | { contactId: Id; kind: 'next-step'; inDays: number }
 
-/** Learning in progress. Today a learning plan by its weeks; M18 adds paths and the hours logged this week. */
-interface LearningItem {
-  planId: Id
-  weeksDone: number
-  weeks: number
-  /** The next week to do, from 1. */
-  nextWeek: number
-}
+/**
+ * Learning in progress: a learning plan by its weeks, or a learning path by its steps (#530). A plan that became a path
+ * is counted as its path. The hours logged this week come with the log (#531).
+ */
+type LearningItem =
+  | { planId: Id; weeksDone: number; weeks: number; /** The next week to do, from 1. */ nextWeek: number }
+  | { pathId: Id; stepsDone: number; steps: number; /** The week of the next step to do. */ nextWeek: number }
 
 export interface StateSummary {
   today: string
@@ -81,7 +81,17 @@ export interface StateSummary {
 
 export type StateInput = Pick<
   ToolContext,
-  'targets' | 'fits' | 'plans' | 'contacts' | 'records' | 'sources' | 'today' | 'drafts' | 'interactions' | 'events'
+  | 'targets'
+  | 'fits'
+  | 'plans'
+  | 'paths'
+  | 'contacts'
+  | 'records'
+  | 'sources'
+  | 'today'
+  | 'drafts'
+  | 'interactions'
+  | 'events'
 >
 
 const DUE_KINDS = new Set<string>(['follow-up', 'prepare', 'follow-up-meeting', 'decide'])
@@ -141,6 +151,13 @@ function learningItem(plan: Plan): LearningItem | null {
   return next === undefined ? null : { planId: plan.id, weeksDone: done.size, weeks, nextWeek: next + 1 }
 }
 
+function pathItem(path: LearningPath): LearningItem | null {
+  const next = path.steps.find((s) => !s.done)
+  if (!next) return null
+  const done = path.steps.filter((s) => s.done).length
+  return { pathId: path.id, stepsDone: done, steps: path.steps.length, nextWeek: next.week }
+}
+
 /** Notes copied to a contact for a job still to apply for, long enough ago to follow up, one per contact. */
 function networkItems(input: StateInput, day: string): NetworkItem[] {
   const { drafts = [], contacts, targets } = input
@@ -193,7 +210,10 @@ export function stateSummary(input: StateInput): StateSummary {
     due: dueItems(input, day),
     plans: open.map((p) => planItem(p, input)).filter((x): x is PlanItem => !!x),
     network: networkItems(input, day),
-    learning: open.map(learningItem).filter((x): x is LearningItem => !!x)
+    learning: [
+      ...open.filter((p) => !pathOfPlan(input.paths ?? [], p.id)).flatMap((p) => learningItem(p) ?? []),
+      ...(input.paths ?? []).flatMap((p) => pathItem(p) ?? [])
+    ]
   }
   const cut = <T>(xs: T[]) => xs.slice(0, MAX_ITEMS)
   return {
@@ -282,11 +302,10 @@ export function stateText(s: StateSummary): string {
         `plan ${p.planId} (${p.kind}): ${p.done} of ${p.total} steps done, next ${p.kind === 'outreach' ? 'job ' : 'step '}${p.next}`
     ),
     line('Network due', s.network, s.more.network, networkText),
-    line(
-      'Learning in progress',
-      s.learning,
-      s.more.learning,
-      (l) => `plan ${l.planId}: ${l.weeksDone} of ${l.weeks} weeks done, next week ${l.nextWeek}`
+    line('Learning in progress', s.learning, s.more.learning, (l) =>
+      'pathId' in l
+        ? `path ${l.pathId}: ${l.stepsDone} of ${l.steps} steps done, next step in week ${l.nextWeek}`
+        : `plan ${l.planId}: ${l.weeksDone} of ${l.weeks} weeks done, next week ${l.nextWeek}`
     )
   ].join('\n')
 }

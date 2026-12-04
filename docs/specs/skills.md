@@ -33,7 +33,7 @@ Everything here is code over the saved jobs, their latest fit reads, the answers
 
 The plan itself, its length (2 to 6 weeks) and Claude's wording of its steps are in [plans.md](plans.md) (#341).
 
-- "Make a learning plan" adds the **Learning plan** card, "Three weeks toward <gap>", "For the jobs that ask for it: <companies>.", then "I left out courses and links, because I don't have a source for one I'd stand behind." and that hands-on work is worth more in an interview.
+- "Make a learning plan" adds the **Learning path** card (#530; before 2.5 the **Learning plan** card, "Three weeks toward <gap>"), titled with the gap, "For the jobs that ask for it: <companies>.", then "I left out courses and links, because I don't have a source for one I'd stand behind." and that hands-on work is worth more in an interview.
 - Three weeks from fixed templates, each tied to the gap and its jobs: read how those jobs describe it and write down the tasks; do one small piece of hands-on work; write it down in your own words, to add to the profile and talk about.
 - Each week has a **Meanwhile** search step from the person's own jobs (not those closed: accepted, declined, rejected, withdrawn, skipped): week 1 applying to the first job still to apply to that isn't a skip; week 2 asking who people know at a job (the contact the person added on a job, by name, if any); week 3 following up on a job applied to. With no such job, a fixed step of the same kind.
 - The plan is its own document (`plans`, model.md). Ticks ("Mark done") and Remove are saved to it. "Open" shows the plan in the side panel; "Remove" folds it to "You removed this plan." with "Undo".

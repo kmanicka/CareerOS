@@ -5,6 +5,8 @@ import {
   DIAGNOSTICS_KEEP_DAYS,
   MAX_EVENTS,
   MAX_INTERACTIONS,
+  MAX_LEARN_LOG,
+  MAX_LEARNING_PATHS,
   MAX_OWN_COACHES,
   PAGE_BYTES,
   SHARDS,
@@ -33,6 +35,8 @@ import type {
   Id,
   Interaction,
   KeptPlans,
+  LearnLogEntry,
+  LearningPath,
   NetworkEvent,
   Offer,
   Message,
@@ -152,6 +156,10 @@ export interface Repo {
   interactions: Col<Interaction>
   /** Events and communities (PRD v2.5 7.3): a new one past MAX_EVENTS is refused (FullError). */
   events: Col<NetworkEvent>
+  /** Learning paths (PRD v2.5 8.1): a new one past MAX_LEARNING_PATHS is refused (FullError). */
+  learningPaths: Col<LearningPath>
+  /** The learning log (PRD v2.5 8.2): a new line past MAX_LEARN_LOG is refused (FullError). */
+  learnLog: Col<LearnLogEntry>
   /**
    * Multi-step workflows, so a reload resumes one (docs/specs/model.md, Runs; model/runs.ts). Working state: Delete
    * everything removes them, and backups never hold them.
@@ -277,6 +285,8 @@ export const COLLECTIONS: readonly string[] = [
   'coaches',
   'interactions',
   'events',
+  'learningPaths',
+  'learnLog',
   'private',
   'runs',
   'activity',
@@ -557,6 +567,8 @@ export function createRepo(store: Runtime['store']): Repo {
     }
   }
   const events = capped<NetworkEvent>('events', MAX_EVENTS)
+  const learningPaths = capped<LearningPath>('learningPaths', MAX_LEARNING_PATHS)
+  const learnLog = capped<LearnLogEntry>('learnLog', MAX_LEARN_LOG)
   const drafts = col<Draft>('drafts')
   const aliases = col<Alias>('aliases')
   const runCol = col<Run>('runs')
@@ -792,6 +804,8 @@ export function createRepo(store: Runtime['store']): Repo {
     coaches,
     interactions,
     events,
+    learningPaths,
+    learnLog,
     aliases,
     runs,
     activity,

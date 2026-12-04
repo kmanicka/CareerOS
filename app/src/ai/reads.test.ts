@@ -2,7 +2,7 @@
 // tool group only when the coach may read what it works on.
 import { describe, expect, it } from 'vitest'
 import type { Contact, Offer } from '../model/types'
-import { AT, aDraft, aLearningPlan, aFirstWeek, aRecord, aSource, aTarget, fakeRuntime } from '../test/builders'
+import { AT, aDraft, aLearningPlan, aFirstWeek, aPath, aRecord, aSource, aTarget, fakeRuntime } from '../test/builders'
 import { runTurn, type TurnRequest } from './chat'
 import type { CoachDefinition } from './context'
 import { GROUP_NAMES, TOOL_GROUPS } from './tools'
@@ -52,6 +52,7 @@ function request(reads?: CoachDefinition['reads']): TurnRequest {
       breaks: [],
       resumes: [],
       plans: [aLearningPlan({ id: 'p_learn' }), aFirstWeek({ id: 'p_week' })],
+      paths: [aPath({ id: 'path_1' })],
       offers: [OFFER],
       drafts: [aDraft({ contactId: CONTACT.id, targetId: JOB.id })],
       today: new Date('2026-12-03T12:00:00Z')
@@ -70,7 +71,7 @@ describe('withReads', () => {
     expect(r.records).toEqual([SKILL])
     expect(r.job).toBeUndefined()
     expect(r.brief).toEqual({ recordIds: [SKILL.id] })
-    expect(r.tools).toMatchObject({ targets: [], contacts: [], offers: [], plans: [], drafts: [] })
+    expect(r.tools).toMatchObject({ targets: [], contacts: [], offers: [], plans: [], paths: [], drafts: [] })
     expect(r.tools.fits.size).toBe(0)
     expect(r.tools.sources.map((s) => s.kind)).toEqual(['resume'])
   })
@@ -84,6 +85,7 @@ describe('withReads', () => {
     expect(r.tools.records).toEqual([])
     expect(r.tools.contacts).toEqual([])
     expect(r.tools.plans.map((p) => p.id)).toEqual(['p_learn', 'p_week'])
+    expect(r.tools.paths?.map((p) => p.id)).toEqual(['path_1'])
     // The note to a contact is network data too.
     expect(r.tools.drafts).toEqual([])
   })

@@ -406,6 +406,8 @@ export function ChatScreen({
     onDismissRoles: (mid) => void s.dismissRoles(mid),
     onPlanStep: (mid, i, done) => void s.setPlanStep(mid, i, done),
     onRemovePlan: (mid, removed) => void s.removePlan(mid, removed),
+    onPathStep: (pid, step, done) => void s.setPathStep(pid, step, done),
+    paths: s.paths,
     contacts: s.contacts,
     plans: s.plans,
     drafts: s.drafts,

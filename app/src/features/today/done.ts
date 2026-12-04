@@ -32,7 +32,7 @@ export function doneCounts(log: Activity[]): DoneCounts {
       if (e.kind === 'fact-confirmed' || e.kind === 'fact-edited') facts.set(id, true)
       else if (e.kind === 'fact-rejected') facts.set(id, false)
       else if (e.kind === 'undo') facts.set(id, e.to === 'confirmed')
-    } else if (e.ref.collection === 'plans') {
+    } else if (e.ref.collection === 'plans' || e.ref.collection === 'learningPaths') {
       const key = `${id}|${e.ref.part ?? ''}`
       if (e.kind === 'plan-step-done') steps.set(key, true)
       else if (e.kind === 'plan-step-undone') steps.set(key, false)

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Button, Card, Checklist, Field, Row, Rows, Tag, TextArea, focusSoon } from '../../ui'
 import { labelOf } from '../../domain/labels'
-import type { CoachId, Id, Message } from '../../model/types'
+import type { CoachId, Id, LearningPath, Message } from '../../model/types'
 import type { MessageActions } from './actions'
 import { Chip } from './Chip'
 import { explainOf } from './glossary'
-import { planWeeks } from './plans'
+import { pathItems, planWeeks } from './plans'
+import { pathHash } from '../../router'
 import { coachOf } from './coaches'
 import type { SuggestedRole } from '../../domain/roles'
 import {
@@ -43,6 +44,9 @@ import {
   OPEN,
   OPEN_PLAN,
   PLAN_KIND,
+  PATH_KIND,
+  OPEN_IN_LEARN,
+  openInLearn,
   PLAN_LABEL,
   PLAN_REMOVED,
   REMOVE,
@@ -540,6 +544,45 @@ export function PlanCard({
         />
       </Card>
     </div>
+  )
+}
+
+/**
+ * A learning path made in the conversation, or the path a learning plan became (#530): its steps by week, each week
+ * with its search step from the person's own jobs, so learning never replaces the search. A tick here is the same saved
+ * change as a tick in Learn or on Today. Hours, resources and removing it are on its page in Learn.
+ */
+export function PathCard({ path, a }: { path: LearningPath; a: MessageActions }) {
+  const targets = [...a.targets.values()]
+  const companies = path.targetIds.flatMap((id) => a.targets.get(id)?.company ?? [])
+  return (
+    <Card
+      kind={PATH_KIND}
+      title={path.goal}
+      className="chat-plan"
+      {...explainOf('plan')}
+      actions={
+        <a className="btn" href={pathHash(path.id)} aria-label={openInLearn(path.goal)}>
+          {OPEN_IN_LEARN}
+        </a>
+      }
+    >
+      {companies.length > 0 && <p className="chat-meta">{planFor(listOf(companies))}</p>}
+      <Checklist
+        label={PLAN_LABEL}
+        onChange={(id, on) => a.onPathStep(path.id, id, on)}
+        items={pathItems(path, targets).map((it) => ({
+          id: it.id,
+          checked: it.done,
+          label: it.label,
+          meanwhile: it.meanwhile ? (
+            <>
+              <b>{MEANWHILE}</b> {it.meanwhile}
+            </>
+          ) : undefined
+        }))}
+      />
+    </Card>
   )
 }
 
