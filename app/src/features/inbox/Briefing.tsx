@@ -26,6 +26,7 @@ import {
   NEXT_PICKED,
   NEXT_STEPS,
   NOT_NOW,
+  OPEN_SOURCE,
   PREPARE,
   SINCE,
   copyByHand,
@@ -39,6 +40,7 @@ import {
   missedInARow,
   missedTitle,
   onItsSchedule,
+  onOpening,
   prepareFor,
   runNow,
   sinceWords,
@@ -140,7 +142,7 @@ export function BriefingCard({
           <Avatar initial={(coach ?? '?').charAt(0).toUpperCase()} size="sm" />
           {coach && <span className="ib-brief-name">{coach}</span>}
           <span>
-            {onItsSchedule(
+            {(b.via === 'open' ? onOpening : onItsSchedule)(
               at.toLocaleString('en-US', {
                 weekday: 'long',
                 month: 'short',
@@ -231,7 +233,7 @@ export function BriefingCard({
             <p>{foundWords(kinds)}</p>
           </div>
         )}
-        <p className="ib-meta">{BRIEF_SOURCE}</p>
+        <p className="ib-meta">{b.via === 'open' ? OPEN_SOURCE : BRIEF_SOURCE}</p>
         <div className="ui-actions">
           <Button disabled={busy} onClick={onDone}>
             {DONE_BRIEFING}

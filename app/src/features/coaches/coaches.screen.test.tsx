@@ -138,14 +138,14 @@ describe('the Coaches list', () => {
     expect((screen.getByRole('switch', { name: 'Skill coach' }) as HTMLInputElement).checked).toBe(true)
   })
 
-  it('shows the schedule a coach has once Claude has set it up, and not one only asked for (#521)', async () => {
+  it('shows the schedule Claude set up, and one only asked for as running when CareerOS opens (#521, #539)', async () => {
     const weekly = { every: 'weekly', day: 5, time: '09:00' } as const
     await list([
       { ...BUILT_IN.skill, schedule: weekly, scheduledTaskId: 'task_1', updatedAt: AT },
       { ...BUILT_IN.offer, schedule: weekly, updatedAt: AT }
     ])
     expect(within(row('Skill coach')).getByText('Fridays 9:00')).toBeTruthy()
-    expect(within(row('Offer coach')).getByText(NOT_SCHEDULED)).toBeTruthy()
+    expect(within(row('Offer coach')).getByText('Fridays 9:00, when you open CareerOS')).toBeTruthy()
   })
 
   it('shows a scheduled coach’s last briefing, and that a break pauses its briefings (#538)', () =>
@@ -267,9 +267,10 @@ describe('a coach’s page', () => {
     expect(screen.queryByRole('link', { name: 'Set a schedule' })).toBeNull()
   })
 
-  it('says a schedule only asked for is waiting for Claude', async () => {
+  it('says a schedule only asked for runs when CareerOS opens (#539)', async () => {
     await page('coach_1', [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' } })])
-    expect(screen.getByText('Not scheduled yet: waiting for Claude to set up Mondays 9:00')).toBeTruthy()
+    expect(screen.getByText('Runs when you open CareerOS')).toBeTruthy()
+    expect(screen.getByText('Mondays 9:00')).toBeTruthy()
   })
 
   it('lists its briefings and the runs that left none, newest first, with no reason guessed (#538)', () =>

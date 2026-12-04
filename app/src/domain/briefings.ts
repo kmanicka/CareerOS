@@ -1,5 +1,6 @@
-import type { Activity, Coach, Id, Interaction, Prefs, Status } from '../model/types'
-import { localDay } from './days'
+import type { Activity, Coach, Contact, Id, InboxItem, Interaction, Prefs, Status, Target } from '../model/types'
+import { INBOX_LIMITS } from '../runtime/limits'
+import { daysBetween, localDay } from './days'
 import { onBreak } from './pace'
 
 // A scheduled coach's runs (PRD v2.5 9.3, 9.4, #538): which runs left a briefing, which didn't, and what changed since
@@ -45,6 +46,29 @@ const dayAfter = (day: string | undefined) => {
   return t.getTime()
 }
 
+/** When a coach's briefings came, in ms, oldest first. */
+const timesOf = (id: string, briefings: readonly { at: string; coach?: string }[]) =>
+  briefings
+    .filter((b) => b.coach === id)
+    .map((b) => Date.parse(b.at))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b)
+
+/** Whether a briefing at one of `times` (ms) is the run at `t`'s: written after it, and before the next run. */
+const meets = (s: Schedule, t: Date, times: readonly number[]) =>
+  times.some((b) => b >= t.getTime() - EARLY && b < after(s, t).getTime() - EARLY)
+
+/** Runs count from the latest of: the schedule written (`updatedAt`), LOOK_BACK, the day before coming back, a break's end. */
+const firstFrom = (coach: Pick<Coach, 'updatedAt'>, prefs: Pick<Prefs, 'breakUntil' | 'backFrom'>, now: Date) =>
+  new Date(
+    Math.max(
+      Date.parse(coach.updatedAt) || 0,
+      now.getTime() - LOOK_BACK,
+      dayAfter(prefs.backFrom) - DAY,
+      prefs.breakUntil === 'open' ? 0 : dayAfter(prefs.breakUntil)
+    )
+  )
+
 export interface Runs {
   /** When the coach's newest briefing came, ISO. */
   last?: string
@@ -64,23 +88,13 @@ export function runsOf(
   prefs: Pick<Prefs, 'breakUntil' | 'backFrom'>,
   now: Date
 ): Runs {
-  const mine = briefings
-    .filter((b) => b.coach === coach.id)
-    .map((b) => Date.parse(b.at))
-    .filter(Number.isFinite)
-    .sort((a, b) => a - b)
+  const mine = timesOf(coach.id, briefings)
   const last = mine.length ? new Date(mine[mine.length - 1]).toISOString() : undefined
   const s = coach.schedule
   if (!s || !coach.scheduledTaskId || !coach.enabled || onBreak(prefs, localDay(now)))
     return { last, missed: [], streak: 0 }
-  const from = Math.max(
-    Date.parse(coach.updatedAt) || 0,
-    now.getTime() - LOOK_BACK,
-    dayAfter(prefs.backFrom) - DAY,
-    prefs.breakUntil === 'open' ? 0 : dayAfter(prefs.breakUntil)
-  )
-  const runs = runsBetween(s, new Date(from), new Date(now.getTime() - MISSED_AFTER))
-  const met = runs.map((t) => mine.some((b) => b >= t.getTime() - EARLY && b < after(s, t).getTime() - EARLY))
+  const runs = runsBetween(s, firstFrom(coach, prefs, now), new Date(now.getTime() - MISSED_AFTER))
+  const met = runs.map((t) => meets(s, t, mine))
   let streak = 0
   while (streak < met.length && !met[met.length - 1 - streak]) streak++
   return { last, missed: runs.filter((_, i) => !met[i]), streak }
@@ -145,4 +159,84 @@ export function periodBefore(s: Schedule | undefined, at: string): string {
   const d = new Date(at)
   d.setDate(d.getDate() - (s?.every === 'daily' ? 1 : 7))
   return d.toISOString()
+}
+
+/**
+ * The run CareerOS makes a briefing for when it opens (PRD v2.5 9.5, #539), or null: the coach's latest run that has
+ * come and left no briefing. A schedule Claude hasn't set up (no task id) runs only this way, from its time; one Claude
+ * scheduled gets MISSED_AFTER first, for its own run. None for a coach that is off, or on a break.
+ */
+export function dueOnOpen(
+  coach: Pick<Coach, 'id' | 'schedule' | 'scheduledTaskId' | 'enabled' | 'updatedAt'>,
+  briefings: readonly { at: string; coach?: string }[],
+  prefs: Pick<Prefs, 'breakUntil' | 'backFrom'>,
+  now: Date
+): Date | null {
+  const s = coach.schedule
+  if (!s || !coach.enabled || onBreak(prefs, localDay(now))) return null
+  const wait = coach.scheduledTaskId ? MISSED_AFTER : 0
+  const t = runsBetween(s, firstFrom(coach, prefs, now), new Date(now.getTime() - wait)).at(-1)
+  return t && !meets(s, t, timesOf(coach.id, briefings)) ? t : null
+}
+
+/**
+ * Briefings that double up on one run (#539): CareerOS made one on open, and the coach's own scheduled run wrote one
+ * later. One stays: the one made on open if the person marked it Done, else the scheduled one. Gives the ids to delete.
+ */
+export function doubled(
+  coach: Pick<Coach, 'id' | 'schedule'>,
+  briefings: readonly { id: Id; at: string; coach?: string; via: string; accepted?: unknown }[]
+): Id[] {
+  const s = coach.schedule
+  if (!s) return []
+  const runs = new Map<number, typeof briefings>()
+  for (const b of briefings) {
+    const at = Date.parse(b.at)
+    if (b.coach !== coach.id || !Number.isFinite(at)) continue
+    const t =
+      runsBetween(s, new Date(at - 8 * DAY), new Date(at + EARLY))
+        .at(-1)
+        ?.getTime() ?? 0
+    runs.set(t, [...(runs.get(t) ?? []), b])
+  }
+  return [...runs.values()].flatMap((run) => {
+    if (run.length < 2 || !run.some((b) => b.via === 'open')) return []
+    const keep = run.find((b) => b.via === 'open' && b.accepted) ?? run.find((b) => b.via !== 'open') ?? run[0]
+    return run.filter((b) => b !== keep && (b.via === 'open' || keep.via === 'open')).map((b) => b.id)
+  })
+}
+
+type Due = Extract<InboxItem, { kind: 'briefing' }>['due'][number]
+/** How far ahead a briefing's Due looks (PRD v2.5 9.3). */
+const DUE_DAYS = 7
+/** The stages whose day (`dueOn`) is an interview. */
+const INTERVIEWS: readonly Status[] = ['Recruiter screen', 'Interviewing']
+
+/**
+ * A briefing's Due rows, by code (#539): contacts' follow-ups (when the coach reads network), and saved jobs' interview
+ * days and offers' decide-by days (when it reads jobs), from today to DUE_DAYS ahead, soonest first.
+ */
+export function dueRows(
+  reads: readonly string[],
+  targets: readonly Pick<Target, 'id' | 'status' | 'dueOn'>[],
+  contacts: readonly Pick<Contact, 'id' | 'nextStep'>[],
+  today: string
+): Due[] {
+  const soon = (day: string | undefined): day is string => {
+    const n = day ? daysBetween(today, day) : undefined
+    return n !== undefined && n >= 0 && n <= DUE_DAYS
+  }
+  const rows: Due[] = []
+  if (reads.includes('network'))
+    for (const c of contacts) {
+      const date = c.nextStep?.due
+      if (soon(date)) rows.push({ kind: 'follow-up', contactId: c.id, date })
+    }
+  if (reads.includes('jobs'))
+    for (const t of targets) {
+      const kind = t.status === 'Offer' ? 'deadline' : INTERVIEWS.includes(t.status) ? 'interview' : null
+      const date = t.dueOn
+      if (kind && soon(date)) rows.push({ kind, targetId: t.id, date })
+    }
+  return rows.sort((a, b) => a.date.localeCompare(b.date)).slice(0, INBOX_LIMITS.rows)
 }

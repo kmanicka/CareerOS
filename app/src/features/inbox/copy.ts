@@ -36,7 +36,7 @@ export const postedOn = (day: string) => `Posted ${day}`
 export const POSTING_SAYS = 'The posting says:'
 export const PAGE_SAYS = 'The page says:'
 export const noteFrom = (coach: string | null) => (coach ? `A note from the ${coach}` : 'A note from Claude')
-export const fromWhere = (via: 'chat' | 'schedule', coach: string | null, day: string) =>
+export const fromWhere = (via: string, coach: string | null, day: string) =>
   via === 'chat'
     ? `From your Claude chat, ${day}`
     : coach
@@ -113,6 +113,18 @@ export const NEXT_STEPS = 'Next steps'
 export const NEXT_PICKED = 'You picked this.'
 export const FOUND = 'Found'
 export const BRIEF_SOURCE = 'Claude wrote this on your schedule, and CareerOS checked it against your facts.'
+/** A briefing CareerOS made when it opened (#539). */
+export const onOpening = (when: string) => `${when} · when you opened CareerOS`
+export const OPEN_SOURCE =
+  'CareerOS made this when you opened it, as the schedule hadn’t run. Anything Claude wrote in it was checked against your facts.'
+/** Why each of code's next steps, in a briefing made on open (#539). They name nothing about the person. */
+export const CODE_WHY = {
+  reviewFacts: 'A resume rests on facts that are still waiting for a check.',
+  draftFollowUp: 'A follow-up on this application is due.',
+  prepInterview: 'There is an interview to get ready for.',
+  readFit: 'This job’s fit hasn’t been read yet.',
+  openJob: 'This job has a next step waiting.'
+}
 export const DONE_BRIEFING = 'Done with this briefing'
 export const staysOn = (coach: string) => `It stays on the ${asCoach(coach)}’s page.`
 export const doneBriefing = (coach: string) => `Done. The briefing stays on the ${asCoach(coach)}’s page.`

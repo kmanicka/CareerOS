@@ -14,7 +14,7 @@ Read this in full before coach mode writes anything. CareerOS checks every item 
 
 - `id`: letters, digits, `_` and `-` only, unique. For example `chat-20261204-0930-job-1`: `chat` (`sched` in a scheduled run), the day and time, the kind, a number.
 - `at`: when you write it, in UTC, for example `2026-12-04T09:30:00Z`.
-- `via`: `chat` in coach mode; `schedule` only in a scheduled run.
+- `via`: `chat` in coach mode; `schedule` only in a scheduled run. Never `open`: CareerOS writes that itself.
 - `coach` (optional, required on a briefing): the coach whose rules you followed: `career`, `skill`, `interview`, `networking`, `offer`, or the `id` of one of the person's own coaches in `coaches`.
 - `kind` and that kind's fields, below. No other field: an unknown field leaves the item out.
 

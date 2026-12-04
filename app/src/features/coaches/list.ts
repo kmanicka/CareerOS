@@ -43,7 +43,8 @@ export const conversationsWith = (id: CoachId, heads: readonly ConversationHead[
   heads.filter((h) => h.coach === id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 
 /**
- * A coach's briefings (#538): its newest, the runs that left none, and whether a break pauses them (PRD v2.5 9.4).
+ * A coach's briefings (#538): its newest, the runs that left none, and whether a break pauses them (PRD v2.5 9.4), as
+ * it does for a schedule that runs when CareerOS opens (#539).
  */
 export function briefingsFor(
   c: Coach,
@@ -52,5 +53,5 @@ export function briefingsFor(
   now = new Date()
 ) {
   const p = prefs ?? {}
-  return { runs: runsOf(c, briefings, p, now), paused: !!scheduleWords(c) && onBreak(p, localDay(now)) }
+  return { runs: runsOf(c, briefings, p, now), paused: !!c.schedule && onBreak(p, localDay(now)) }
 }

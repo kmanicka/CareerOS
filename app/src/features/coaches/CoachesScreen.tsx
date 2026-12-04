@@ -18,6 +18,7 @@ import {
   COACHES_LEDE,
   NEW_COACH,
   NOT_SCHEDULED,
+  onOpen,
   NO_BRIEFINGS_YET,
   NO_OWN,
   NO_OWN_BODY,
@@ -30,7 +31,7 @@ import {
   ownCount,
   turnedOff
 } from './copy'
-import { alwaysOn, briefingsFor, dateWords, ownCoaches, scheduleWords } from './list'
+import { alwaysOn, askedWords, briefingsFor, dateWords, ownCoaches, scheduleWords } from './list'
 import { createCoachesPageStore, type CoachesPageState } from './pageStore'
 import './coaches.css'
 
@@ -65,7 +66,8 @@ export function Reading({ s }: { s: CoachesPageState }) {
 
 function CoachRow({ coach, s, onToggle }: { coach: Coach; s: CoachesPageState; onToggle: (on: boolean) => void }) {
   const fixed = alwaysOn(coach.id)
-  const schedule = scheduleWords(coach)
+  const asked = askedWords(coach.schedule)
+  const schedule = scheduleWords(coach) ?? (asked && onOpen(asked))
   const { runs, paused } = briefingsFor(coach, s.briefings, s.prefs)
   const note = fixed ? CAREER_STAYS_ON : coach.enabled ? (paused ? BRIEFINGS_PAUSED : null) : OFF_NOTE
   return (

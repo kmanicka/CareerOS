@@ -32,7 +32,7 @@ import {
   TURN_ON_TO_TALK,
   briefingSummary,
   lastMessage,
-  waitingFor
+  RUNS_ON_OPEN
 } from './copy'
 import { Reading, initialOf, useToggle } from './CoachesScreen'
 import {
@@ -127,7 +127,9 @@ export function CoachScreen({ repo, id }: { repo: Repo; id: string }) {
               <Tag tone="new">{SCHEDULED}</Tag> {schedule}
             </span>
           ) : asked ? (
-            waitingFor(asked)
+            <span>
+              <Tag>{RUNS_ON_OPEN}</Tag> {asked}
+            </span>
           ) : (
             NOT_SCHEDULED
           )}

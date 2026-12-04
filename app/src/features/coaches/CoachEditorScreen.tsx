@@ -509,7 +509,7 @@ const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
 /**
  * Schedule (PRD v2.5 9.1). The app can't make a scheduled task: a schedule picked here is saved as asked for, and the
  * card gives the request to paste into a Claude chat. It says Scheduled only once Claude has written the task's id
- * back to the coach (#537).
+ * back to the coach (#537). Until then a saved schedule runs when CareerOS opens (PRD v2.5 9.5, #539).
  */
 function ScheduleCard({
   d,
@@ -597,6 +597,22 @@ function ScheduleCard({
                 onChange={(v) => set({ time: v.padStart(5, '0') })}
               />
             </div>
+            {coach?.schedule && !unsaved && (
+              <>
+                <p className="schedule-state">
+                  <Tag>{T.RUNS_ON_OPEN}</Tag> {askedWords(coach.schedule)}
+                </p>
+                <ul className="schedule-lines">
+                  <li>
+                    {T.firstOpenAfter(
+                      timeWords(coach.schedule.time),
+                      coach.schedule.every === 'weekly' ? T.DAYS[coach.schedule.day] : null
+                    )}
+                  </li>
+                  <li>{last ? T.lastOn(`${dateWords(last)}, ${timeOf(last)}`) : T.NO_BRIEFINGS_YET}</li>
+                </ul>
+              </>
+            )}
             <CopyRequest
               key={when}
               lead={T.askLead(name, when)}

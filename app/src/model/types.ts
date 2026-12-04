@@ -971,8 +971,11 @@ export interface LearnLogEntry {
 
 // ───────── 2.5 inbox (PRD v2.5 5.3, 9.3, decision D5; docs/specs/model.md "Inbox")
 
-/** Where an item came from: the person's own Claude chat, or a coach's scheduled run. */
-export const INBOX_VIA = ['chat', 'schedule'] as const
+/**
+ * Where an item came from: the person's own Claude chat, a coach's scheduled run, or CareerOS itself when it opened and
+ * a coach's run was due (a briefing on open, PRD v2.5 9.5, #539).
+ */
+export const INBOX_VIA = ['chat', 'schedule', 'open'] as const
 /** A suggested step with a contact, named by id; its words are code's (the same kinds as This week). */
 export const CONTACT_STEPS = ['referral', 'reconnect', 'follow-up', 'thank'] as const
 /** A briefing's Due row: a follow-up with a contact, or a saved job's interview or deadline. */

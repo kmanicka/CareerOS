@@ -14,3 +14,5 @@ export { coachMode, type CoachMode } from './mode'
 export { RULE_WORDS, RULE_UNKNOWN } from './copy'
 // For a coach's briefing on Today (#538): a next step's words, drawn by code as in a coach turn.
 export { drawStep } from './nextSteps'
+// For briefings on open (#539): a coach's next steps from one Claude turn, where Claude can take chat turns.
+export { briefingSteps } from './briefing'

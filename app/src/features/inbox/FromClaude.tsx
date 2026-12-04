@@ -16,6 +16,7 @@ import { networkStoreFor, useEvent } from '../network'
 import { SaveError } from '../SaveError'
 import { TargetError } from '../targets'
 import { BriefingCard, MissedNote, useCopy } from './Briefing'
+import { openBriefings } from './open'
 import {
   ACCEPT_WORDS,
   ADDED_EVENT,
@@ -192,6 +193,8 @@ export function FromClaude({
   }
   useEffect(() => {
     void load()
+    // A briefing made on open (#539) shows once it is written.
+    void openBriefings(repo, rt, today()).then((n) => (n > 0 ? load() : undefined))
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const failed = (e: unknown) =>

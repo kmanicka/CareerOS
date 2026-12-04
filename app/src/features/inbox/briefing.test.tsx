@@ -4,7 +4,7 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Coach, Contact, InboxItem } from '../../model/types'
-import { AT, aTarget, fakeRuntime, seededRepo } from '../../test/builders'
+import { AT, aTarget, failPuts, fakeRuntime, seededRepo } from '../../test/builders'
 import { renderWithStore } from '../../test/render'
 import { runNow } from './copy'
 import { FromClaude } from './index'
@@ -56,7 +56,8 @@ const FOUND: InboxItem = {
   link: 'https://stripe.com/jobs/2'
 }
 
-async function open(items: InboxItem[], coach: Coach = COACH, prefs: object = {}) {
+/** `made: false`: the briefing CareerOS makes on open (#539) can't be written, so the missed run stays. */
+async function open(items: InboxItem[], coach: Coach = COACH, prefs: object = {}, made = true) {
   const rt = fakeRuntime()
   const repo = await seededRepo(rt, { targets: [DATADOG] })
   await repo.contacts.put(SAM)
@@ -73,6 +74,7 @@ async function open(items: InboxItem[], coach: Coach = COACH, prefs: object = {}
     to: 'Interviewing'
   })
   for (const i of items) await repo.inbox.put(i)
+  if (!made) failPuts(rt, 'inbox')
   renderWithStore({ rt, repo }, ({ repo, rt }) => <FromClaude repo={repo} rt={rt} today={() => NOW} />)
   return repo
 }
@@ -118,10 +120,12 @@ describe('a briefing on Today', () => {
 describe('a run that left no briefing', () => {
   it('says so as a note with no guessed reason, offers a prompt to run it now, and Not now keeps it quiet', async () => {
     // The Nov 23 run left a briefing (done since); nothing came for the latest, Monday Nov 30.
-    const repo = await open([{ ...BRIEF, at: iso(23, 9, 4, 10), accepted: { at: iso(23, 10, 0, 10) } }], {
-      ...COACH,
-      updatedAt: iso(16, 12, 0, 10)
-    })
+    const repo = await open(
+      [{ ...BRIEF, at: iso(23, 9, 4, 10), accepted: { at: iso(23, 10, 0, 10) } }],
+      { ...COACH, updatedAt: iso(16, 12, 0, 10) },
+      {},
+      false
+    )
     expect(await screen.findByText('Your Monday briefing from the Networking coach didn’t run.')).toBeTruthy()
     const note = screen.getByRole('note')
     expect(within(note).getByText(/It didn’t leave a reason\./)).toBeTruthy()
@@ -136,11 +140,21 @@ describe('a run that left no briefing', () => {
   })
 
   it('after three in a row, says so once with a way to the schedule', async () => {
-    await open([], { ...COACH, updatedAt: iso(1, 12, 0, 10) })
+    await open([], { ...COACH, updatedAt: iso(1, 12, 0, 10) }, {}, false)
     expect(await screen.findByText('The Networking coach’s briefing hasn’t run three times in a row.')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Check the schedule' }).getAttribute('href')).toBe(
       '#/coaches/networking/edit'
     )
+  })
+
+  it('CareerOS makes the briefing on open instead, so nothing says the run was missed (#539)', async () => {
+    const repo = await open([], { ...COACH, updatedAt: iso(16, 12, 0, 10) })
+    const card = await screen.findByRole('region', { name: /Your Friday briefing/ })
+    expect(within(card).getByText(/· when you opened CareerOS$/)).toBeTruthy()
+    expect(within(card).getByText(/CareerOS made this when you opened it/)).toBeTruthy()
+    expect(screen.queryByRole('note')).toBeNull()
+    const made = ((await repo.inbox.all()) as InboxItem[]).find((i) => i.via === 'open')
+    expect(made).toMatchObject({ kind: 'briefing', coach: 'networking', at: NOW.toISOString() })
   })
 
   it('says nothing on a break, or for a coach Claude hasn’t scheduled', async () => {
@@ -148,7 +162,7 @@ describe('a run that left no briefing', () => {
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('note')).toBeNull()
     cleanup()
-    await open([], { ...COACH, scheduledTaskId: undefined, updatedAt: iso(1, 12, 0, 10) })
+    await open([], { ...COACH, scheduledTaskId: undefined, updatedAt: iso(1, 12, 0, 10) }, {}, false)
     await new Promise((r) => setTimeout(r, 20))
     expect(screen.queryByRole('note')).toBeNull()
   })

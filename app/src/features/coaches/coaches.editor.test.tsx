@@ -276,6 +276,27 @@ describe('Schedule', () => {
     expect(within(card).getByText('Not scheduled.')).toBeTruthy()
   })
 
+  it('a saved schedule Claude hasn’t set up runs when CareerOS opens, and still offers the request (#539)', async () => {
+    const at = new Date(2026, 10, 30, 11, 42).toISOString()
+    await open(
+      'coach_1',
+      [own(1, { schedule: { every: 'weekly', day: 1, time: '09:00' } })],
+      [{ id: 'b_1', at, via: 'open', coach: 'coach_1', kind: 'briefing', due: [], next: [], found: [] }]
+    )
+    const card = screen.getByRole('group', { name: 'Schedule' })
+    expect(card.textContent).toContain('Runs when you open CareerOS Mondays 9:00')
+    expect(
+      within(card).getByText(
+        'Until Claude sets it up, this coach writes its briefing the first time you open CareerOS after 9:00 on Monday.'
+      )
+    ).toBeTruthy()
+    expect(await within(card).findByText('Last briefing: Mon, Nov 30, 11:42')).toBeTruthy()
+    expect(within(card).getByRole('group', { name: 'Request to give Claude' })).toBeTruthy()
+    // Changed and not saved yet: only the request.
+    fireEvent.click(within(card).getByRole('button', { name: 'Daily' }))
+    expect(within(card).queryByText('Runs when you open CareerOS')).toBeNull()
+  })
+
   it('once Claude has set it up, says Scheduled with the next run, and Stop schedule gives a request too', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 3, 10, 0))

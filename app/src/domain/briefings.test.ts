@@ -2,7 +2,7 @@
 // so (and stops after three in a row), and Since last time from the activity log.
 import { describe, expect, it } from 'vitest'
 import type { Activity, Coach } from '../model/types'
-import { missedToSay, periodBefore, runsOf, sinceLastTime } from './briefings'
+import { doubled, dueOnOpen, dueRows, missedToSay, periodBefore, runsOf, sinceLastTime } from './briefings'
 
 // Local times: a Monday 9:00 schedule, set up the Sunday before Nov 9.
 const at = (d: number, h = 9, m = 0) => new Date(2026, 10, d, h, m)
@@ -106,5 +106,64 @@ describe('Since last time', () => {
   it('a first briefing looks one run back', () => {
     expect(periodBefore(COACH.schedule, iso(23))).toBe(iso(16))
     expect(periodBefore({ every: 'daily', time: '07:00' }, iso(23))).toBe(iso(22))
+  })
+})
+
+describe('briefings on open (#539)', () => {
+  const OWN = { ...COACH, scheduledTaskId: undefined }
+
+  it('a schedule Claude hasn’t set up is due from its time, until a briefing comes for that run', () => {
+    expect(dueOnOpen(OWN, [brief(9)], {}, at(16, 8, 59))).toBeNull()
+    expect(dueOnOpen(OWN, [brief(9)], {}, at(16, 9, 0))).toEqual(at(16))
+    // Only the latest run: Nov 16 and 23 left none, but one briefing is made, for Nov 23.
+    expect(dueOnOpen(OWN, [brief(9)], {}, at(25))).toEqual(at(23))
+    expect(dueOnOpen(OWN, [brief(23, 14)], {}, at(25))).toBeNull()
+  })
+
+  it('one Claude scheduled waits an hour for its own run first', () => {
+    expect(dueOnOpen(COACH, [brief(9)], {}, at(16, 9, 30))).toBeNull()
+    expect(dueOnOpen(COACH, [brief(9)], {}, at(16, 10, 1))).toEqual(at(16))
+  })
+
+  it('none for a coach that is off, unscheduled, on a break, or before its schedule was saved', () => {
+    const now = at(30, 12)
+    expect(dueOnOpen({ ...OWN, enabled: false }, [], {}, now)).toBeNull()
+    expect(dueOnOpen({ ...OWN, schedule: undefined }, [], {}, now)).toBeNull()
+    expect(dueOnOpen(OWN, [], { breakUntil: '2026-12-01' }, now)).toBeNull()
+    expect(dueOnOpen({ ...OWN, updatedAt: iso(30, 10) }, [], {}, now)).toBeNull()
+  })
+
+  it('a briefing made on open and a scheduled one for the same run: one stays', () => {
+    const made = { id: 'open-1', at: iso(23, 12), coach: 'networking', via: 'open' }
+    const late = { id: 'sched-1', at: iso(24, 8), coach: 'networking', via: 'schedule' }
+    const next = { id: 'sched-2', at: iso(30, 9, 4), coach: 'networking', via: 'schedule' }
+    expect(doubled(COACH, [made, late, next])).toEqual(['open-1'])
+    expect(doubled(COACH, [{ ...made, accepted: { at: iso(23, 13) } }, late])).toEqual(['sched-1'])
+    expect(doubled(COACH, [made, next])).toEqual([])
+    expect(doubled(COACH, [late, { ...late, id: 'sched-3' }])).toEqual([])
+  })
+})
+
+describe('a briefing’s Due rows, by code', () => {
+  const contacts = [
+    { id: 'c_soon', nextStep: { text: 'Ask', due: '2026-11-25' } },
+    { id: 'c_late', nextStep: { text: 'Ask', due: '2026-12-05' } },
+    { id: 'c_past', nextStep: { text: 'Ask', due: '2026-11-20' } },
+    { id: 'c_none' }
+  ]
+  const targets = [
+    { id: 't_int', status: 'Interviewing' as const, dueOn: '2026-11-27' },
+    { id: 't_offer', status: 'Offer' as const, dueOn: '2026-11-24' },
+    { id: 't_applied', status: 'Applied' as const, dueOn: '2026-11-24' }
+  ]
+
+  it('follow-ups, interviews and offers’ deadlines in the next 7 days, soonest first, as far as the coach reads', () => {
+    expect(dueRows(['network', 'jobs'], targets, contacts, '2026-11-23')).toEqual([
+      { kind: 'deadline', targetId: 't_offer', date: '2026-11-24' },
+      { kind: 'follow-up', contactId: 'c_soon', date: '2026-11-25' },
+      { kind: 'interview', targetId: 't_int', date: '2026-11-27' }
+    ])
+    expect(dueRows(['network'], targets, contacts, '2026-11-23').map((r) => r.kind)).toEqual(['follow-up'])
+    expect(dueRows(['profile'], targets, contacts, '2026-11-23')).toEqual([])
   })
 })
