@@ -61,7 +61,7 @@ import {
   SEND,
   SENSITIVE_LINE,
   SENSITIVE_LINE_CHAT,
-  SENSITIVE_WORDS,
+  isSensitiveDraft,
   SHOW_CHECKS,
   HIDE_CHECKS,
   START_ONE,
@@ -686,7 +686,7 @@ export function ChatScreen({
               attachLabel={ATTACH}
               // The sensitive-content line replaces the keys hint while the person types about a visa or health.
               hint={
-                SENSITIVE_WORDS.test(draft)
+                isSensitiveDraft(draft)
                   ? s.mode === 'chat'
                     ? SENSITIVE_LINE_CHAT
                     : SENSITIVE_LINE

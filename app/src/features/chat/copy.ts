@@ -476,9 +476,9 @@ export const CLEARANCE_OFFER =
   'If you hold a security clearance, you can add it as a credential, in your own words, with its status. Only the level, never anything classified.'
 export const ADD_CLEARANCE_HOW =
   'Write the clearance exactly as you would on an application, such as “Secret” or “TS/SCI”. Only you set its status.'
-/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9): asked once, for every job. */
+/** A new graduate or someone new to the country, after the credentials offer (PRD 6.2, 9.9, #583): asked once, for every job. */
 export const WORK_QUESTIONS_INTRO =
-  'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again.'
+  'Employers ask these first. I ask once and use your answers for every job, so a fit read won’t ask again. Your visa answers stay in your account and are never sent to Claude.'
 export const WORK_QUESTIONS_KIND = 'Work permits'
 export const authorisedIn = (country?: string) =>
   country ? workQuestion(country) : 'Are you authorised to work in the country you’re searching in?'
@@ -641,12 +641,19 @@ export const HINT_CTRL = 'Ctrl+Enter to send · Enter for a new line'
 /** Beside the composer when the person types about a visa, their health or a patient (PRD 6.3). */
 export const SENSITIVE_LINE =
   'What you type here is sent to Claude only if you have it read as a job or a resume. Deal-breaker answers never are.'
-/** With Claude-written replies (#450): what is typed is sent, so the line says so. */
+/** With Claude-written replies (#450, #583): what is typed is sent, while card answers stay in the account. */
 export const SENSITIVE_LINE_CHAT =
-  'What you type here is sent to Claude to write the reply. Your answers on the deal-breaker cards never are. Leave out anything you would not share with an employer.'
+  'What you type here is sent to Claude to write the reply. Your visa and deal-breaker answers on the cards stay in your account and are never sent to Claude — CareerOS uses them for your job reads. Leave out anything you would not share with an employer.'
 /** The words that show it: fixed, checked by code. */
-export const SENSITIVE_WORDS =
-  /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|opt|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
+const SENSITIVE_WORDS =
+  /\b(?:visa|sponsor\w*|immigration|green card|work permit|h-?1b|patient|diagnos\w*|medical|health|disab\w*|pregnan\w*)\b/i
+/** Match OPT only as the visa term, never the verb in "opt in" or "opt out" (#583). */
+const OPT_VISA = /\bOPT\b(?!(?:\s+(?:in|into|out|for|to)|-(?:in|out))\b)/
+const OPT_PHRASE =
+  /\b(?:(?:stem|f-?1|pre-completion|post-completion)\s+opt|opt\s+(?:ead|extension|status|clock|cap-?gap|card))\b/i
+/** Whether the draft mentions a visa, health or patient topic (#450, #583). */
+export const isSensitiveDraft = (text: string): boolean =>
+  SENSITIVE_WORDS.test(text) || OPT_VISA.test(text) || OPT_PHRASE.test(text)
 export const SEND = 'Send'
 export const STOP = 'Stop'
 export const ATTACH = 'Attach a file'
